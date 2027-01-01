@@ -305,34 +305,40 @@ test.describe("web-storefront shuffled pages", () => {
     expect(atlases).toContainEqual(sizes[0]);
   });
 
-  for (const { deviceScaleFactor, viewport } of SCREENS) {
-    test(`leaves no seam between the tiles at ${viewport.width}x${viewport.height}, ${deviceScaleFactor}x`, async ({
+  for (const { deviceScaleFactor, ink, name, viewport } of SCREENS.flatMap(
+    (screen) => [
+      { ...screen, ink: "rgb(255 255 255)", name: "opaque" },
+      { ...screen, ink: "rgb(255 255 255 / 50%)", name: "translucent" },
+    ]
+  )) {
+    test(`leaves no seam between the tiles of ${name} pages at ${viewport.width}x${viewport.height}, ${deviceScaleFactor}x`, async ({
       browser,
     }) => {
       const context = await browser.newContext({ deviceScaleFactor, viewport });
       const page = await context.newPage();
 
-      // An atlas of nothing but white, on the dark mat of the viewer: a pixel of
-      // the page that is not white is the mat showing through.
+      // An atlas of one colour, on the dark mat of the viewer: a pixel of the
+      // page that is darker than the rest is the mat showing through, and one
+      // that is brighter is a translucent tile drawn over another.
       await page.goto(WEB_STOREFRONT_SHUFFLED_PAGES_BASE_URL);
 
-      const white = await page.evaluate(() => {
+      const flat = await page.evaluate((color) => {
         const canvas = document.createElement("canvas");
         canvas.width = 1152;
         canvas.height = 1728;
         const context2d = canvas.getContext("2d");
 
         if (context2d) {
-          context2d.fillStyle = "#fff";
+          context2d.fillStyle = color;
           context2d.fillRect(0, 0, canvas.width, canvas.height);
         }
 
         return canvas.toDataURL("image/png").split(",")[1];
-      });
+      }, ink);
 
       await page.route(PAGE_IMAGE, (route) =>
         route.fulfill({
-          body: Buffer.from(white, "base64"),
+          body: Buffer.from(flat, "base64"),
           contentType: "image/png",
           headers: {
             [PUZZLE_HEADER]: `v1;w=1050;h=1500;tile=176;bleed=8;columns=6;slots=${Array.from(
@@ -362,7 +368,7 @@ test.describe("web-storefront shuffled pages", () => {
         },
       });
 
-      const darkest = await page.evaluate(async (base64) => {
+      const colours = await page.evaluate(async (base64) => {
         const image = new Image();
         image.src = `data:image/png;base64,${base64}`;
         await image.decode();
@@ -374,21 +380,18 @@ test.describe("web-storefront shuffled pages", () => {
 
         context2d?.drawImage(image, 0, 0);
 
-        let least = 255;
-
-        for (const value of context2d?.getImageData(
+        const { data } = context2d?.getImageData(
           0,
           0,
           image.naturalWidth,
           image.naturalHeight
-        ).data ?? [0]) {
-          least = Math.min(least, value);
-        }
+        ) ?? { data: new Uint8ClampedArray() };
 
-        return least;
+        return [...new Set(new Uint32Array(data.buffer))];
       }, picture.toString("base64"));
 
-      expect(darkest).toBe(255);
+      expect(colours).toHaveLength(1);
+      expect(colours[0] === 0xff_ff_ff_ff).toBe(name === "opaque");
       await context.close();
     });
   }

@@ -51,7 +51,19 @@ const PuzzleDrawing = memo(
               x={x - left}
               y={y - top}
             >
-              <image height={atlas.height} href={url} width={atlas.width} />
+              {/* A page can be translucent, and the strip two tiles share would
+                  show it twice. Each tile therefore lies on the mat, and hides
+                  what is beneath it. The opacity, which is too near 1 to be seen,
+                  has the browser paint the mat and the tile as one before it cuts
+                  them off at the edge, where the mat would show otherwise. */}
+              <g className="opacity-[0.999]">
+                <rect
+                  className="fill-viewer-mat"
+                  height={atlas.height}
+                  width={atlas.width}
+                />
+                <image height={atlas.height} href={url} width={atlas.width} />
+              </g>
             </svg>
           );
         })}

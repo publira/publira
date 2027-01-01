@@ -28,7 +28,7 @@ From the package root:
 
 The response says how, in `X-Publira-Image-Puzzle`, and nothing else does: not the URL, and not a setting handed to the viewer.
 
-- With the header, the page arrived as an [atlas of shuffled tiles](../../server/README.md#episode-pages-as-puzzles). `Viewer.Page` composes it as the browser paints, from one SVG `<image>` of the atlas per tile, and never draws the page on a canvas, so what the browser can save of it is the atlas. A header that breaks the rules of the layout, or an atlas of another size than the header gives, fails the page, with its reload control.
+- With the header, the page arrived as an [atlas of shuffled tiles](../../server/README.md#episode-pages-as-puzzles). `Viewer.Page` composes it as the browser paints, from one SVG `<image>` of the atlas per tile, and never draws the page on a canvas, so what the browser can save of it is the atlas. Each tile lies on `--viewer-mat`, which shows through a translucent page as it does behind one that arrived whole. A header that breaks the rules of the layout, or an atlas of another size than the header gives, fails the page, with its reload control.
 - Without it, the page arrived whole, as it does from a tenant that does not shuffle its pages and from a server of the release before, and is drawn on a canvas.
 
 `src/page-puzzle.test.ts` holds the layout to `crates/image-codec/fixtures/puzzle/contract.json`, which the server and the other clients are tested against.
