@@ -35,6 +35,45 @@ const expectFirstPageDrawn = (page: Page): Promise<void> =>
     "loaded"
   );
 
+/** Pinches the page open to `scale` times its size, in steps a finger takes. */
+const pinchOpen = async (page: Page, scale: number): Promise<void> => {
+  const START_DISTANCE = 100;
+  const STEPS = 12;
+  const box = await page.locator(".pcv-viewport").boundingBox();
+
+  if (box === null) {
+    throw new Error("The viewer is not on the page.");
+  }
+
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  const fingers = (distance: number) => [
+    { x, id: 0, y: y - distance / 2 },
+    { x, id: 1, y: y + distance / 2 },
+  ];
+
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", {
+    touchPoints: fingers(START_DISTANCE),
+    type: "touchStart",
+  });
+
+  for (let step = 1; step <= STEPS; step += 1) {
+    const reached = 1 + ((scale - 1) * step) / STEPS;
+    // oxlint-disable-next-line no-await-in-loop -- The steps of one gesture follow each other.
+    await session.send("Input.dispatchTouchEvent", {
+      touchPoints: fingers(START_DISTANCE * reached),
+      type: "touchMove",
+    });
+  }
+
+  await session.send("Input.dispatchTouchEvent", {
+    touchPoints: [],
+    type: "touchEnd",
+  });
+};
+
 test.describe("web-storefront page renditions", () => {
   test.describe("on a phone", () => {
     test.use({ viewport: { height: 844, width: 390 } });
@@ -59,6 +98,31 @@ test.describe("web-storefront page renditions", () => {
         })
         .toBeGreaterThan(narrow);
       expect(Math.max(...widths)).toBeLessThanOrEqual(VIEWER_PAGE_STORED_WIDTH);
+    });
+  });
+
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true, viewport: { height: 844, width: 390 } });
+
+    test("a page is fetched once more, wide enough for the zoom, when a pinch ends", async ({
+      page,
+    }) => {
+      const widths = recordFirstPageWidths(page);
+
+      await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
+      await expectFirstPageDrawn(page);
+      const beforeZoom = [...widths];
+      expect(Math.max(...beforeZoom)).toBeLessThan(VIEWER_PAGE_STORED_WIDTH);
+
+      // The pinch passes through the widths of a narrower rendition on its way.
+      await pinchOpen(page, 3);
+
+      await expect
+        .poll(() => widths, {
+          message: "the page is fetched again at its stored width alone",
+        })
+        .toEqual([...beforeZoom, VIEWER_PAGE_STORED_WIDTH]);
+      await expectFirstPageDrawn(page);
     });
   });
 
