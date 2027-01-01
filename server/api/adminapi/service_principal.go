@@ -57,6 +57,7 @@ var serviceProcedures = map[string]struct{}{
 	publiraadminv1connect.TenantSettingsServiceGetTenantTaxSettingsProcedure:             {},
 	publiraadminv1connect.TenantSettingsServiceGetTenantCrawlerSettingsProcedure:         {},
 	publiraadminv1connect.TenantSettingsServiceGetTenantEpisodeReviewSettingsProcedure:   {},
+	publiraadminv1connect.TenantSettingsServiceGetTenantEpisodeImageSettingsProcedure:    {},
 	publiraadminv1connect.TenantSettingsServiceGetTenantCommentSettingsProcedure:         {},
 	publiraadminv1connect.TenantSettingsServiceGetTenantAgeVerificationProcedure:         {},
 	publiraadminv1connect.TenantSettingsServiceGetTenantSignUpSettingsProcedure:          {},

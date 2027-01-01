@@ -197,6 +197,9 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 		publiraadminv1connect.TenantSettingsServiceGetTenantEpisodeReviewSettingsProcedure: func(ctx context.Context) (proto.Message, error) {
 			return env.tenantSettingsClient().GetTenantEpisodeReviewSettings(ctx, &publiraadminv1.GetTenantEpisodeReviewSettingsRequest{Tenant: tenantCtx})
 		},
+		publiraadminv1connect.TenantSettingsServiceGetTenantEpisodeImageSettingsProcedure: func(ctx context.Context) (proto.Message, error) {
+			return env.tenantSettingsClient().GetTenantEpisodeImageSettings(ctx, &publiraadminv1.GetTenantEpisodeImageSettingsRequest{Tenant: tenantCtx})
+		},
 		publiraadminv1connect.TenantSettingsServiceGetTenantCommentSettingsProcedure: func(ctx context.Context) (proto.Message, error) {
 			return env.tenantSettingsClient().GetTenantCommentSettings(ctx, &publiraadminv1.GetTenantCommentSettingsRequest{Tenant: tenantCtx})
 		},
