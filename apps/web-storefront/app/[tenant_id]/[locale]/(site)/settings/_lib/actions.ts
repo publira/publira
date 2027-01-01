@@ -26,7 +26,6 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { NOTICE_PARAM_NAME } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import { settingsFormNotice, settingsNoticePath } from "#lib/settings-notice";
 import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -123,10 +122,12 @@ export const updateProfileAction = async (
   redirect(successPath);
 };
 
-const deletionRefusalMessage = (
-  t: StorefrontMessageAccessor,
+const deletionRefusalMessage = async (
+  locale: Locale,
   refusal: Exclude<DeleteMeOutcome, "deleted">
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (refusal) {
     case "last_tenant_admin": {
       return t("storefront.settings.errors.delete_last_tenant_admin");
@@ -168,9 +169,10 @@ const deleteConfirmedAccount = async (
   );
 
   if (outcome !== "deleted") {
-    const t = await getMessagesFor(locale);
-
-    return { message: deletionRefusalMessage(t, outcome), ok: false };
+    return {
+      message: await deletionRefusalMessage(locale, outcome),
+      ok: false,
+    };
   }
 
   await clearPublicSessionCookie();

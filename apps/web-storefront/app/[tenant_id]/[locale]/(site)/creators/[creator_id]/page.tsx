@@ -326,12 +326,14 @@ const CreatorDetailContent = async ({
       <Suspense fallback={null}>
         <JsonLd build={(site) => creatorJsonLd(site, creator)} />
         <JsonLd
-          build={(site, t) =>
-            breadcrumbJsonLd(site, [
+          build={async (site) => {
+            const t = await getMessages();
+
+            return breadcrumbJsonLd(site, [
               { href: "/creators", name: t("storefront.creators.list_title") },
               { href: `/creators/${creator.id}`, name: creator.name },
-            ])
-          }
+            ]);
+          }}
         />
       </Suspense>
       <div className="grid gap-4">

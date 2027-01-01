@@ -10,7 +10,7 @@ import { createContext, use, useState, useSyncExternalStore } from "react";
 import type { Dispatch, ReactNode } from "react";
 
 import { useClientMessages } from "#components/client-message";
-import type { StorefrontClientMessageAccessor } from "#lib/messages";
+import { isPasskeyPromptClosed } from "#lib/passkey-prompt";
 
 import { beginPasskeyConfirmationAction } from "../../_lib/passkey-confirmation-actions";
 import {
@@ -71,51 +71,48 @@ const PasskeyAddition = ({
   );
 };
 
-/**
- * What to tell the reader when the browser's half of the registration failed.
- *
- * Browsers answer a closed prompt and one that timed out with the same
- * `NotAllowedError`, so the two share a message. `InvalidStateError` is an
- * authenticator that already holds one of the reader's passkeys, which the
- * registration excluded.
- */
-const ceremonyFailureMessage = (
-  cause: unknown,
-  t: StorefrontClientMessageAccessor
-): string => {
-  const name = cause instanceof Error ? cause.name : "";
+/** What to tell the reader when the browser's half of the registration failed. */
+const useRegistrationFailureMessage = () => {
+  const t = useClientMessages();
 
-  if (name === "NotAllowedError" || name === "AbortError") {
-    return t("storefront.settings.errors.passkey_add_cancelled");
-  }
+  return (cause: unknown): string => {
+    if (isPasskeyPromptClosed(cause)) {
+      return t("storefront.settings.errors.passkey_add_cancelled");
+    }
 
-  if (name === "InvalidStateError") {
-    return t("storefront.settings.errors.passkey_already_registered");
-  }
+    // An authenticator that already holds one of the reader's passkeys, which
+    // the registration excluded.
+    if (cause instanceof Error && cause.name === "InvalidStateError") {
+      return t("storefront.settings.errors.passkey_already_registered");
+    }
 
-  return t("storefront.settings.passkey_add_failed");
+    return t("storefront.settings.passkey_add_failed");
+  };
 };
 
 /**
- * Asks the authenticator for a passkey over `optionsJson` and stores the one
- * it created.
+ * Asks the authenticator for a passkey over the options it is given and stores
+ * the one it created.
  */
-const createAndFinish = async (
-  optionsJson: string,
-  formData: FormData,
-  t: StorefrontClientMessageAccessor
-): Promise<PasskeyRegistrationState> => {
-  try {
-    const credential = await startRegistration({
-      optionsJSON: JSON.parse(optionsJson),
-    });
+const useCreateAndFinish = () => {
+  const registrationFailureMessage = useRegistrationFailureMessage();
 
-    formData.set("credential", JSON.stringify(credential));
-  } catch (error) {
-    return { message: ceremonyFailureMessage(error, t), ok: false };
-  }
+  return async (
+    optionsJson: string,
+    formData: FormData
+  ): Promise<PasskeyRegistrationState> => {
+    try {
+      const credential = await startRegistration({
+        optionsJSON: JSON.parse(optionsJson),
+      });
 
-  return finishPasskeyRegistrationAction(formData);
+      formData.set("credential", JSON.stringify(credential));
+    } catch (error) {
+      return { message: registrationFailureMessage(error), ok: false };
+    }
+
+    return finishPasskeyRegistrationAction(formData);
+  };
 };
 
 /**
@@ -123,37 +120,33 @@ const createAndFinish = async (
  * confirmed with, and adds it to the form as `passkeyCredential`. `null` once
  * it is there, or why it is not.
  */
-const confirmWithPasskey = async (
-  formData: FormData,
-  t: StorefrontClientMessageAccessor
-): Promise<PasskeyRegistrationState> => {
-  const started = await beginPasskeyConfirmationAction(formData);
+const useConfirmWithPasskey = () => {
+  const t = useClientMessages();
 
-  if (!started.ok) {
-    return started;
-  }
+  return async (formData: FormData): Promise<PasskeyRegistrationState> => {
+    const started = await beginPasskeyConfirmationAction(formData);
 
-  try {
-    const credential = await startAuthentication({
-      optionsJSON: JSON.parse(started.optionsJson),
-    });
+    if (!started.ok) {
+      return started;
+    }
 
-    formData.set("passkeyCredential", JSON.stringify(credential));
-  } catch (error) {
-    // Browsers answer a closed prompt and one that timed out with the same
-    // `NotAllowedError`, so the two share a message.
-    const name = error instanceof Error ? error.name : "";
+    try {
+      const credential = await startAuthentication({
+        optionsJSON: JSON.parse(started.optionsJson),
+      });
 
-    return {
-      message:
-        name === "NotAllowedError" || name === "AbortError"
+      formData.set("passkeyCredential", JSON.stringify(credential));
+    } catch (error) {
+      return {
+        message: isPasskeyPromptClosed(error)
           ? t("storefront.settings.errors.passkey_confirm_cancelled")
           : t("storefront.settings.passkey_confirm_failed"),
-      ok: false,
-    };
-  }
+        ok: false,
+      };
+    }
 
-  return null;
+    return null;
+  };
 };
 
 /**
@@ -172,14 +165,15 @@ const PasskeyAdditionAddForm = ({
   children: ReactNode;
   confirmWith?: "passkey" | "password" | "pending";
 }) => {
-  const t = useClientMessages();
+  const confirmWithPasskey = useConfirmWithPasskey();
+  const createAndFinish = useCreateAndFinish();
 
   const add = async (
     _previousState: PasskeyRegistrationState,
     formData: FormData
   ): Promise<PasskeyRegistrationState> => {
     if (confirmWith === "passkey") {
-      const refused = await confirmWithPasskey(formData, t);
+      const refused = await confirmWithPasskey(formData);
 
       if (refused) {
         return refused;
@@ -194,7 +188,7 @@ const PasskeyAdditionAddForm = ({
       return started;
     }
 
-    return createAndFinish(started.optionsJson, formData, t);
+    return createAndFinish(started.optionsJson, formData);
   };
 
   return (

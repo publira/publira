@@ -99,11 +99,11 @@ export const confirmPasswordAction = async (
 
   if (!confirmed.ok) {
     return {
-      message: authRequestRefusalMessage(
-        t,
+      message: await authRequestRefusalMessage(
+        locale,
         confirmed.refusal,
-        passwordRefusalMessage(
-          t,
+        await passwordRefusalMessage(
+          locale,
           confirmed.passwordRefusal,
           t("storefront.auth.reset_confirm_failed")
         )

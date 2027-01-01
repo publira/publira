@@ -132,8 +132,7 @@ export const beginPasskeyRegistrationAction = async (
 
   if (!started.ok) {
     return {
-      message: confirmationRefusalMessage(
-        t,
+      message: await confirmationRefusalMessage(
         locale,
         started,
         confirmation.data,
@@ -459,8 +458,7 @@ const removePasskey = async (
 
   if (!removed.ok) {
     return {
-      message: confirmationRefusalMessage(
-        t,
+      message: await confirmationRefusalMessage(
         locale,
         removed,
         confirmation.data,

@@ -7,7 +7,6 @@ import { PaidPrice } from "#components/paid-price";
 import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getLocale } from "#lib/locale";
-import { getMessagesFor } from "#lib/messages";
 import { findMyEpisodePurchase } from "#lib/purchases";
 
 import type { PurchaseSearchParams } from "../_lib/purchase-search-params";
@@ -27,10 +26,11 @@ const CheckoutPaid = async ({
 }) => {
   const locale = await getLocale();
 
-  const [purchase, t] = await Promise.all([
-    findMyEpisodePurchase(tenantId, episodePublicId, locale),
-    getMessagesFor(locale),
-  ]);
+  const purchase = await findMyEpisodePurchase(
+    tenantId,
+    episodePublicId,
+    locale
+  );
 
   if (!purchase || purchase.coinsSpent) {
     return null;
@@ -38,14 +38,17 @@ const CheckoutPaid = async ({
 
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2 tabular-nums">
-      <span>{t("storefront.episode.checkout_paid")}</span>
+      <span>
+        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          <Message message="storefront.episode.checkout_paid" />
+        </Suspense>
+      </span>
       <PaidPrice
         currency={purchase.currency}
         listPrice={purchase.listPrice}
         locale={locale}
         price={purchase.priceAtPurchase}
         promotionCode={purchase.promotionCode}
-        t={t}
       />
     </span>
   );

@@ -7,7 +7,7 @@ import {
 import type { Locale } from "@publira/i18n";
 
 import type { AccountConfirmation } from "#lib/auth";
-import type { StorefrontMessageAccessor } from "#lib/messages";
+import { getMessagesFor } from "#lib/messages";
 
 /**
  * The words for a refused step that confirmed the account first: adding or
@@ -16,14 +16,15 @@ import type { StorefrontMessageAccessor } from "#lib/messages";
  * that is worded for the confirmation the reader gave, and any other refusal
  * as the step words it.
  */
-export const confirmationRefusalMessage = (
-  t: StorefrontMessageAccessor,
+export const confirmationRefusalMessage = async (
   locale: Locale,
   { error }: { error: unknown; ok: false },
   confirmation: AccountConfirmation,
   fallback: string,
   overrides?: Partial<Record<RpcErrorDisposition, string>>
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorDisposition(error) === "invalid-argument") {
     if ("password" in confirmation) {
       if (rpcErrorHasFieldViolation(error, "password")) {

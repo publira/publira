@@ -1,5 +1,7 @@
+import type { Locale } from "@publira/i18n";
+
 import type { AuthRequestRefusal } from "./auth";
-import type { StorefrontMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * What a signed-out form says about a request the API did not take.
@@ -8,11 +10,13 @@ import type { StorefrontMessageAccessor } from "./messages";
  * delivered gets the shared copy sign-in uses: what was entered may be right,
  * and sending it again only after a wait is what the reader has to do.
  */
-export const authRequestRefusalMessage = (
-  t: StorefrontMessageAccessor,
+export const authRequestRefusalMessage = async (
+  locale: Locale,
   refusal: AuthRequestRefusal,
   rejectedMessage: string
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (refusal) {
     case "rate-limited": {
       return t("errors.rpc.rate_limited");

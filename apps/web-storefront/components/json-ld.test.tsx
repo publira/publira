@@ -1,5 +1,3 @@
-import { bindMessages } from "@publira/i18n";
-import { sharedCatalog } from "@publira/i18n/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,11 +20,6 @@ vi.mock("#lib/tenant-id", () => ({
 
 vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
-}));
-
-vi.mock("#lib/messages", () => ({
-  getMessagesFor: () =>
-    Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
 const { JsonLd } = await import("./json-ld");
@@ -74,16 +67,17 @@ describe("JsonLd", () => {
     });
   });
 
-  it("hands the builder the catalog of the page's locale", async () => {
+  it("waits for a document its builder resolves", async () => {
     const html = await renderJsonLd({
-      build: (_site, t) => ({
-        "@context": "https://schema.org",
-        "@type": "Thing",
-        name: t("storefront.series.list_title"),
-      }),
+      build: (site) =>
+        Promise.resolve({
+          "@context": "https://schema.org",
+          "@type": "Thing",
+          name: site.name,
+        }),
     });
 
-    expect(html).toContain('"name":"Series"');
+    expect(html).toContain('"name":"Example Comics"');
   });
 
   it("renders nothing when the tenant has no origin to write against", async () => {

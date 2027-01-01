@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { useClientMessages } from "#components/client-message";
-import type { StorefrontClientMessageAccessor } from "#lib/messages";
+import { isPasskeyPromptClosed } from "#lib/passkey-prompt";
 
 import {
   beginPasskeyLoginAction,
@@ -30,27 +30,6 @@ const subscribeToNothing = () => () => {
 
 /** The server cannot tell, so the control first renders as if it had none. */
 const supportedOnServer = () => false;
-
-/**
- * What to tell the reader when the browser's half of the sign-in failed.
- *
- * Browsers answer a closed prompt and one that timed out with the same
- * `NotAllowedError`, so the two share a message. Anything else — a relying
- * party ID the page's origin does not match, an authenticator that broke — has
- * nothing the reader can do about it here but try again or use their password.
- */
-const ceremonyFailureMessage = (
-  cause: unknown,
-  t: StorefrontClientMessageAccessor
-): string => {
-  const name = cause instanceof Error ? cause.name : "";
-
-  if (name === "NotAllowedError" || name === "AbortError") {
-    return t("storefront.auth.errors.passkey_cancelled");
-  }
-
-  return t("storefront.auth.passkey_failed");
-};
 
 const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
   const t = useClientMessages();
@@ -83,7 +62,15 @@ const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
 
       formData.set(CREDENTIAL_FIELD, JSON.stringify(credential));
     } catch (error) {
-      return { message: ceremonyFailureMessage(error, t), ok: false };
+      // Anything but a closed prompt — a relying party ID the page's origin does
+      // not match, an authenticator that broke — has nothing the reader can do
+      // about it here but try again or use their password.
+      return {
+        message: isPasskeyPromptClosed(error)
+          ? t("storefront.auth.errors.passkey_cancelled")
+          : t("storefront.auth.passkey_failed"),
+        ok: false,
+      };
     }
 
     return finishPasskeyLoginAction(formData);

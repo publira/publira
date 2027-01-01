@@ -3,16 +3,15 @@ import type { Thing, WithContext } from "schema-dts";
 import { getJsonLdSite, serializeJsonLd } from "#lib/json-ld";
 import type { JsonLdSite } from "#lib/json-ld";
 import { getLocale } from "#lib/locale";
-import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import { getTenantId } from "#lib/tenant-id";
 
 /**
  * One schema.org document, as the `<script>` a search engine reads it from.
  *
  * The component resolves the site the document is written against — the
- * tenant's origin, the locales, the catalog for the names a breadcrumb trail
- * shows — so the page around it awaits nothing on its behalf. The caller puts
+ * tenant's origin, the locales — and awaits `build`, which resolves the catalog
+ * itself where a breadcrumb trail shows names from it, so the page around it
+ * awaits nothing on its behalf. The caller puts
  * it behind a `<Suspense fallback={null}>` of its own, which keeps the page
  * body from waiting for it, and next to the read `build` describes, outside
  * any gate that keeps the body off a first-time visitor's page.
@@ -26,14 +25,10 @@ import { getTenantId } from "#lib/tenant-id";
 export const JsonLd = async ({
   build,
 }: {
-  build: (site: JsonLdSite, t: StorefrontMessageAccessor) => WithContext<Thing>;
+  build: (site: JsonLdSite) => Promise<WithContext<Thing>> | WithContext<Thing>;
 }) => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [site, t] = await Promise.all([
-    getJsonLdSite(tenantId, locale),
-    getMessagesFor(locale),
-  ]);
+  const site = await getJsonLdSite(tenantId, locale);
 
   if (!site) {
     return null;
@@ -41,7 +36,7 @@ export const JsonLd = async ({
 
   return (
     <script
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(build(site, t)) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(await build(site)) }}
       type="application/ld+json"
     />
   );

@@ -18,6 +18,7 @@ import {
 } from "react";
 
 import { useClientMessages } from "#components/client-message";
+import { isPasskeyPromptClosed } from "#lib/passkey-prompt";
 
 import type { PasskeyConfirmationStartState } from "../_lib/passkey-confirmation-state";
 
@@ -101,11 +102,8 @@ const PasskeyConfirmation = ({
 
           formData.set(CREDENTIAL_FIELD, JSON.stringify(credential));
         } catch (error) {
-          // Browsers answer a closed prompt and one that timed out with the
-          // same `NotAllowedError`, so the two share a message.
-          const name = error instanceof Error ? error.name : "";
           setFailure(
-            name === "NotAllowedError" || name === "AbortError"
+            isPasskeyPromptClosed(error)
               ? t("storefront.settings.errors.passkey_confirm_cancelled")
               : t("storefront.settings.passkey_confirm_failed")
           );

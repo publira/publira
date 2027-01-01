@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import { bindMessages } from "@publira/i18n";
+import type { MessageKey } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import {
   cleanup,
   fireEvent,
@@ -16,7 +18,8 @@ import type { PaymentProviderOption } from "#lib/payment-providers";
 import * as PaymentProviderChoice from "./payment-provider-choice";
 
 vi.mock("#components/client-message", () => ({
-  useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
+  ClientMessage: ({ message }: { message: MessageKey<SharedMessages> }) =>
+    bindMessages(sharedCatalog("en"), "en")(message),
 }));
 
 afterEach(() => {

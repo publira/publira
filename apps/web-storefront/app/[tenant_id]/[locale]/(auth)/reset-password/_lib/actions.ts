@@ -60,8 +60,8 @@ export const requestPasswordResetAction = async (
 
   if (!requested.ok) {
     return {
-      message: authRequestRefusalMessage(
-        t,
+      message: await authRequestRefusalMessage(
+        locale,
         requested.refusal,
         t("storefront.auth.reset_request_failed")
       ),

@@ -26,7 +26,6 @@ import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import { LocaleLink } from "#components/locale-link";
-import type { StorefrontClientMessageAccessor } from "#lib/messages";
 import { useWebStorage, writeWebStorage } from "#lib/web-storage";
 
 import { isLastPageVisible } from "../_lib/viewer-progress";
@@ -49,9 +48,10 @@ const VIEWER_GESTURES: ViewportGestures = { keyboard: { scope: "global" } };
  * announces are the same words. It returns a string because the attribute
  * cannot hold anything else.
  */
-const buildPageStatusFormatter =
-  (t: StorefrontClientMessageAccessor, endPageLabel: string) =>
-  (value: PageStatusValue): string => {
+const usePageStatusFormatter = (endPageLabel: string) => {
+  const t = useClientMessages();
+
+  return (value: PageStatusValue): string => {
     const visible = describeVisiblePages(value);
 
     switch (visible.kind) {
@@ -83,6 +83,7 @@ const buildPageStatusFormatter =
       }
     }
   };
+};
 
 const subscribeToFullscreen = (onStoreChange: () => void) => {
   document.addEventListener("fullscreenchange", onStoreChange);
@@ -215,7 +216,7 @@ const EpisodeViewerToolbar = ({
   onToggleWide: () => void;
 }) => {
   const t = useClientMessages();
-  const formatPageStatus = buildPageStatusFormatter(t, endPageLabel);
+  const formatPageStatus = usePageStatusFormatter(endPageLabel);
 
   return (
     <Viewer.Toolbar>

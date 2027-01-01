@@ -92,11 +92,10 @@ export const generateMetadata = async (
 
   const { episode_id, series_id } = parsedParams;
 
-  const [result, seriesResult, siteLabel, t] = await Promise.all([
+  const [result, seriesResult, siteLabel] = await Promise.all([
     getEpisodeDetail(tenantId, series_id, episode_id, locale),
     getSeriesDetail(tenantId, series_id, locale),
     getTenantSiteLabel(tenantId, locale),
-    getMessagesFor(locale),
   ]);
 
   // As on the series page: an episode that is missing, unpublished, or
@@ -112,7 +111,7 @@ export const generateMetadata = async (
 
   // Alternates wait on the episode, as a series page's do on the series: its
   // own title is what the languages of this URL are decided by.
-  const [alternates, cardPath] = await Promise.all([
+  const [alternates, cardPath, title] = await Promise.all([
     tenantPublishedLocaleAlternates(
       tenantId,
       episodePath(series_id, episode_id),
@@ -124,9 +123,9 @@ export const generateMetadata = async (
       kind: "episode",
       seriesId: series_id,
     }),
+    episodeDisplayTitle(locale, episode),
   ]);
 
-  const title = episodeDisplayTitle(t, episode);
   // The description is the series': an episode carries no synopsis of its
   // own. `GetEpisodeDetail` answers with the work's id, title, and rating
   // rather than its artwork, so the card falls back on the series detail too.
@@ -307,6 +306,7 @@ const EpisodeContent = async (
   };
 
   const sales = tenantSales(tenant);
+  const episodeTitle = await episodeDisplayTitle(locale, episode);
 
   const appStoreBadge =
     resolveTenantBrandMarkVariant(tenant, "app_store_badge") ?? undefined;
@@ -344,7 +344,7 @@ const EpisodeContent = async (
               { href: `/series/${series.publicId}`, name: series.title },
               {
                 href: episodePath(series.publicId, episode.publicId),
-                name: episodeDisplayTitle(t, episode),
+                name: episodeTitle,
               },
             ])
           }
@@ -531,8 +531,8 @@ const EpisodeContent = async (
               nextFreeEpisode={nextFreeEpisode}
               previousEpisode={previousEpisode}
               series={series}
-              shareText={shareText(t, locale, series.title, workCredits)}
-              shareTitle={episodeDisplayTitle(t, episode)}
+              shareText={await shareText(locale, series.title, workCredits)}
+              shareTitle={episodeTitle}
               tenantId={tenantId}
               timeZone={timeZone}
             />

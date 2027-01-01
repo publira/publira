@@ -265,13 +265,12 @@ const SeriesShareControl = async ({
   tenantId: string;
 }) => {
   const locale = await getLocale();
-  const t = await getMessagesFor(locale);
 
   return (
     <ShareControl
       path={`/series/${series.publicId}`}
       tenantId={tenantId}
-      text={shareText(t, locale, series.title, series.credits)}
+      text={await shareText(locale, series.title, series.credits)}
       title={series.title}
     />
   );
@@ -389,14 +388,16 @@ const SeriesDetailContent = async (
       <Suspense fallback={null}>
         <JsonLd build={(site) => seriesJsonLd(site, series)} />
         <JsonLd
-          build={(site, t) =>
+          build={async (site) => {
+            const t = await getMessagesFor(locale);
+
             // The trail ends at the page's canonical URL, which is that of
             // the language the series' title is written in.
-            breadcrumbJsonLd(jsonLdSiteIn(site, series.locale), [
+            return breadcrumbJsonLd(jsonLdSiteIn(site, series.locale), [
               { href: "/series", name: t("storefront.series.list_title") },
               { href: `/series/${series.publicId}`, name: series.title },
-            ])
-          }
+            ]);
+          }}
         />
       </Suspense>
       {ageGate ? (

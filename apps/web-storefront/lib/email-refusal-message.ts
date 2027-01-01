@@ -1,5 +1,7 @@
+import type { Locale } from "@publira/i18n";
+
 import type { EmailRefusal } from "./auth";
-import type { StorefrontMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SettingsNotice } from "./settings-notice";
 
 /**
@@ -7,11 +9,13 @@ import type { SettingsNotice } from "./settings-notice";
  * address was not what the API refused. Sign-up and the email change word it
  * alike: either way the reader is asked for another address.
  */
-export const emailRefusalMessage = (
-  t: StorefrontMessageAccessor,
+export const emailRefusalMessage = async (
+  locale: Locale,
   refusal: EmailRefusal | undefined,
   fallback: string
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (refusal) {
     case "disposable_domain": {
       return t("storefront.auth.errors.email_disposable_domain");

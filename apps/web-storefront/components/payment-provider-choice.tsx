@@ -5,8 +5,7 @@ import { RadioGroup } from "@publira/ui-components/radio-group";
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { useClientMessages } from "#components/client-message";
-import type { StorefrontClientMessageAccessor } from "#lib/messages";
+import { ClientMessage } from "#components/client-message";
 import type { PaymentProviderOption } from "#lib/payment-providers";
 import { useWebStorage, writeWebStorage } from "#lib/web-storage";
 
@@ -80,25 +79,30 @@ const PaymentProviderChoiceRoot = ({
  * this site does not know, such as one an operator added in a fork, is named
  * alone.
  */
-const providerMethods = (
-  id: string,
-  t: StorefrontClientMessageAccessor
-): string | undefined => {
+const providerMethods = (id: string): ReactNode => {
   switch (id) {
     case "paidy": {
-      return t("storefront.payment_provider.methods.paidy");
+      return (
+        <ClientMessage message="storefront.payment_provider.methods.paidy" />
+      );
     }
 
     case "payjp": {
-      return t("storefront.payment_provider.methods.payjp");
+      return (
+        <ClientMessage message="storefront.payment_provider.methods.payjp" />
+      );
     }
 
     case "paypay": {
-      return t("storefront.payment_provider.methods.paypay");
+      return (
+        <ClientMessage message="storefront.payment_provider.methods.paypay" />
+      );
     }
 
     case "stripe": {
-      return t("storefront.payment_provider.methods.stripe");
+      return (
+        <ClientMessage message="storefront.payment_provider.methods.stripe" />
+      );
     }
 
     default: {
@@ -111,26 +115,24 @@ const ProviderOptions = ({
   choice: { choose, chosen, providers },
 }: {
   choice: PaymentProviderChoiceValue;
-}) => {
-  const t = useClientMessages();
-
-  return (
-    <Field.Root className="w-full max-w-sm text-left">
-      <Field.Label>{t("storefront.payment_provider.label")}</Field.Label>
-      <Field.Content>
-        <RadioGroup
-          items={providers.map(({ displayName, id }) => ({
-            description: providerMethods(id, t),
-            label: displayName,
-            value: id,
-          }))}
-          onValueChange={(id) => choose(id)}
-          value={chosen}
-        />
-      </Field.Content>
-    </Field.Root>
-  );
-};
+}) => (
+  <Field.Root className="w-full max-w-sm text-left">
+    <Field.Label>
+      <ClientMessage message="storefront.payment_provider.label" />
+    </Field.Label>
+    <Field.Content>
+      <RadioGroup
+        items={providers.map(({ displayName, id }) => ({
+          description: providerMethods(id),
+          label: displayName,
+          value: id,
+        }))}
+        onValueChange={(id) => choose(id)}
+        value={chosen}
+      />
+    </Field.Content>
+  </Field.Root>
+);
 
 /**
  * **Pay with**: one option per provider, named by its display name and what it
