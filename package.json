@@ -152,7 +152,7 @@
     "shfmt": "gh-release:mvdan/sh@3.15.0",
     "sqlc": "gh-release:sqlc-dev/sqlc@1.32.0",
     "trivy": "gh-release:aquasecurity/trivy@0.77.0",
-    "turbo": "2.11.17",
+    "turbo": "2.11.18",
     "typescript": "catalog:",
     "ultracite": "8.4.2",
     "vitest": "catalog:",
