@@ -17,7 +17,6 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
-import type { AdminClientMessageAccessor } from "#lib/messages";
 
 /**
  * The items in the order a drop leaves them, or the array itself when the drop
@@ -65,11 +64,12 @@ const positionOf = (source: Draggable, initial = false): string => {
  * Its defaults are English whatever the console's locale, and name a row by
  * its sortable id — a public id — rather than by what the screen calls it.
  */
-const localizedPlugins =
-  (
-    t: AdminClientMessageAccessor
-  ): ComponentProps<typeof DragDropProvider>["plugins"] =>
-  (defaults) => {
+const useLocalizedPlugins = (): ComponentProps<
+  typeof DragDropProvider
+>["plugins"] => {
+  const t = useClientMessages();
+
+  return (defaults) => {
     // The position last announced, so a dragover that leaves the row where it
     // was does not talk over the announcement before it.
     let announcedPosition = "";
@@ -134,6 +134,7 @@ const localizedPlugins =
         : plugin
     );
   };
+};
 
 interface SortableItemContextValue {
   disabled: boolean;
@@ -168,16 +169,12 @@ const SortableList = ({
   ...props
 }: SortableListProps) => {
   const locale = useAdminLocale();
-  const t = useClientMessages();
+  const plugins = useLocalizedPlugins();
 
   return (
     // dnd-kit reads the plugin's copy once, when it builds the plugin, so a
     // change of locale builds a new provider rather than updating this one.
-    <DragDropProvider
-      key={locale}
-      onDragEnd={onDragEnd}
-      plugins={localizedPlugins(t)}
-    >
+    <DragDropProvider key={locale} onDragEnd={onDragEnd} plugins={plugins}>
       <ul {...props} className={className}>
         {children}
       </ul>

@@ -79,8 +79,8 @@ const gate = (
     request,
     {
       maxBytes: MAX_BYTES,
-      tooLarge: () => TOO_LARGE,
-      unreadable: () => UNREADABLE,
+      refusals: () =>
+        Promise.resolve({ tooLarge: TOO_LARGE, unreadable: UNREADABLE }),
     },
     handle
   );
@@ -115,10 +115,7 @@ describe("handlePageUpload", () => {
 
     const handle = vi.fn((form: PageUploadForm) =>
       Promise.resolve(
-        NextResponse.json({
-          episodeId: form.formData.get("episode_id"),
-          message: form.t("errors.rpc.forbidden"),
-        })
+        NextResponse.json({ episodeId: form.formData.get("episode_id") })
       )
     );
 
@@ -129,10 +126,7 @@ describe("handlePageUpload", () => {
       expect.objectContaining({ locale: "en", tenantId: TENANT_ID })
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      episodeId: "EP001",
-      message: FORBIDDEN,
-    });
+    expect(await response.json()).toEqual({ episodeId: "EP001" });
     expect(shareIsFree()).toBe(true);
   });
 

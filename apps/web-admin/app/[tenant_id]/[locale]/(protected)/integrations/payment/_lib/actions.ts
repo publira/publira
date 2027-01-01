@@ -23,7 +23,6 @@ import {
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import {
   getPaymentProvider,
   removeTenantPaymentProvider,
@@ -98,7 +97,7 @@ const tenantPaymentSettingsSchema = async (locale: Locale) => {
  */
 const saveProviderSettings = async (
   formData: FormData,
-  saved: (t: AdminMessageAccessor, provider: string) => string
+  intent: "add" | "save"
 ): Promise<TenantPaymentSettingsFormState> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
@@ -189,8 +188,13 @@ const saveProviderSettings = async (
   // from the public tenant read.
   updateTag(tenantSiteCacheTag(tenantId));
 
+  const provider = declared.provider.displayName;
+
   return {
-    message: saved(t, declared.provider.displayName),
+    message:
+      intent === "add"
+        ? t("admin.settings.payment.provider_added", { provider })
+        : t("admin.settings.payment.provider_saved", { provider }),
     ok: true,
   };
 };
@@ -200,18 +204,14 @@ export const addTenantPaymentProviderAction = async (
   _prevState: TenantPaymentSettingsFormState,
   formData: FormData
 ): Promise<TenantPaymentSettingsFormState> =>
-  await saveProviderSettings(formData, (t, provider) =>
-    t("admin.settings.payment.provider_added", { provider })
-  );
+  await saveProviderSettings(formData, "add");
 
 /** Saves one of the providers the tenant holds, leaving the others alone. */
 export const saveTenantPaymentProviderAction = async (
   _prevState: TenantPaymentSettingsFormState,
   formData: FormData
 ): Promise<TenantPaymentSettingsFormState> =>
-  await saveProviderSettings(formData, (t, provider) =>
-    t("admin.settings.payment.provider_saved", { provider })
-  );
+  await saveProviderSettings(formData, "save");
 
 const removePaymentProviderSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -364,10 +364,12 @@ const tenantTipSettingsSchema = z.object({
 });
 
 /** What the card says of amounts {@link parseTipAmounts} refused. */
-const tipAmountsMessage = (
+const tipAmountsMessage = async (
   result: Extract<TipAmountsResult, { ok: false }>,
-  t: AdminMessageAccessor
-): string => {
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (result.reason) {
     case "amount_invalid": {
       return t("admin.settings.tips.validation.amount_invalid", {
@@ -437,7 +439,11 @@ export const updateTenantTipSettingsAction = async (
   const amounts = parseTipAmounts(parsed.data.amounts, currency, enabled);
 
   if (!amounts.ok) {
-    return refusedField("tip_amounts", tipAmountsMessage(amounts, t), locale);
+    return refusedField(
+      "tip_amounts",
+      await tipAmountsMessage(amounts, locale),
+      locale
+    );
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -576,7 +582,7 @@ export const updateTenantStorePaymentSettingsAction = async (
   ]);
 
   if (serviceAccountKey.mode === SECRET_UPDATE_MODE_REPLACE) {
-    const key = checkServiceAccountKey(serviceAccountKey.value, t);
+    const key = await checkServiceAccountKey(serviceAccountKey.value, locale);
 
     if (!key.ok) {
       return refusedField(fields.serviceAccountKey.name, key.message, locale);

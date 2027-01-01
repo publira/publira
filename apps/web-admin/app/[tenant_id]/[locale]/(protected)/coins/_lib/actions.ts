@@ -42,7 +42,6 @@ import {
 } from "#lib/form-schemas";
 import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import {
   parseTenantPrice,
   rawPriceFormSchema,
@@ -74,8 +73,10 @@ const expiryDaysSchema = (message: string) =>
       .max(COIN_EXPIRY_DAYS_MAX, message)
   );
 
-const coinSettingsSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const coinSettingsSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     coinName: optionalTrimmedString(),
     coinUnitAmount: rawPriceFormSchema,
     contact: optionalTrimmedString(
@@ -102,10 +103,7 @@ const coinSettingsSchema = (t: AdminMessageAccessor) =>
       COIN_TERMS_URL_MAX_LENGTH
     ),
   });
-
-/** The tenant's word for its coins a form posted, or the console's own. */
-const coinNameOrFallback = (posted: string, t: AdminMessageAccessor) =>
-  posted || t("admin.coins.fallback_name");
+};
 
 /** The names a settings form posted, and the fields that refused theirs. */
 interface PostedCoinNames {
@@ -119,11 +117,12 @@ interface PostedCoinNames {
  * readers fall back to is never missing; the others may be left empty, which
  * removes that name.
  */
-const parseCoinNames = (
+const parseCoinNames = async (
   formData: FormData,
   locales: { defaultLocale: Locale; supportedLocales: readonly Locale[] },
-  t: AdminMessageAccessor
-): PostedCoinNames => {
+  locale: Locale
+): Promise<PostedCoinNames> => {
+  const t = await getMessagesFor(locale);
   const nameSchema = optionalTrimmedString(Number.MAX_SAFE_INTEGER);
   const names: CoinName[] = [];
   const fieldErrors: CoinSettingsFieldErrors = {};
@@ -163,7 +162,11 @@ export const updateCoinSettingsAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
-  const t = await getMessagesFor(locale);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    coinSettingsSchema(locale),
+  ]);
 
   const fields = {
     coinName: { kind: "value", name: "coin_name" },
@@ -178,9 +181,7 @@ export const updateCoinSettingsAction = async (
     termsUrl: { kind: "value", name: "terms_url" },
   } as const;
 
-  const parsed = coinSettingsSchema(t).safeParse(
-    toFormDataInput(formData, fields)
-  );
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
     return refusedForm(parsed.error, fields, { locale });
@@ -197,15 +198,16 @@ export const updateCoinSettingsAction = async (
     };
   }
 
-  const { fieldErrors, names } = parseCoinNames(formData, locales, t);
-
-  const coinUnitAmount = await parseTenantPrice(
-    input.coinUnitAmount,
-    input.currency,
-    tenantId,
-    locale,
-    t("admin.coins.settings.validation.unit_amount_invalid")
-  );
+  const [{ fieldErrors, names }, coinUnitAmount] = await Promise.all([
+    parseCoinNames(formData, locales, locale),
+    parseTenantPrice(
+      input.coinUnitAmount,
+      input.currency,
+      tenantId,
+      locale,
+      t("admin.coins.settings.validation.unit_amount_invalid")
+    ),
+  ]);
 
   if (!coinUnitAmount.ok) {
     fieldErrors.coin_unit_amount = coinUnitAmount.message;
@@ -261,7 +263,7 @@ export const updateCoinSettingsAction = async (
   const result = await withAdminSessionReauth(() =>
     updateCoinSettings(
       {
-        coinName: coinNameOrFallback(input.coinName, t),
+        coinName: input.coinName || t("admin.coins.fallback_name"),
         currency: coinUnitAmount.currency,
         defaultLocale: locales.defaultLocale,
         settings: {
@@ -296,8 +298,10 @@ export const updateCoinSettingsAction = async (
   return { message: t("admin.coins.settings.saved"), ok: true };
 };
 
-const packFieldsSchema = (t: AdminMessageAccessor, coinName: string) =>
-  z.object({
+const packFieldsSchema = async (coinName: string, locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     bonusCoins: nonNegativeIntFormSchema(
       t("admin.coins.packs.validation.bonus_coins_invalid", {
         coin_name: coinName,
@@ -333,6 +337,7 @@ const packFieldsSchema = (t: AdminMessageAccessor, coinName: string) =>
     price: rawPriceFormSchema,
     priceCurrency: optionalTrimmedString(),
   });
+};
 
 const packFormFields = {
   bonusCoins: { kind: "value", name: "bonus_coins" },
@@ -356,8 +361,7 @@ const parsePackFields = async (
   formData: FormData,
   tenantId: string,
   coinName: string,
-  locale: Locale,
-  t: AdminMessageAccessor
+  locale: Locale
 ): Promise<
   | {
       ok: true;
@@ -372,9 +376,12 @@ const parsePackFields = async (
   | RefusedForm
   | { ok: false; message: string }
 > => {
-  const parsed = packFieldsSchema(t, coinName).safeParse(
-    toFormDataInput(formData, packFormFields)
-  );
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    packFieldsSchema(coinName, locale),
+  ]);
+
+  const parsed = schema.safeParse(toFormDataInput(formData, packFormFields));
 
   if (!parsed.success) {
     return refusedForm(parsed.error, packFormFields, { locale });
@@ -447,9 +454,9 @@ export const createCoinPackAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const coinName = coinNameOrFallback(parsed.data.coinName, t);
+  const coinName = parsed.data.coinName || t("admin.coins.fallback_name");
 
-  const fields = await parsePackFields(formData, tenantId, coinName, locale, t);
+  const fields = await parsePackFields(formData, tenantId, coinName, locale);
 
   if (!fields.ok) {
     return fields;
@@ -525,7 +532,7 @@ export const updateCoinPackAction = async (
   }
 
   const { id, onSale } = parsed.data;
-  const coinName = coinNameOrFallback(parsed.data.coinName, t);
+  const coinName = parsed.data.coinName || t("admin.coins.fallback_name");
 
   const result = await withAdminSessionReauth<UpdatePackResult>(async () => {
     const current = await readCoinPacksForWrite(tenantId, locale);
@@ -555,13 +562,7 @@ export const updateCoinPackAction = async (
       );
     }
 
-    const fields = await parsePackFields(
-      formData,
-      tenantId,
-      coinName,
-      locale,
-      t
-    );
+    const fields = await parsePackFields(formData, tenantId, coinName, locale);
 
     if (!fields.ok) {
       return fields;

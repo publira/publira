@@ -437,14 +437,14 @@ export const updateGenreEyeCatchAction = async (
 
   const unconfirmed =
     upload &&
-    unconfirmedImageMessage(
-      t,
+    (await unconfirmedImageMessage(
       {
         updatedAt: result.genre.eyeCatchImageUpdatedAt,
         variants: result.genre.eyeCatchImageVariants,
       },
-      currentEyeCatchImageUpdatedAt
-    );
+      currentEyeCatchImageUpdatedAt,
+      locale
+    ));
 
   if (unconfirmed) {
     return { message: unconfirmed, ok: false };
@@ -458,11 +458,15 @@ export const uploadGenreEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
   return uploadAspectImage(formData, {
+    locale,
+    tenantId,
     idField: "genre_id",
-    idMissingMessage: (t) => t("admin.genres.validation.id_missing"),
-    upload: async (input, locale) => {
+    idMissingMessage: t("admin.genres.validation.id_missing"),
+    upload: async (input) => {
       const result = await uploadGenreEyeCatchAspectImage(input, locale);
 
       if (result.ok) {

@@ -30,7 +30,6 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
 import {
   bookstoreLinkFieldName,
@@ -292,12 +291,11 @@ const writeVolume = async (
   locale: Locale,
   write: (sessionId: string) => Promise<{ volume?: RawVolume }>,
   failure: {
-    fallback: (t: AdminMessageAccessor) => string;
-    fieldErrors?: (
-      cause: unknown,
-      t: AdminMessageAccessor
-    ) => VolumeFieldErrors;
-    overrides?: (cause: unknown) => Promise<RpcErrorMessageOverrides>;
+    fallback: string;
+    fieldErrors?: (cause: unknown) => Promise<VolumeFieldErrors>;
+    overrides?: (
+      cause: unknown
+    ) => Promise<RpcErrorMessageOverrides> | RpcErrorMessageOverrides;
   }
 ): Promise<SaveVolumeResult> => {
   const [t, sessionId] = await Promise.all([
@@ -313,7 +311,7 @@ const writeVolume = async (
     const response = await write(sessionId);
 
     if (!response.volume?.id?.trim()) {
-      return { message: failure.fallback(t), ok: false };
+      return { message: failure.fallback, ok: false };
     }
 
     return { ok: true, volume: mapVolume(response.volume) };
@@ -321,7 +319,7 @@ const writeVolume = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const fieldErrors = failure.fieldErrors?.(error, t) ?? {};
+    const fieldErrors = (await failure.fieldErrors?.(error)) ?? {};
     const [fieldMessage] = Object.values(fieldErrors);
 
     if (fieldMessage) {
@@ -329,7 +327,7 @@ const writeVolume = async (
     }
 
     return {
-      message: rpcErrorMessage(error, failure.fallback(t), {
+      message: rpcErrorMessage(error, failure.fallback, {
         locale,
         overrides: await failure.overrides?.(error),
       }),
@@ -342,11 +340,13 @@ const writeVolume = async (
  * Creates an unpublished volume at the end of the series' volumes, holding no
  * episodes yet.
  */
-export const createVolume = (
+export const createVolume = async (
   input: VolumeFields & { seriesId: string },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.createVolume(
@@ -360,28 +360,27 @@ export const createVolume = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.save_failed"),
-      overrides: async (error) => {
-        const t = await getMessagesFor(locale);
-
-        return {
-          ...(await saveOverrides(error, locale)),
-          "not-found": t("admin.series.volumes.errors.series_not_found"),
-          precondition: t("admin.series.volumes.errors.limit_reached"),
-        };
-      },
+      fallback: t("admin.series.volumes.save_failed"),
+      overrides: async (error) => ({
+        ...(await saveOverrides(error, locale)),
+        "not-found": t("admin.series.volumes.errors.series_not_found"),
+        precondition: t("admin.series.volumes.errors.limit_reached"),
+      }),
     }
   );
+};
 
 /**
  * Replaces the title and the price together. A purchase already made keeps the
  * price it was made at.
  */
-export const updateVolume = (
+export const updateVolume = async (
   input: VolumeFields & { id: string },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.updateVolume(
@@ -395,20 +394,23 @@ export const updateVolume = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.save_failed"),
+      fallback: t("admin.series.volumes.save_failed"),
       overrides: (error) => saveOverrides(error, locale),
     }
   );
+};
 
 /**
  * Puts the volume on sale, or takes it off. The API refuses to put a volume
  * holding no episodes on sale.
  */
-export const publishVolume = (
+export const publishVolume = async (
   input: { id: string; published: boolean; tenantId: string },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.publishVolume(
@@ -420,17 +422,14 @@ export const publishVolume = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.sale.failed"),
-      overrides: async () => {
-        const t = await getMessagesFor(locale);
-
-        return {
-          "not-found": t("admin.series.volumes.errors.not_found"),
-          precondition: t("admin.series.volumes.sale.errors.no_episodes"),
-        };
-      },
+      fallback: t("admin.series.volumes.sale.failed"),
+      overrides: () => ({
+        "not-found": t("admin.series.volumes.errors.not_found"),
+        precondition: t("admin.series.volumes.sale.errors.no_episodes"),
+      }),
     }
   );
+};
 
 /**
  * Replaces the episodes the volume holds, in the order given.
@@ -440,11 +439,13 @@ export const publishVolume = (
  * volume that has: each is a list composed from a screen that no longer
  * matches what is stored, since the screen offers none of them.
  */
-export const setVolumeEpisodes = (
+export const setVolumeEpisodes = async (
   input: { episodeIds: string[]; id: string; tenantId: string },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.setVolumeEpisodes(
@@ -456,30 +457,29 @@ export const setVolumeEpisodes = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.episodes.save_failed"),
-      overrides: async () => {
-        const t = await getMessagesFor(locale);
-
-        return {
-          "invalid-argument": t(
-            "admin.series.volumes.episodes.validation.invalid"
-          ),
-          "not-found": t("admin.series.volumes.errors.not_found"),
-          precondition: t("admin.series.volumes.episodes.errors.conflict"),
-        };
-      },
+      fallback: t("admin.series.volumes.episodes.save_failed"),
+      overrides: () => ({
+        "invalid-argument": t(
+          "admin.series.volumes.episodes.validation.invalid"
+        ),
+        "not-found": t("admin.series.volumes.errors.not_found"),
+        precondition: t("admin.series.volumes.episodes.errors.conflict"),
+      }),
     }
   );
+};
 
 /**
  * The field of the link the API refused, worded with the row's number. The
  * API stops at the first link it cannot store, so this is at most one field.
  */
-const bookstoreLinkFieldErrors = (
+const bookstoreLinkFieldErrors = async (
   cause: unknown,
-  t: AdminMessageAccessor,
-  count: number
-) => {
+  count: number,
+  locale: Locale
+): Promise<VolumeFieldErrors> => {
+  const t = await getMessagesFor(locale);
+
   for (let index = 0; index < count; index += 1) {
     const number = index + 1;
     const label = bookstoreLinkFieldName(index, "label");
@@ -515,15 +515,17 @@ const bookstoreLinkFieldErrors = (
  * leaves it with none. The title, the price, and the episodes stay as they
  * are.
  */
-export const setVolumeBookstoreLinks = (
+export const setVolumeBookstoreLinks = async (
   input: {
     bookstoreLinks: { label: string; url: string }[];
     id: string;
     tenantId: string;
   },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.setVolumeBookstoreLinks(
@@ -535,26 +537,20 @@ export const setVolumeBookstoreLinks = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.bookstore_links.save_failed"),
-      fieldErrors: (cause, t) =>
-        bookstoreLinkFieldErrors(cause, t, input.bookstoreLinks.length),
-      overrides: async (cause) => {
-        const t = await getMessagesFor(locale);
-
-        return {
-          "invalid-argument": rpcErrorHasFieldViolation(
-            cause,
-            "bookstore_links"
-          )
-            ? t("admin.series.volumes.bookstore_links.validation.limit", {
-                max: MAX_VOLUME_BOOKSTORE_LINKS,
-              })
-            : undefined,
-          "not-found": t("admin.series.volumes.errors.not_found"),
-        };
-      },
+      fallback: t("admin.series.volumes.bookstore_links.save_failed"),
+      fieldErrors: (cause) =>
+        bookstoreLinkFieldErrors(cause, input.bookstoreLinks.length, locale),
+      overrides: (cause) => ({
+        "invalid-argument": rpcErrorHasFieldViolation(cause, "bookstore_links")
+          ? t("admin.series.volumes.bookstore_links.validation.limit", {
+              max: MAX_VOLUME_BOOKSTORE_LINKS,
+            })
+          : undefined,
+        "not-found": t("admin.series.volumes.errors.not_found"),
+      }),
     }
   );
+};
 
 /**
  * Writes the series' volume order.
@@ -649,7 +645,7 @@ const coverOverrides = async (
  * Gives the volume a cover, replacing the one it has. All four ratios are cut
  * out of the one image, from its centre.
  */
-export const uploadVolumeCoverImage = (
+export const uploadVolumeCoverImage = async (
   input: {
     id: string;
     imageContentType?: string;
@@ -657,8 +653,10 @@ export const uploadVolumeCoverImage = (
     tenantId: string;
   },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.uploadVolumeCoverImage(
@@ -671,20 +669,23 @@ export const uploadVolumeCoverImage = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.cover.failed"),
+      fallback: t("admin.series.volumes.cover.failed"),
       overrides: (error) => coverOverrides(error, locale),
     }
   );
+};
 
 /**
  * Takes the volume's cover away, so the series' cover image is shown in its
  * place.
  */
-export const deleteVolumeCoverImage = (
+export const deleteVolumeCoverImage = async (
   input: { id: string; tenantId: string },
   locale: Locale
-): Promise<SaveVolumeResult> =>
-  writeVolume(
+): Promise<SaveVolumeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeVolume(
     locale,
     (sessionId) =>
       apiClient.series.deleteVolumeCoverImage(
@@ -692,7 +693,8 @@ export const deleteVolumeCoverImage = (
         withSessionHeaders(sessionId)
       ),
     {
-      fallback: (t) => t("admin.series.volumes.cover.failed"),
+      fallback: t("admin.series.volumes.cover.failed"),
       overrides: (error) => coverOverrides(error, locale),
     }
   );
+};

@@ -14,36 +14,17 @@ import {
 } from "#lib/tenant-policy-shared";
 import type { TenantRetentionOverrides } from "#lib/tenant-retention-settings";
 
-type Translate = Awaited<ReturnType<typeof getMessagesFor>>;
-
 /**
  * The revision the form was rendered at, so the server can refuse a stale save.
  * Zero is a tenant that has saved nothing yet, not a missing field.
  */
-const revisionSchema = (t: Translate) =>
+const revisionSchema = (message: string) =>
   z.preprocess(
     (value) => (isFormText(value) ? value.trim() : ""),
     z
       .string()
-      .regex(
-        /^\d{1,19}$/u,
-        t("admin.settings.policy.validation.revision_invalid")
-      )
+      .regex(/^\d{1,19}$/u, message)
       .transform(BigInt)
-  );
-
-const limitSchema = (t: Translate, setting: string) =>
-  optionalBoundedIntFormSchema(
-    t("admin.settings.policy.community.validation.limit_invalid", { setting }),
-    {
-      // The API refuses a limit above the platform's, which binds first.
-      max: MAX_INT32,
-      maxMessage: t(
-        "admin.settings.policy.community.validation.limit_too_large",
-        { setting }
-      ),
-      min: MIN_POLICY_VALUE,
-    }
   );
 
 /**
@@ -187,6 +168,22 @@ export const communityLimitsFormSchema = async (
     "admin.settings.policy.community.notification_settings_legend"
   );
 
+  const limitSchema = (setting: string) =>
+    optionalBoundedIntFormSchema(
+      t("admin.settings.policy.community.validation.limit_invalid", {
+        setting,
+      }),
+      {
+        // The API refuses a limit above the platform's, which binds first.
+        max: MAX_INT32,
+        maxMessage: t(
+          "admin.settings.policy.community.validation.limit_too_large",
+          { setting }
+        ),
+        min: MIN_POLICY_VALUE,
+      }
+    );
+
   const dayBelowMinute = (setting: string) =>
     t("admin.settings.policy.community.validation.day_below_minute", {
       setting,
@@ -200,14 +197,14 @@ export const communityLimitsFormSchema = async (
 
   return z
     .object({
-      commentPostPerDay: limitSchema(t, commentPost),
-      commentPostPerMinute: limitSchema(t, commentPost),
-      commentReportPerDay: limitSchema(t, commentReport),
-      commentReportPerMinute: limitSchema(t, commentReport),
-      contactPerAccountPerDay: limitSchema(t, perAccount),
-      contactPerAccountPerHour: limitSchema(t, perAccount),
-      contactPerClientPerDay: limitSchema(t, perClient),
-      contactPerClientPerHour: limitSchema(t, perClient),
+      commentPostPerDay: limitSchema(commentPost),
+      commentPostPerMinute: limitSchema(commentPost),
+      commentReportPerDay: limitSchema(commentReport),
+      commentReportPerMinute: limitSchema(commentReport),
+      contactPerAccountPerDay: limitSchema(perAccount),
+      contactPerAccountPerHour: limitSchema(perAccount),
+      contactPerClientPerDay: limitSchema(perClient),
+      contactPerClientPerHour: limitSchema(perClient),
       duplicateCommentWindowMinutes: optionalBoundedIntFormSchema(
         t("admin.settings.policy.community.validation.window_invalid"),
         {
@@ -215,13 +212,15 @@ export const communityLimitsFormSchema = async (
           min: MIN_POLICY_VALUE,
         }
       ),
-      episodeRatingPerDay: limitSchema(t, episodeRating),
-      episodeRatingPerMinute: limitSchema(t, episodeRating),
-      notificationSettingsPerDay: limitSchema(t, notificationSettings),
-      notificationSettingsPerMinute: limitSchema(t, notificationSettings),
-      revision: revisionSchema(t),
-      viewerPreferencesPerDay: limitSchema(t, viewerPreferences),
-      viewerPreferencesPerMinute: limitSchema(t, viewerPreferences),
+      episodeRatingPerDay: limitSchema(episodeRating),
+      episodeRatingPerMinute: limitSchema(episodeRating),
+      notificationSettingsPerDay: limitSchema(notificationSettings),
+      notificationSettingsPerMinute: limitSchema(notificationSettings),
+      revision: revisionSchema(
+        t("admin.settings.policy.validation.revision_invalid")
+      ),
+      viewerPreferencesPerDay: limitSchema(viewerPreferences),
+      viewerPreferencesPerMinute: limitSchema(viewerPreferences),
     })
     .superRefine(
       refineLimitPairs([
@@ -349,7 +348,9 @@ export const retentionSettingsFormSchema = async (
       dailyRankingSnapshotDays: days(
         t("admin.settings.policy.retention.daily_ranking_legend")
       ),
-      revision: revisionSchema(t),
+      revision: revisionSchema(
+        t("admin.settings.policy.validation.revision_invalid")
+      ),
       weeklyRankingSnapshotDays: days(
         t("admin.settings.policy.retention.weekly_ranking_legend")
       ),

@@ -19,7 +19,6 @@ import {
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import {
   createPage,
   createPageTranslation,
@@ -55,23 +54,34 @@ import type {
  * The language of the translation a request names, blank on a page whose
  * default one it means.
  */
-const optionalTranslationLocale = (t: AdminMessageAccessor) =>
-  z.preprocess(
+const optionalTranslationLocale = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.preprocess(
     (value) => (value === "" ? undefined : value),
     z
       .enum(getLocales(), { error: t("admin.pages.validation.locale_invalid") })
       .optional()
   );
+};
 
-const requiredTranslationLocale = (t: AdminMessageAccessor) =>
-  z.enum(getLocales(), { error: t("admin.pages.validation.locale_invalid") });
+const requiredTranslationLocale = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
 
-const requiredTitle = (t: AdminMessageAccessor) =>
-  requiredTrimmedString(
+  return z.enum(getLocales(), {
+    error: t("admin.pages.validation.locale_invalid"),
+  });
+};
+
+const requiredTitle = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return requiredTrimmedString(
     t("admin.pages.validation.title_required"),
     255,
     t("admin.pages.validation.title_too_long")
   );
+};
 
 /** A body as it was typed: Markdown gives a leading or trailing space meaning. */
 const markdownFormSchema = z
@@ -79,24 +89,37 @@ const markdownFormSchema = z
   .optional()
   .transform((value) => value ?? "");
 
-const createPageSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const createPageSchema = async (locale: Locale) => {
+  const [t, title, translationLocale] = await Promise.all([
+    getMessagesFor(locale),
+    requiredTitle(locale),
+    optionalTranslationLocale(locale),
+  ]);
+
+  return z.object({
     contentMarkdown: markdownFormSchema,
     displayInFooter: checkboxOnFormSchema,
     slug: optionalTrimmedString(
       255,
       t("admin.pages.validation.slug_too_long")
     ).transform((value) => normalizePageSlugInput(value)),
-    title: requiredTitle(t),
-    translationLocale: optionalTranslationLocale(t),
+    title,
+    translationLocale,
   });
+};
 
 /** The page a request acts on, and the translation of it the screen shows. */
-const pageSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const pageSchema = async (locale: Locale) => {
+  const [t, translationLocale] = await Promise.all([
+    getMessagesFor(locale),
+    optionalTranslationLocale(locale),
+  ]);
+
+  return z.object({
     pageId: requiredRecordId(t("admin.pages.validation.update_id_missing")),
-    translationLocale: optionalTranslationLocale(t),
+    translationLocale,
   });
+};
 
 const pageFormFields = {
   pageId: { kind: "value", name: "page_id" },
@@ -104,26 +127,38 @@ const pageFormFields = {
 } as const;
 
 /** {@link pageSchema}, and one version of that translation. */
-const pageVersionSchema = (t: AdminMessageAccessor) =>
-  pageSchema(t).extend({
+const pageVersionSchema = async (locale: Locale) => {
+  const [t, page] = await Promise.all([
+    getMessagesFor(locale),
+    pageSchema(locale),
+  ]);
+
+  return page.extend({
     versionId: requiredRecordId(t("admin.pages.validation.version_id_missing")),
   });
+};
 
 const pageVersionFormFields = {
   ...pageFormFields,
   versionId: { kind: "value", name: "version_id" },
 } as const;
 
-const savePageSchema = (t: AdminMessageAccessor) =>
-  pageSchema(t).extend({
+const savePageSchema = async (locale: Locale) => {
+  const [page, title] = await Promise.all([
+    pageSchema(locale),
+    requiredTitle(locale),
+  ]);
+
+  return page.extend({
     contentMarkdown: markdownFormSchema,
     displayInFooter: checkboxOnFormSchema,
     // What the edit screen loaded, so the save can tell which half changed.
     initialContentMarkdown: markdownFormSchema,
     initialDisplayInFooter: flagOneFormSchema,
     initialTitle: optionalTrimmedString(),
-    title: requiredTitle(t),
+    title,
   });
+};
 
 const toFailure = (message: string): NonNullable<PageFormState> => ({
   message,
@@ -140,9 +175,12 @@ const toFailure = (message: string): NonNullable<PageFormState> => ({
 const unofferedLocaleMessage = async (
   tenantId: string,
   translationLocale: Locale,
-  t: AdminMessageAccessor
+  locale: Locale
 ): Promise<string | undefined> => {
-  const locales = await findTenantLocales(tenantId);
+  const [t, locales] = await Promise.all([
+    getMessagesFor(locale),
+    findTenantLocales(tenantId),
+  ]);
 
   if (!locales) {
     return t("admin.pages.validation.locales_unavailable");
@@ -160,8 +198,6 @@ export const createPageAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const t = await getMessagesFor(locale);
-
   const fields = {
     contentMarkdown: { kind: "value", name: "content_markdown" },
     displayInFooter: { kind: "value", name: "display_in_footer" },
@@ -170,9 +206,8 @@ export const createPageAction = async (
     translationLocale: { kind: "value", name: "translation_locale" },
   } as const;
 
-  const parsed = createPageSchema(t).safeParse(
-    toFormDataInput(formData, fields)
-  );
+  const schema = await createPageSchema(locale);
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
     return refusedForm(parsed.error, fields, {
@@ -187,7 +222,7 @@ export const createPageAction = async (
     const unoffered = await unofferedLocaleMessage(
       tenantId,
       parsed.data.translationLocale,
-      t
+      locale
     );
 
     if (unoffered) {
@@ -277,7 +312,8 @@ export const savePageAction = async (
     title: "value",
   } as const;
 
-  const parsed = savePageSchema(t).safeParse(toFormDataInput(formData, fields));
+  const schema = await savePageSchema(locale);
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
     return refusedForm(parsed.error, fields, {
@@ -373,9 +409,9 @@ export const publishVersionAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const t = await getMessagesFor(locale);
+  const schema = await pageVersionSchema(locale);
 
-  const parsed = pageVersionSchema(t)
+  const parsed = schema
     .extend({ requireAgreement: flagOneFormSchema })
     .safeParse(
       toFormDataInput(formData, {
@@ -421,11 +457,9 @@ export const unpublishPageAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const t = await getMessagesFor(locale);
+  const schema = await pageSchema(locale);
 
-  const parsed = pageSchema(t).safeParse(
-    toFormDataInput(formData, pageFormFields)
-  );
+  const parsed = schema.safeParse(toFormDataInput(formData, pageFormFields));
 
   if (!parsed.success) {
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
@@ -454,9 +488,9 @@ export const rollbackVersionAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const t = await getMessagesFor(locale);
+  const schema = await pageVersionSchema(locale);
 
-  const parsed = pageVersionSchema(t).safeParse(
+  const parsed = schema.safeParse(
     toFormDataInput(formData, pageVersionFormFields)
   );
 
@@ -497,8 +531,8 @@ export const readPageVersionAction = async (input: {
   versionId: string;
 }): Promise<ReadPageVersionState> => {
   const { locale, tenantId } = await getActionContext(input.tenantId);
-  const t = await getMessagesFor(locale);
-  const parsed = pageVersionSchema(t).safeParse(input);
+  const schema = await pageVersionSchema(locale);
+  const parsed = schema.safeParse(input);
 
   if (!parsed.success) {
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
@@ -521,12 +555,18 @@ export const addPageTranslationAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const t = await getMessagesFor(locale);
+  const [schema, requiredTitleSchema, requiredLocaleSchema] = await Promise.all(
+    [
+      pageSchema(locale),
+      requiredTitle(locale),
+      requiredTranslationLocale(locale),
+    ]
+  );
 
-  const parsed = pageSchema(t)
+  const parsed = schema
     .extend({
-      title: requiredTitle(t),
-      translationLocale: requiredTranslationLocale(t),
+      title: requiredTitleSchema,
+      translationLocale: requiredLocaleSchema,
     })
     .safeParse(
       toFormDataInput(formData, { ...pageFormFields, title: "value" })
@@ -541,7 +581,7 @@ export const addPageTranslationAction = async (
   const unoffered = await unofferedLocaleMessage(
     tenantId,
     translationLocale,
-    t
+    locale
   );
 
   if (unoffered) {
@@ -577,10 +617,13 @@ export const deletePageTranslationAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const t = await getMessagesFor(locale);
+  const [schema, requiredLocaleSchema] = await Promise.all([
+    pageSchema(locale),
+    requiredTranslationLocale(locale),
+  ]);
 
-  const parsed = pageSchema(t)
-    .extend({ translationLocale: requiredTranslationLocale(t) })
+  const parsed = schema
+    .extend({ translationLocale: requiredLocaleSchema })
     .safeParse(toFormDataInput(formData, pageFormFields));
 
   if (!parsed.success) {
@@ -603,10 +646,13 @@ export const deletePageTranslationAction = async (
   redirect(pageEditPath(pageId, undefined, "translation_deleted"));
 };
 
-const deletePageSchema = (t: AdminMessageAccessor) =>
-  pageSchema(t)
+const deletePageSchema = async (locale: Locale) => {
+  const page = await pageSchema(locale);
+
+  return page
     .omit({ translationLocale: true })
     .extend({ slugConfirmation: z.string().catch("") });
+};
 
 /**
  * The editor of a translation that is published, where its **Unpublish** is.
@@ -639,9 +685,13 @@ export const deletePageAction = async (
 ): Promise<PageDeleteActionState> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
-  const t = await getMessagesFor(locale);
 
-  const parsed = deletePageSchema(t).safeParse(
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    deletePageSchema(locale),
+  ]);
+
+  const parsed = schema.safeParse(
     toFormDataInput(formData, {
       pageId: { kind: "value", name: "page_id" },
       slugConfirmation: { kind: "value", name: "slug_confirmation" },

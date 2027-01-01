@@ -15,7 +15,7 @@ export type EyeCatchEntity =
 /**
  * What a ratio is called on screen, rendered as its own catalog string.
  *
- * `eyeCatchAspectName` is the same name resolved to a string, for the
+ * `useEyeCatchAspectName` is the same name resolved to a string, for the
  * attributes a Client Component sets.
  */
 export const EyeCatchAspectNameMessage = ({

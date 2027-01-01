@@ -21,7 +21,6 @@ import {
   requiredRecordId,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import {
   parseTenantPrice,
   rawPriceFormSchema,
@@ -57,8 +56,10 @@ const instantFormSchema = z.preprocess(
 );
 
 /** A blank limit is no limit, which the API takes as `0`. */
-const limitsSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const limitsSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     endsAt: instantFormSchema,
     maxRedemptions: nonNegativeIntFormSchema(
       t("admin.promotion_codes.validation.limit_invalid")
@@ -68,6 +69,7 @@ const limitsSchema = (t: AdminMessageAccessor) =>
     ),
     startsAt: instantFormSchema,
   });
+};
 
 const limitsFormFields = {
   endsAt: { kind: "value", name: "ends_at" },
@@ -86,12 +88,12 @@ const limitsFormFields = {
  * at or before the start is refused here as the API refuses it, so the
  * operator is answered beside the field.
  */
-const toWindow = (
+const toWindow = async (
   input: { endsAt: string; startsAt: string },
   timeZone: string,
-  locale: Locale,
-  t: AdminMessageAccessor
-): { endsAt: string; ok: true; startsAt: string } | RefusedForm => {
+  locale: Locale
+): Promise<{ endsAt: string; ok: true; startsAt: string } | RefusedForm> => {
+  const t = await getMessagesFor(locale);
   const startsAt = toInstantIsoString(input.startsAt, timeZone);
   const endsAt = toInstantIsoString(input.endsAt, timeZone);
   const start = parseInstant(startsAt);
@@ -126,8 +128,13 @@ const toWindow = (
   return { endsAt, startsAt, ok: true };
 };
 
-const createSchema = (t: AdminMessageAccessor) =>
-  limitsSchema(t).extend({
+const createSchema = async (locale: Locale) => {
+  const [t, limits] = await Promise.all([
+    getMessagesFor(locale),
+    limitsSchema(locale),
+  ]);
+
+  return limits.extend({
     code: z
       .string({ error: t("admin.promotion_codes.validation.code_invalid") })
       .trim()
@@ -145,6 +152,7 @@ const createSchema = (t: AdminMessageAccessor) =>
       error: t("admin.promotion_codes.validation.target_kind_required"),
     }),
   });
+};
 
 /**
  * The discount the form posted: a whole percentage from 1 to 100, or an
@@ -158,13 +166,14 @@ const toDiscountValue = async (
     discountValue: string;
     tenantId: string;
   },
-  locale: Locale,
-  t: AdminMessageAccessor
+  locale: Locale
 ): Promise<
   | { currency: string; ok: true; value: number }
   | RefusedForm
   | { message: string; ok: false }
 > => {
+  const t = await getMessagesFor(locale);
+
   if (input.discountKind === "percent") {
     const percent = boundedIntFormSchema(
       t("admin.promotion_codes.validation.percent_invalid"),
@@ -222,7 +231,9 @@ export const createPromotionCodeAction = async (
     targetKind: { kind: "value", name: "target_kind" },
   } as const;
 
-  const parsed = createSchema(t)
+  const schema = await createSchema(locale);
+
+  const parsed = schema
     .superRefine((value, context) => {
       if (value.targetKind !== "catalog" && value.targetId === "") {
         context.addIssue({
@@ -239,7 +250,7 @@ export const createPromotionCodeAction = async (
   }
 
   const [discount, timeZone] = await Promise.all([
-    toDiscountValue({ ...parsed.data, tenantId }, locale, t),
+    toDiscountValue({ ...parsed.data, tenantId }, locale),
     readTenantTimeZone(tenantId),
   ]);
 
@@ -251,7 +262,7 @@ export const createPromotionCodeAction = async (
     return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
   }
 
-  const window = toWindow(parsed.data, timeZone, locale, t);
+  const window = await toWindow(parsed.data, timeZone, locale);
 
   if (!window.ok) {
     return window;
@@ -294,8 +305,11 @@ export const createPromotionCodeAction = async (
   );
 };
 
-const codeIdSchema = (t: AdminMessageAccessor) =>
-  requiredRecordId(t("admin.promotion_codes.validation.code_missing"));
+const codeIdSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return requiredRecordId(t("admin.promotion_codes.validation.code_missing"));
+};
 
 /**
  * Saves the window and the limits the drawer's edit form submitted, and goes
@@ -307,7 +321,12 @@ export const updatePromotionCodeAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
-  const t = await getMessagesFor(locale);
+
+  const [t, limits, codeId] = await Promise.all([
+    getMessagesFor(locale),
+    limitsSchema(locale),
+    codeIdSchema(locale),
+  ]);
 
   const fields = {
     ...limitsFormFields,
@@ -315,9 +334,9 @@ export const updatePromotionCodeAction = async (
     listToken: { kind: "value", name: "list_token" },
   } as const;
 
-  const parsed = limitsSchema(t)
+  const parsed = limits
     .extend({
-      id: codeIdSchema(t),
+      id: codeId,
       listToken: z.string().trim().catch(""),
     })
     .safeParse(toFormDataInput(formData, fields));
@@ -334,7 +353,7 @@ export const updatePromotionCodeAction = async (
     return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
   }
 
-  const window = toWindow(parsed.data, timeZone, locale, t);
+  const window = await toWindow(parsed.data, timeZone, locale);
 
   if (!window.ok) {
     return window;
@@ -378,11 +397,15 @@ export const setPromotionCodePausedAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
-  const t = await getMessagesFor(locale);
+
+  const [t, codeId] = await Promise.all([
+    getMessagesFor(locale),
+    codeIdSchema(locale),
+  ]);
 
   const parsed = z
     .object({
-      id: codeIdSchema(t),
+      id: codeId,
       paused: z.enum(["0", "1"]).transform((value) => value === "1"),
     })
     .safeParse(
@@ -421,11 +444,11 @@ export const deletePromotionCodeAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
-  const t = await getMessagesFor(locale);
+  const codeId = await codeIdSchema(locale);
 
   const parsed = z
     .object({
-      id: codeIdSchema(t),
+      id: codeId,
       listToken: z.string().trim().catch(""),
     })
     .safeParse(
@@ -455,13 +478,16 @@ export const deletePromotionCodeAction = async (
   redirect(`/promotion-codes${query}${separator}deleted=1`);
 };
 
-const targetOptionsSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const targetOptionsSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     kind: z.enum(["episode", "volume"]),
     seriesId: requiredRecordId(
       t("admin.promotion_codes.validation.series_missing")
     ),
   });
+};
 
 /**
  * The episodes or the volumes of the series the target picker chose, for the
@@ -474,8 +500,13 @@ export const listPromotionCodeTargetOptionsAction = async (input: {
   tenantId: string;
 }): Promise<ListPromotionCodeTargetOptionsResult> => {
   const { locale, tenantId } = await getActionContext(input.tenantId);
-  const t = await getMessagesFor(locale);
-  const parsed = targetOptionsSchema(t).safeParse(input);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    targetOptionsSchema(locale),
+  ]);
+
+  const parsed = schema.safeParse(input);
 
   if (!parsed.success) {
     return {

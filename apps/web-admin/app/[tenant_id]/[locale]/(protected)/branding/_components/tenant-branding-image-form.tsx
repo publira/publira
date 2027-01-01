@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { tenantBrandingVariant } from "#lib/tenant-branding-image";
 import type {
   TenantBrandingImage,
@@ -21,7 +20,6 @@ import type {
 import { updateTenantBrandingImageAction } from "../_lib/actions";
 
 interface BrandingImageCard {
-  alt: (t: AdminMessageAccessor) => string;
   current: ReactNode;
   deleteDescription: ReactNode;
   deleteTitle: ReactNode;
@@ -46,7 +44,6 @@ interface BrandingImageCard {
 const BRANDING_IMAGE_CARDS: Record<TenantBrandingImageKind, BrandingImageCard> =
   {
     icon: {
-      alt: (t) => t("admin.settings.icon.current"),
       current: <Message message="admin.settings.icon.current" />,
       deleteDescription: (
         <Message message="admin.settings.icon.delete_description" />
@@ -63,7 +60,6 @@ const BRANDING_IMAGE_CARDS: Record<TenantBrandingImageKind, BrandingImageCard> =
       previewClassName: cn("size-16"),
     },
     logo: {
-      alt: (t) => t("admin.settings.logo.current"),
       current: <Message message="admin.settings.logo.current" />,
       deleteDescription: (
         <Message message="admin.settings.logo.delete_description" />
@@ -80,7 +76,6 @@ const BRANDING_IMAGE_CARDS: Record<TenantBrandingImageKind, BrandingImageCard> =
       previewClassName: cn("h-16 w-auto max-w-full"),
     },
     sign_in_image: {
-      alt: (t) => t("admin.settings.sign_in_image.current"),
       current: <Message message="admin.settings.sign_in_image.current" />,
       deleteDescription: (
         <Message message="admin.settings.sign_in_image.delete_description" />
@@ -123,6 +118,13 @@ export const TenantBrandingImageForm = async ({
   tenantId,
 }: TenantBrandingImageFormProps) => {
   const t = await getMessages();
+
+  const alt = {
+    icon: t("admin.settings.icon.current"),
+    logo: t("admin.settings.logo.current"),
+    sign_in_image: t("admin.settings.sign_in_image.current"),
+  } satisfies Record<TenantBrandingImageKind, string>;
+
   const card = BRANDING_IMAGE_CARDS[kind];
   const formId = `tenant-branding-image-${kind}`;
   const preview = tenantBrandingVariant(image);
@@ -164,7 +166,7 @@ export const TenantBrandingImageForm = async ({
           <Field.Content>
             {preview ? (
               <Image
-                alt={card.alt(t)}
+                alt={alt[kind]}
                 className={cn(
                   "rounded-control border bg-card object-contain",
                   card.previewClassName

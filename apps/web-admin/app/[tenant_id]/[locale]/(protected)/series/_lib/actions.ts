@@ -532,14 +532,14 @@ export const updateSeriesEyeCatchAction = async (
 
   const unconfirmed =
     upload &&
-    unconfirmedImageMessage(
-      t,
+    (await unconfirmedImageMessage(
       {
         updatedAt: result.series.eyeCatchImageUpdatedAt,
         variants: result.series.eyeCatchImageVariants,
       },
-      currentEyeCatchImageUpdatedAt
-    );
+      currentEyeCatchImageUpdatedAt,
+      locale
+    ));
 
   if (unconfirmed) {
     return toFailure(unconfirmed);
@@ -721,11 +721,15 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
   return uploadAspectImage(formData, {
+    locale,
+    tenantId,
     idField: "series_id",
-    idMissingMessage: (t) => t("admin.series.validation.id_missing"),
-    upload: async (input, locale) => {
+    idMissingMessage: t("admin.series.validation.id_missing"),
+    upload: async (input) => {
       const result = await uploadSeriesEyeCatchAspectImage(input, locale);
 
       if (result.ok) {

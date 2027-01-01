@@ -10,14 +10,10 @@ import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { resolveCommentReport } from "#lib/comment";
 import { COMMENT_REPORT_RESOLUTIONS } from "#lib/comment-shared";
-import type {
-  CommentModerationState,
-  CommentReportResolution,
-} from "#lib/comment-shared";
+import type { CommentModerationState } from "#lib/comment-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 
 /**
  * The report decision, which names a report rather than a comment: a comment
@@ -39,15 +35,6 @@ const reportDecisionFormFields = {
   reportId: { kind: "value", name: "report_id" },
   resolution: "value",
 } as const;
-
-/** What the toast of a decision that went through says. */
-const decidedMessage = (
-  t: AdminMessageAccessor,
-  resolution: CommentReportResolution
-): string =>
-  resolution === "resolved"
-    ? t("admin.comments.reports.resolved")
-    : t("admin.comments.reports.rejected");
 
 export const resolveCommentReportAction = async (
   _prevState: CommentModerationState | null,
@@ -91,5 +78,11 @@ export const resolveCommentReportAction = async (
 
   const t = await getMessagesFor(locale);
 
-  return { message: decidedMessage(t, parsed.data.resolution), ok: true };
+  return {
+    message:
+      parsed.data.resolution === "resolved"
+        ? t("admin.comments.reports.resolved")
+        : t("admin.comments.reports.rejected"),
+    ok: true,
+  };
 };

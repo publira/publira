@@ -11,7 +11,6 @@ import { useActionState, useCallback, useMemo, useState } from "react";
 import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import { sharePercentToBps } from "#lib/credit-share";
-import type { AdminClientMessageAccessor } from "#lib/messages";
 
 import { CREDIT_OPERATIONS } from "../_lib/credit-operation";
 import type { CreditOperation } from "../_lib/credit-operation";
@@ -111,7 +110,8 @@ const canApplyCreditSelection = (input: {
   return input.selectedCount > 0 && !input.selectionTooMany;
 };
 
-const creditSelectionPreview = (input: {
+/** What the edit would do, or nothing while it could not be applied. */
+const useCreditSelectionPreview = (input: {
   credit: CreditPair;
   creditComplete: boolean;
   creatorRoles: CreditPickerOption[];
@@ -124,9 +124,10 @@ const creditSelectionPreview = (input: {
   selectedCount: number;
   selectionTooMany: boolean;
   shareText: string;
-  t: AdminClientMessageAccessor;
   to: CreditPair;
 }): string => {
+  const t = useClientMessages();
+
   if (
     !(input.creditComplete && input.selectedCount > 0) ||
     input.selectionTooMany ||
@@ -139,7 +140,7 @@ const creditSelectionPreview = (input: {
   const count = input.selectedCount;
 
   if (input.operation === "replace") {
-    return input.t("admin.series.episodes.credits.preview_replace", {
+    return t("admin.series.episodes.credits.preview_replace", {
       count,
       from_creator: optionName(input.creators, input.from.creatorId),
       from_role: optionName(input.creatorRoles, input.from.roleId),
@@ -149,7 +150,7 @@ const creditSelectionPreview = (input: {
   }
 
   if (input.operation === "set_share") {
-    return input.t("admin.series.episodes.credits.preview_set_share", {
+    return t("admin.series.episodes.credits.preview_set_share", {
       count,
       creator: optionName(input.creators, input.credit.creatorId),
       role: optionName(input.creatorRoles, input.credit.roleId),
@@ -166,8 +167,8 @@ const creditSelectionPreview = (input: {
   };
 
   return input.operation === "add"
-    ? input.t("admin.series.episodes.credits.preview_add", values)
-    : input.t("admin.series.episodes.credits.preview_remove", values);
+    ? t("admin.series.episodes.credits.preview_add", values)
+    : t("admin.series.episodes.credits.preview_remove", values);
 };
 
 export interface EpisodeCreditsRangeFormProps {
@@ -282,7 +283,7 @@ export const EpisodeCreditsRangeForm = ({
     selectedCount: selected.length,
   });
 
-  const preview = creditSelectionPreview({
+  const preview = useCreditSelectionPreview({
     creatorRoles,
     creators,
     credit,
@@ -293,7 +294,6 @@ export const EpisodeCreditsRangeForm = ({
     replaceSame,
     selectionTooMany,
     shareText,
-    t,
     to,
     locale,
     selectedCount: selected.length,

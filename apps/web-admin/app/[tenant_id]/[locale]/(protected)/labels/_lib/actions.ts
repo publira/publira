@@ -252,14 +252,14 @@ export const updateLabelEyeCatchAction = async (
 
   const unconfirmed =
     upload &&
-    unconfirmedImageMessage(
-      t,
+    (await unconfirmedImageMessage(
       {
         updatedAt: result.label.eyeCatchImageUpdatedAt,
         variants: result.label.eyeCatchImageVariants,
       },
-      currentEyeCatchImageUpdatedAt
-    );
+      currentEyeCatchImageUpdatedAt,
+      locale
+    ));
 
   if (unconfirmed) {
     return toFailure(unconfirmed);
@@ -354,11 +354,15 @@ export const uploadLabelEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
   return uploadAspectImage(formData, {
+    locale,
+    tenantId,
     idField: "label_id",
-    idMissingMessage: (t) => t("admin.labels.validation.id_missing"),
-    upload: async (input, locale) => {
+    idMissingMessage: t("admin.labels.validation.id_missing"),
+    upload: async (input) => {
       const result = await uploadLabelEyeCatchAspectImage(input, locale);
 
       if (result.ok) {

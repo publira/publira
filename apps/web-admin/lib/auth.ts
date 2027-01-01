@@ -30,7 +30,6 @@ import {
 import { ADMIN_SESSION_CACHE_TAG } from "./auth-shared";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import type { MfaChallengeKindName, MfaMethodName } from "./mfa-challenge";
 import { passwordRefusalMessage } from "./password-refusal";
 import { getAccessToken } from "./session";
@@ -593,7 +592,11 @@ export const acceptTenantAdminInvitation = async (
         : t("admin.auth.accept_invite.errors.expired_action"),
     };
 
-    const passwordRefusal = passwordRefusalMessage(t, error, "password");
+    const passwordRefusal = await passwordRefusalMessage(
+      error,
+      "password",
+      locale
+    );
 
     if (passwordRefusal) {
       overrides["invalid-argument"] = passwordRefusal;
@@ -694,9 +697,14 @@ export const confirmAdminPasswordReset = async (
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
     const disposition = rpcErrorDisposition(error);
+
     // Checked before the link: the API refuses the password before it reads
     // the link, and leaves the link unspent for a second try.
-    const passwordRefusal = passwordRefusalMessage(t, error, "new_password");
+    const passwordRefusal = await passwordRefusalMessage(
+      error,
+      "new_password",
+      locale
+    );
 
     if (passwordRefusal) {
       return { message: passwordRefusal, ok: false, reason: "password" };
@@ -733,10 +741,12 @@ export const confirmAdminPasswordReset = async (
  * so the operator knows whether to retype the password or pick another
  * address; anything else keeps the shared wording.
  */
-const emailChangeInvalidArgumentMessage = (
-  t: AdminMessageAccessor,
-  cause: unknown
-): string => {
+const emailChangeInvalidArgumentMessage = async (
+  cause: unknown,
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "current_password")) {
     return t("admin.settings.email_change.errors.password_incorrect");
   }
@@ -817,7 +827,10 @@ export const requestAdminEmailChange = async (
           locale,
           overrides: {
             conflict: t("admin.settings.email_change.errors.email_taken"),
-            "invalid-argument": emailChangeInvalidArgumentMessage(t, error),
+            "invalid-argument": await emailChangeInvalidArgumentMessage(
+              error,
+              locale
+            ),
           },
         }
       ),
@@ -831,10 +844,12 @@ export const requestAdminEmailChange = async (
  * back as the current one is refused with an empty reason, so a refusal of
  * `new_password` that names no length is that one.
  */
-const passwordChangeFieldErrors = (
-  t: AdminMessageAccessor,
-  cause: unknown
-): { currentPassword?: string; newPassword?: string } | undefined => {
+const passwordChangeFieldErrors = async (
+  cause: unknown,
+  locale: Locale
+): Promise<{ currentPassword?: string; newPassword?: string } | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "current_password")) {
     return {
       currentPassword: t(
@@ -846,7 +861,7 @@ const passwordChangeFieldErrors = (
   if (rpcErrorHasFieldViolation(cause, "new_password")) {
     return {
       newPassword:
-        passwordRefusalMessage(t, cause, "new_password") ??
+        (await passwordRefusalMessage(cause, "new_password", locale)) ??
         t("admin.settings.password_change.validation.password_unchanged"),
     };
   }
@@ -896,7 +911,7 @@ export const changeAdminPassword = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      fieldErrors: passwordChangeFieldErrors(t, error),
+      fieldErrors: await passwordChangeFieldErrors(error, locale),
       message: rpcErrorMessage(error, failed.message, { locale }),
       ok: false,
     };

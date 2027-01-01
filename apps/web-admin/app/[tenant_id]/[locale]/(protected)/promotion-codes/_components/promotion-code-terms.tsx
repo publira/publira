@@ -5,7 +5,6 @@ import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { formatTenantAmount, readCurrency } from "#lib/price";
 import { promotionCodeStatus } from "#lib/promotion-code-shared";
 import type {
@@ -15,31 +14,43 @@ import type {
 } from "#lib/promotion-code-shared";
 
 /** What a code takes off: `10% off`, or `¥100 off` in the tenant's currency. */
-export const promotionCodeDiscountLabel = (
-  code: Pick<PromotionCodeItem, "discount">,
-  t: AdminMessageAccessor,
-  locale: Locale
-): string =>
-  code.discount.kind === "percent"
-    ? t("admin.promotion_codes.discount_percent", {
-        percent: code.discount.percent,
-      })
-    : t("admin.promotion_codes.discount_amount", {
-        amount: formatTenantAmount(code.discount.amount, {
-          currency: readCurrency(code.discount.currency),
+export const PromotionCodeDiscountLabel = ({
+  code: { discount },
+  locale,
+}: {
+  code: Pick<PromotionCodeItem, "discount">;
+  locale: Locale;
+}) =>
+  discount.kind === "percent" ? (
+    <Message
+      message="admin.promotion_codes.discount_percent"
+      values={{ percent: discount.percent }}
+    />
+  ) : (
+    <Message
+      message="admin.promotion_codes.discount_amount"
+      values={{
+        amount: formatTenantAmount(discount.amount, {
+          currency: readCurrency(discount.currency),
           locale,
         }),
-      });
+      }}
+    />
+  );
 
 /**
  * When a code works, in the tenant's time zone: both bounds, one of them, or
  * neither.
  */
-export const promotionCodeWindowLabel = (
-  code: Pick<PromotionCodeItem, "endsAt" | "startsAt">,
-  t: AdminMessageAccessor,
-  { locale, timeZone }: { locale: Locale; timeZone: string }
-): string => {
+export const PromotionCodeWindowLabel = ({
+  code,
+  locale,
+  timeZone,
+}: {
+  code: Pick<PromotionCodeItem, "endsAt" | "startsAt">;
+  locale: Locale;
+  timeZone: string;
+}) => {
   const startsAt = code.startsAt
     ? formatDateTime(code.startsAt, { locale, timeZone })
     : "";
@@ -49,36 +60,52 @@ export const promotionCodeWindowLabel = (
     : "";
 
   if (startsAt && endsAt) {
-    return t("admin.promotion_codes.window.between", {
-      ends_at: endsAt,
-      starts_at: startsAt,
-    });
+    return (
+      <Message
+        message="admin.promotion_codes.window.between"
+        values={{ ends_at: endsAt, starts_at: startsAt }}
+      />
+    );
   }
 
   if (startsAt) {
-    return t("admin.promotion_codes.window.from", { starts_at: startsAt });
+    return (
+      <Message
+        message="admin.promotion_codes.window.from"
+        values={{ starts_at: startsAt }}
+      />
+    );
   }
 
   if (endsAt) {
-    return t("admin.promotion_codes.window.until", { ends_at: endsAt });
+    return (
+      <Message
+        message="admin.promotion_codes.window.until"
+        values={{ ends_at: endsAt }}
+      />
+    );
   }
 
-  return t("admin.promotion_codes.window.always");
+  return <Message message="admin.promotion_codes.window.always" />;
 };
 
 /** How many purchases a code has discounted, against its limit if it has one. */
-export const promotionCodeRedemptionsLabel = (
-  code: Pick<PromotionCodeItem, "maxRedemptions" | "redemptionCount">,
-  t: AdminMessageAccessor
-): string =>
-  code.maxRedemptions > 0
-    ? t("admin.promotion_codes.redemptions_of_limit", {
-        count: code.redemptionCount,
-        limit: code.maxRedemptions,
-      })
-    : t("admin.promotion_codes.redemptions_unlimited", {
-        count: code.redemptionCount,
-      });
+export const PromotionCodeRedemptionsLabel = ({
+  code,
+}: {
+  code: Pick<PromotionCodeItem, "maxRedemptions" | "redemptionCount">;
+}) =>
+  code.maxRedemptions > 0 ? (
+    <Message
+      message="admin.promotion_codes.redemptions_of_limit"
+      values={{ count: code.redemptionCount, limit: code.maxRedemptions }}
+    />
+  ) : (
+    <Message
+      message="admin.promotion_codes.redemptions_unlimited"
+      values={{ count: code.redemptionCount }}
+    />
+  );
 
 /** The kind of what a code applies to. */
 const TargetKindLabel = ({ target }: { target: PromotionCodeTarget }) => {

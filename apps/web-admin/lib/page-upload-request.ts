@@ -11,7 +11,6 @@ import { assertSameOrigin } from "#lib/csrf";
 import type { EpisodePagesUploadResponse } from "#lib/episode-pages-upload";
 import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import type { SeriesImportResponse } from "#lib/series-import-manifest";
 import { resolveTenantRouting, SUSPENDED_TENANT } from "#lib/tenant";
 import {
@@ -38,10 +37,8 @@ export const refuse = (message: string, status: number) =>
  * outside the proxy, so it is read from the `Referer` the same-origin check has
  * already held to this host.
  */
-export const signInAgain = async (
-  request: NextRequest,
-  t: AdminMessageAccessor
-) => {
+export const signInAgain = async (request: NextRequest, locale: Locale) => {
+  const t = await getMessagesFor(locale);
   let returnTo: string | null = null;
   const referer = request.headers.get("referer");
 
@@ -73,8 +70,15 @@ export interface PageUploadForm {
    */
   holdUntil: (work: Promise<unknown>) => void;
   locale: Locale;
-  t: AdminMessageAccessor;
   tenantId: string;
+}
+
+/** What a route says of a body it does not read. */
+interface PageUploadRefusals {
+  /** A body declared over the route's `maxBytes`. */
+  tooLarge: string;
+  /** A body that declares no length, or is not a form. */
+  unreadable: string;
 }
 
 /**
@@ -94,14 +98,11 @@ export const handlePageUpload = async (
   request: NextRequest,
   {
     maxBytes,
-    tooLarge,
-    unreadable,
+    refusals,
   }: {
     maxBytes: number;
-    /** What a body declared over `maxBytes` is refused with. */
-    tooLarge: (t: AdminMessageAccessor) => string;
-    /** What a body that declares no length, or is not a form, is refused with. */
-    unreadable: (t: AdminMessageAccessor) => string;
+    /** The route's own refusals, in the language the form is answered in. */
+    refusals: (locale: Locale) => Promise<PageUploadRefusals>;
   },
   handle: (form: PageUploadForm) => Promise<NextResponse>
 ): Promise<NextResponse> => {
@@ -142,11 +143,14 @@ export const handlePageUpload = async (
     getAdminCurrentUser(tenantId),
   ]);
 
-  const t = await getMessagesFor(locale);
+  const [t, { tooLarge, unreadable }] = await Promise.all([
+    getMessagesFor(locale),
+    refusals(locale),
+  ]);
 
   if (!operator.ok) {
     return operator.requiresSignIn
-      ? signInAgain(request, t)
+      ? signInAgain(request, locale)
       : refuse(t("errors.rpc.forbidden"), 403);
   }
 
@@ -159,11 +163,11 @@ export const handlePageUpload = async (
   const contentLength = Number(request.headers.get("content-length") ?? "");
 
   if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
-    return refuse(unreadable(t), 411);
+    return refuse(unreadable, 411);
   }
 
   if (contentLength > maxBytes) {
-    return refuse(tooLarge(t), 413);
+    return refuse(tooLarge, 413);
   }
 
   const release = reserveUploadBytes(tenantId, contentLength);
@@ -186,7 +190,7 @@ export const handlePageUpload = async (
     try {
       formData = await request.formData();
     } catch {
-      return refuse(unreadable(t), 400);
+      return refuse(unreadable, 400);
     }
 
     return await handle({
@@ -195,7 +199,6 @@ export const handlePageUpload = async (
       },
       formData,
       locale,
-      t,
       tenantId,
     });
   } finally {

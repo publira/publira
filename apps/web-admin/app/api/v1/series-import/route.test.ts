@@ -313,7 +313,9 @@ describe("POST /api/v1/series-import", () => {
     expect(await response.json()).toEqual({
       message: "This ZIP cannot be imported.",
       ok: false,
-      problems: ["Episode 1: gone.png is not in the ZIP."],
+      manifestProblems: [
+        { code: "page_missing", episode: "Episode 1", path: "gone.png" },
+      ],
     });
     expect(mockStartSeriesImport).not.toHaveBeenCalled();
   });

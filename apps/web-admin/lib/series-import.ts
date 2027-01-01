@@ -10,7 +10,6 @@ import {
 } from "./episode";
 import { EPISODE_PAGES_UPLOAD_MAX_BYTES } from "./episode-pages-upload";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import { DEFAULT_SPREAD_START_INDEX } from "./reading-layout";
 import {
   createSeries,
@@ -84,8 +83,11 @@ const pageFile = (path: string, data: Uint8Array) =>
 interface SeriesImportContext {
   currency: string;
   locale: Locale;
+  /** Why a row failed when the session ended while the import was running. */
+  signedOutMessage: string;
+  /** Why a row failed when nothing more specific says so. */
+  stoppedMessage: string;
   tenantId: string;
-  t: AdminMessageAccessor;
   /** The language the episodes' titles are written in. */
   translationLocale?: Locale;
   zip: Uint8Array;
@@ -145,7 +147,7 @@ const importEpisode = async (
   series: { id: string; readingPeriodHours: number },
   context: SeriesImportContext
 ): Promise<SeriesImportRow> => {
-  const { currency, locale, t, tenantId, translationLocale, zip } = context;
+  const { currency, locale, tenantId, translationLocale, zip } = context;
 
   let row: SeriesImportRow = {
     position,
@@ -214,7 +216,7 @@ const importEpisode = async (
     }
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
-      return { ...row, message: t("errors.rpc.unauthenticated") };
+      return { ...row, message: context.signedOutMessage };
     }
 
     // Not rethrown, unlike any other unclassified error: by now the series or
@@ -222,7 +224,7 @@ const importEpisode = async (
     // answer keeps them and the error goes to the log.
     console.error("[web-admin] series import stopped", error);
 
-    return { ...row, message: t("admin.series.import.episode_failed") };
+    return { ...row, message: context.stoppedMessage };
   }
 
   return { ...row, status: "imported" };
@@ -283,9 +285,12 @@ export const startSeriesImport = async (
     zip: Uint8Array;
   }
 ) => {
+  const t = await getMessagesFor(input.locale);
+
   const context: SeriesImportContext = {
     ...input,
-    t: await getMessagesFor(input.locale),
+    signedOutMessage: t("errors.rpc.unauthenticated"),
+    stoppedMessage: t("admin.series.import.episode_failed"),
     translationLocale:
       plan.target.kind === "new" ? plan.target.locale : undefined,
   };

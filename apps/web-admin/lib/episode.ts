@@ -60,7 +60,6 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import type { PurchaseAvailabilityOverride } from "./purchase-availability";
 import {
   READING_DIRECTION_ENUM,
@@ -325,10 +324,12 @@ export type ReplaceEpisodeCreditsResult =
  */
 const reorderScanPageSize = 100;
 
-const invalidArgumentMessage = (
+const invalidArgumentMessage = async (
   cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
     return t("admin.series.form.errors.creators_limit");
   }
@@ -363,7 +364,7 @@ const mapErrorToMessage = async (
       forbidden: rpcErrorHasFieldViolation(cause, "creator_credits")
         ? t("admin.series.form.errors.creators_share_refused")
         : undefined,
-      "invalid-argument": invalidArgumentMessage(cause, t),
+      "invalid-argument": await invalidArgumentMessage(cause, locale),
       "not-found": messages.notFound,
     },
   });
@@ -672,10 +673,12 @@ const archiveRejectionMessage = async (
     : undefined;
 };
 
-const uploadPreconditionMessage = (
+const uploadPreconditionMessage = async (
   cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.episodePageLimit)) {
     return t("admin.series.episodes.errors.page_limit");
   }
@@ -721,7 +724,7 @@ const mapEpisodeUploadErrorMessage = async (
     overrides: {
       "invalid-argument": invalidArgument,
       "not-found": t("admin.series.episodes.errors.episode_not_found"),
-      precondition: uploadPreconditionMessage(cause, t),
+      precondition: await uploadPreconditionMessage(cause, locale),
     },
   });
 };
@@ -2002,50 +2005,56 @@ export const deleteEpisodeImage = async (
  * purchase made in a store or paid with coins is a purchase as well, and
  * **Purchases** lists it.
  */
-const episodeDeletionRefusals = (
-  t: AdminMessageAccessor
-): readonly {
-  message: string;
-  reason: RpcErrorReason;
-  reference?: EpisodeDeletionReference;
-}[] => [
-  {
-    message: t("admin.series.episodes.delete.errors.purchased"),
-    reason: RPC_ERROR_REASON.episodePurchased,
-    reference: "purchases",
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.store_purchased"),
-    reason: RPC_ERROR_REASON.episodeStorePurchased,
-    reference: "purchases",
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.payment_pending"),
-    reason: RPC_ERROR_REASON.episodePaymentPending,
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.access_ticket_issued"),
-    reason: RPC_ERROR_REASON.episodeAccessTicketIssued,
-    reference: "access_tickets",
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.on_royalty_statement"),
-    reason: RPC_ERROR_REASON.episodeOnRoyaltyStatement,
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.paid_with_coins"),
-    reason: RPC_ERROR_REASON.episodePaidWithCoins,
-    reference: "purchases",
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.promotion_code_redeemed"),
-    reason: RPC_ERROR_REASON.episodePromotionCodeRedeemed,
-  },
-  {
-    message: t("admin.series.episodes.delete.errors.in_published_volume"),
-    reason: RPC_ERROR_REASON.episodeInPublishedVolume,
-  },
-];
+const episodeDeletionRefusals = async (
+  locale: Locale
+): Promise<
+  readonly {
+    message: string;
+    reason: RpcErrorReason;
+    reference?: EpisodeDeletionReference;
+  }[]
+> => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    {
+      message: t("admin.series.episodes.delete.errors.purchased"),
+      reason: RPC_ERROR_REASON.episodePurchased,
+      reference: "purchases",
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.store_purchased"),
+      reason: RPC_ERROR_REASON.episodeStorePurchased,
+      reference: "purchases",
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.payment_pending"),
+      reason: RPC_ERROR_REASON.episodePaymentPending,
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.access_ticket_issued"),
+      reason: RPC_ERROR_REASON.episodeAccessTicketIssued,
+      reference: "access_tickets",
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.on_royalty_statement"),
+      reason: RPC_ERROR_REASON.episodeOnRoyaltyStatement,
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.paid_with_coins"),
+      reason: RPC_ERROR_REASON.episodePaidWithCoins,
+      reference: "purchases",
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.promotion_code_redeemed"),
+      reason: RPC_ERROR_REASON.episodePromotionCodeRedeemed,
+    },
+    {
+      message: t("admin.series.episodes.delete.errors.in_published_volume"),
+      reason: RPC_ERROR_REASON.episodeInPublishedVolume,
+    },
+  ];
+};
 
 /**
  * Deletes an episode nothing that has to be kept refers to. A refusal names
@@ -2080,7 +2089,9 @@ export const deleteEpisode = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = episodeDeletionRefusals(t).find(({ reason }) =>
+    const refusals = await episodeDeletionRefusals(locale);
+
+    const refusal = refusals.find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 

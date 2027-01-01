@@ -1,6 +1,7 @@
+import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * Mirrors `push.MaxServiceAccountJSONBytes`. A key Google issues is about
@@ -31,10 +32,12 @@ export type ServiceAccountKeyCheck =
  * Google Play forms both answer with it, so the same key is refused with the
  * same message on both, whether it was chosen as a file or pasted.
  */
-export const checkServiceAccountKey = (
+export const checkServiceAccountKey = async (
   json: string,
-  t: AdminMessageAccessor
-): ServiceAccountKeyCheck => {
+  locale: Locale
+): Promise<ServiceAccountKeyCheck> => {
+  const t = await getMessagesFor(locale);
+
   if (
     new TextEncoder().encode(json).byteLength > MAX_SERVICE_ACCOUNT_KEY_BYTES
   ) {

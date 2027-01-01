@@ -5,12 +5,9 @@ import { cn } from "@publira/utils";
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import { PickedImage } from "#components/picked-image";
 
-import {
-  eyeCatchAspectClassName,
-  eyeCatchAspectName,
-  eyeCatchAspectOrder,
-} from "./aspects";
+import { eyeCatchAspectClassName, eyeCatchAspectOrder } from "./aspects";
 import type { EyeCatchVariantItem } from "./types";
+import { useEyeCatchAspectName } from "./use-aspect-name";
 
 interface EyeCatchVariantSelectorProps {
   disabled?: boolean;
@@ -32,6 +29,7 @@ export const EyeCatchVariantSelector = ({
   variants,
 }: EyeCatchVariantSelectorProps) => {
   const t = useClientMessages();
+  const eyeCatchAspectName = useEyeCatchAspectName();
 
   const variantsByType = new Map<string, typeof variants>();
 
@@ -68,7 +66,7 @@ export const EyeCatchVariantSelector = ({
       type="button"
     >
       {displayGroups.map(([typeKey, typeVariants]) => {
-        const aspectName = eyeCatchAspectName(t, typeKey);
+        const aspectName = eyeCatchAspectName(typeKey);
 
         const variantAlt = t("admin.eye_catch.variant_alt", {
           aspect: aspectName,

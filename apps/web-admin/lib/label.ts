@@ -47,7 +47,6 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
 
 export interface LabelItem {
@@ -760,29 +759,35 @@ export const uploadLabelEyeCatchAspectImage = async (
  * What `DeleteLabel` refuses a label for, in the order the API checks them,
  * with the sentence each is worded in and the screen that holds it.
  */
-const labelDeletionRefusals = (
-  t: AdminMessageAccessor
-): readonly {
-  message: string;
-  reason: RpcErrorReason;
-  reference: LabelDeletionReference;
-}[] => [
-  {
-    message: t("admin.labels.delete.errors.has_series"),
-    reason: RPC_ERROR_REASON.labelHasSeries,
-    reference: "series",
-  },
-  {
-    message: t("admin.labels.delete.errors.in_subscription_plan"),
-    reason: RPC_ERROR_REASON.labelInSubscriptionPlan,
-    reference: "subscription_plans",
-  },
-  {
-    message: t("admin.labels.delete.errors.in_promotion_code"),
-    reason: RPC_ERROR_REASON.labelInPromotionCode,
-    reference: "promotion_codes",
-  },
-];
+const labelDeletionRefusals = async (
+  locale: Locale
+): Promise<
+  readonly {
+    message: string;
+    reason: RpcErrorReason;
+    reference: LabelDeletionReference;
+  }[]
+> => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    {
+      message: t("admin.labels.delete.errors.has_series"),
+      reason: RPC_ERROR_REASON.labelHasSeries,
+      reference: "series",
+    },
+    {
+      message: t("admin.labels.delete.errors.in_subscription_plan"),
+      reason: RPC_ERROR_REASON.labelInSubscriptionPlan,
+      reference: "subscription_plans",
+    },
+    {
+      message: t("admin.labels.delete.errors.in_promotion_code"),
+      reason: RPC_ERROR_REASON.labelInPromotionCode,
+      reference: "promotion_codes",
+    },
+  ];
+};
 
 /**
  * Deletes a label that nothing refers to. A refusal names what refers to it
@@ -814,7 +819,9 @@ export const deleteLabel = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = labelDeletionRefusals(t).find(({ reason }) =>
+    const refusals = await labelDeletionRefusals(locale);
+
+    const refusal = refusals.find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 

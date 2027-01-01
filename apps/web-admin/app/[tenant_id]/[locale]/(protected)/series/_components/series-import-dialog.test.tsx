@@ -329,9 +329,10 @@ describe("SeriesImportDialog", () => {
       {
         message: "This ZIP cannot be imported.",
         ok: false,
-        problems: [
-          "The series SERIES001 was not found.",
-          "Episode 1: the price is not one this tenant may set.",
+        manifestProblems: [
+          { code: "pages_too_many", episode: "Episode 1" },
+          { code: "page_missing", episode: "Episode 2", path: "gone.png" },
+          { code: "page_missing", episode: "Episode 2", path: "gone.png" },
         ],
       },
       422
@@ -348,8 +349,8 @@ describe("SeriesImportDialog", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent)
     ).toEqual([
-      "The series SERIES001 was not found.",
-      "Episode 1: the price is not one this tenant may set.",
+      "Episode 1: more than 1,000 pages are listed.",
+      "Episode 2: gone.png is not in the ZIP.",
     ]);
     expect(importButton().disabled).toBe(true);
   });

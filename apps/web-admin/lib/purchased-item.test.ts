@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { getMessagesFor } from "./messages";
 import type { PurchaseItem, PurchasedItem } from "./purchase";
 import { purchasedItemHref, purchasedItemLabel } from "./purchased-item";
 
@@ -34,71 +33,63 @@ const purchase = (item: PurchasedItem): PurchaseItem => ({
 
 describe("purchasedItemLabel", () => {
   it("names an episode or a volume by its title", async () => {
-    const t = await getMessagesFor("en");
-
     expect(
-      purchasedItemLabel(
+      await purchasedItemLabel(
         purchase({
           kind: "episode",
           publicId: "EPISODE001",
           title: "Episode 1",
         }),
-        t
+        "en"
       )
     ).toBe("Episode 1");
     expect(
-      purchasedItemLabel(
+      await purchasedItemLabel(
         purchase({ kind: "volume", publicId: "VOLUME001", title: "Volume 1" }),
-        t
+        "en"
       )
     ).toBe("Volume 1");
   });
 
   it("falls back to the public ID when the title is empty", async () => {
-    const t = await getMessagesFor("en");
-
     expect(
-      purchasedItemLabel(
+      await purchasedItemLabel(
         purchase({ kind: "volume", publicId: "VOLUME001", title: "" }),
-        t
+        "en"
       )
     ).toBe("VOLUME001");
   });
 
   it("says how many episodes the rest of a series came to", async () => {
-    const t = await getMessagesFor("en");
-
     expect(
-      purchasedItemLabel(
+      await purchasedItemLabel(
         purchase({ episodeCount: 12, kind: "series_bundle" }),
-        t
+        "en"
       )
     ).toBe("Remaining episodes (12)");
   });
 
   it("counts the coins of a pack under the tenant's word for them", async () => {
-    const t = await getMessagesFor("en");
-
     expect(
-      purchasedItemLabel(
+      await purchasedItemLabel(
         purchase({
           bonusCoins: 100,
           coinName: "Points",
           coins: 1000,
           kind: "coin_pack",
         }),
-        t
+        "en"
       )
     ).toBe("1,100 Points (including 100 bonus)");
     expect(
-      purchasedItemLabel(
+      await purchasedItemLabel(
         purchase({
           bonusCoins: 0,
           coinName: "Points",
           coins: 500,
           kind: "coin_pack",
         }),
-        t
+        "en"
       )
     ).toBe("500 Points");
   });
