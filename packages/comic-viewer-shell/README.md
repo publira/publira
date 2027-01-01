@@ -1,6 +1,6 @@
 # comic-viewer-shell
 
-The comic reader both `web-storefront` and `web-admin` mount: the storefront's episode reader, and the admin console's preview of an episode's pages. It is the layout around `@publira/comic-viewer` — the rail the pages turn on, the page template, the page-turn buttons, and the progress toolbar — and what fetches and draws the pages. What only the storefront has (the end page, the read and reading-position recorders, the wide viewer, full screen) stays in the storefront.
+The comic reader both `web-storefront` and `web-admin` mount: the storefront's episode reader, and the admin console's preview of an episode's pages. It is the layout around `@publira/comic-viewer` — the rail the pages turn on, the page template, the page-turn buttons, and the progress toolbar — and what fetches and draws the pages. It also draws one page outside of the viewer, for the admin console's list of an episode's pages. What only the storefront has (the end page, the read and reading-position recorders, the wide viewer, full screen) stays in the storefront.
 
 Like `@publira/ui-components` and `@publira/layouts`, it holds no copy: every string arrives from the caller's catalog, as a slot's `children` or as an `aria-label` on the element it names.
 
@@ -17,8 +17,13 @@ From `@publira/comic-viewer-shell/viewer`:
 - The toolbar: `Viewer.Toolbar`, `Viewer.Progress` with `Viewer.ProgressSlider` and `Viewer.PageStatus`, and `Viewer.ToolbarActions` for the app's own controls
 - The page-turn buttons: `Viewer.PageNavigation`, `Viewer.PreviousPageButton`, `Viewer.NextPageButton`, and the chevrons they draw, `Viewer.BackwardIcon` and `Viewer.ForwardIcon`, for a control an app puts in their place
 
+From `@publira/comic-viewer-shell/page-thumbnail`:
+
+- `PageThumbnail`: one page that covers the box it is in, as an `img` with `object-fit: cover` does. It is named by its `aria-label`, loaded once it is near the screen, and fetched and drawn as the viewer does it. A list whose pages can be delivered as shuffled tiles draws those with it
+
 From the package root:
 
+- `isPuzzleUrl(imageUrl)`: whether a page's URL is that of a tenant whose pages are delivered as shuffled tiles, which an `img` element would show shuffled
 - `useBoxHeight(box)`: the measured height of the box the viewer fills, for `Viewer.Rail`'s `boxHeight`
 - `describeVisiblePages(value)`: what a `PageStatusValue` has on screen — no page, the end page, one page, or a spread — for the formatter each app words from its own catalog
 - `renewFromPageUrls(readPageUrls)`: a `renewPageUrl` for `Viewer.Root` that answers every page refused at once from one read of all the pages' URLs, keyed by image id
@@ -28,14 +33,14 @@ From the package root:
 
 The response says how, in `X-Publira-Image-Puzzle`, and nothing else does: not the URL, and not a setting handed to the viewer.
 
-- With the header, the page arrived as an [atlas of shuffled tiles](../../server/README.md#episode-pages-as-puzzles). `Viewer.Page` composes it as the browser paints, from one SVG `<image>` of the atlas per tile, and never draws the page on a canvas, so what the browser can save of it is the atlas. Each tile lies on `--viewer-mat`, which shows through a translucent page as it does behind one that arrived whole. On a page that arrived encrypted, the header [is encrypted too](../../server/README.md#the-encrypted-layout). A header that cannot be decrypted or breaks the rules of the layout, or an atlas of another size than the header gives, fails the page, with its reload control.
+- With the header, the page arrived as an [atlas of shuffled tiles](../../server/README.md#episode-pages-as-puzzles). `Viewer.Page` and `PageThumbnail` compose it as the browser paints, from one SVG `<image>` of the atlas per tile, and never draw the page on a canvas, so what the browser can save of it is the atlas. Each tile lies on `--viewer-mat`, which shows through a translucent page as it does behind one that arrived whole. On a page that arrived encrypted, the header [is encrypted too](../../server/README.md#the-encrypted-layout). A header that cannot be decrypted or breaks the rules of the layout, or an atlas of another size than the header gives, fails the page, which the viewer shows with its reload control.
 - Without it, the page arrived whole, as it does from a tenant that does not shuffle its pages and from a server of the release before, and is drawn on a canvas.
 
 `src/page-puzzle.test.ts` holds the layout to `crates/image-codec/fixtures/puzzle/contract.json`, which the server and the other clients are tested against, and `src/viewer-fetch.test.ts` holds the decryption of the header to the same file.
 
 ## Colours
 
-The shell paints with three variables the app sets on an ancestor of the viewer:
+The shell paints with three variables the app sets on an ancestor of the viewer. `PageThumbnail` reads `--viewer-mat` alone:
 
 | Variable | What it paints |
 | --- | --- |

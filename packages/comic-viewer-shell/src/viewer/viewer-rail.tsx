@@ -13,11 +13,7 @@ import type {
 import { memo, useCallback, useMemo, useSyncExternalStore } from "react";
 import type { JSX, ReactNode } from "react";
 
-import { IDLE_PAGE } from "../page-store";
-import type { PageLoad } from "../page-store";
-import { PageStateContext, usePageStore } from "./page-context";
-
-const readOnServer = (): PageLoad => IDLE_PAGE;
+import { PageStateContext, usePageLoad, usePageStore } from "./page-context";
 
 /**
  * One page of the rail, which keeps the page loaded while it is mounted. The memo
@@ -25,15 +21,7 @@ const readOnServer = (): PageLoad => IDLE_PAGE;
  */
 const RailPage = memo(
   ({ children, page }: { children: ReactNode; page: ViewerPageItem }) => {
-    const store = usePageStore();
-
-    const subscribe = useCallback(
-      (onStoreChange: () => void) => store.subscribe(page, onStoreChange),
-      [page, store]
-    );
-
-    const read = useCallback(() => store.read(page), [page, store]);
-    const load = useSyncExternalStore(subscribe, read, readOnServer);
+    const load = usePageLoad(usePageStore(), page);
     const state = useMemo(() => ({ load, page }), [load, page]);
 
     return <PageStateContext value={state}>{children}</PageStateContext>;

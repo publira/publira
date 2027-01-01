@@ -1,6 +1,8 @@
 import type { ViewerPage } from "@publira/comic-viewer";
 import { imageServerLoader } from "@publira/utils/image-loader";
 
+import { parseImageUrl } from "./image-url";
+
 /**
  * The widths a page is offered at, whatever its stored size. image-server
  * caches a converted page under a key that includes `w`, so a ladder shared by
@@ -52,22 +54,13 @@ export const pageSrcset = (
  * for none, as a page's own `src` does.
  */
 export const renditionWidthOf = (url: string): number | undefined => {
-  let value: string | null;
-
-  try {
-    value = new URL(
-      url,
-      globalThis.location?.href ?? "http://localhost"
-    ).searchParams.get(RENDITION_WIDTH_QUERY_PARAM);
-  } catch {
-    return undefined;
-  }
+  const value = parseImageUrl(url)?.searchParams.get(
+    RENDITION_WIDTH_QUERY_PARAM
+  );
 
   const width = Number(value);
 
-  return value !== null && Number.isInteger(width) && width > 0
-    ? width
-    : undefined;
+  return value && Number.isInteger(width) && width > 0 ? width : undefined;
 };
 
 /**

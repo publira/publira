@@ -255,6 +255,75 @@ test.describe("web-storefront shuffled pages", () => {
     });
   });
 
+  test("composes the pages of the console's list as they are delivered whole", async ({
+    browser,
+    page,
+  }) => {
+    await signInAsAdmin(
+      page,
+      SHUFFLED_PAGES_ADMIN,
+      free.path,
+      WEB_ADMIN_SHUFFLED_PAGES_BASE_URL
+    );
+
+    const storageState = await page.context().storageState();
+
+    const photographList = async (shuffled: boolean) => {
+      deliverPagesShuffled(shuffled);
+
+      const context = await browser.newContext({
+        storageState,
+        ...SCREENS[0],
+      });
+
+      const screen = await context.newPage();
+      await screen.goto(adminUrl(free.path, WEB_ADMIN_SHUFFLED_PAGES_BASE_URL));
+
+      const list = screen.getByRole("list", {
+        exact: true,
+        name: "Registered page images",
+      });
+
+      await list.scrollIntoViewIfNeeded();
+      await expect(list.getByRole("img")).toHaveCount(3);
+      await expect(list.locator("[aria-busy]")).toHaveCount(0);
+      await expect
+        .poll(() =>
+          list
+            .locator("img")
+            .evaluateAll((images) =>
+              images.every(
+                (image) =>
+                  image instanceof HTMLImageElement &&
+                  image.complete &&
+                  image.naturalWidth > 0
+              )
+            )
+        )
+        .toBe(true);
+
+      return {
+        context,
+        page: screen,
+        picture: await list.screenshot(),
+        plainImages: await list.locator("img").count(),
+      };
+    };
+
+    const composed = await photographList(true);
+    const whole = await photographList(false);
+
+    expect(composed.plainImages, "no `img` shows an atlas as it is").toBe(0);
+    expect(whole.plainImages).toBe(3);
+    expect(
+      await greatestDifference(whole.page, composed.picture, whole.picture),
+      "the composed list is the list delivered whole"
+    ).toBeLessThan(12);
+
+    await composed.context.close();
+    await whole.context.close();
+  });
+
   test("holds nothing of a page but its atlas", async ({ page }) => {
     const puzzles = new Set<string | undefined>();
     page.on("response", (response) => {

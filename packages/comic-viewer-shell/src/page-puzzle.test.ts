@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import contract from "../../../crates/image-codec/fixtures/puzzle/contract.json" with { type: "json" };
-import { atlasSize, parsePagePuzzle, puzzleTiles } from "./page-puzzle";
+import {
+  atlasSize,
+  isPuzzleUrl,
+  parsePagePuzzle,
+  puzzleTiles,
+} from "./page-puzzle";
+
+describe("isPuzzleUrl", () => {
+  it.each([
+    ["/images/episodes/1?puzzle=1&t=a", true],
+    ["https://images.example.test/images/episodes/1?puzzle=1", true],
+    ["/images/episodes/1?t=puzzle", false],
+    ["https://", false],
+  ])("reads %s as %s", (url, expected) => {
+    expect(isPuzzleUrl(url)).toBe(expected);
+  });
+});
 
 describe("parsePagePuzzle", () => {
   it.each(contract.layouts)(

@@ -20,7 +20,7 @@ const IMAGE_KEY_ID_HEADER = "X-Publira-Image-Key-Id";
 const IMAGE_PUZZLE_HEADER = "X-Publira-Image-Puzzle";
 const IMAGE_ENCRYPTION_DOMAIN = "publira:image:xor-hmac-sha256:v1\0";
 const PUZZLE_ENCRYPTION_DOMAIN = "publira:image-puzzle:xor-hmac-sha256:v1\0";
-const MEDIA_TOKEN_QUERY_PARAM = "t";
+export const MEDIA_TOKEN_QUERY_PARAM = "t";
 const STREAM_BLOCK_BYTES = 32;
 const STREAM_BATCH_SIZE = 128;
 

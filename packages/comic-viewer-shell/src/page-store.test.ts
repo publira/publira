@@ -14,6 +14,13 @@ const page: ViewerPage = {
   title: "Page 1",
 };
 
+/** `page` as a read of the episode's pages answers it with the media token `token`. */
+const withToken = (token: string): ViewerPage => ({
+  ...page,
+  src: `/page-1?t=${token}`,
+  srcset: `/page-1?t=${token}&w=480 480w, /page-1?t=${token}&w=720 720w`,
+});
+
 const puzzle = {
   bleed: 8,
   columns: 1,
@@ -142,6 +149,30 @@ describe("createPageStore", () => {
     // A page drawn narrower again is drawn from what there is of it.
     store.load(page, 300, false);
     expect(requests).toHaveLength(2);
+  });
+
+  it("keeps a page whose URL comes with a new media token, and asks for one that failed again at it", async () => {
+    const { requests, store } = openStore();
+    store.subscribe(withToken("a"), listener);
+    store.load(withToken("a"), 480, false);
+    requests[0].reject(new Error("expired"));
+    await vi.waitFor(() => {
+      expect(store.read(withToken("a")).status).toBe("error");
+    });
+
+    store.load(withToken("b"), 480, false);
+    expect(requests[1].url).toBe("/page-1?t=b&w=480");
+    requests[1].resolve(atlas());
+    await vi.waitFor(() => {
+      expect(store.read(withToken("b")).status).toBe("loaded");
+    });
+
+    store.load(withToken("c"), 480, false);
+    expect(store.read(withToken("c")).image).toMatchObject({ url: "blob:1" });
+    expect(requests).toHaveLength(2);
+
+    store.load(withToken("c"), 720, false);
+    expect(requests[2].url).toBe("/page-1?t=c&w=720");
   });
 
   it("keeps the page on screen when a wider rendition of it fails", async () => {
