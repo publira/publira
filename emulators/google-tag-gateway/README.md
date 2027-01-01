@@ -12,9 +12,9 @@ Stands in for Google's tag gateway, `https://<tag ID>.fps.goog`, so that no read
 
 ## Variables
 
-| Variable | Purpose |
-| --- | --- |
-| `PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT` | The port to listen on; `8600` in the E2E stack |
+| Variable | Purpose                                        |
+| -------- | ---------------------------------------------- |
+| `PORT`   | The port to listen on; `8600` in the E2E stack |
 
 web-storefront forwards a tenant's gateway path to it in place of Google through `PUBLIRA_GOOGLE_TAG_GATEWAY_URL`. Specs call it through `e2e/src/google-tag-gateway.ts`.
 
@@ -23,5 +23,6 @@ web-storefront forwards a tenant's gateway path to it in place of Google through
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600 pnpm --filter @publira/google-tag-gateway-emulator start
+pnpm build --filter @publira/google-tag-gateway-emulator
+PORT=8600 pnpm --filter @publira/google-tag-gateway-emulator start
 ```

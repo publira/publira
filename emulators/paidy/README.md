@@ -15,9 +15,9 @@ A public key and a secret key with the same text after `pk_` and `sk_` name one 
 
 ## Variables
 
-| Variable                 | Purpose                                        |
-| ------------------------ | ---------------------------------------------- |
-| `PUBLIRA_E2E_PAIDY_PORT` | The port to listen on; `8800` in the E2E stack |
+| Variable | Purpose                                        |
+| -------- | ---------------------------------------------- |
+| `PORT`   | The port to listen on; `8800` in the E2E stack |
 
 publira server and the worker call it in place of Paidy's API through `PUBLIRA_PAIDY_API_URL`. Specs call it through `e2e/src/paidy.ts`, whose `routePaidyCheckout()` routes the page's request for the script here, so that none reaches Paidy.
 
@@ -26,5 +26,6 @@ publira server and the worker call it in place of Paidy's API through `PUBLIRA_P
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_PAIDY_PORT=8800 pnpm --filter @publira/paidy-emulator start
+pnpm build --filter @publira/paidy-emulator
+PORT=8800 pnpm --filter @publira/paidy-emulator start
 ```

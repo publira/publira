@@ -11,7 +11,7 @@ Each Dockerfile builds one runtime role, and build `ARG`s select the target. The
 | [`web/Dockerfile`](./web/Dockerfile) | Next.js apps in `apps/*`, through `turbo prune` and standalone output: package `@publira/${APP_NAME}`, path `apps/${APP_NAME}` | `APP_NAME` (for example, `web-admin`); `PORT` (default: `3000`) |
 | [`server/Dockerfile`](./server/Dockerfile) | `server/cmd/publira` as `/app/publira`, the binary behind `publira server` (the API and image delivery) and `publira worker`; the container argument picks the process (`server`, the default, or `worker`) | `VERSION` (optional); `PREVIOUS_RELEASE` (optional), the release before `VERSION`, from which the server answers the oldest app release it serves |
 | [`publiractl/Dockerfile`](./publiractl/Dockerfile) | `server/cmd/publiractl` as `/app/publiractl`, the command that operates an install: `db migrate` over the `db/migrations` it carries, `db roles` over the `db/seeds/baseline` it carries, `db reseal`, which seals every stored secret again with the primary encryption key, every maintenance job an operator runs by hand (the worker schedules them as well), the `policy` and `retention` commands that change the platform policy and the retention defaults, the `smtp` commands that save and test the platform's SMTP settings, the `storage` commands that save and test the platform's object store, the `tenant` commands that create and manage a tenant, and the `webpush` commands that turn on Web Push; the command is the container arguments (`db migrate`, `db roles`, `job <kind>`) | none |
-| [`node/Dockerfile`](./node/Dockerfile) | Long-running Node.js services in `apps/*` that are not Next.js: package `@publira/${APP_NAME}`, path `apps/${APP_NAME}`, entry `dist/index.mjs` | `APP_NAME` (for example, `email-renderer`); `PORT` (default: `8080`) |
+| [`node/Dockerfile`](./node/Dockerfile) | Long-running Node.js services that are not Next.js: the workspace package in the directory `${APP_PATH}`, entry `dist/index.mjs`. It also builds the [emulators](../../emulators/README.md) of the E2E stack, which no release publishes | `APP_PATH` (for example, `apps/email-renderer` or `emulators/stripe`); `PORT` (default: `8080`) |
 | [`image-processor/Dockerfile`](./image-processor/Dockerfile) | `publira-image-processor` of [`crates/image-processor/`](../../crates/image-processor/README.md#the-service) as `/app/publira-image-processor`, the image processing service, with its native codecs linked in and the notices of their licenses in `/app/licenses` | none |
 | [`opensearch/Dockerfile`](./opensearch/Dockerfile) | OpenSearch with the `analysis-kuromoji`, `analysis-icu`, `analysis-nori`, and `analysis-smartcn` plugins, run by the `search` profile of the root `compose.yaml` and of `e2e/compose.yaml`, and by the Go integration tests | none |
 | [`elasticsearch/Dockerfile`](./elasticsearch/Dockerfile) | Elasticsearch as its official image ships it, with no plugin, run by the Go integration tests | none |
@@ -69,7 +69,7 @@ docker run --rm publira/publiractl:local job purge-content-events
 
 # Node
 docker build -f infra/docker/node/Dockerfile \
-  --build-arg APP_NAME=email-renderer --build-arg PORT=8080 \
+  --build-arg APP_PATH=apps/email-renderer --build-arg PORT=8080 \
   -t publira/email-renderer:local .
 
 # Image processing service
@@ -213,9 +213,9 @@ Use these steps when a `Docker / <target>` job or local `pnpm build:docker:*` fa
 
    | Symptom | Likely cause |
    | --- | --- |
-   | `ERROR: APP_NAME is required` | A missing build argument |
+   | `ERROR: APP_NAME is required`, `ERROR: APP_PATH must name a package's directory` | A missing build argument, or a path no package is at |
    | context / file not found | Running outside the root, or an overly broad `.dockerignore` exclusion |
-   | `turbo prune` / `pnpm install` failure | Lockfile inconsistency, workspace name, or incorrect `APP_NAME` |
+   | `turbo prune` / `pnpm install` failure | Lockfile inconsistency, workspace name, or incorrect `APP_NAME` or `APP_PATH` |
    | `pnpm turbo run build` failure | An application build error; first run `pnpm build --filter @publira/<app>` on the host |
    | `go build` failure | A `server/` compile error; first run `pnpm build:server` |
    | `licenses.sh`: `carries no license file` | A new crate was published without its license file and names a license the Rust toolchain has no text of; replace the crate, or have the script write its notice |

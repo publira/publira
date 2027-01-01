@@ -16,7 +16,7 @@ The key the push's token is signed with is kept in a file, so a restart signs wi
 
 | Variable | Purpose |
 | --- | --- |
-| `PUBLIRA_E2E_GOOGLE_PLAY_PORT` | The port to listen on; `8930` in the E2E stack |
+| `PORT` | The port to listen on; `8930` in the E2E stack |
 | `PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE` | Where the key of the push's token is kept; written when it does not exist |
 
 publira server and the worker call it in place of Google Play through `PUBLIRA_GOOGLE_PLAY_API_URL` and `PUBLIRA_GOOGLE_PLAY_TOKEN_URL`, and the server reads the key set through `PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL`. Specs call it through `e2e/src/google-play.ts`.
@@ -26,6 +26,7 @@ publira server and the worker call it in place of Google Play through `PUBLIRA_G
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_GOOGLE_PLAY_PORT=8930 PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE=/tmp/google-play-key.pem \
+pnpm build --filter @publira/google-play-emulator
+PORT=8930 PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE=/tmp/google-play-key.pem \
   pnpm --filter @publira/google-play-emulator start
 ```

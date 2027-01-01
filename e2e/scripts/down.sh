@@ -11,6 +11,7 @@ require_e2e_owner_or_free
 apps_stopped=1
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stop-apps.sh" || apps_stopped=0
 
+save_emulator_logs
 e2e_log "removing compose project ${COMPOSE_PROJECT_NAME} (containers + volumes)"
 compose down -v --remove-orphans
 

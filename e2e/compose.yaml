@@ -1,8 +1,8 @@
 # Ephemeral dependency stack for E2E (project name: publira-e2e).
-# What a run needs around the apps: the data stores, the mail sink, the edge, and
-# the browser the screenshot projects render in. The apps are not services here:
-# scripts/start-apps.sh starts them as host processes, except `publira server`,
-# which scripts/server.sh runs in a container of its own on the host's network.
+# What a run needs around the apps: the data stores, the mail sink, the edge,
+# the browser the screenshot projects render in, and the emulators of the
+# services outside the stack. The apps are not services here:
+# scripts/start-apps.sh starts them as host processes.
 #
 # Host ports are offset from each service's default (5432 / 6379 / 9000 / 1025
 # / 8025 / 9200) so they clear other local stacks. Override the variables the
@@ -22,7 +22,36 @@ name: publira-e2e
 # one's database: the compose-project lease disappears with its holder process,
 # while this label lives exactly as long as the container carrying it.
 x-run-dir-label: &run-dir-label
-  com.publira.e2e.run-dir: "${PUBLIRA_E2E_RUN_DIR:-}"
+  dev.publira.e2e.run-dir: "${PUBLIRA_E2E_RUN_DIR:-}"
+
+# What every emulator under emulators/ shares. Each is a service of its own,
+# named as its package's directory is, from an image of its own that
+# infra/docker/node/Dockerfile builds. The ports come from the table in
+# scripts/lib.sh, and an emulator handed none exits as it starts.
+x-emulator-build: &emulator-build
+  context: ..
+  dockerfile: infra/docker/node/Dockerfile
+x-emulator: &emulator
+  # An emulator listens on loopback, where publira server and the specs call it,
+  # and notifies a tenant's `*.localhost` host through the edge there.
+  network_mode: host
+  # Node.js as PID 1 ignores the SIGTERM of a stop, which then takes 10 seconds.
+  init: true
+  user: "${PUBLIRA_E2E_EMULATOR_USER:-65532:65532}"
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "/nodejs/bin/node",
+        "-e",
+        "fetch(`http://127.0.0.1:$${process.env.PORT}/readyz`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+      ]
+    interval: 2s
+    timeout: 3s
+    retries: 20
+    start_period: 10s
+    # Docker's default asks for the first time 5 seconds in.
+    start_interval: 500ms
 
 services:
   # SMTP sink for the mail the flows under test send, and the only way a spec
@@ -174,7 +203,9 @@ services:
   # provider merges what it finds in the directory.
   traefik:
     image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
-    labels: *run-dir-label
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_EDGE_PORT:-3080}"
     network_mode: host
     command:
       # Loopback, like every published port above: a bare `:port` would listen
@@ -220,7 +251,9 @@ services:
   browser:
     build:
       context: ./browser
-    labels: *run-dir-label
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_BROWSER_PORT:-3090}"
     network_mode: host
     init: true
     # Chromium's renderer processes share memory through /dev/shm, which is
@@ -243,6 +276,157 @@ services:
       timeout: 3s
       retries: 20
       start_period: 2s
+
+  disposable-email-domains:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/disposable-email-domains
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT:-}"
+
+  apple-sign-in:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/apple-sign-in
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_APPLE_SIGN_IN_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_APPLE_SIGN_IN_PORT:-}"
+      PUBLIRA_E2E_APPLE_SIGN_IN_KEY_FILE: /keys/key.pem
+    volumes:
+      # Kept with the run, so a restart signs with the key the server fetched.
+      - ${PUBLIRA_E2E_EMULATOR_KEYS_DIR:-./.run/emulator-keys}/apple-sign-in:/keys
+
+  google-sign-in:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/google-sign-in
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT:-}"
+      PUBLIRA_E2E_GOOGLE_SIGN_IN_KEY_FILE: /keys/key.pem
+    volumes:
+      # Kept with the run, so a restart signs with the key the server fetched.
+      - ${PUBLIRA_E2E_EMULATOR_KEYS_DIR:-./.run/emulator-keys}/google-sign-in:/keys
+
+  microsoft-sign-in:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/microsoft-sign-in
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT:-}"
+      PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE: /keys/key.pem
+    volumes:
+      # Kept with the run, so a restart signs with the key the server fetched.
+      - ${PUBLIRA_E2E_EMULATOR_KEYS_DIR:-./.run/emulator-keys}/microsoft-sign-in:/keys
+
+  stripe:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/stripe
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_STRIPE_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_STRIPE_PORT:-}"
+
+  google-tag-gateway:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/google-tag-gateway
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-}"
+
+  paidy:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/paidy
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_PAIDY_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_PAIDY_PORT:-}"
+
+  payjp:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/payjp
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_PAYJP_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_PAYJP_PORT:-}"
+
+  paypay:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/paypay
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_PAYPAY_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_PAYPAY_PORT:-}"
+
+  app-store:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/app-store
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_APP_STORE_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_APP_STORE_PORT:-}"
+      PUBLIRA_E2E_APP_STORE_DIR: /chain
+    volumes:
+      - ${PUBLIRA_E2E_APP_STORE_DIR:-./.run/app-store}:/chain:ro
+
+  google-play:
+    <<: *emulator
+    build:
+      <<: *emulator-build
+      args:
+        APP_PATH: emulators/google-play
+    labels:
+      <<: *run-dir-label
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_PLAY_PORT:-}"
+    environment:
+      PORT: "${PUBLIRA_E2E_GOOGLE_PLAY_PORT:-}"
+      PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE: /keys/key.pem
+    volumes:
+      # Kept with the run, so a restart signs with the key the server fetched.
+      - ${PUBLIRA_E2E_EMULATOR_KEYS_DIR:-./.run/emulator-keys}/google-play:/keys
 
 volumes:
   e2e-postgres-data:

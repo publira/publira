@@ -2,8 +2,8 @@
 # Start the stack's containers: every service, or only the ones named.
 #   up.sh [service...]
 # A run that does not use one leaves it out rather than waiting for it. The
-# mobile suite, which drives no web app, starts neither traefik nor the
-# browser, whose image is the one service built rather than pulled.
+# mobile suite, which drives no web app, starts neither traefik nor the services
+# built rather than pulled, the browser and the emulators.
 set -euo pipefail
 
 # shellcheck source=lib.sh
@@ -74,31 +74,31 @@ if (($# == 0)) || [[ " $* " == *" traefik "* ]]; then
   export PUBLIRA_E2E_EDGE_SITE_HOSTS PUBLIRA_E2E_EDGE_ADMIN_HOSTS
 fi
 
-readonly attempts=3
-
-# Runs the command after $1 until it succeeds, at most `attempts` times, backing
-# off between attempts; $1 says what it does, for the messages.
-retry() {
-  local what="$1" attempt
-  shift
-  for ((attempt = 1; ; attempt++)); do
-    "$@" && return 0
-    if ((attempt == attempts)); then
-      e2e_err "failed to ${what} after ${attempts} attempts"
-      exit 1
-    fi
-    e2e_log "failed to ${what} (attempt ${attempt} of ${attempts}); trying again in $((attempt * 5))s"
-    sleep $((attempt * 5))
-  done
-}
+# The App Store emulator reads the chain as it starts.
+ensure_app_store_chain
 
 # Fetched ahead of `up`, so that a registry failing one request is asked again
 # while a service that does not become healthy still fails the first time.
 # `missing` keeps a run whose images are present off the registry.
-retry "pull the stack's images" compose pull --policy missing --ignore-buildable "$@"
-# On every run, so an edit to browser/Dockerfile reaches the running browser.
-retry "build the stack's images" compose build "$@"
+e2e_retry "pull the stack's images" compose pull --policy missing --ignore-buildable "$@"
+# On every run, so an edit to browser/Dockerfile or to an emulator reaches the
+# running container. CI builds the emulators once for all of its E2E jobs, and
+# a job that loaded those images leaves them as they are.
+built=()
+while read -r service; do
+  if [[ "${PUBLIRA_E2E_PREBUILT_EMULATORS:-0}" != "1" || " ${E2E_EMULATOR_NAMES[*]} " != *" ${service} "* ]]; then
+    built+=("${service}")
+  fi
+done < <(if (($# > 0)); then printf '%s\n' "$@"; else compose config --services; fi)
+# Given no service, `compose build` builds every one of them.
+if ((${#built[@]} > 0)); then
+  e2e_retry "build the stack's images" compose build "${built[@]}"
+fi
 
 e2e_log "starting compose project ${COMPOSE_PROJECT_NAME}${*:+ (${*})}"
-compose up -d --wait "$@"
+if ! compose up -d --wait "$@"; then
+  e2e_err "the stack did not become healthy; the last lines of its logs:"
+  compose logs --no-color --tail 40 "$@" >&2 || true
+  exit 1
+fi
 e2e_log "compose dependencies are up"

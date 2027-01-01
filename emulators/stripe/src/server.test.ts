@@ -8,10 +8,7 @@ import {
   startEmulator,
 } from "@publira/emulator-shared/testing";
 
-const origin = await startEmulator(
-  path.join(import.meta.dirname, "server.ts"),
-  "PUBLIRA_E2E_STRIPE_PORT"
-);
+const origin = await startEmulator(path.join(import.meta.dirname, "server.ts"));
 
 describe("the Stripe process", () => {
   it("serves the page of a session made over HTTP, and sends the reader on from it", async () => {

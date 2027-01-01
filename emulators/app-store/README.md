@@ -11,13 +11,13 @@ Stands in for the App Store: what it signs of a purchase made in the app, the ca
 
 ## The certificate chain
 
-`ensure_app_store_chain` in [`e2e/scripts/lib.sh`](../../e2e/scripts/lib.sh) writes a certificate chain of the shape Apple signs with. publira server and the worker trust its root in place of Apple's through `PUBLIRA_APP_STORE_ROOT_CERT_FILE`, so what the emulator signs verifies as the App Store's. The server, the worker, and the emulator each run it as they start, since the server and the worker read the root then even on a stack without this emulator. Everything but the chain is kept in memory.
+`ensure_app_store_chain` in [`e2e/scripts/lib.sh`](../../e2e/scripts/lib.sh) writes a certificate chain of the shape Apple signs with. publira server and the worker trust its root in place of Apple's through `PUBLIRA_APP_STORE_ROOT_CERT_FILE`, so what the emulator signs verifies as the App Store's. `up.sh` runs it before it starts the emulator, and the server and the worker as they start, since they read the root then even on a stack without this emulator. Everything but the chain is kept in memory.
 
 ## Variables
 
 | Variable | Purpose |
 | --- | --- |
-| `PUBLIRA_E2E_APP_STORE_PORT` | The port to listen on; `8920` in the E2E stack |
+| `PORT` | The port to listen on; `8920` in the E2E stack |
 | `PUBLIRA_E2E_APP_STORE_DIR` | The directory `ensure_app_store_chain` keeps the chain in |
 
 publira server and the worker call it in place of the App Store through `PUBLIRA_APP_STORE_API_URL`. Specs call it through `e2e/src/app-store.ts`.
@@ -27,7 +27,8 @@ publira server and the worker call it in place of the App Store through `PUBLIRA
 From the repository root:
 
 ```bash
-bash -c 'source e2e/scripts/lib.sh && ensure_app_store_chain && pnpm --filter @publira/app-store-emulator start'
+pnpm build --filter @publira/app-store-emulator
+bash -c 'source e2e/scripts/lib.sh && ensure_app_store_chain && PORT=8920 pnpm --filter @publira/app-store-emulator start'
 ```
 
-`lib.sh` sets both variables, and keeps the chain under `e2e/.run/`.
+`lib.sh` sets `PUBLIRA_E2E_APP_STORE_DIR`, and keeps the chain under `e2e/.run/`.

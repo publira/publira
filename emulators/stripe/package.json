@@ -10,7 +10,8 @@
   },
   "type": "module",
   "scripts": {
-    "start": "node src/server.ts",
+    "build": "rm -rf dist && tsdown",
+    "start": "node dist/index.mjs",
     "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
     "typecheck": "tsc"
   },
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@publira/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -7,7 +7,7 @@ import { testSignInProvider } from "@publira/emulator-shared/sign-in-testing";
 describe("the Google sign-in emulator", async () => {
   const { publishedKey } = await testSignInProvider(
     path.join(import.meta.dirname, "server.ts"),
-    "PUBLIRA_E2E_GOOGLE_SIGN_IN"
+    "PUBLIRA_E2E_GOOGLE_SIGN_IN_KEY_FILE"
   );
 
   it("names no issuer on its key", async () => {

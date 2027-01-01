@@ -7,7 +7,7 @@ import { portFromEnv } from "@publira/emulator-shared/stand-in";
 
 import { createApp } from "./app.ts";
 
-const port = portFromEnv("PUBLIRA_E2E_APP_STORE_PORT");
+const port = portFromEnv();
 const directory = process.env.PUBLIRA_E2E_APP_STORE_DIR;
 
 if (!directory) {

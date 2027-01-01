@@ -20,9 +20,9 @@ Everything is kept in memory and apart by secret key, as Stripe keeps each accou
 
 ## Variables
 
-| Variable                  | Purpose                                        |
-| ------------------------- | ---------------------------------------------- |
-| `PUBLIRA_E2E_STRIPE_PORT` | The port to listen on; `8500` in the E2E stack |
+| Variable | Purpose                                        |
+| -------- | ---------------------------------------------- |
+| `PORT`   | The port to listen on; `8500` in the E2E stack |
 
 publira server and the worker call it in place of Stripe's API through `PUBLIRA_STRIPE_API_URL`. Specs call it through `e2e/src/stripe.ts`.
 
@@ -31,5 +31,6 @@ publira server and the worker call it in place of Stripe's API through `PUBLIRA_
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_STRIPE_PORT=8500 pnpm --filter @publira/stripe-emulator start
+pnpm build --filter @publira/stripe-emulator
+PORT=8500 pnpm --filter @publira/stripe-emulator start
 ```

@@ -4,10 +4,7 @@ import { describe, it } from "node:test";
 
 import { callText, startEmulator } from "@publira/emulator-shared/testing";
 
-const origin = await startEmulator(
-  path.join(import.meta.dirname, "server.ts"),
-  "PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT"
-);
+const origin = await startEmulator(path.join(import.meta.dirname, "server.ts"));
 
 describe("the disposable email domain list emulator", () => {
   it("lists a domain a line", async () => {

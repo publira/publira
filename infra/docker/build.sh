@@ -8,12 +8,14 @@ fi
 role="$1"
 case "${role}" in
   web | node)
+    image="${PUBLIRA_DOCKER_APP:?Set PUBLIRA_DOCKER_APP to the workspace app name}"
+    target="APP_NAME=${image}"
     default_port=3000
     if [[ "${role}" == node ]]; then
+      target="APP_PATH=apps/${image}"
       default_port=8080
     fi
-    image="${PUBLIRA_DOCKER_APP:?Set PUBLIRA_DOCKER_APP to the workspace app name}"
-    args=(--build-arg "APP_NAME=${image}" --build-arg "PORT=${PUBLIRA_DOCKER_PORT:-${default_port}}")
+    args=(--build-arg "${target}" --build-arg "PORT=${PUBLIRA_DOCKER_PORT:-${default_port}}")
     ;;
   server | publiractl)
     image=publiractl

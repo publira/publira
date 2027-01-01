@@ -4,8 +4,9 @@ set -euo pipefail
 # shellcheck source=lib.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
-# Per-probe budget. compose --wait (up.sh) already covered postgres / redis /
-# rustfs container healthchecks; this script only probes host-reachable HTTP.
+# Per-probe budget. compose --wait (up.sh) already covered the healthchecks of
+# postgres, redis, rustfs, and the emulators; this script only probes
+# host-reachable HTTP.
 TIMEOUT_SEC="${PUBLIRA_E2E_READY_TIMEOUT_SEC:-90}"
 INTERVAL_SEC="${PUBLIRA_E2E_READY_INTERVAL_SEC:-1}"
 
@@ -16,6 +17,7 @@ fail_readiness() {
   local detail="${2:-}"
   e2e_err "readiness failed: ${name}${detail:+ — ${detail}}"
   e2e_err "Playwright was not started. Inspect compose status and ${LOG_DIR}/*.log"
+  save_emulator_logs
   if [[ -d "${LOG_DIR}" ]]; then
     for f in "${LOG_DIR}"/*.log; do
       [[ -f "${f}" ]] || continue
@@ -74,11 +76,9 @@ wait_http "email-renderer/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER_PORT}/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"
 
-for stand_in in "${E2E_STAND_IN_NAMES[@]}"; do
-  wait_http "${stand_in}/readyz" \
-    "$(stand_in_readyz_url "${stand_in}")" \
-    --expect-body-regex "${JSON_OK_REGEX}"
-done
+wait_http "webhook-receiver/readyz" \
+  "http://127.0.0.1:${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}/readyz" \
+  --expect-body-regex "${JSON_OK_REGEX}"
 
 wait_http "worker/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_WORKER_PORT}/readyz" \

@@ -13,12 +13,12 @@ import { Hono } from "hono";
 import type { Env, HonoRequest } from "hono";
 import { html } from "hono/html";
 
-/** The port a stand-in listens on, which the variable `variable` names. */
-export const portFromEnv = (variable: string): number => {
-  const port = Number(process.env[variable]);
+/** The port an emulator listens on, which `PORT` names. */
+export const portFromEnv = (): number => {
+  const port = Number(process.env.PORT);
 
   if (!Number.isInteger(port) || port <= 0) {
-    throw new Error(`${variable} must name the port to listen on`);
+    throw new Error("PORT must name the port to listen on");
   }
 
   return port;

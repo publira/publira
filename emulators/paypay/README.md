@@ -13,9 +13,9 @@ Every call under `/v2/` has to be signed with the key's secret and name its merc
 
 ## Variables
 
-| Variable                  | Purpose                                        |
-| ------------------------- | ---------------------------------------------- |
-| `PUBLIRA_E2E_PAYPAY_PORT` | The port to listen on; `8910` in the E2E stack |
+| Variable | Purpose                                        |
+| -------- | ---------------------------------------------- |
+| `PORT`   | The port to listen on; `8910` in the E2E stack |
 
 publira server and the worker call it in place of PayPay's API, production and sandbox alike, through `PUBLIRA_PAYPAY_API_URL`. Specs call it through `e2e/src/paypay.ts`.
 
@@ -24,5 +24,6 @@ publira server and the worker call it in place of PayPay's API, production and s
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_PAYPAY_PORT=8910 pnpm --filter @publira/paypay-emulator start
+pnpm build --filter @publira/paypay-emulator
+PORT=8910 pnpm --filter @publira/paypay-emulator start
 ```

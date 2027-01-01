@@ -72,13 +72,12 @@ const becomesReady = async (
 };
 
 /**
- * Start the emulator whose process is the file `entry`, on a free port handed
- * to it in `portVariable`, and answer its origin. It sees `env` and nothing
- * else of the environment, and is stopped once the test file's tests are done.
+ * Start the emulator whose process is the file `entry`, on a free port, and
+ * answer its origin. It sees `PORT`, `env`, and nothing else of the
+ * environment, and is stopped once the test file's tests are done.
  */
 export const startEmulator = async (
   entry: string,
-  portVariable: string,
   env: Record<string, string> = {}
 ): Promise<string> => {
   for (let attempt = 0; attempt < START_ATTEMPTS; attempt += 1) {
@@ -87,7 +86,7 @@ export const startEmulator = async (
     const origin = `http://127.0.0.1:${port}`;
 
     const child = spawn(process.execPath, [entry], {
-      env: { ...env, [portVariable]: String(port) },
+      env: { ...env, PORT: String(port) },
       stdio: ["ignore", "ignore", "inherit"],
     });
 

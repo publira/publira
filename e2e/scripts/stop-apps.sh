@@ -9,7 +9,7 @@ join_e2e_lease
 # Every app is tried even when one survives, so a single stubborn process does
 # not leave the rest running.
 status=0
-for app in web-platform web-admin web-storefront worker email-renderer server image-processor "${E2E_STAND_IN_NAMES[@]}"; do
+for app in web-platform web-admin web-storefront worker email-renderer server image-processor webhook-receiver; do
   stop_pid_file "${app}" || status=1
 done
 exit "${status}"

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 
 import {
   formatYen,
@@ -16,20 +16,26 @@ import { callsThrough, startStorefront } from "./testing.ts";
 const storefront = await startStorefront();
 
 describe("portFromEnv", () => {
-  it("reads the port the variable names", (t) => {
-    process.env.PUBLIRA_E2E_TEST_PORT = "8500";
-    t.after(() => {
-      delete process.env.PUBLIRA_E2E_TEST_PORT;
-    });
+  const { PORT } = process.env;
 
-    assert.equal(portFromEnv("PUBLIRA_E2E_TEST_PORT"), 8500);
+  afterEach(() => {
+    if (PORT === undefined) {
+      delete process.env.PORT;
+    } else {
+      process.env.PORT = PORT;
+    }
   });
 
-  it("refuses a variable that names no port", () => {
-    assert.throws(
-      () => portFromEnv("PUBLIRA_E2E_UNSET_PORT"),
-      /PUBLIRA_E2E_UNSET_PORT must name the port to listen on/u
-    );
+  it("reads the port PORT names", () => {
+    process.env.PORT = "8500";
+
+    assert.equal(portFromEnv(), 8500);
+  });
+
+  it("refuses a PORT that is empty, as a service given none has it", () => {
+    process.env.PORT = "";
+
+    assert.throws(() => portFromEnv(), /PORT must name the port to listen on/u);
   });
 });
 

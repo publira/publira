@@ -8,9 +8,9 @@ Stands in for the maintained list of disposable email domains a platform operato
 
 ## Variables
 
-| Variable | Purpose |
-| --- | --- |
-| `PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT` | The port to listen on; `8400` in the E2E stack |
+| Variable | Purpose                                        |
+| -------- | ---------------------------------------------- |
+| `PORT`   | The port to listen on; `8400` in the E2E stack |
 
 In the E2E stack, `pnpm setup:e2e:db` names the list in the platform policy, and `e2e/scripts/server.sh` allows its loopback address through `PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES`. Specs read it through `e2e/src/disposable-email-domains.ts`.
 
@@ -19,5 +19,6 @@ In the E2E stack, `pnpm setup:e2e:db` names the list in the platform policy, and
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT=8400 pnpm --filter @publira/disposable-email-domains-emulator start
+pnpm build --filter @publira/disposable-email-domains-emulator
+PORT=8400 pnpm --filter @publira/disposable-email-domains-emulator start
 ```
