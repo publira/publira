@@ -152,9 +152,14 @@ export const confirmPlatformPasswordReset = async (
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
     const disposition = rpcErrorDisposition(error);
+
     // Checked before the link: the API refuses the password before it reads
     // the link, and leaves the link unspent for a second try.
-    const passwordRefusal = passwordRefusalMessage(t, error, "new_password");
+    const passwordRefusal = await passwordRefusalMessage(
+      error,
+      "new_password",
+      locale
+    );
 
     if (passwordRefusal) {
       return { message: passwordRefusal, ok: false, reason: "password" };

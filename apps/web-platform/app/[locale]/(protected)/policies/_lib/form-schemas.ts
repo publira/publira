@@ -62,30 +62,22 @@ const MAX_RETENTION_DAYS = 36_500;
 /** Mirrors `retention.MinContentEventDays`. */
 export const MIN_CONTENT_EVENT_DAYS = 30;
 
-type Translate = Awaited<ReturnType<typeof getMessagesFor>>;
+/** Builds the schema of one limit, which its refusals name by `setting`. */
+const limitSchemaFor = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
 
-const limitSchema = (t: Translate, setting: string) =>
-  boundedIntFormSchema(
-    t("platform.policy.validation.limit_invalid", { setting }),
-    {
-      max: MAX_LIMIT,
-      maxMessage: t("platform.policy.validation.limit_too_large", { setting }),
-      min: 1,
-    }
-  );
-
-const anonymousReadSchema = (t: Translate, setting: string, min: number) =>
-  boundedIntFormSchema(
-    t("platform.policy.rate_limits.validation.anonymous_read_invalid", {
-      min,
-      setting,
-    }),
-    {
-      max: MAX_LIMIT,
-      maxMessage: t("platform.policy.validation.limit_too_large", { setting }),
-      min,
-    }
-  );
+  return (setting: string) =>
+    boundedIntFormSchema(
+      t("platform.policy.validation.limit_invalid", { setting }),
+      {
+        max: MAX_LIMIT,
+        maxMessage: t("platform.policy.validation.limit_too_large", {
+          setting,
+        }),
+        min: 1,
+      }
+    );
+};
 
 interface WindowPair<K extends string> {
   day: K;
@@ -398,7 +390,26 @@ export const rateLimitsFormFields = {
 } as const;
 
 export const rateLimitsFormSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, limitSchema] = await Promise.all([
+    getMessagesFor(locale),
+    limitSchemaFor(locale),
+  ]);
+
+  const anonymousReadSchema = (setting: string, min: number) =>
+    boundedIntFormSchema(
+      t("platform.policy.rate_limits.validation.anonymous_read_invalid", {
+        min,
+        setting,
+      }),
+      {
+        max: MAX_LIMIT,
+        maxMessage: t("platform.policy.validation.limit_too_large", {
+          setting,
+        }),
+        min,
+      }
+    );
+
   const password = t("platform.policy.rate_limits.limit.password_verification");
 
   const perAddress = t(
@@ -492,91 +503,84 @@ export const rateLimitsFormSchema = async (locale: Locale) => {
   return z
     .object({
       anonymousReadImages: anonymousReadSchema(
-        t,
         t("platform.policy.rate_limits.limit.anonymous_read_images"),
         MIN_ANONYMOUS_READS.images
       ),
       anonymousReadPublicApi: anonymousReadSchema(
-        t,
         t("platform.policy.rate_limits.limit.anonymous_read_public_api"),
         MIN_ANONYMOUS_READS.publicApi
       ),
       anonymousReadSearch: anonymousReadSchema(
-        t,
         t("platform.policy.rate_limits.limit.anonymous_read_search"),
         MIN_ANONYMOUS_READS.search
       ),
-      apiKeyRequestPerDay: limitSchema(t, apiKeyRequest),
-      apiKeyRequestPerMinute: limitSchema(t, apiKeyRequest),
-      coinPaymentPerDay: limitSchema(t, coinPayment),
-      coinPaymentPerMinute: limitSchema(t, coinPayment),
-      commentWithdrawalPerDay: limitSchema(t, commentWithdrawal),
-      commentWithdrawalPerMinute: limitSchema(t, commentWithdrawal),
-      contentViewPerClientPerDay: limitSchema(t, contentViewPerClient),
-      contentViewPerClientPerMinute: limitSchema(t, contentViewPerClient),
-      dataExportPerDay: limitSchema(t, dataExport),
-      dataExportPerHour: limitSchema(t, dataExport),
-      followPerDay: limitSchema(t, follow),
-      followPerMinute: limitSchema(t, follow),
-      iconChangePerDay: limitSchema(t, iconChange),
-      iconChangePerMinute: limitSchema(t, iconChange),
-      identityLinkPerDay: limitSchema(t, identityLink),
-      identityLinkPerMinute: limitSchema(t, identityLink),
+      apiKeyRequestPerDay: limitSchema(apiKeyRequest),
+      apiKeyRequestPerMinute: limitSchema(apiKeyRequest),
+      coinPaymentPerDay: limitSchema(coinPayment),
+      coinPaymentPerMinute: limitSchema(coinPayment),
+      commentWithdrawalPerDay: limitSchema(commentWithdrawal),
+      commentWithdrawalPerMinute: limitSchema(commentWithdrawal),
+      contentViewPerClientPerDay: limitSchema(contentViewPerClient),
+      contentViewPerClientPerMinute: limitSchema(contentViewPerClient),
+      dataExportPerDay: limitSchema(dataExport),
+      dataExportPerHour: limitSchema(dataExport),
+      followPerDay: limitSchema(follow),
+      followPerMinute: limitSchema(follow),
+      iconChangePerDay: limitSchema(iconChange),
+      iconChangePerMinute: limitSchema(iconChange),
+      identityLinkPerDay: limitSchema(identityLink),
+      identityLinkPerMinute: limitSchema(identityLink),
       inboundEmailRepliesPerMessagePerDay: limitSchema(
-        t,
         inboundEmailRepliesPerMessage
       ),
       inboundEmailRepliesPerMessagePerHour: limitSchema(
-        t,
         inboundEmailRepliesPerMessage
       ),
       inboundEmailRepliesPerTenantPerDay: limitSchema(
-        t,
         inboundEmailRepliesPerTenant
       ),
       inboundEmailRepliesPerTenantPerHour: limitSchema(
-        t,
         inboundEmailRepliesPerTenant
       ),
-      legalPageAgreementPerDay: limitSchema(t, legalPageAgreement),
-      legalPageAgreementPerMinute: limitSchema(t, legalPageAgreement),
-      loginAttemptsPerAccountPerDay: limitSchema(t, loginPerAccount),
-      loginAttemptsPerAccountPerMinute: limitSchema(t, loginPerAccount),
-      loginAttemptsPerSourcePerDay: limitSchema(t, loginPerSource),
-      loginAttemptsPerSourcePerHour: limitSchema(t, loginPerSource),
-      mailPerAddressPerDay: limitSchema(t, perAddress),
-      mailPerAddressPerHour: limitSchema(t, perAddress),
-      mailPerSourcePerDay: limitSchema(t, perSource),
-      mailPerSourcePerHour: limitSchema(t, perSource),
-      markAsReadPerDay: limitSchema(t, markAsRead),
-      markAsReadPerMinute: limitSchema(t, markAsRead),
-      passkeyPerDay: limitSchema(t, passkey),
-      passkeyPerMinute: limitSchema(t, passkey),
-      passwordVerificationPerDay: limitSchema(t, password),
-      passwordVerificationPerMinute: limitSchema(t, password),
-      paymentWebhookPerClientPerDay: limitSchema(t, paymentWebhookPerClient),
-      paymentWebhookPerClientPerMinute: limitSchema(t, paymentWebhookPerClient),
-      profileUpdatePerDay: limitSchema(t, profileUpdate),
-      profileUpdatePerMinute: limitSchema(t, profileUpdate),
-      promotionCodeAttemptPerDay: limitSchema(t, promotionCodeAttempt),
-      promotionCodeAttemptPerMinute: limitSchema(t, promotionCodeAttempt),
-      purchaseCheckoutPerDay: limitSchema(t, purchaseCheckout),
-      purchaseCheckoutPerMinute: limitSchema(t, purchaseCheckout),
-      pushDevicePerDay: limitSchema(t, pushDevice),
-      pushDevicePerMinute: limitSchema(t, pushDevice),
-      readingProgressPerDay: limitSchema(t, readingProgress),
-      readingProgressPerMinute: limitSchema(t, readingProgress),
+      legalPageAgreementPerDay: limitSchema(legalPageAgreement),
+      legalPageAgreementPerMinute: limitSchema(legalPageAgreement),
+      loginAttemptsPerAccountPerDay: limitSchema(loginPerAccount),
+      loginAttemptsPerAccountPerMinute: limitSchema(loginPerAccount),
+      loginAttemptsPerSourcePerDay: limitSchema(loginPerSource),
+      loginAttemptsPerSourcePerHour: limitSchema(loginPerSource),
+      mailPerAddressPerDay: limitSchema(perAddress),
+      mailPerAddressPerHour: limitSchema(perAddress),
+      mailPerSourcePerDay: limitSchema(perSource),
+      mailPerSourcePerHour: limitSchema(perSource),
+      markAsReadPerDay: limitSchema(markAsRead),
+      markAsReadPerMinute: limitSchema(markAsRead),
+      passkeyPerDay: limitSchema(passkey),
+      passkeyPerMinute: limitSchema(passkey),
+      passwordVerificationPerDay: limitSchema(password),
+      passwordVerificationPerMinute: limitSchema(password),
+      paymentWebhookPerClientPerDay: limitSchema(paymentWebhookPerClient),
+      paymentWebhookPerClientPerMinute: limitSchema(paymentWebhookPerClient),
+      profileUpdatePerDay: limitSchema(profileUpdate),
+      profileUpdatePerMinute: limitSchema(profileUpdate),
+      promotionCodeAttemptPerDay: limitSchema(promotionCodeAttempt),
+      promotionCodeAttemptPerMinute: limitSchema(promotionCodeAttempt),
+      purchaseCheckoutPerDay: limitSchema(purchaseCheckout),
+      purchaseCheckoutPerMinute: limitSchema(purchaseCheckout),
+      pushDevicePerDay: limitSchema(pushDevice),
+      pushDevicePerMinute: limitSchema(pushDevice),
+      readingProgressPerDay: limitSchema(readingProgress),
+      readingProgressPerMinute: limitSchema(readingProgress),
       revision: revisionFormSchema(
         t("platform.policy.validation.revision_invalid")
       ),
-      seriesRemainderCheckoutPerDay: limitSchema(t, seriesRemainderCheckout),
-      seriesRemainderCheckoutPerMinute: limitSchema(t, seriesRemainderCheckout),
-      storePurchaseConfirmationPerDay: limitSchema(t, storePurchase),
-      storePurchaseConfirmationPerMinute: limitSchema(t, storePurchase),
-      subscriptionCheckoutPerDay: limitSchema(t, subscriptionCheckout),
-      subscriptionCheckoutPerMinute: limitSchema(t, subscriptionCheckout),
-      waitFreeTicketUsePerDay: limitSchema(t, waitFreeTicketUse),
-      waitFreeTicketUsePerMinute: limitSchema(t, waitFreeTicketUse),
+      seriesRemainderCheckoutPerDay: limitSchema(seriesRemainderCheckout),
+      seriesRemainderCheckoutPerMinute: limitSchema(seriesRemainderCheckout),
+      storePurchaseConfirmationPerDay: limitSchema(storePurchase),
+      storePurchaseConfirmationPerMinute: limitSchema(storePurchase),
+      subscriptionCheckoutPerDay: limitSchema(subscriptionCheckout),
+      subscriptionCheckoutPerMinute: limitSchema(subscriptionCheckout),
+      waitFreeTicketUsePerDay: limitSchema(waitFreeTicketUse),
+      waitFreeTicketUsePerMinute: limitSchema(waitFreeTicketUse),
     })
     .superRefine(
       refineWindowPairs([
@@ -827,7 +831,11 @@ export const communityLimitsFormFields = {
 } as const;
 
 export const communityLimitsFormSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, limitSchema] = await Promise.all([
+    getMessagesFor(locale),
+    limitSchemaFor(locale),
+  ]);
+
   const commentPost = t("platform.policy.community.comment_post_legend");
   const commentReport = t("platform.policy.community.comment_report_legend");
   const perAccount = t("platform.policy.community.contact_per_account_legend");
@@ -844,27 +852,27 @@ export const communityLimitsFormSchema = async (locale: Locale) => {
 
   return z
     .object({
-      commentPostPerDay: limitSchema(t, commentPost),
-      commentPostPerMinute: limitSchema(t, commentPost),
-      commentReportPerDay: limitSchema(t, commentReport),
-      commentReportPerMinute: limitSchema(t, commentReport),
-      contactPerAccountPerDay: limitSchema(t, perAccount),
-      contactPerAccountPerHour: limitSchema(t, perAccount),
-      contactPerClientPerDay: limitSchema(t, perClient),
-      contactPerClientPerHour: limitSchema(t, perClient),
+      commentPostPerDay: limitSchema(commentPost),
+      commentPostPerMinute: limitSchema(commentPost),
+      commentReportPerDay: limitSchema(commentReport),
+      commentReportPerMinute: limitSchema(commentReport),
+      contactPerAccountPerDay: limitSchema(perAccount),
+      contactPerAccountPerHour: limitSchema(perAccount),
+      contactPerClientPerDay: limitSchema(perClient),
+      contactPerClientPerHour: limitSchema(perClient),
       duplicateCommentWindowMinutes: boundedIntFormSchema(
         t("platform.policy.community.validation.duplicate_window_invalid"),
         { max: MAX_DUPLICATE_COMMENT_WINDOW_MINUTES, min: 1 }
       ),
-      episodeRatingPerDay: limitSchema(t, episodeRating),
-      episodeRatingPerMinute: limitSchema(t, episodeRating),
-      notificationSettingsPerDay: limitSchema(t, notificationSettings),
-      notificationSettingsPerMinute: limitSchema(t, notificationSettings),
+      episodeRatingPerDay: limitSchema(episodeRating),
+      episodeRatingPerMinute: limitSchema(episodeRating),
+      notificationSettingsPerDay: limitSchema(notificationSettings),
+      notificationSettingsPerMinute: limitSchema(notificationSettings),
       revision: revisionFormSchema(
         t("platform.policy.validation.revision_invalid")
       ),
-      viewerPreferencesPerDay: limitSchema(t, viewerPreferences),
-      viewerPreferencesPerMinute: limitSchema(t, viewerPreferences),
+      viewerPreferencesPerDay: limitSchema(viewerPreferences),
+      viewerPreferencesPerMinute: limitSchema(viewerPreferences),
     })
     .superRefine(
       refineWindowPairs([

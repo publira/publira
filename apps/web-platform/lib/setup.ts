@@ -260,7 +260,11 @@ export const createInitialUser = async ({
       );
     }
 
-    const passwordRefusal = passwordRefusalMessage(t, error, "password");
+    const passwordRefusal = await passwordRefusalMessage(
+      error,
+      "password",
+      locale
+    );
 
     if (passwordRefusal) {
       overrides["invalid-argument"] = passwordRefusal;

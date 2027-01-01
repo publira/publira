@@ -8,7 +8,6 @@ import type { Locale } from "@publira/i18n";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
-import type { PlatformMessageAccessor } from "./messages";
 import { passwordRefusalMessage } from "./password-refusal";
 import { resolveAccessToken } from "./session";
 import { toPlatformSession } from "./session-cookie";
@@ -25,10 +24,12 @@ export type PlatformPasswordChangeResult =
   | { ok: true; session: PlatformSession };
 
 /** What the API refused about one of the two passwords, if it named one. */
-const refusedFields = (
-  t: PlatformMessageAccessor,
-  cause: unknown
-): PasswordChangeFieldErrors | undefined => {
+const refusedFields = async (
+  cause: unknown,
+  locale: Locale
+): Promise<PasswordChangeFieldErrors | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "current_password")) {
     return { currentPassword: t("platform.settings.errors.wrong_password") };
   }
@@ -36,7 +37,7 @@ const refusedFields = (
   if (rpcErrorHasFieldViolation(cause, "new_password")) {
     return {
       newPassword:
-        passwordRefusalMessage(t, cause, "new_password") ??
+        (await passwordRefusalMessage(cause, "new_password", locale)) ??
         t("platform.settings.validation.password_change_unchanged"),
     };
   }
@@ -81,7 +82,7 @@ export const changePlatformPassword = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const fieldErrors = refusedFields(t, error);
+    const fieldErrors = await refusedFields(error, locale);
 
     if (fieldErrors) {
       return { fieldErrors, message: t("errors.validation"), ok: false };
