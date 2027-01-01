@@ -3,6 +3,7 @@ package imageserver
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"errors"
 )
@@ -10,6 +11,10 @@ import (
 const (
 	imageEncryptionAlgorithm = "xor-hmac-sha256-v1"
 	imageEncryptionDomain    = "publira:image:xor-hmac-sha256:v1\x00"
+	// puzzleEncryptionDomain keeps the key of the puzzle apart from that of the
+	// image. The stream depends on the key alone and the text of a puzzle is easy to
+	// guess, so under one key it would give away the stream over the image's start.
+	puzzleEncryptionDomain = "publira:image-puzzle:xor-hmac-sha256:v1\x00"
 )
 
 var errInvalidImageCipherMaterial = errors.New("invalid image cipher material")
@@ -25,13 +30,28 @@ type imageCipher struct {
 	subject  string
 }
 
+// xor encrypts an image, and decrypts one that is encrypted.
 func (c imageCipher) xor(data []byte, keyID string) ([]byte, error) {
+	return c.xorWithin(imageEncryptionDomain, data, keyID)
+}
+
+// encryptPuzzle encrypts the value of [imagePuzzleHeader] that comes with the image
+// of keyID, as unpadded base64url, since a header takes no arbitrary bytes.
+func (c imageCipher) encryptPuzzle(puzzle, keyID string) (string, error) {
+	encrypted, err := c.xorWithin(puzzleEncryptionDomain, []byte(puzzle), keyID)
+	if err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(encrypted), nil
+}
+
+func (c imageCipher) xorWithin(domain string, data []byte, keyID string) ([]byte, error) {
 	if c.rawToken == "" || c.subject == "" || keyID == "" {
 		return nil, errInvalidImageCipherMaterial
 	}
 
 	keyMAC := hmac.New(sha256.New, []byte(c.rawToken))
-	_, _ = keyMAC.Write([]byte(imageEncryptionDomain))
+	_, _ = keyMAC.Write([]byte(domain))
 	_, _ = keyMAC.Write([]byte(c.subject))
 	_, _ = keyMAC.Write([]byte{0})
 	_, _ = keyMAC.Write([]byte(keyID))

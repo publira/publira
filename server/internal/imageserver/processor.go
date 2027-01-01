@@ -114,7 +114,7 @@ func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectSto
 	}
 	puzzle := statesPuzzle(r)
 	if puzzle {
-		request.PuzzleSeed = puzzleSeed(key)
+		request.PuzzleSeed = puzzleSeed(objectKey, key)
 	}
 	rendition, err := h.processor.Convert(ctx, request)
 	switch {

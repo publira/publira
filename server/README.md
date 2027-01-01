@@ -423,7 +423,7 @@ The preview of a withheld body, `GET /images/episodes/{media_id}/preview`, is no
 | `X-Publira-Image-Content-Type` | The MIME type after decryption (`image/webp`, `image/avif`, `image/jpeg`, and so on) |
 | `X-Publira-Image-Key-Id` | An opaque identifier for the converted rendition |
 
-An episode page delivered as a [puzzle](#episode-pages-as-puzzles) carries `X-Publira-Image-Puzzle` as well, encrypted or not.
+An episode page delivered as a [puzzle](#episode-pages-as-puzzles) carries `X-Publira-Image-Puzzle` as well, whose value is [encrypted](#the-encrypted-layout) where the page is.
 
 A tenant's image host answers as its storefront, but on an origin other than the storefront's pages, so every response there also carries `Access-Control-Allow-Origin` naming the storefront's origin and `Access-Control-Expose-Headers` naming these four headers, which a cross-origin `fetch()` cannot read otherwise. The storefront's own domain and the console host carry neither.
 
@@ -476,7 +476,7 @@ Every other request gets the SDR rendition: one without the parameter or with an
 
 #### Episode pages as puzzles
 
-A tenant decides whether its episode pages are delivered as shuffled tiles, with `UpdateTenantEpisodeImageSettings` of the admin API. It is off until the tenant turns it on. On, every request for a page, `GET /images/episodes/{media_id}`, is answered with an atlas on the storefront, the image host, and the console host alike: the rendition the request would get otherwise, cut into tiles that are shuffled, with `X-Publira-Image-Puzzle` saying how a client composes the page of them. A tenant site encrypts the atlas as it does a page, so undoing the encryption leaves an image that is still shuffled. It is for clients that show a page without ever holding it whole, and keeps the page from nobody: whoever may read it is told how to compose it.
+A tenant decides whether its episode pages are delivered as shuffled tiles, with `UpdateTenantEpisodeImageSettings` of the admin API. It is off until the tenant turns it on. On, every request for a page, `GET /images/episodes/{media_id}`, is answered with an atlas on the storefront, the image host, and the console host alike: the rendition the request would get otherwise, cut into tiles that are shuffled, with `X-Publira-Image-Puzzle` saying how a client composes the page of them. A tenant site encrypts the atlas as it does a page, so undoing the encryption leaves an image that is still shuffled, and [the header](#the-encrypted-layout) under a key of its own. It is for clients that show a page without ever holding it whole, and keeps the page from nobody: whoever may read it is told how to compose it.
 
 The setting alone decides, and nothing in a request does. The URLs of the pages that the public and the admin API hand out have `puzzle=1` in their query while the setting is on, where the value is the version of the layout, and no `puzzle` while it is off. So a copy that a browser or a shared cache kept from before a change is not used after it. A request whose query says otherwise is answered by the setting all the same, with `no-store`, since its URL is the one handed out once the setting changes.
 
@@ -495,7 +495,7 @@ X-Publira-Image-Puzzle: v1;w=150;h=97;tile=32;bleed=8;columns=5;slots=4,19,…
 
 The fields come in this order, with every number in decimal and without leading zeros. With `side = tile + 2 × bleed`, tile `i` of the `ceil(w / tile)` in a row starts at `(i mod across × tile, floor(i / across) × tile)` in the page, and its pixels at `(slots[i] mod columns × side + bleed, floor(slots[i] / columns) × side + bleed)` in the atlas, which is `columns × side` wide and `ceil(tiles / columns) × side` high. A client draws the tile alone, without its bleed, which is there so that neither the encoder nor a filter that scales the drawing mixes in the pixels of another tile. It refuses a header that breaks any of this, one of more than 64 tiles, and one whose atlas is not of the size of the image it got, rather than draw a page that is wrong.
 
-[`fixtures/puzzle/`](../crates/image-codec/fixtures/puzzle) has headers with where each tile goes, headers to refuse, and a page with its atlas, which every implementation is tested against.
+[`fixtures/puzzle/`](../crates/image-codec/fixtures/puzzle) has headers with where each tile goes, encrypted headers, headers to refuse, and a page with its atlas, which every implementation is tested against.
 
 - **An answer without the header is the page whole.** A client has to be ready for one whatever the URL says: it is what every client gets of a tenant that has the setting off, and of an image that no atlas is made of, which is an animation, one the service cannot read, or one whose colors no rendition holds. A tenant site encrypts it all the same.
 - **What a client asks for is no way around the setting.** An atlas has more pixels than its page, and is held to the same limits. Where the service refuses the atlas in the format, the size, or the quality of a request, the request is answered with an atlas in WebP, also when its `Accept` does not name it, and past a limit with one scaled down to 16 million pixels at the default quality. The page is delivered whole only when that is refused too.
@@ -503,7 +503,16 @@ The fields come in this order, with every number in decimal and without leading 
 - An install without `PUBLIRA_IMAGE_PROCESSOR_URL` makes no atlas. The admin API says so in `page_shuffling_available` and refuses to turn the setting on, with `failed_precondition` and the reason `IMAGE_PROCESSOR_NOT_CONFIGURED`. When the variable is taken away from an install, the pages of a tenant that has the setting on are delivered whole, at the URLs without `puzzle`, and the server logs a warning once for each such tenant.
 - A page at its own size is made into a puzzle too, and re-encoded for it where it would be delivered as it is stored.
 - `w`, `h`, `q`, `hdr`, and `Accept` mean what they do for a page that is whole. The preview of a withheld body and every image but an episode page are delivered whole whatever the setting.
-- The conversion cache keeps the header with the atlas as one entry, under a key of its own. The order of the tiles follows from that key, so every server makes the same atlas of a page, and `X-Publira-Image-Key-Id` is never that of the page whole.
+- The conversion cache keeps the header with the atlas as one entry, under a key of its own. The order of the tiles follows from that key and the object key of the image, so every server makes the same atlas of a page. `X-Publira-Image-Key-Id`, which is never that of the page whole, does not tell it, since no response names the object key.
+
+##### The encrypted layout
+
+A response with `X-Publira-Image-Encryption` has the value of `X-Publira-Image-Puzzle` encrypted, and one without it, which every response on a console host is, has the value as it is above. The encryption is that of the body with another key:
+
+- `key = HMAC-SHA256(token, "publira:image-puzzle:xor-hmac-sha256:v1" || 0x00 || sub || 0x00 || key ID)`, where the token, its `sub`, and the key ID are those the body is encrypted with. The key of the body has `publira:image:xor-hmac-sha256:v1` in the place of the first string.
+- Block `n` of the stream, counted from 0, is `HMAC-SHA256(key, n)` with `n` as 8 bytes, big-endian. The text of the value is XORed with the stream, and sent as base64url without padding.
+
+A client that cannot decrypt the value, or that decrypts it into no layout, refuses the page. Like the encryption of the body, it keeps the layout from nobody who may read the page: the token is theirs.
 
 #### The renditions of an upload
 

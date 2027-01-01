@@ -286,23 +286,31 @@ test.describe("web-storefront shuffled pages", () => {
       )
     );
 
-    const atlases = [...puzzles].map((puzzle = "") => {
-      const field = (name: string): string =>
-        new RegExp(`;${name}=(?<value>[^;]*)`, "u").exec(puzzle)?.groups
-          ?.value ?? "";
+    const drawn = await firstPage
+      .locator("image")
+      .first()
+      .evaluate((tile) => ({
+        atlas: {
+          height: Number(tile.getAttribute("height")),
+          width: Number(tile.getAttribute("width")),
+        },
+        // The outermost drawing is laid out in the pixels of the page.
+        page: tile
+          .closest('[role="img"]')
+          ?.querySelector("svg")
+          ?.getAttribute("viewBox"),
+      }));
 
-      const side = Number(field("tile")) + 2 * Number(field("bleed"));
-      const columns = Number(field("columns"));
-      const tiles = field("slots").split(",").length;
+    expect(sizes).toEqual([drawn.atlas]);
+    expect(drawn.page).not.toBe(
+      `0 0 ${drawn.atlas.width} ${drawn.atlas.height}`
+    );
 
-      return {
-        height: Math.ceil(tiles / columns) * side,
-        width: columns * side,
-      };
-    });
+    expect(puzzles.size).toBeGreaterThan(0);
 
-    expect(sizes).toHaveLength(1);
-    expect(atlases).toContainEqual(sizes[0]);
+    for (const puzzle of puzzles) {
+      expect(puzzle, "the layout is encrypted").toMatch(/^[\w-]+$/u);
+    }
   });
 
   for (const { deviceScaleFactor, ink, name, viewport } of SCREENS.flatMap(
@@ -396,7 +404,7 @@ test.describe("web-storefront shuffled pages", () => {
     });
   }
 
-  test("offers another attempt at a page whose layout it does not know", async ({
+  test("offers another attempt at a page whose layout it cannot read", async ({
     page,
   }) => {
     await page.route(
@@ -408,10 +416,10 @@ test.describe("web-storefront shuffled pages", () => {
         await route.fulfill({
           headers: {
             ...response.headers(),
-            [PUZZLE_HEADER]: (response.headers()[PUZZLE_HEADER] ?? "").replace(
-              "v1;",
-              "v2;"
-            ),
+            [PUZZLE_HEADER]: (response.headers()[PUZZLE_HEADER] ?? "")
+              .split("")
+              .toReversed()
+              .join(""),
           },
           response,
         });

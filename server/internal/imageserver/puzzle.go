@@ -22,7 +22,7 @@ const (
 	// sends under the same name decides nothing: the tenant's setting does.
 	puzzleParam = "puzzle"
 	// imagePuzzleHeader carries how the tiles are composed, and is set only on a
-	// response whose body is an atlas.
+	// response whose body is an atlas. It is encrypted where the body is.
 	imagePuzzleHeader = "X-Publira-Image-Puzzle"
 )
 
@@ -110,11 +110,15 @@ func puzzleKeyPart() string {
 	return "puzzle/v" + strconv.Itoa(imageprocessor.PuzzleVersion)
 }
 
-// puzzleSeed is what the tiles of the rendition under key are shuffled by. It
-// follows from the key, so that every server makes the same atlas of a page, and a
-// page that left the cache is made as it was.
-func puzzleSeed(key string) *uint64 {
-	seed, _ := strconv.ParseUint(key[:16], 16, 64)
+// puzzleSeed is what the tiles of the rendition under key, made of the object at
+// objectKey, are shuffled by. It follows from the two, so that every server makes
+// the same atlas of a page, and a page that left the cache is made as it was.
+//
+// The key alone would not do: [imageKeyIDHeader] names it beside the encrypted
+// puzzle, and how a seed shuffles the tiles is no secret. No response names the
+// object key, which has a random ID in it.
+func puzzleSeed(objectKey, key string) *uint64 {
+	seed, _ := strconv.ParseUint(digest("puzzle-seed", objectKey, key)[:16], 16, 64)
 	return &seed
 }
 

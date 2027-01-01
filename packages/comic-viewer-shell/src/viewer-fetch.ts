@@ -19,6 +19,7 @@ const IMAGE_CONTENT_TYPE_HEADER = "X-Publira-Image-Content-Type";
 const IMAGE_KEY_ID_HEADER = "X-Publira-Image-Key-Id";
 const IMAGE_PUZZLE_HEADER = "X-Publira-Image-Puzzle";
 const IMAGE_ENCRYPTION_DOMAIN = "publira:image:xor-hmac-sha256:v1\0";
+const PUZZLE_ENCRYPTION_DOMAIN = "publira:image-puzzle:xor-hmac-sha256:v1\0";
 const MEDIA_TOKEN_QUERY_PARAM = "t";
 const STREAM_BLOCK_BYTES = 32;
 const STREAM_BATCH_SIZE = 128;
@@ -153,6 +154,36 @@ const decryptStreamBlocks = async (
   );
 };
 
+/** What the key of a response is derived from, under a domain of each use. */
+interface KeyMaterial {
+  keyID: string;
+  subject: string;
+  token: string;
+}
+
+const decryptWithin = async (
+  domain: string,
+  input: Uint8Array<ArrayBuffer>,
+  { keyID, subject, token }: KeyMaterial
+): Promise<Uint8Array<ArrayBuffer>> => {
+  const tokenKey = await importHmacKey(textEncoder.encode(token));
+
+  const key = await signHmacSha256(
+    tokenKey,
+    concatBytes(
+      textEncoder.encode(domain),
+      textEncoder.encode(subject),
+      textEncoder.encode("\0"),
+      textEncoder.encode(keyID)
+    )
+  );
+
+  const plaintext = new Uint8Array(input.byteLength);
+  await decryptStreamBlocks(input, await importHmacKey(key), plaintext);
+
+  return plaintext;
+};
+
 /**
  * Reverses image-server's `xor-hmac-sha256-v1` stream. This is delivery-layer
  * obfuscation, not DRM: the reader necessarily has the media token and can
@@ -172,33 +203,58 @@ export const decryptImageBuffer = async (
   subject: string,
   token: string
 ): Promise<ArrayBuffer> => {
-  const tokenKey = await importHmacKey(textEncoder.encode(token));
-
-  const key = await signHmacSha256(
-    tokenKey,
-    concatBytes(
-      textEncoder.encode(IMAGE_ENCRYPTION_DOMAIN),
-      textEncoder.encode(subject),
-      textEncoder.encode("\0"),
-      textEncoder.encode(keyID)
-    )
+  const plaintext = await decryptWithin(
+    IMAGE_ENCRYPTION_DOMAIN,
+    new Uint8Array(ciphertext),
+    { keyID, subject, token }
   );
-
-  const input = new Uint8Array(ciphertext);
-  const plaintext = new Uint8Array(input.byteLength);
-  await decryptStreamBlocks(input, await importHmacKey(key), plaintext);
 
   return plaintext.buffer;
 };
 
+/**
+ * Reads the puzzle of an encrypted atlas. One that does not decrypt into a
+ * layout throws, as a plain one the viewer does not know does.
+ */
+const decryptPagePuzzle = async (
+  header: string,
+  material: KeyMaterial
+): Promise<PagePuzzle> => {
+  const ciphertext = decodeBase64Url(header);
+
+  if (!ciphertext) {
+    throw new Error("encrypted image puzzle is not base64url");
+  }
+
+  return parsePagePuzzle(
+    textDecoder.decode(
+      await decryptWithin(
+        PUZZLE_ENCRYPTION_DOMAIN,
+        new Uint8Array(ciphertext),
+        material
+      )
+    )
+  );
+};
+
+/** What image-server delivered of a page, decrypted. */
+export interface FetchedPage {
+  body: ArrayBuffer;
+  contentType?: string;
+  /** Set when `body` is an atlas, which goes together as this says. */
+  puzzle?: PagePuzzle;
+}
+
 const decryptImageResponse = async (
   response: Response,
   url: string
-): Promise<{ body: ArrayBuffer; contentType?: string }> => {
+): Promise<FetchedPage> => {
   const algorithm = response.headers.get(IMAGE_ENCRYPTION_HEADER);
+  const puzzle = response.headers.get(IMAGE_PUZZLE_HEADER);
 
   if (algorithm === null) {
     return {
+      puzzle: puzzle === null ? undefined : parsePagePuzzle(puzzle),
       body: await response.arrayBuffer(),
       contentType: response.headers.get("Content-Type") ?? undefined,
     };
@@ -222,6 +278,10 @@ const decryptImageResponse = async (
   }
 
   return {
+    puzzle:
+      puzzle === null
+        ? undefined
+        : await decryptPagePuzzle(puzzle, { keyID, subject, token }),
     body: await decryptImageBuffer(
       await response.arrayBuffer(),
       keyID,
@@ -245,14 +305,6 @@ export interface PageRequest {
   signal: AbortSignal;
   /** The candidate of the page's `srcset` to fetch. */
   url: string;
-}
-
-/** What image-server delivered of a page, decrypted. */
-export interface FetchedPage {
-  body: ArrayBuffer;
-  contentType?: string;
-  /** Set when `body` is an atlas, which goes together as this says. */
-  puzzle?: PagePuzzle;
 }
 
 export type FetchPage = (request: PageRequest) => Promise<FetchedPage>;
@@ -342,9 +394,6 @@ export const createPageFetcher = (renewPageUrl?: RenewPageUrl): FetchPage => {
       throw new Error(`page request failed with ${response.status}`);
     }
 
-    const header = response.headers.get(IMAGE_PUZZLE_HEADER);
-    const puzzle = header === null ? undefined : parsePagePuzzle(header);
-
-    return { ...(await decryptImageResponse(response, source)), puzzle };
+    return await decryptImageResponse(response, source);
   };
 };

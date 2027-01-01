@@ -168,16 +168,20 @@ func (h *Handler) takeConversionSlot(ctx context.Context) bool {
 
 func (h *Handler) freeConversionSlot() { <-h.conversions }
 
-// writeConvertedImage delivers entry, encrypted when there is a cipher, together
-// with the puzzle of an atlas.
+// writeConvertedImage delivers entry together with the puzzle of an atlas, both of
+// them encrypted when there is a cipher.
 func (h *Handler) writeConvertedImage(w http.ResponseWriter, entry CacheEntry, cacheControl, cacheStatus string, cipher *imageCipher, keyID string) {
 	if cipher == nil || len(entry.Data) == 0 {
-		setPuzzle(w, entry)
+		setPuzzle(w, entry.Puzzle)
 		writeImage(w, entry.ContentType, cacheControl, cacheStatus, http.StatusOK, entry.Data)
 		return
 	}
 
 	encrypted, err := cipher.xor(entry.Data, keyID)
+	puzzle := entry.Puzzle
+	if err == nil && puzzle != "" {
+		puzzle, err = cipher.encryptPuzzle(puzzle, keyID)
+	}
 	if err != nil {
 		h.logger.Error("failed to encrypt converted image", "error", err)
 		writeImage(w, "text/plain; charset=utf-8", "", cacheStatus, http.StatusInternalServerError, []byte("internal server error\n"))
@@ -187,13 +191,13 @@ func (h *Handler) writeConvertedImage(w http.ResponseWriter, entry CacheEntry, c
 	w.Header().Set(imageContentTypeHeader, entry.ContentType)
 	w.Header().Set(imageKeyIDHeader, keyID)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	setPuzzle(w, entry)
+	setPuzzle(w, puzzle)
 	writeImage(w, "application/octet-stream", cacheControl, cacheStatus, http.StatusOK, encrypted)
 }
 
-func setPuzzle(w http.ResponseWriter, entry CacheEntry) {
-	if entry.Puzzle != "" {
-		w.Header().Set(imagePuzzleHeader, entry.Puzzle)
+func setPuzzle(w http.ResponseWriter, puzzle string) {
+	if puzzle != "" {
+		w.Header().Set(imagePuzzleHeader, puzzle)
 	}
 }
 
