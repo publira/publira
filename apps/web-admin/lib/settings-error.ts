@@ -9,8 +9,9 @@ import type {
   RpcErrorReason,
   RpcFieldViolationReason,
 } from "@publira/api-client/errors";
+import type { Locale } from "@publira/i18n";
 
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 export type SettingsRefusalCopy = {
   disposition?: RpcErrorDisposition;
@@ -21,11 +22,14 @@ export type SettingsRefusalCopy = {
   | { reason: RpcErrorReason }
 );
 
-export const secretEncryptionUnavailableCopy = (t: AdminMessageAccessor) =>
-  ({
+export const secretEncryptionUnavailableCopy = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return {
     message: t("admin.errors.secret_encryption_unavailable"),
     reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
-  }) satisfies SettingsRefusalCopy;
+  } satisfies SettingsRefusalCopy;
+};
 
 /**
  * The copy of the first of `rules` a refusal matches, as the `refused` of

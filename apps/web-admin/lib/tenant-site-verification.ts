@@ -5,6 +5,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -14,7 +15,6 @@ import type {
   SettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
-import { siteVerificationCodeMessage } from "./tenant-site-verification-shared";
 
 /** The codes the storefront proves the site is the tenant's with. */
 export interface TenantSiteVerification {
@@ -67,10 +67,12 @@ const getTenantSiteVerificationForSession = async (
 ): Promise<CachedRead<TenantSiteVerificationResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.site_verification.load_failed"),
+    failed: t("admin.settings.site_verification.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantSiteVerification(
         { tenant: { tenantId } },
@@ -123,18 +125,22 @@ const refusedField = (
 };
 
 /** Writes both codes, an empty one clearing it. */
-export const updateTenantSiteVerification = (
+export const updateTenantSiteVerification = async (
   input: { tenantId: string } & TenantSiteVerification,
   locale: Locale
-): Promise<UpdateTenantSiteVerificationResult> =>
-  requestSettings({
+): Promise<UpdateTenantSiteVerificationResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.site_verification.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.site_verification.save_failed"),
+    refused: (error) => {
       const refused = refusedField(error);
 
       if (refused) {
-        const message = siteVerificationCodeMessage(t, refused, "invalid");
+        const message = t(
+          "admin.settings.site_verification.validation.invalid"
+        );
 
         return { message, fieldErrors: { [refused]: message } };
       }
@@ -154,3 +160,4 @@ export const updateTenantSiteVerification = (
       siteVerification: toTenantSiteVerification(response.siteVerification),
     }),
   });
+};

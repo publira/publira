@@ -5,7 +5,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -102,9 +102,11 @@ const getTenantPurchaseSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantPurchaseSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.purchase.load_failed"),
+    failed: t("admin.settings.purchase.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantPurchaseSettings(
         { tenant: { tenantId } },
@@ -128,11 +130,13 @@ export const getTenantPurchaseSettings =
     settleSharedSettingsRead(getTenantPurchaseSettingsForTenant);
 
 /** The refusal of the tip amounts at `field` of the request, for the form's own. */
-const refusedTipAmounts = (
+const refusedTipAmounts = async (
   cause: unknown,
   field: string,
-  t: AdminMessageAccessor
-): { message: string; tipAmountsError: string } | undefined => {
+  locale: Locale
+): Promise<{ message: string; tipAmountsError: string } | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (!rpcErrorHasFieldViolation(cause, field)) {
     return;
   }
@@ -145,10 +149,12 @@ const refusedTipAmounts = (
 };
 
 /** The refusal of a store address the form passed, naming the store. */
-const refusedStoreUrlMessage = (
+const refusedStoreUrlMessage = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "settings.app_store_url")) {
     return t("admin.settings.purchase.validation.app_store_url_invalid");
   }
@@ -173,15 +179,17 @@ const toPurchaseSettingsData = (response: {
  * Writes where episodes are sold and the store addresses. The tips are left
  * out, which the API reads as keeping them as they are.
  */
-export const updateTenantPurchaseSettings = (
+export const updateTenantPurchaseSettings = async (
   input: { tenantId: string } & Omit<TenantPurchaseSettings, "tips">,
   locale: Locale
-): Promise<UpdateTenantPurchaseSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantPurchaseSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.purchase.save_failed"),
-    overrides: (error, t) => ({
-      "invalid-argument": refusedStoreUrlMessage(error, t),
+    failed: t("admin.settings.purchase.save_failed"),
+    overrides: async (error) => ({
+      "invalid-argument": await refusedStoreUrlMessage(error, locale),
     }),
     request: (options) =>
       apiClient.tenantSettings.updateTenantPurchaseSettings(
@@ -198,19 +206,22 @@ export const updateTenantPurchaseSettings = (
       ),
     toData: toPurchaseSettingsData,
   });
+};
 
 /**
  * Writes the tips alone, so the save cannot carry back the other purchase
  * settings as they were before another member of staff changed them.
  */
-export const updateTenantTipSettings = (
+export const updateTenantTipSettings = async (
   input: { tenantId: string; tips: TenantTipSettings },
   locale: Locale
-): Promise<UpdateTenantPurchaseSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantPurchaseSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.tips.save_failed"),
-    refused: (error, t) => refusedTipAmounts(error, "tips.amounts", t),
+    failed: t("admin.settings.tips.save_failed"),
+    refused: (error) => refusedTipAmounts(error, "tips.amounts", locale),
     request: (options) =>
       apiClient.tenantSettings.updateTenantTipSettings(
         {
@@ -221,3 +232,4 @@ export const updateTenantTipSettings = (
       ),
     toData: toPurchaseSettingsData,
   });
+};

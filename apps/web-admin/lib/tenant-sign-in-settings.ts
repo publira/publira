@@ -14,7 +14,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SecretKeyUpdate } from "./secret-key-form";
 import {
   readSettings,
@@ -181,10 +181,12 @@ const getTenantSignInSettingsForSession = async (
 ): Promise<CachedRead<GetTenantSignInSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.sign_in.load_failed"),
+    failed: t("admin.settings.sign_in.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantSignInSettings(
         { tenant: { tenantId } },
@@ -206,11 +208,13 @@ export const getTenantSignInSettings = (
   );
 
 /** The fields the API refused, in the words the form uses for them. */
-const refusedFieldErrors = (
+const refusedFieldErrors = async (
   cause: unknown,
   input: UpdateTenantSignInSettingsInput,
-  t: AdminMessageAccessor
-): SignInSettingsFieldErrors | undefined => {
+  locale: Locale
+): Promise<SignInSettingsFieldErrors | undefined> => {
+  const t = await getMessagesFor(locale);
+
   const fieldErrors: SignInSettingsFieldErrors = {};
 
   if (rpcErrorHasFieldViolation(cause, "apple.services_id")) {
@@ -256,15 +260,17 @@ const refusedFieldErrors = (
 };
 
 /** Writes every provider; each secret is kept, replaced, or cleared as its mode says. */
-export const updateTenantSignInSettings = (
+export const updateTenantSignInSettings = async (
   input: UpdateTenantSignInSettingsInput,
   locale: Locale
-): Promise<UpdateTenantSignInSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantSignInSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.sign_in.save_failed"),
-    refused: (error, t) => {
-      const fieldErrors = refusedFieldErrors(error, input, t);
+    failed: t("admin.settings.sign_in.save_failed"),
+    refused: async (error) => {
+      const fieldErrors = await refusedFieldErrors(error, input, locale);
 
       if (fieldErrors) {
         return { fieldErrors, message: t("errors.validation") };
@@ -311,3 +317,4 @@ export const updateTenantSignInSettings = (
       settings: toTenantSignInSettings(response.settings),
     }),
   });
+};

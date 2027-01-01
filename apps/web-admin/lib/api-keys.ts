@@ -11,7 +11,7 @@ import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -111,10 +111,12 @@ const listApiKeysForSession = async (
   "use cache: private";
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.api_keys.load_failed"),
+    failed: t("admin.settings.api_keys.load_failed"),
     request: (callOptions) =>
       apiClient.apiKeys.listApiKeys(
         {
@@ -148,10 +150,12 @@ export interface CreateApiKeyInput {
 }
 
 /** The wording of an `invalid_argument`, by the field the server names. */
-const createInvalidArgument = (
+const createInvalidArgument = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): string => {
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "name")) {
     return t("admin.settings.api_keys.validation.name_length");
   }
@@ -167,15 +171,17 @@ const createInvalidArgument = (
  * Creates a key and answers it whole, the one time it exists outside the
  * server: only its hash is kept there.
  */
-export const createApiKey = (
+export const createApiKey = async (
   input: CreateApiKeyInput,
   locale: Locale
-): Promise<CreateApiKeyResult> =>
-  requestSettings({
+): Promise<CreateApiKeyResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.api_keys.create_failed"),
-    overrides: (error, t) => ({
-      "invalid-argument": createInvalidArgument(error, t),
+    failed: t("admin.settings.api_keys.create_failed"),
+    overrides: async (error) => ({
+      "invalid-argument": await createInvalidArgument(error, locale),
     }),
     request: (options) =>
       apiClient.apiKeys.createApiKey(
@@ -198,17 +204,20 @@ export const createApiKey = (
       };
     },
   });
+};
 
 /** Refuses the key from now on. One already revoked is answered as it stands. */
-export const revokeApiKey = (
+export const revokeApiKey = async (
   tenantId: string,
   apiKeyId: string,
   locale: Locale
-): Promise<RevokeApiKeyResult> =>
-  requestSettings({
+): Promise<RevokeApiKeyResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.api_keys.revoke_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.api_keys.revoke_failed"),
+    overrides: () => ({
       "not-found": t("admin.settings.api_keys.errors.already_gone"),
     }),
     request: (options) =>
@@ -224,3 +233,4 @@ export const revokeApiKey = (
       return { apiKey: toApiKeyItem(response.apiKey) };
     },
   });
+};

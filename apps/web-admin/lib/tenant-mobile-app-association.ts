@@ -11,7 +11,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -84,9 +84,11 @@ const getTenantMobileAppAssociationForTenant = async (
 ): Promise<CachedRead<GetTenantMobileAppAssociationResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.app_links.load_failed"),
+    failed: t("admin.settings.app_links.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantMobileAppAssociation(
         { tenant: { tenantId } },
@@ -104,11 +106,13 @@ export const getTenantMobileAppAssociation =
     settleSharedSettingsRead(getTenantMobileAppAssociationForTenant);
 
 /** Which field the API refused, as the form names it to the operator. */
-const refusedFieldMessage = (
+const refusedFieldMessage = async (
   cause: unknown,
   association: TenantMobileAppAssociation,
-  t: AdminMessageAccessor
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "association.android.application_id")) {
     return t("admin.settings.app_links.validation.application_id_invalid");
   }
@@ -154,10 +158,12 @@ const refusedFieldMessage = (
  * The refusal of removing or replacing the app a store sells in while that
  * store still bills subscriptions, with how many it bills.
  */
-const outstandingSubscriptionsMessage = (
+const outstandingSubscriptionsMessage = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   const appStore = RPC_ERROR_REASON.appStoreSubscriptionsOutstanding;
 
   if (rpcErrorHasReason(cause, appStore)) {
@@ -192,16 +198,22 @@ const outstandingSubscriptionsMessage = (
 };
 
 /** Writes both platforms: an absent one is cleared. */
-export const updateTenantMobileAppAssociation = (
+export const updateTenantMobileAppAssociation = async (
   input: { tenantId: string; association: TenantMobileAppAssociation },
   locale: Locale
-): Promise<UpdateTenantMobileAppAssociationResult> =>
-  requestSettings({
+): Promise<UpdateTenantMobileAppAssociationResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.app_links.save_failed"),
-    overrides: (error, t) => ({
-      "invalid-argument": refusedFieldMessage(error, input.association, t),
-      precondition: outstandingSubscriptionsMessage(error, t),
+    failed: t("admin.settings.app_links.save_failed"),
+    overrides: async (error) => ({
+      "invalid-argument": await refusedFieldMessage(
+        error,
+        input.association,
+        locale
+      ),
+      precondition: await outstandingSubscriptionsMessage(error, locale),
     }),
     request: (options) =>
       apiClient.tenantSettings.updateTenantMobileAppAssociation(
@@ -218,3 +230,4 @@ export const updateTenantMobileAppAssociation = (
       association: toTenantMobileAppAssociation(response.association),
     }),
   });
+};

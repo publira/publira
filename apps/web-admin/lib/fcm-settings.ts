@@ -4,6 +4,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -62,10 +63,12 @@ const getTenantFcmSettingsForSession = async (
 ): Promise<CachedRead<GetTenantFcmSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.mobile_push.load_failed"),
+    failed: t("admin.settings.mobile_push.load_failed"),
     request: (options) =>
       apiClient.fcmSettings.getTenantFcmSettings(
         { tenant: { tenantId } },
@@ -97,14 +100,16 @@ export interface SaveTenantFcmCredentialsInput {
  * answered with the console's own copy instead: the form has already checked
  * everything it can, and what is left is a key the server could not use.
  */
-export const saveTenantFcmCredentials = (
+export const saveTenantFcmCredentials = async (
   input: SaveTenantFcmCredentialsInput,
   locale: Locale
-): Promise<UpdateTenantFcmSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantFcmSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.mobile_push.save_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.mobile_push.save_failed"),
+    overrides: () => ({
       "invalid-argument": t("admin.settings.mobile_push.errors.key_invalid"),
       precondition: t(
         "admin.settings.mobile_push.errors.encryption_unavailable"
@@ -124,14 +129,17 @@ export const saveTenantFcmCredentials = (
       settings: toTenantFcmSettings(response.settings),
     }),
   });
+};
 
-export const deleteTenantFcmCredentials = (
+export const deleteTenantFcmCredentials = async (
   tenantId: string,
   locale: Locale
-): Promise<UpdateTenantFcmSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantFcmSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.mobile_push.delete_failed"),
+    failed: t("admin.settings.mobile_push.delete_failed"),
     request: (options) =>
       apiClient.fcmSettings.deleteTenantFcmCredentials(
         { tenant: { tenantId } },
@@ -141,3 +149,4 @@ export const deleteTenantFcmCredentials = (
       settings: toTenantFcmSettings(response.settings),
     }),
   });
+};

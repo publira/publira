@@ -9,6 +9,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -81,10 +82,12 @@ const getTenantEmailRejectionSettingsForSession = async (
 ): Promise<CachedRead<GetTenantEmailRejectionSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.email_rejection.load_failed"),
+    failed: t("admin.settings.email_rejection.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantEmailRejectionSettings(
         { tenant: { tenantId } },
@@ -115,17 +118,19 @@ export const getTenantEmailRejectionSettings = (
   );
 
 /** Replaces the whole setting: the list sent is the list stored. */
-export const updateTenantEmailRejectionSettings = (
+export const updateTenantEmailRejectionSettings = async (
   input: { expectedRevision: bigint; tenantId: string } & Omit<
     TenantEmailRejectionSettings,
     "revision"
   >,
   locale: Locale
-): Promise<UpdateTenantEmailRejectionSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantEmailRejectionSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.email_rejection.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.email_rejection.save_failed"),
+    refused: (error) => {
       if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
         const message = t("admin.settings.email_rejection.errors.conflict");
 
@@ -164,3 +169,4 @@ export const updateTenantEmailRejectionSettings = (
       ),
     }),
   });
+};

@@ -71,17 +71,19 @@ export const getTenantDisplayTimeZone = async (
   tenantId: string
 ): Promise<string> => (await readTenantTimeZone(tenantId)) ?? DEFAULT_TIME_ZONE;
 
-export const updateTenantTimezone = (
+export const updateTenantTimezone = async (
   input: {
     tenantId: string;
     timezone: string;
   },
   locale: Locale
-): Promise<UpdateTenantTimezoneResult> =>
-  requestSettings({
+): Promise<UpdateTenantTimezoneResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.timezone.save_failed"),
-    refused: (error, t) =>
+    failed: t("admin.settings.timezone.save_failed"),
+    refused: (error) =>
       settingsRefusal(error, [
         {
           field: "timezone",
@@ -100,3 +102,4 @@ export const updateTenantTimezone = (
       timezone: response.timezone.trim() || DEFAULT_TIME_ZONE,
     }),
   });
+};

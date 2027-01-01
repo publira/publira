@@ -17,7 +17,6 @@ import { cacheTag } from "next/cache";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { withServiceHeaders, withSessionHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
@@ -61,7 +60,7 @@ export type SettingsRequestResult<
 
 interface SettingsRpc<TResponse, TData extends object> {
   /** The copy of a failure nothing more specific describes. */
-  failed: (t: AdminMessageAccessor) => string;
+  failed: string;
   locale: Locale;
   request: (options: SessionCallOptions) => Promise<TResponse>;
   /**
@@ -91,12 +90,12 @@ const readWithSession = async <TResponse, TData extends object>(
 
     return data
       ? { ...data, ok: true }
-      : { message: failed(t), ok: false, requiresSignIn: false };
+      : { message: failed, ok: false, requiresSignIn: false };
   } catch (error) {
     onError?.(error);
 
     return {
-      message: rpcErrorMessage(error, failed(t), { locale }),
+      message: rpcErrorMessage(error, failed, { locale }),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
@@ -109,7 +108,7 @@ const readWithSession = async <TResponse, TData extends object>(
  * is {@link settleSettingsRead}. The scope itself stays in the module: what
  * crosses its boundary is serialized, and the functions passed here cannot be.
  *
- * The tags are filed before the first `await`, so an entry carries them
+ * The tags are filed before the request is sent, so an entry carries them
  * however the read ends. A failure is never kept, and never thrown, which
  * would fail the whole request.
  */
@@ -158,8 +157,6 @@ export const readSharedSettings = async <TResponse, TData extends object>({
 }): Promise<CachedRead<SharedSettingsReadResult<TData>>> => {
   cacheTag(...tags);
 
-  const t = await getMessagesFor(locale);
-
   try {
     const data = toData(await request(withServiceHeaders()));
 
@@ -169,12 +166,12 @@ export const readSharedSettings = async <TResponse, TData extends object>({
 
     dropFailedCacheEntry();
 
-    return { message: failed(t), ok: false };
+    return { message: failed, ok: false };
   } catch (error) {
     dropFailedCacheEntry();
 
     return {
-      message: rpcErrorMessage(error, failed(t), { locale }),
+      message: rpcErrorMessage(error, failed, { locale }),
       ok: false,
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
@@ -228,16 +225,14 @@ export const requestSettings = async <
 }: SettingsRpc<TResponse, TData> & {
   /** Copy for the categories of failure this RPC gives a meaning of its own. */
   overrides?: (
-    cause: unknown,
-    t: AdminMessageAccessor
-  ) => RpcErrorMessageOverrides;
+    cause: unknown
+  ) => Promise<RpcErrorMessageOverrides> | RpcErrorMessageOverrides;
   /**
    * The answer to a refusal the RPC gives a reason or a field for, or
    * `undefined` to word the failure by its category.
    */
   refused?: (
-    cause: unknown,
-    t: AdminMessageAccessor
+    cause: unknown
   ) => Promise<TRefusal | undefined> | TRefusal | undefined;
   /** The RPC asks for a recent re-authentication. */
   stepUp?: boolean;
@@ -258,7 +253,7 @@ export const requestSettings = async <
   try {
     const data = toData(await request(options));
 
-    return data ? { ...data, ok: true } : { message: failed(t), ok: false };
+    return data ? { ...data, ok: true } : { message: failed, ok: false };
   } catch (error) {
     if (stepUp) {
       rethrowReauthenticationRequiredRpcError(error);
@@ -267,14 +262,14 @@ export const requestSettings = async <
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = await refused?.(error, t);
+    const refusal = await refused?.(error);
 
     return refusal
       ? { ...refusal, ok: false }
       : {
-          message: rpcErrorMessage(error, failed(t), {
+          message: rpcErrorMessage(error, failed, {
             locale,
-            overrides: overrides?.(error, t),
+            overrides: await overrides?.(error),
           }),
           ok: false,
         };

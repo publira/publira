@@ -8,7 +8,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import { pagesCacheTag } from "./page";
 import {
   readSharedSettings,
@@ -70,9 +70,11 @@ const getTenantLegalPagesForTenant = async (
 ): Promise<CachedRead<GetTenantLegalPagesResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.legal_pages.load_failed"),
+    failed: t("admin.settings.legal_pages.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantLegalPages(
         { tenant: { tenantId } },
@@ -90,10 +92,12 @@ export const getTenantLegalPages = (): Promise<GetTenantLegalPagesResult> =>
  * The server refuses a page that is not a published page of this tenant, which
  * happens when it was unpublished or deleted after the screen loaded.
  */
-const refusedPageMessage = (
+const refusedPageMessage = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "terms_page_id")) {
     return t("admin.settings.legal_pages.errors.terms_unavailable");
   }
@@ -108,15 +112,17 @@ const refusedPageMessage = (
 /**
  * Writes both nominations. An empty id clears that nomination.
  */
-export const updateTenantLegalPages = (
+export const updateTenantLegalPages = async (
   input: { tenantId: string; termsPageId: string; privacyPageId: string },
   locale: Locale
-): Promise<UpdateTenantLegalPagesResult> =>
-  requestSettings({
+): Promise<UpdateTenantLegalPagesResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.legal_pages.save_failed"),
-    overrides: (error, t) => ({
-      "invalid-argument": refusedPageMessage(error, t),
+    failed: t("admin.settings.legal_pages.save_failed"),
+    overrides: async (error) => ({
+      "invalid-argument": await refusedPageMessage(error, locale),
     }),
     request: (options) =>
       apiClient.tenantSettings.updateTenantLegalPages(
@@ -129,3 +135,4 @@ export const updateTenantLegalPages = (
       ),
     toData: (response) => ({ pages: toTenantLegalPages(response.pages) }),
   });
+};

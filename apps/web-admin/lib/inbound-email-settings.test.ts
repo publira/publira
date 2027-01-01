@@ -10,7 +10,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -104,6 +103,8 @@ const updateInput = {
   tenantId: "TENANT001",
 };
 
+const t = await getMessagesFor("ja");
+
 describe("inbound-email-settings", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -117,8 +118,6 @@ describe("inbound-email-settings", () => {
 
     const { getTenantInboundEmailSettings } =
       await import("./inbound-email-settings");
-
-    const t = await getMessagesFor("ja");
 
     await expect(
       getTenantInboundEmailSettings("TENANT001", "ja")
@@ -392,8 +391,6 @@ describe("inbound-email-settings", () => {
 
     const result = await updateTenantInboundEmailSettings(updateInput, "ja");
 
-    const t = await getMessagesFor("ja");
-
     expect(result).toEqual({
       domainInvalid: true,
       message: t("errors.validation"),
@@ -405,43 +402,37 @@ describe("inbound-email-settings", () => {
     [
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.errors.credentials_required"),
+      t("admin.settings.inbound_email.errors.credentials_required"),
     ],
     [
       "short credentials",
       settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.errors.credentials_too_short"),
+      t("admin.settings.inbound_email.errors.credentials_too_short"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.errors.credentials_invalid"),
+      t("admin.settings.inbound_email.errors.credentials_invalid"),
     ],
     [
       "invalid provider",
       settingsFieldViolation("provider"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.validation.provider_invalid"),
+      t("admin.settings.inbound_email.validation.provider_invalid"),
     ],
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      (t: AdminMessageAccessor) =>
-        t("admin.errors.secret_encryption_unavailable"),
+      t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
+      t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.save_failed"),
+      t("admin.settings.inbound_email.save_failed"),
     ],
   ] as const)(
     "localizes a refused inbound email settings save for %s",
@@ -451,11 +442,9 @@ describe("inbound-email-settings", () => {
       const { updateTenantInboundEmailSettings } =
         await import("./inbound-email-settings");
 
-      const t = await getMessagesFor("ja");
-
       await expect(
         updateTenantInboundEmailSettings(updateInput, "ja")
-      ).resolves.toEqual({ message: message(t), ok: false });
+      ).resolves.toEqual({ message, ok: false });
     }
   );
 });

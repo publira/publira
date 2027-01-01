@@ -21,7 +21,7 @@ import { verifyAdminPageSession } from "./admin-page-session";
 import type { withSessionHeaders } from "./api-client";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SettingsRefusalCopy } from "./settings-error";
 import { settingsRefusal } from "./settings-error";
 import {
@@ -88,40 +88,46 @@ export interface UploadTenantBrandingImageInput {
 export const tenantThemeCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "theme-settings");
 
-const paletteRefusals = (
+const paletteRefusals = async (
   prefix: "theme" | "dark_theme",
-  t: AdminMessageAccessor
-): SettingsRefusalCopy[] => [
-  {
-    field: prefix,
-    message: t("admin.settings.theme.errors.palette_required"),
-  },
-  ...Object.keys(DEFAULT_TENANT_THEME_COLORS).flatMap(
-    (color): SettingsRefusalCopy[] => {
-      const field = `${prefix}.${color.replaceAll(
-        /[A-Z]/gu,
-        (letter) => `_${letter.toLowerCase()}`
-      )}`;
+  locale: Locale
+): Promise<SettingsRefusalCopy[]> => {
+  const t = await getMessagesFor(locale);
 
-      return [
-        {
-          field,
-          fieldReason: RPC_FIELD_VIOLATION_REASON.themeColorContrast,
-          message: t("admin.settings.theme.validation.contrast_summary"),
-        },
-        {
-          field,
-          fieldReason: RPC_FIELD_VIOLATION_REASON.themeHexColorInvalid,
-          message: t("admin.settings.theme.validation.hex_color"),
-        },
-      ];
-    }
-  ),
-];
+  return [
+    {
+      field: prefix,
+      message: t("admin.settings.theme.errors.palette_required"),
+    },
+    ...Object.keys(DEFAULT_TENANT_THEME_COLORS).flatMap(
+      (color): SettingsRefusalCopy[] => {
+        const field = `${prefix}.${color.replaceAll(
+          /[A-Z]/gu,
+          (letter) => `_${letter.toLowerCase()}`
+        )}`;
 
-const lightThemeRefusals = (t: AdminMessageAccessor) =>
-  [
-    ...paletteRefusals("theme", t),
+        return [
+          {
+            field,
+            fieldReason: RPC_FIELD_VIOLATION_REASON.themeColorContrast,
+            message: t("admin.settings.theme.validation.contrast_summary"),
+          },
+          {
+            field,
+            fieldReason: RPC_FIELD_VIOLATION_REASON.themeHexColorInvalid,
+            message: t("admin.settings.theme.validation.hex_color"),
+          },
+        ];
+      }
+    ),
+  ];
+};
+
+const lightThemeRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    ...(await paletteRefusals("theme", locale)),
     {
       field: "theme.serif_font_family",
       message: t("admin.settings.theme.validation.font_family"),
@@ -131,9 +137,7 @@ const lightThemeRefusals = (t: AdminMessageAccessor) =>
       message: t("admin.settings.theme.validation.font_family"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
-
-const darkThemeRefusals = (t: AdminMessageAccessor) =>
-  paletteRefusals("dark_theme", t);
+};
 
 /** The generated `TenantTheme` fields the theme's images are read from. */
 type RawBrandingImages = Pick<
@@ -150,11 +154,11 @@ type SessionCallOptions = ReturnType<typeof withSessionHeaders>;
 
 interface BrandingImageRpcs {
   /** What the operator is told when a write of this image fails. */
-  copy: (t: AdminMessageAccessor) => {
+  copy: (locale: Locale) => Promise<{
     deleteFailed: string;
     rejected: string;
     uploadFailed: string;
-  };
+  }>;
   /** The upload's request field a refused image is reported on. */
   dataField: string;
   fromTheme: (
@@ -178,11 +182,15 @@ interface BrandingImageRpcs {
 const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
   {
     icon: {
-      copy: (t) => ({
-        deleteFailed: t("admin.settings.icon.delete_failed"),
-        rejected: t("admin.settings.icon.errors.rejected"),
-        uploadFailed: t("admin.settings.icon.upload_failed"),
-      }),
+      copy: async (locale) => {
+        const t = await getMessagesFor(locale);
+
+        return {
+          deleteFailed: t("admin.settings.icon.delete_failed"),
+          rejected: t("admin.settings.icon.errors.rejected"),
+          uploadFailed: t("admin.settings.icon.upload_failed"),
+        };
+      },
       dataField: "icon_data",
       fromTheme: (theme) =>
         toTenantBrandingImage(
@@ -198,11 +206,15 @@ const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
         ),
     },
     logo: {
-      copy: (t) => ({
-        deleteFailed: t("admin.settings.logo.delete_failed"),
-        rejected: t("admin.settings.logo.errors.rejected"),
-        uploadFailed: t("admin.settings.logo.upload_failed"),
-      }),
+      copy: async (locale) => {
+        const t = await getMessagesFor(locale);
+
+        return {
+          deleteFailed: t("admin.settings.logo.delete_failed"),
+          rejected: t("admin.settings.logo.errors.rejected"),
+          uploadFailed: t("admin.settings.logo.upload_failed"),
+        };
+      },
       dataField: "logo_data",
       fromTheme: (theme) =>
         toTenantBrandingImage(
@@ -218,11 +230,15 @@ const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
         ),
     },
     sign_in_image: {
-      copy: (t) => ({
-        deleteFailed: t("admin.settings.sign_in_image.delete_failed"),
-        rejected: t("admin.settings.sign_in_image.errors.rejected"),
-        uploadFailed: t("admin.settings.sign_in_image.upload_failed"),
-      }),
+      copy: async (locale) => {
+        const t = await getMessagesFor(locale);
+
+        return {
+          deleteFailed: t("admin.settings.sign_in_image.delete_failed"),
+          rejected: t("admin.settings.sign_in_image.errors.rejected"),
+          uploadFailed: t("admin.settings.sign_in_image.upload_failed"),
+        };
+      },
       dataField: "image_data",
       fromTheme: (theme) =>
         toTenantBrandingImage(
@@ -243,25 +259,30 @@ const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
     },
   };
 
-const brandingImageRefusals = (
+const brandingImageRefusals = async (
   kind: TenantBrandingImageKind,
-  t: AdminMessageAccessor
-) =>
-  [
+  locale: Locale
+) => {
+  const t = await getMessagesFor(locale);
+  const { copy, dataField } = BRANDING_IMAGE_RPCS[kind];
+  const { rejected } = await copy(locale);
+
+  return [
     {
-      field: BRANDING_IMAGE_RPCS[kind].dataField,
+      field: dataField,
       fieldReason: RPC_FIELD_VIOLATION_REASON.imageAnimated,
       message: t("admin.errors.image_animated"),
     },
     {
-      field: BRANDING_IMAGE_RPCS[kind].dataField,
-      message: BRANDING_IMAGE_RPCS[kind].copy(t).rejected,
+      field: dataField,
+      message: rejected,
     },
     {
       message: t("admin.errors.storage_not_configured"),
       reason: RPC_ERROR_REASON.storageNotConfigured,
     },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
 const toTenantBrandingImages = (
   theme: RawBrandingImages | undefined
@@ -302,9 +323,11 @@ const getTenantThemeSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantThemeSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.theme.load_failed"),
+    failed: t("admin.settings.theme.load_failed"),
     request: (options) =>
       apiClient.theme.getTenantTheme(
         {
@@ -337,14 +360,17 @@ export const getTenantThemeLogo =
     return result.ok ? result.images.logo : null;
   };
 
-export const updateTenantThemeSettings = (
+export const updateTenantThemeSettings = async (
   input: UpdateTenantThemeSettingsInput,
   locale: Locale
-): Promise<UpdateTenantThemeSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantThemeSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.theme.save_failed"),
-    refused: (error, t) => settingsRefusal(error, lightThemeRefusals(t)),
+    failed: t("admin.settings.theme.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await lightThemeRefusals(locale)),
     request: (options) =>
       apiClient.theme.upsertTenantTheme(
         {
@@ -388,6 +414,7 @@ export const updateTenantThemeSettings = (
       theme: toTenantTheme(response.theme),
     }),
   });
+};
 
 const getTenantDarkThemeSettingsForTenant = async (
   tenantId: string,
@@ -395,9 +422,11 @@ const getTenantDarkThemeSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantDarkThemeSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.theme.dark.load_failed"),
+    failed: t("admin.settings.theme.dark.load_failed"),
     request: (options) =>
       apiClient.theme.getTenantDarkTheme({ tenant: { tenantId } }, options),
     tags: [tenantThemeCacheTag(tenantId)],
@@ -415,14 +444,17 @@ export const getTenantDarkThemeSettings =
   (): Promise<GetTenantDarkThemeSettingsResult> =>
     settleSharedSettingsRead(getTenantDarkThemeSettingsForTenant);
 
-export const updateTenantDarkThemeSettings = (
+export const updateTenantDarkThemeSettings = async (
   { tenantId, ...darkTheme }: UpdateTenantDarkThemeSettingsInput,
   locale: Locale
-): Promise<UpdateTenantDarkThemeSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantDarkThemeSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.theme.dark.save_failed"),
-    refused: (error, t) => settingsRefusal(error, darkThemeRefusals(t)),
+    failed: t("admin.settings.theme.dark.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await paletteRefusals("dark_theme", locale)),
     request: (options) =>
       apiClient.theme.upsertTenantDarkTheme(
         { darkTheme, tenant: { tenantId } },
@@ -432,30 +464,35 @@ export const updateTenantDarkThemeSettings = (
       darkTheme: toTenantThemeColors(response.darkTheme),
     }),
   });
+};
 
-export const deleteTenantDarkThemeSettings = (
+export const deleteTenantDarkThemeSettings = async (
   tenantId: string,
   locale: Locale
-): Promise<UpdateTenantDarkThemeSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantDarkThemeSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.theme.dark.delete_failed"),
+    failed: t("admin.settings.theme.dark.delete_failed"),
     request: (options) =>
       apiClient.theme.deleteTenantDarkTheme({ tenant: { tenantId } }, options),
     toData: () => ({ darkTheme: null }),
   });
+};
 
-export const uploadTenantBrandingImage = (
+export const uploadTenantBrandingImage = async (
   input: UploadTenantBrandingImageInput,
   locale: Locale
 ): Promise<TenantBrandingImageResult> => {
   const { copy, fromTheme, upload } = BRANDING_IMAGE_RPCS[input.kind];
+  const { uploadFailed } = await copy(locale);
 
   return requestSettings({
     locale,
-    failed: (t) => copy(t).uploadFailed,
-    refused: (error, t) =>
-      settingsRefusal(error, brandingImageRefusals(input.kind, t)),
+    failed: uploadFailed,
+    refused: async (error) =>
+      settingsRefusal(error, await brandingImageRefusals(input.kind, locale)),
     request: (options) =>
       upload(
         { tenantId: input.tenantId },
@@ -466,18 +503,19 @@ export const uploadTenantBrandingImage = (
   });
 };
 
-export const deleteTenantBrandingImage = (
+export const deleteTenantBrandingImage = async (
   tenantId: string,
   kind: TenantBrandingImageKind,
   locale: Locale
 ): Promise<TenantBrandingImageResult> => {
   const { copy, fromTheme, remove } = BRANDING_IMAGE_RPCS[kind];
+  const { deleteFailed } = await copy(locale);
 
   return requestSettings({
     locale,
-    failed: (t) => copy(t).deleteFailed,
-    refused: (error, t) =>
-      settingsRefusal(error, brandingImageRefusals(kind, t)),
+    failed: deleteFailed,
+    refused: async (error) =>
+      settingsRefusal(error, await brandingImageRefusals(kind, locale)),
     request: (options) => remove({ tenantId }, options),
     toData: (response) => ({ image: fromTheme(response.theme) }),
   });

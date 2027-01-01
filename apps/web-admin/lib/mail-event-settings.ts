@@ -18,7 +18,6 @@ import type {
   TenantMailEventSettings,
 } from "./mail-event-settings-shared";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
@@ -67,9 +66,11 @@ export type MailEventProviderResult = SettingsRequestResult<{
 export const tenantMailEventSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "mail-event-settings");
 
-const mailEventSaveRefusals = (t: AdminMessageAccessor) =>
-  [
-    secretEncryptionUnavailableCopy(t),
+const mailEventSaveRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    await secretEncryptionUnavailableCopy(locale),
     {
       message: t("admin.settings.mail_events.errors.save_conflict"),
       reason: RPC_ERROR_REASON.tenantSettingsChanged,
@@ -94,6 +95,7 @@ const mailEventSaveRefusals = (t: AdminMessageAccessor) =>
     },
     { field: "expected_revision", message: t("errors.validation") },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
 /**
  * The generated `MailEventSettings` fields {@link toTenantMailEventSettings}
@@ -171,10 +173,12 @@ const getTenantMailEventSettingsForSession = async (
 ): Promise<CachedRead<TenantMailEventSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.mail_events.load_failed"),
+    failed: t("admin.settings.mail_events.load_failed"),
     request: (options) =>
       apiClient.mailEventSettings.getTenantMailEventSettings(
         { tenant: { tenantId } },
@@ -202,10 +206,12 @@ const listMailEventProvidersForSession = async (
 ): Promise<CachedRead<MailEventProvidersResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.mail_events.load_failed"),
+    failed: t("admin.settings.mail_events.load_failed"),
     request: (options) => requestMailEventProviders(tenantId, options),
     tags: [tenantMailEventSettingsCacheTag(tenantId)],
     toData: toMailEventProviders,
@@ -231,10 +237,13 @@ export const getMailEventProvider = async (
   providerId: string,
   locale: Locale
 ): Promise<MailEventProviderResult> => {
+  const t = await getMessagesFor(locale);
+
   const result = await requestSettings({
     locale,
-    failed: (t) => t("admin.settings.mail_events.save_failed"),
-    refused: (error, t) => settingsRefusal(error, mailEventSaveRefusals(t)),
+    failed: t("admin.settings.mail_events.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await mailEventSaveRefusals(locale)),
     request: (options) => requestMailEventProviders(tenantId, options),
     toData: toMailEventProviders,
   });
@@ -251,22 +260,23 @@ export const getMailEventProvider = async (
     return { ok: true, provider };
   }
 
-  const t = await getMessagesFor(locale);
-
   return {
     message: t("admin.settings.mail_events.validation.provider_invalid"),
     ok: false,
   };
 };
 
-export const updateTenantMailEventSettings = (
+export const updateTenantMailEventSettings = async (
   input: UpdateTenantMailEventSettingsInput,
   locale: Locale
-): Promise<UpdateTenantMailEventSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantMailEventSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.mail_events.save_failed"),
-    refused: (error, t) => settingsRefusal(error, mailEventSaveRefusals(t)),
+    failed: t("admin.settings.mail_events.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await mailEventSaveRefusals(locale)),
     request: (options) =>
       apiClient.mailEventSettings.updateTenantMailEventSettings(
         {
@@ -283,3 +293,4 @@ export const updateTenantMailEventSettings = (
       settings: toTenantMailEventSettings(response.settings),
     }),
   });
+};

@@ -12,8 +12,6 @@
  * pull `next/headers` into the browser graph.
  */
 
-import type { AdminClientMessageAccessor } from "./messages";
-
 /** The `name` of each service's `<meta>` tag. */
 export const SITE_VERIFICATION_META_NAMES = {
   bing: "msvalidate.01",
@@ -109,15 +107,3 @@ export const parseSiteVerificationCode = (
     ? { code: content, ok: true }
     : { ok: false, reason: "invalid" };
 };
-
-/** What the card and the Action say about a value that is not a code. */
-export const siteVerificationCodeMessage = (
-  t: AdminClientMessageAccessor,
-  service: SiteVerificationService,
-  reason: SiteVerificationCodeRefusal
-): string =>
-  reason === "other_service"
-    ? t("admin.settings.site_verification.validation.other_service", {
-        name: SITE_VERIFICATION_META_NAMES[service],
-      })
-    : t("admin.settings.site_verification.validation.invalid");

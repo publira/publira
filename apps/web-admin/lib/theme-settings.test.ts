@@ -6,7 +6,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import {
   settingsFieldViolation,
   unstructuredSettingsError,
@@ -218,6 +217,8 @@ const brandingImages: {
   },
 ];
 
+const t = await getMessagesFor("ja");
+
 describe.each(brandingImages)("the $kind of the theme", (branding) => {
   const { kind } = branding;
   const stored = storedImageResponse("/images/tenants/stored-1", kind);
@@ -358,10 +359,9 @@ describe("theme-settings", () => {
     );
 
     const { getTenantThemeSettings } = await import("./theme-settings");
-    const t = await getMessagesFor("en");
 
     await expect(getTenantThemeSettings()).resolves.toMatchObject({
-      message: t("errors.rpc.invalid_argument"),
+      message: "The submitted values are invalid. Check them and try again.",
       ok: false,
     });
   });
@@ -441,42 +441,37 @@ describe("theme-settings", () => {
     [
       "invalid hex color",
       settingsFieldViolation("theme.primary_color", "THEME_HEX_COLOR_INVALID"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.hex_color"),
+      t("admin.settings.theme.validation.hex_color"),
     ],
     [
       "insufficient contrast",
       settingsFieldViolation("theme.background_color", "THEME_COLOR_CONTRAST"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.contrast_summary"),
+      t("admin.settings.theme.validation.contrast_summary"),
     ],
     [
       "invalid serif font",
       settingsFieldViolation("theme.serif_font_family"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.font_family"),
+      t("admin.settings.theme.validation.font_family"),
     ],
     [
       "invalid sans font",
       settingsFieldViolation("theme.sans_font_family"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.font_family"),
+      t("admin.settings.theme.validation.font_family"),
     ],
     [
       "missing palette",
       settingsFieldViolation("theme"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.errors.palette_required"),
+      t("admin.settings.theme.errors.palette_required"),
     ],
     [
       "legacy color field violation",
       settingsFieldViolation("theme.background_color"),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
+      t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
+      t("errors.rpc.invalid_argument"),
     ],
   ] as const)(
     "localizes a refused light theme save for %s",
@@ -485,11 +480,9 @@ describe("theme-settings", () => {
 
       const { updateTenantThemeSettings } = await import("./theme-settings");
 
-      const t = await getMessagesFor("ja");
-
       await expect(
         updateTenantThemeSettings({ ...fullTheme, tenantId: "TENANT001" }, "ja")
-      ).resolves.toEqual({ message: message(t), ok: false });
+      ).resolves.toEqual({ message, ok: false });
     }
   );
 
@@ -676,8 +669,7 @@ describe("theme-settings", () => {
         "dark_theme.primary_color",
         "THEME_HEX_COLOR_INVALID"
       ),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.hex_color"),
+      t("admin.settings.theme.validation.hex_color"),
     ],
     [
       "insufficient contrast",
@@ -685,14 +677,12 @@ describe("theme-settings", () => {
         "dark_theme.background_color",
         "THEME_COLOR_CONTRAST"
       ),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.contrast_summary"),
+      t("admin.settings.theme.validation.contrast_summary"),
     ],
     [
       "missing palette",
       settingsFieldViolation("dark_theme"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.errors.palette_required"),
+      t("admin.settings.theme.errors.palette_required"),
     ],
   ] as const)(
     "localizes a refused dark palette save for %s",
@@ -702,14 +692,12 @@ describe("theme-settings", () => {
       const { updateTenantDarkThemeSettings } =
         await import("./theme-settings");
 
-      const t = await getMessagesFor("ja");
-
       await expect(
         updateTenantDarkThemeSettings(
           { ...darkColors, tenantId: "TENANT001" },
           "ja"
         )
-      ).resolves.toEqual({ message: message(t), ok: false });
+      ).resolves.toEqual({ message, ok: false });
     }
   );
 

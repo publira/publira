@@ -18,7 +18,7 @@ import {
 import type { SiteVerificationService } from "#lib/tenant-site-verification-shared";
 import {
   parseSiteVerificationCode,
-  siteVerificationCodeMessage,
+  SITE_VERIFICATION_META_NAMES,
 } from "#lib/tenant-site-verification-shared";
 
 import type { TenantSiteVerificationActionState } from "../settings-types";
@@ -41,7 +41,12 @@ const tenantSiteVerificationSchema = async (locale: Locale) => {
 
       context.addIssue({
         code: "custom",
-        message: siteVerificationCodeMessage(t, service, result.reason),
+        message:
+          result.reason === "other_service"
+            ? t("admin.settings.site_verification.validation.other_service", {
+                name: SITE_VERIFICATION_META_NAMES[service],
+              })
+            : t("admin.settings.site_verification.validation.invalid"),
       });
 
       return z.NEVER;

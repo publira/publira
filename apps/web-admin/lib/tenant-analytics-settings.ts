@@ -10,7 +10,7 @@ import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -129,10 +129,12 @@ const getTenantAnalyticsSettingsForSession = async (
 ): Promise<CachedRead<GetTenantAnalyticsSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.google_tag.load_failed"),
+    failed: t("admin.settings.google_tag.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantAnalyticsSettings(
         { tenant: { tenantId } },
@@ -160,11 +162,13 @@ export const getTenantAnalyticsSettings = (
   );
 
 /** The fields the API refused, in the words the form uses for them. */
-const refusedFieldErrors = (
+const refusedFieldErrors = async (
   cause: unknown,
   input: UpdateTenantAnalyticsSettingsInput,
-  t: AdminMessageAccessor
-): TenantAnalyticsSettingsFieldErrors | undefined => {
+  locale: Locale
+): Promise<TenantAnalyticsSettingsFieldErrors | undefined> => {
+  const t = await getMessagesFor(locale);
+
   const fieldErrors: TenantAnalyticsSettingsFieldErrors = {};
 
   if (rpcErrorHasFieldViolation(cause, "settings.ga4_measurement_id")) {
@@ -210,15 +214,17 @@ const refusedFieldErrors = (
 };
 
 /** Writes every field but the gateway path, which the API generates. */
-export const updateTenantAnalyticsSettings = (
+export const updateTenantAnalyticsSettings = async (
   input: UpdateTenantAnalyticsSettingsInput,
   locale: Locale
-): Promise<UpdateTenantAnalyticsSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantAnalyticsSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.google_tag.save_failed"),
-    refused: (error, t) => {
-      const fieldErrors = refusedFieldErrors(error, input, t);
+    failed: t("admin.settings.google_tag.save_failed"),
+    refused: async (error) => {
+      const fieldErrors = await refusedFieldErrors(error, input, locale);
 
       if (fieldErrors) {
         return { fieldErrors, message: t("errors.validation") };
@@ -250,3 +256,4 @@ export const updateTenantAnalyticsSettings = (
       return { settings };
     },
   });
+};

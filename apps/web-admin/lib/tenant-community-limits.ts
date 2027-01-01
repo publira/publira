@@ -11,7 +11,6 @@ import { cacheLife } from "next/cache";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -233,10 +232,12 @@ export const findLooserCommunityLimit = (
 };
 
 /** The heading the screen shows a limit under. */
-const communityLimitName = (
+const communityLimitName = async (
   key: CommunityLimitKey,
-  t: AdminMessageAccessor
-): string => {
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (key) {
     case "commentPost": {
       return t("admin.settings.policy.community.comment_post_legend");
@@ -281,9 +282,11 @@ const getTenantCommunityLimitSettingsForTenant = async (
   // clears this tag when they are.
   cacheLife("minutes");
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.policy.community.load_failed"),
+    failed: t("admin.settings.policy.community.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCommunityLimitSettings(
         { tenant: { tenantId } },
@@ -302,9 +305,6 @@ export const getTenantCommunityLimitSettings =
   (): Promise<GetTenantCommunityLimitSettingsResult> =>
     settleSharedSettingsRead(getTenantCommunityLimitSettingsForTenant);
 
-const saveFailed = (t: AdminMessageAccessor): string =>
-  t("admin.settings.policy.community.save_failed");
-
 /**
  * Save the tenant's own limits, reading the platform values again first so a
  * limit looser than they allow is reported by name rather than by proto field.
@@ -317,9 +317,12 @@ export const updateTenantCommunityLimitSettings = async (
   },
   locale: Locale
 ): Promise<UpdateTenantCommunityLimitSettingsResult> => {
+  const t = await getMessagesFor(locale);
+  const failed = t("admin.settings.policy.community.save_failed");
+
   const current = await requestSettings({
     locale,
-    failed: saveFailed,
+    failed,
     request: (options) =>
       apiClient.tenantSettings.getTenantCommunityLimitSettings(
         { tenant: { tenantId: input.tenantId } },
@@ -340,11 +343,9 @@ export const updateTenantCommunityLimitSettings = async (
   );
 
   if (looser) {
-    const t = await getMessagesFor(locale);
-
     return {
       message: t("admin.settings.policy.community.validation.too_loose", {
-        setting: communityLimitName(looser, t),
+        setting: await communityLimitName(looser, locale),
       }),
       ok: false,
     };
@@ -352,8 +353,8 @@ export const updateTenantCommunityLimitSettings = async (
 
   return requestSettings({
     locale,
-    failed: saveFailed,
-    overrides: (_, t) => ({
+    failed,
+    overrides: () => ({
       precondition: t("admin.settings.policy.errors.save_conflict"),
     }),
     request: (options) =>

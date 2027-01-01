@@ -4,6 +4,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -53,10 +54,12 @@ const getTenantSiteSettingsForSession = async (
 ): Promise<CachedRead<GetTenantSiteSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.site.load_failed"),
+    failed: t("admin.settings.site.load_failed"),
     request: (options) =>
       apiClient.auth.getTenantConfig(
         {
@@ -192,7 +195,7 @@ export const getTenantSiteSettingsTabs = async ({
   };
 };
 
-export const updateTenantSiteSettings = (
+export const updateTenantSiteSettings = async (
   input: {
     tenantId: string;
     copyrightText: string;
@@ -202,13 +205,15 @@ export const updateTenantSiteSettings = (
     translationLocale?: Locale;
   },
   locale: Locale
-): Promise<UpdateTenantSiteSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantSiteSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.site.save_failed"),
+    failed: t("admin.settings.site.save_failed"),
     // A tab opened before its language was switched off saves into a language
     // the site no longer offers.
-    refused: (error, t) =>
+    refused: (error) =>
       rpcErrorHasFieldViolation(error, "locale")
         ? { message: t("admin.settings.site.validation.locale_not_offered") }
         : undefined,
@@ -231,3 +236,4 @@ export const updateTenantSiteSettings = (
       },
     }),
   });
+};

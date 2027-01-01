@@ -19,7 +19,6 @@ import type {
   TenantInboundEmailSettings,
 } from "./inbound-email-settings-shared";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
@@ -88,9 +87,11 @@ export type InboundEmailProviderResult = SettingsRequestResult<{
 export const tenantInboundEmailSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "inbound-email-settings");
 
-const inboundEmailSaveRefusals = (t: AdminMessageAccessor) =>
-  [
-    secretEncryptionUnavailableCopy(t),
+const inboundEmailSaveRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    await secretEncryptionUnavailableCopy(locale),
     {
       field: "provider",
       message: t("admin.settings.inbound_email.validation.provider_invalid"),
@@ -110,6 +111,7 @@ const inboundEmailSaveRefusals = (t: AdminMessageAccessor) =>
       message: t("admin.settings.inbound_email.errors.credentials_invalid"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
 /**
  * The generated `TenantInboundEmailSettings` fields
@@ -187,10 +189,12 @@ const getTenantInboundEmailSettingsForSession = async (
 ): Promise<CachedRead<TenantInboundEmailSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.inbound_email.load_failed"),
+    failed: t("admin.settings.inbound_email.load_failed"),
     request: (options) =>
       apiClient.inboundEmailSettings.getTenantInboundEmailSettings(
         { tenant: { tenantId } },
@@ -221,13 +225,15 @@ export const getTenantInboundEmailSettings = (
  * browser that filled it, and `updateTag` from another administrator's save
  * never reaches it.
  */
-export const getTenantInboundEmailReadiness = (
+export const getTenantInboundEmailReadiness = async (
   tenantId: string,
   locale: Locale
-): Promise<TenantInboundEmailReadinessResult> =>
-  readSettingsUncached({
+): Promise<TenantInboundEmailReadinessResult> => {
+  const t = await getMessagesFor(locale);
+
+  return readSettingsUncached({
     locale,
-    failed: (t) => t("admin.settings.inbound_email.load_failed"),
+    failed: t("admin.settings.inbound_email.load_failed"),
     request: (options) =>
       apiClient.inboundEmailSettings.getTenantInboundEmailSettings(
         { tenant: { tenantId } },
@@ -235,6 +241,7 @@ export const getTenantInboundEmailReadiness = (
       ),
     toData: (response) => ({ ready: Boolean(response.settings?.ready) }),
   });
+};
 
 const listInboundEmailProvidersForSession = async (
   tenantId: string,
@@ -243,10 +250,12 @@ const listInboundEmailProvidersForSession = async (
 ): Promise<CachedRead<InboundEmailProvidersResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.inbound_email.load_failed"),
+    failed: t("admin.settings.inbound_email.load_failed"),
     request: (options) => requestInboundEmailProviders(tenantId, options),
     tags: [tenantInboundEmailSettingsCacheTag(tenantId)],
     toData: toInboundEmailProviders,
@@ -272,10 +281,13 @@ export const getInboundEmailProvider = async (
   providerId: string,
   locale: Locale
 ): Promise<InboundEmailProviderResult> => {
+  const t = await getMessagesFor(locale);
+
   const result = await requestSettings({
     locale,
-    failed: (t) => t("admin.settings.inbound_email.save_failed"),
-    refused: (error, t) => settingsRefusal(error, inboundEmailSaveRefusals(t)),
+    failed: t("admin.settings.inbound_email.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await inboundEmailSaveRefusals(locale)),
     request: (options) => requestInboundEmailProviders(tenantId, options),
     toData: toInboundEmailProviders,
   });
@@ -292,22 +304,22 @@ export const getInboundEmailProvider = async (
     return { ok: true, provider };
   }
 
-  const t = await getMessagesFor(locale);
-
   return {
     message: t("admin.settings.inbound_email.validation.provider_invalid"),
     ok: false,
   };
 };
 
-export const updateTenantInboundEmailSettings = (
+export const updateTenantInboundEmailSettings = async (
   input: UpdateTenantInboundEmailSettingsInput,
   locale: Locale
-): Promise<UpdateTenantInboundEmailSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantInboundEmailSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.inbound_email.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.inbound_email.save_failed"),
+    refused: async (error) => {
       if (
         rpcErrorDisposition(error) === "invalid-argument" &&
         rpcErrorHasFieldViolation(error, "domain")
@@ -318,7 +330,7 @@ export const updateTenantInboundEmailSettings = (
         };
       }
 
-      return settingsRefusal(error, inboundEmailSaveRefusals(t));
+      return settingsRefusal(error, await inboundEmailSaveRefusals(locale));
     },
     request: (options) =>
       apiClient.inboundEmailSettings.updateTenantInboundEmailSettings(
@@ -336,3 +348,4 @@ export const updateTenantInboundEmailSettings = (
       settings: toTenantInboundEmailSettings(response.settings),
     }),
   });
+};
