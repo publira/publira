@@ -1,9 +1,10 @@
 "use client";
 
 import type { ViewerPage } from "@publira/comic-viewer";
-import { createContext, use } from "react";
+import { createContext, use, useCallback, useSyncExternalStore } from "react";
 import type { Context } from "react";
 
+import { IDLE_PAGE } from "../page-store";
 import type { PageLoad, PageStore } from "../page-store";
 
 /** The store of the viewer, which its root creates. */
@@ -18,6 +19,20 @@ export const usePageStore = (): PageStore => {
   }
 
   return store;
+};
+
+const readOnServer = (): PageLoad => IDLE_PAGE;
+
+/** Where `page` stands in `store`, which keeps it while the caller is mounted. */
+export const usePageLoad = (store: PageStore, page: ViewerPage): PageLoad => {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => store.subscribe(page, onStoreChange),
+    [page, store]
+  );
+
+  const read = useCallback(() => store.read(page), [page, store]);
+
+  return useSyncExternalStore(subscribe, read, readOnServer);
 };
 
 export interface PageState {

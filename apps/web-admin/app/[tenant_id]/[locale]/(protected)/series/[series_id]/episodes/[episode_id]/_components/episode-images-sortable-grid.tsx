@@ -1,6 +1,8 @@
 "use client";
 
 import type { DragEndEvent } from "@dnd-kit/react";
+import { isPuzzleUrl } from "@publira/comic-viewer-shell";
+import { PageThumbnail } from "@publira/comic-viewer-shell/page-thumbnail";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessageRegion } from "@publira/ui-components/form-message";
 import Image from "next/image";
@@ -32,6 +34,30 @@ interface EpisodeImagesSortableGridProps {
 }
 
 const imageId = (image: EpisodeImageItem): string => image.id;
+
+const EpisodePageImage = ({
+  image,
+  label,
+}: {
+  image: EpisodeImageItem;
+  label: string;
+}) =>
+  isPuzzleUrl(image.imageUrl) ? (
+    <div className="h-36 w-full overflow-hidden rounded-control [--viewer-mat:var(--color-background)]">
+      <PageThumbnail aria-label={label} image={image} />
+    </div>
+  ) : (
+    <Image
+      alt={label}
+      className="h-36 w-full rounded-control object-cover"
+      height={Math.max(image.height, 144)}
+      // The cell is one grid column wide, not the manuscript page's own
+      // width, so the loader is asked for the column instead of the original.
+      sizes="(max-width: 768px) 50vw, 33vw"
+      src={image.imageUrl}
+      width={Math.max(image.width, 240)}
+    />
+  );
 
 export const EpisodeImagesSortableGrid = ({
   canEdit,
@@ -103,17 +129,11 @@ export const EpisodeImagesSortableGrid = ({
             label={t("admin.series.episodes.image_alt", { index: index + 1 })}
           >
             <figure className="grid gap-2">
-              <Image
-                alt={t("admin.series.episodes.image_alt", {
+              <EpisodePageImage
+                image={image}
+                label={t("admin.series.episodes.image_alt", {
                   index: index + 1,
                 })}
-                className="h-36 w-full rounded-control object-cover"
-                height={Math.max(image.height, 144)}
-                // The cell is one grid column wide, not the manuscript page's own
-                // width, so the loader is asked for the column instead of the original.
-                sizes="(max-width: 768px) 50vw, 33vw"
-                src={image.imageUrl}
-                width={Math.max(image.width, 240)}
               />
               <figcaption className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>

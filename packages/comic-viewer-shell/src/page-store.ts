@@ -1,8 +1,10 @@
 import type { ViewerPage } from "@publira/comic-viewer";
 
+import { parseImageUrl } from "./image-url";
 import { decodePageImage, releasePageImage } from "./page-image";
 import type { PageImage } from "./page-image";
 import { pageRenditionUrl } from "./page-renditions";
+import { MEDIA_TOKEN_QUERY_PARAM } from "./viewer-fetch";
 import type { FetchPage } from "./viewer-fetch";
 
 /** Where a page stands, and what there is of it to draw. */
@@ -27,7 +29,8 @@ interface PageEntry {
 export interface PageStore {
   /**
    * Asks for `page` at the rendition for `width` device pixels. Nothing happens
-   * for a page that has been asked for at that width or a wider one.
+   * for a page that has been asked for at that width or a wider one, unless it is
+   * not there yet and its URL has a new media token.
    * `isAhead` says that the reader does not see the page yet.
    */
   load: (page: ViewerPage, width: number, isAhead: boolean) => void;
@@ -38,7 +41,26 @@ export interface PageStore {
   subscribe: (page: ViewerPage, listener: () => void) => () => void;
 }
 
-const keyOf = ({ id, src }: ViewerPage): string => `${id} ${src}`;
+/**
+ * What `url` is the address of, whatever media token it carries: every read of an
+ * episode's pages answers their URLs with a new one.
+ */
+const withoutMediaToken = (url: string): string => {
+  const parsed = parseImageUrl(url);
+  parsed?.searchParams.delete(MEDIA_TOKEN_QUERY_PARAM);
+
+  return parsed?.href ?? url;
+};
+
+const keyOf = ({ id, src }: ViewerPage): string =>
+  `${id} ${withoutMediaToken(src)}`;
+
+/** Whether the page is on screen from the image at `url`, or a fetch of it is on its way. */
+const holds = ({ load, url: held }: PageEntry, url: string): boolean =>
+  held === url ||
+  (load.status === "loaded" &&
+    held !== undefined &&
+    withoutMediaToken(held) === withoutMediaToken(url));
 
 /**
  * Loads the pages the rail draws and holds them outside of it: the rail mounts a
@@ -140,7 +162,7 @@ export const createPageStore = (fetchPage: FetchPage): PageStore => {
       entry.width = Math.max(entry.width, width);
       const url = pageRenditionUrl(page, entry.width);
 
-      if (entry.url !== url) {
+      if (!holds(entry, url)) {
         void start(page, entry, url, isAhead);
       }
     },

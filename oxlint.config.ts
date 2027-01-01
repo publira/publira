@@ -208,7 +208,10 @@ export default defineConfig({
     {
       // A page of an episode is one image to a reader, and is drawn from tiles
       // or on a canvas so that no `<img>` holds it.
-      files: ["packages/comic-viewer-shell/src/viewer/viewer-page.tsx"],
+      files: [
+        "packages/comic-viewer-shell/src/page-thumbnail.tsx",
+        "packages/comic-viewer-shell/src/viewer/viewer-page.tsx",
+      ],
       rules: {
         "jsx-a11y/prefer-tag-over-role": "off",
       },

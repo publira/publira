@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { PageThumbnail } from "@publira/comic-viewer-shell/page-thumbnail";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +19,15 @@ vi.mock("#lib/use-tenant-id", () => ({
 vi.mock("next/image", () => ({
   // oxlint-disable-next-line next/no-img-element -- stub for the optimized image
   default: ({ alt, src }: ComponentProps<"img">) => <img alt={alt} src={src} />,
+}));
+
+vi.mock("@publira/comic-viewer-shell/page-thumbnail", () => ({
+  PageThumbnail: ({
+    "aria-label": ariaLabel,
+  }: ComponentProps<typeof PageThumbnail>) => (
+    // oxlint-disable-next-line next/no-img-element -- stub for the composed page
+    <img alt={ariaLabel} src="composed" />
+  ),
 }));
 
 vi.mock("@publira/ui-components/toast", () => ({
@@ -93,6 +103,19 @@ describe("EpisodeImagesSortableGrid", () => {
 
     expect(screen.getByRole("img", { name: "Page 1" })).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("composes a page delivered as shuffled tiles, with the same controls", () => {
+    renderGrid(true, [
+      { ...firstImage, imageUrl: "/images/episodes/1?puzzle=1&t=token" },
+      secondImage,
+    ]);
+
+    expect(screen.getByRole("img", { name: "Page 1" })).toBeTruthy();
+    expect(shownImageUrls()).toEqual(["composed", secondImage.imageUrl]);
+    expect(screen.getByRole("button", { name: "Reorder page 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Replace page 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete page 1" })).toBeTruthy();
   });
 
   it("sends every page in its new order, and reports a saved one nowhere", async () => {

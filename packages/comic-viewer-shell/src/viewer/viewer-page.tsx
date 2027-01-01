@@ -4,37 +4,12 @@ import { ViewportPage } from "@publira/comic-viewer";
 import { Button } from "@publira/ui-components/button";
 import { cn } from "@publira/utils";
 import { useLayoutEffect, useRef } from "react";
-import type { CSSProperties, JSX, ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 
-import type { PageImage } from "../page-image";
-import type { ImageSize } from "../page-puzzle";
+import { watchDrawnWidth } from "../drawn-width";
+import { pageProportions, sizeOfPage } from "../page-size";
 import { usePageState, usePageStore } from "./page-context";
 import { PageDrawing } from "./page-drawing";
-
-/** Calls `onChange` whenever the screen shows more or fewer pixels to a CSS one. */
-const watchDensity = (onChange: () => void, signal: AbortSignal): void => {
-  window
-    .matchMedia?.(`(resolution: ${window.devicePixelRatio}dppx)`)
-    .addEventListener(
-      "change",
-      () => {
-        onChange();
-        watchDensity(onChange, signal);
-      },
-      { once: true, signal }
-    );
-};
-
-const sizeOfImage = (image: PageImage | undefined): ImageSize | undefined =>
-  image?.kind === "atlas" ? image.puzzle : image?.pixels;
-
-const pageProportions = ({ height, width }: ImageSize): CSSProperties =>
-  // SAFETY: React writes a `--` custom property onto the element's style as it
-  // is; `CSSProperties` only has no key for one.
-  ({
-    "--page-aspect": width / height,
-    "--page-width": width,
-  }) as CSSProperties;
 
 /**
  * The page template the rail renders for every page: the page, as one image
@@ -64,26 +39,12 @@ export const ViewerPage = ({
 
     const isAhead = box.closest('[data-rail-slot="current"]') === null;
 
-    const request = (): void => {
-      store.load(page, box.clientWidth * window.devicePixelRatio, isAhead);
-    };
-
-    request();
-    const controller = new AbortController();
-    const observer = new ResizeObserver(request);
-    observer.observe(box);
-    watchDensity(request, controller.signal);
-
-    return () => {
-      controller.abort();
-      observer.disconnect();
-    };
+    return watchDrawnWidth(box, (width) => {
+      store.load(page, width, isAhead);
+    });
   }, [page, store]);
 
-  const size =
-    page.width && page.height
-      ? { height: page.height, width: page.width }
-      : sizeOfImage(load.image);
+  const size = sizeOfPage(page, load.image);
 
   return (
     <ViewportPage

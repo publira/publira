@@ -1,3 +1,5 @@
+export { isPuzzleUrl } from "./page-puzzle";
+
 export { describeVisiblePages } from "./page-status";
 
 export { renewFromPageUrls } from "./page-url-renewal";

@@ -1,3 +1,5 @@
+import { parseImageUrl } from "./image-url";
+
 /**
  * How the tiles of an atlas go together into the page they were cut from. The
  * section "Episode pages as puzzles" of `server/README.md` is the contract.
@@ -26,6 +28,16 @@ export interface PuzzleTile {
   x: number;
   y: number;
 }
+
+const PUZZLE_QUERY_PARAM = "puzzle";
+
+/**
+ * Whether `imageUrl` is the URL of a page whose tenant has its pages delivered as
+ * atlases, which an `img` element would show with the tiles shuffled. It does not
+ * say that the response is one, which only its header does.
+ */
+export const isPuzzleUrl = (imageUrl: string): boolean =>
+  parseImageUrl(imageUrl)?.searchParams.has(PUZZLE_QUERY_PARAM) ?? false;
 
 const MAX_SIDE = 65_535;
 const MAX_TILES = 64;
