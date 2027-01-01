@@ -10,7 +10,6 @@ import * as Viewer from "@publira/comic-viewer-shell/viewer";
 import { useMemo, useState } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
-import type { AdminClientMessageAccessor } from "#lib/messages";
 import type { ReadingLayout } from "#lib/reading-layout";
 
 /**
@@ -19,9 +18,10 @@ import type { ReadingLayout } from "#lib/reading-layout";
  * reader announces are the same words. The preview has no end page, so a
  * screen showing no page of the episode has none to name.
  */
-const buildPageStatusFormatter =
-  (t: AdminClientMessageAccessor) =>
-  (value: PageStatusValue): string => {
+const usePageStatusFormatter = () => {
+  const t = useClientMessages();
+
+  return (value: PageStatusValue): string => {
     const visible = describeVisiblePages(value);
 
     switch (visible.kind) {
@@ -50,6 +50,7 @@ const buildPageStatusFormatter =
       }
     }
   };
+};
 
 /**
  * The episode's pages in the reader the storefront uses, so a misordered or
@@ -86,7 +87,7 @@ export const EpisodePreview = ({
 
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const boxHeight = useBoxHeight(box);
-  const formatPageStatus = buildPageStatusFormatter(t);
+  const formatPageStatus = usePageStatusFormatter();
 
   return (
     <div

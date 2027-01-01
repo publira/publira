@@ -11,11 +11,12 @@ import * as EntryList from "#components/entry-list";
 import type { TenantCrawlerSettings } from "#lib/tenant-crawler-settings";
 import {
   CRAWLER_PURPOSES,
-  crawlerPathMessage,
   MAX_CRAWLER_EXCLUDED_PATHS,
+  MAX_CRAWLER_PATH_BYTES,
   parseCrawlerPaths,
 } from "#lib/tenant-crawler-settings-shared";
 import type {
+  CrawlerPathRefusal,
   CrawlerPurpose,
   KnownCrawler,
 } from "#lib/tenant-crawler-settings-shared";
@@ -84,6 +85,44 @@ const CrawlerPurposeHeading = ({ purpose }: { purpose: CrawlerPurpose }) => {
   }
 };
 
+/** What the card says about a path the server would refuse. */
+const CrawlerPathProblem = ({
+  path,
+  reason,
+}: {
+  path: string;
+  reason: CrawlerPathRefusal;
+}) => {
+  switch (reason) {
+    case "reserved": {
+      return (
+        <ClientMessage
+          message="admin.settings.crawlers.validation.path_reserved"
+          values={{ path }}
+        />
+      );
+    }
+
+    case "too_long": {
+      return (
+        <ClientMessage
+          message="admin.settings.crawlers.validation.path_too_long"
+          values={{ max: MAX_CRAWLER_PATH_BYTES, path }}
+        />
+      );
+    }
+
+    default: {
+      return (
+        <ClientMessage
+          message="admin.settings.crawlers.validation.path_invalid"
+          values={{ path }}
+        />
+      );
+    }
+  }
+};
+
 /**
  * One path, named once the operator has left its field. The field is read as
  * a list of one, so blank is no entry and anything else is checked as the
@@ -94,20 +133,20 @@ const CrawlerPath = () => {
   const { position, touched, value } = EntryList.useRow();
   const result = parseCrawlerPaths([value]);
 
-  const message =
-    touched && !result.ok && result.reason !== "too_many"
-      ? crawlerPathMessage(t, result)
-      : undefined;
+  const refused =
+    touched && !result.ok && result.reason !== "too_many" ? result : undefined;
 
   return (
     <>
-      <EntryList.Field invalid={message !== undefined}>
+      <EntryList.Field invalid={refused !== undefined}>
         <EntryList.Input
           aria-label={t("admin.settings.crawlers.path_label", { position })}
           name="excluded_paths"
         />
-        {message === undefined ? null : (
-          <FormMessage variant="destructive">{message}</FormMessage>
+        {refused === undefined ? null : (
+          <FormMessage variant="destructive">
+            <CrawlerPathProblem path={refused.path} reason={refused.reason} />
+          </FormMessage>
         )}
       </EntryList.Field>
       <EntryList.Remove

@@ -6,7 +6,6 @@ import { z } from "zod";
 import { EPISODE_PAGE_IMAGE_MAX_BYTES } from "./episode-pages-upload";
 import { PAGE_CONTENT_TYPES, fileExtension } from "./image-format";
 import { MAX_INT32 } from "./int32";
-import type { AdminClientMessageAccessor } from "./messages";
 import { parsePriceInput } from "./price";
 import {
   DEFAULT_READING_DIRECTION,
@@ -97,7 +96,7 @@ export interface SeriesImportPlan {
 
 /** What is wrong with a ZIP, named so the operator can find it. */
 /** A problem of the ZIP or of its manifest as a whole. */
-type SeriesImportFileProblem =
+export type SeriesImportFileProblem =
   | { code: "episodes_required" }
   | { code: "episodes_too_many" }
   | { code: "manifest_duplicated" }
@@ -571,157 +570,6 @@ export const readSeriesImportPages = (
   return unzipSync(zip, { filter: ({ name }) => paths.has(name) });
 };
 
-const seriesImportFileProblemText = (
-  t: AdminClientMessageAccessor,
-  problem: SeriesImportFileProblem
-): string => {
-  switch (problem.code) {
-    case "episodes_required": {
-      return t("admin.series.import.validation.episodes_required");
-    }
-
-    case "episodes_too_many": {
-      return t("admin.series.import.validation.episodes_too_many", {
-        count: SERIES_IMPORT_MAX_EPISODES,
-      });
-    }
-
-    case "manifest_duplicated": {
-      return t("admin.series.import.validation.manifest_duplicated");
-    }
-
-    case "manifest_invalid": {
-      return t("admin.series.import.validation.manifest_invalid");
-    }
-
-    case "manifest_missing": {
-      return t("admin.series.import.validation.manifest_missing");
-    }
-
-    case "manifest_too_large": {
-      return t("admin.series.import.validation.manifest_too_large");
-    }
-
-    case "series_mismatch": {
-      return t("admin.series.import.validation.series_mismatch");
-    }
-
-    case "series_required": {
-      return t("admin.series.import.validation.series_required");
-    }
-
-    case "version_unsupported": {
-      return t("admin.series.import.validation.version_unsupported");
-    }
-
-    case "zip_invalid": {
-      return t("admin.series.import.validation.zip_invalid");
-    }
-
-    default: {
-      return problem satisfies never;
-    }
-  }
-};
-
-/** One line of copy for a problem, on the screen and from the route alike. */
-export const seriesImportProblemText = (
-  t: AdminClientMessageAccessor,
-  problem: SeriesImportProblem
-): string => {
-  switch (problem.code) {
-    case "episode_field_invalid": {
-      return t("admin.series.import.validation.episode_field_invalid", {
-        episode: problem.episode,
-        field: problem.field,
-      });
-    }
-
-    case "episode_unknown_key": {
-      return t("admin.series.import.validation.episode_unknown_key", {
-        episode: problem.episode,
-        key: problem.key,
-      });
-    }
-
-    case "page_duplicated": {
-      return t("admin.series.import.validation.page_duplicated", {
-        episode: problem.episode,
-        path: problem.path,
-      });
-    }
-
-    case "page_missing": {
-      return t("admin.series.import.validation.page_missing", {
-        episode: problem.episode,
-        path: problem.path,
-      });
-    }
-
-    case "page_not_image": {
-      return t("admin.series.import.validation.page_not_image", {
-        episode: problem.episode,
-        path: problem.path,
-      });
-    }
-
-    case "page_too_large": {
-      return t("admin.series.import.validation.page_too_large", {
-        episode: problem.episode,
-        path: problem.path,
-      });
-    }
-
-    case "page_unreadable": {
-      return t("admin.series.import.validation.page_unreadable", {
-        episode: problem.episode,
-        path: problem.path,
-      });
-    }
-
-    case "pages_required": {
-      return t("admin.series.import.validation.pages_required", {
-        episode: problem.episode,
-      });
-    }
-
-    case "pages_too_many": {
-      return t("admin.series.import.validation.pages_too_many", {
-        count: SERIES_IMPORT_MAX_EPISODE_PAGES,
-        episode: problem.episode,
-      });
-    }
-
-    case "scheduled_at_passed": {
-      return t("admin.series.import.validation.scheduled_at_passed", {
-        episode: problem.episode,
-      });
-    }
-
-    case "series_field_invalid": {
-      return t("admin.series.import.validation.series_field_invalid", {
-        field: problem.field,
-      });
-    }
-
-    case "series_unknown_key": {
-      return t("admin.series.import.validation.series_unknown_key", {
-        key: problem.key,
-      });
-    }
-
-    case "unknown_key": {
-      return t("admin.series.import.validation.unknown_key", {
-        key: problem.key,
-      });
-    }
-
-    default: {
-      return seriesImportFileProblemText(t, problem);
-    }
-  }
-};
-
 /** The outcome of one episode of the manifest, in its order. */
 export interface SeriesImportRow {
   /** Set once the episode exists, so a failed row can link to what is left. */
@@ -736,15 +584,15 @@ export interface SeriesImportRow {
 }
 
 /**
- * What the route answers. `problems` lists why nothing was created; `rows` is
- * set once the import ran, however far it got, and `seriesPublicId` is the
- * series it ran on.
+ * What the route answers. `manifestProblems` lists why nothing was created, for
+ * the screen to word; `rows` is set once the import ran, however far it got, and
+ * `seriesPublicId` is the series it ran on.
  */
 export interface SeriesImportResponse {
   location?: string;
+  manifestProblems?: SeriesImportProblem[];
   message: string;
   ok: boolean;
-  problems?: string[];
   rows?: SeriesImportRow[];
   seriesPublicId?: string;
 }

@@ -13,7 +13,6 @@ import type { CommentModerationAction } from "#lib/comment";
 import { assertSameOrigin } from "#lib/csrf";
 import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 
 import { COMMENT_REASON_MAX_LENGTH } from "./comment-shared";
 import type { CommentModerationState } from "./comment-shared";
@@ -44,10 +43,12 @@ const moderationFormFields = {
 } as const;
 
 /** What the toast of a moderation that went through says. */
-const moderatedMessage = (
-  t: AdminMessageAccessor,
-  action: CommentModerationAction
-): string => {
+const moderatedMessage = async (
+  action: CommentModerationAction,
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (action) {
     case "approve": {
       return t("admin.comments.approved");
@@ -130,7 +131,7 @@ const moderate = async (
     return { message: result.message, moved: result.moved, ok: false };
   }
 
-  return { message: moderatedMessage(t, action), ok: true };
+  return { message: await moderatedMessage(action, locale), ok: true };
 };
 
 // Every exported Action is written `async` rather than as an arrow returning

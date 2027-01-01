@@ -161,13 +161,13 @@ export const createCampaignBannerAction = async (
   // The banner exists either way, so staying on this form would only invite a
   // second one. A create whose image cannot be confirmed opens the banner's
   // cover image tab instead, which shows it has none and takes another upload.
-  const unconfirmed = unconfirmedImageMessage(
-    t,
+  const unconfirmed = await unconfirmedImageMessage(
     {
       updatedAt: result.banner.imageUpdatedAt,
       variants: result.banner.imageVariants,
     },
-    ""
+    "",
+    locale
   );
 
   if (unconfirmed) {
@@ -337,13 +337,13 @@ export const updateCampaignBannerImageAction = async (
 
   updateTag(campaignBannersCacheTag(tenantId));
 
-  const unconfirmed = unconfirmedImageMessage(
-    t,
+  const unconfirmed = await unconfirmedImageMessage(
     {
       updatedAt: result.banner.imageUpdatedAt,
       variants: result.banner.imageVariants,
     },
-    result.previousImageUpdatedAt
+    result.previousImageUpdatedAt,
+    locale
   );
 
   if (unconfirmed) {
@@ -417,11 +417,15 @@ export const uploadCampaignBannerAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
   return uploadAspectImage(formData, {
+    locale,
+    tenantId,
     idField: "campaign_banner_id",
-    idMissingMessage: (t) => t("admin.campaign_banners.validation.id_missing"),
-    upload: async (input, locale) => {
+    idMissingMessage: t("admin.campaign_banners.validation.id_missing"),
+    upload: async (input) => {
       const result = await uploadCampaignBannerAspectImage(input, locale);
 
       if (result.ok) {

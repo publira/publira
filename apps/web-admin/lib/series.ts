@@ -59,7 +59,6 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import type { PurchaseAvailabilityOverride } from "./purchase-availability";
 import {
   READING_DIRECTION_ENUM,
@@ -1272,34 +1271,40 @@ export const deleteSeriesTranslation = async (
  * What `DeleteSeries` refuses a series for, in the order the API checks them,
  * with the sentence each is worded in and the screen that holds it.
  */
-const seriesDeletionRefusals = (
-  t: AdminMessageAccessor
-): readonly {
-  message: string;
-  reason: RpcErrorReason;
-  reference: SeriesDeletionReference;
-}[] => [
-  {
-    message: t("admin.series.delete.errors.has_episodes"),
-    reason: RPC_ERROR_REASON.seriesHasEpisodes,
-    reference: "episodes",
-  },
-  {
-    message: t("admin.series.delete.errors.has_volumes"),
-    reason: RPC_ERROR_REASON.seriesHasVolumes,
-    reference: "volumes",
-  },
-  {
-    message: t("admin.series.delete.errors.in_subscription_plan"),
-    reason: RPC_ERROR_REASON.seriesInSubscriptionPlan,
-    reference: "subscription_plans",
-  },
-  {
-    message: t("admin.series.delete.errors.in_promotion_code"),
-    reason: RPC_ERROR_REASON.seriesInPromotionCode,
-    reference: "promotion_codes",
-  },
-];
+const seriesDeletionRefusals = async (
+  locale: Locale
+): Promise<
+  readonly {
+    message: string;
+    reason: RpcErrorReason;
+    reference: SeriesDeletionReference;
+  }[]
+> => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    {
+      message: t("admin.series.delete.errors.has_episodes"),
+      reason: RPC_ERROR_REASON.seriesHasEpisodes,
+      reference: "episodes",
+    },
+    {
+      message: t("admin.series.delete.errors.has_volumes"),
+      reason: RPC_ERROR_REASON.seriesHasVolumes,
+      reference: "volumes",
+    },
+    {
+      message: t("admin.series.delete.errors.in_subscription_plan"),
+      reason: RPC_ERROR_REASON.seriesInSubscriptionPlan,
+      reference: "subscription_plans",
+    },
+    {
+      message: t("admin.series.delete.errors.in_promotion_code"),
+      reason: RPC_ERROR_REASON.seriesInPromotionCode,
+      reference: "promotion_codes",
+    },
+  ];
+};
 
 /**
  * Deletes a series that holds nothing and that nothing refers to. A refusal
@@ -1331,7 +1336,9 @@ export const deleteSeries = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = seriesDeletionRefusals(t).find(({ reason }) =>
+    const refusals = await seriesDeletionRefusals(locale);
+
+    const refusal = refusals.find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 

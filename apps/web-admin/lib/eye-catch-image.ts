@@ -1,5 +1,7 @@
+import type { Locale } from "@publira/i18n";
+
 import type { ImageVariantItem } from "./image-variant";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * What an eye-catch save does: give the eye-catch this image, cut into every
@@ -23,11 +25,13 @@ interface SavedImage {
  * save (empty when it held no image), stored something other than what the
  * operator picked.
  */
-export const unconfirmedImageMessage = (
-  t: AdminMessageAccessor,
+export const unconfirmedImageMessage = async (
   saved: SavedImage,
-  previousUpdatedAt: string
-): string | undefined => {
+  previousUpdatedAt: string,
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (saved.variants.length === 0) {
     return t("admin.eye_catch.variants_missing");
   }

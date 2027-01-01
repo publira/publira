@@ -15,23 +15,25 @@ import {
   checkSeriesImport,
   SERIES_IMPORT_MAX_BYTES,
   SERIES_IMPORT_PATH,
-  seriesImportProblemText,
 } from "#lib/series-import-manifest";
 import type {
   SeriesImportPlan,
+  SeriesImportProblem,
   SeriesImportResponse,
   SeriesImportRow,
 } from "#lib/series-import-manifest";
 import { untilOnline } from "#lib/until-online";
 
 import { refreshAfterSeriesImportAction } from "../_lib/series-import-actions";
+import { SeriesImportProblemMessage } from "./series-import-problem-message";
 import { SeriesImportResult } from "./series-import-result";
 
 /** Where one import has got to. */
 type ImportStep =
   | { kind: "idle" }
   | { kind: "checking" }
-  | { kind: "refused"; problems: string[] }
+  | { kind: "too_large" }
+  | { kind: "refused"; problems: SeriesImportProblem[] }
   | { file: File; kind: "ready"; plan: SeriesImportPlan }
   | { file: File; kind: "importing"; plan: SeriesImportPlan }
   | { kind: "failed"; message: string }
@@ -89,10 +91,7 @@ const SeriesImportForm = ({
     }
 
     if (file.size > SERIES_IMPORT_MAX_BYTES) {
-      setStep({
-        kind: "refused",
-        problems: [t("admin.series.import.validation.too_large")],
-      });
+      setStep({ kind: "too_large" });
 
       return;
     }
@@ -107,12 +106,7 @@ const SeriesImportForm = ({
     setStep(
       check.ok
         ? { file, kind: "ready", plan: check.plan }
-        : {
-            kind: "refused",
-            problems: check.problems.map((problem) =>
-              seriesImportProblemText(t, problem)
-            ),
-          }
+        : { kind: "refused", problems: check.problems }
     );
   };
 
@@ -173,8 +167,8 @@ const SeriesImportForm = ({
       };
     }
 
-    return result.problems
-      ? { kind: "refused", problems: result.problems }
+    return result.manifestProblems
+      ? { kind: "refused", problems: result.manifestProblems }
       : { kind: "failed", message: result.message };
   };
 
@@ -267,15 +261,28 @@ const SeriesImportForm = ({
         </output>
       ) : null}
 
-      {step.kind === "refused" ? (
+      {step.kind === "refused" || step.kind === "too_large" ? (
         <div className="grid gap-2" role="alert">
           <p className="text-sm font-medium text-destructive">
             {t("admin.series.import.problems_heading")}
           </p>
           <ul className="grid max-h-60 list-disc gap-1 overflow-auto pl-5 text-sm text-foreground">
-            {[...new Set(step.problems)].map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
+            {step.kind === "too_large" ? (
+              <li>{t("admin.series.import.validation.too_large")}</li>
+            ) : (
+              [
+                ...new Map(
+                  step.problems.map((problem) => [
+                    JSON.stringify(problem),
+                    problem,
+                  ])
+                ),
+              ].map(([key, problem]) => (
+                <li key={key}>
+                  <SeriesImportProblemMessage problem={problem} />
+                </li>
+              ))
+            )}
           </ul>
         </div>
       ) : null}

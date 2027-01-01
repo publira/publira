@@ -25,7 +25,6 @@ import {
 } from "#lib/form-schemas";
 import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import {
   parseTenantPrice,
   rawPriceFormSchema,
@@ -397,7 +396,9 @@ const postedBookstoreLinksSchema = z.preprocess(
  * One posted link held to what the API stores, each refusal worded with the
  * row's number so that the form-level message still says which row it is.
  */
-const bookstoreLinkSchema = (t: AdminMessageAccessor, number: number) => {
+const bookstoreLinkSchema = async (number: number, locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
   const labelInvalid = t(
     "admin.series.volumes.bookstore_links.validation.label_invalid",
     { max: MAX_BOOKSTORE_LINK_LABEL_LENGTH, number }
@@ -481,9 +482,15 @@ export const setVolumeBookstoreLinksAction = async (
   const fieldErrors: Record<string, string> = {};
   const bookstoreLinks: { label: string; url: string }[] = [];
 
-  for (const [index, link] of parsed.data.bookstoreLinks.entries()) {
-    const row = bookstoreLinkSchema(t, index + 1).safeParse(link);
+  const rows = await Promise.all(
+    parsed.data.bookstoreLinks.map(async (link, index) => {
+      const schema = await bookstoreLinkSchema(index + 1, locale);
 
+      return schema.safeParse(link);
+    })
+  );
+
+  for (const [index, row] of rows.entries()) {
     if (row.success) {
       bookstoreLinks.push(row.data);
       continue;
@@ -657,13 +664,13 @@ export const updateVolumeCoverAction = async (
 
   updateTag(volumesCacheTag(tenantId, seriesId));
 
-  const unconfirmed = unconfirmedImageMessage(
-    t,
+  const unconfirmed = await unconfirmedImageMessage(
     {
       updatedAt: result.volume.coverImageUpdatedAt,
       variants: result.volume.coverImageVariants,
     },
-    currentCoverImageUpdatedAt
+    currentCoverImageUpdatedAt,
+    locale
   );
 
   if (unconfirmed) {

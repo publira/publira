@@ -27,7 +27,8 @@ import { ARTWORK_IMAGE_ACCEPT } from "#lib/image-format";
 import { useObjectUrl } from "#lib/use-object-url";
 
 import type { EyeCatchAspect } from "./aspects";
-import { eyeCatchAspectClassName, eyeCatchAspectName } from "./aspects";
+import { eyeCatchAspectClassName } from "./aspects";
+import { useEyeCatchAspectName } from "./use-aspect-name";
 
 interface EyeCatchAspectSlotContextValue {
   aspect: EyeCatchAspect;
@@ -158,13 +159,14 @@ const EyeCatchAspectSlot = ({
  */
 const EyeCatchAspectPicker = ({ children }: { children: ReactNode }) => {
   const t = useClientMessages();
+  const eyeCatchAspectName = useEyeCatchAspectName();
 
   const { aspect, crop, currentUrl, fileInputRef, localPreviewUrl, source } =
     useEyeCatchAspectSlot();
 
   const { pending } = useFormStatus();
   const { variantType } = aspect;
-  const name = eyeCatchAspectName(t, variantType);
+  const name = eyeCatchAspectName(variantType);
   // An upload in flight has taken the file, so the slot shows what is stored.
   const pickedUrl = pending ? "" : localPreviewUrl;
   const alt = t("admin.eye_catch.variant_alt", { aspect: name });
@@ -262,10 +264,11 @@ const EyeCatchAspectUpload = ({ children }: { children: ReactNode }) => {
 /** The heading of the ratio's frame, naming the ratio being framed. */
 const EyeCatchAspectCropTitle = () => {
   const t = useClientMessages();
+  const eyeCatchAspectName = useEyeCatchAspectName();
   const { aspect } = useEyeCatchAspectSlot();
 
   return t("admin.eye_catch.aspect.crop_title", {
-    aspect: eyeCatchAspectName(t, aspect.variantType),
+    aspect: eyeCatchAspectName(aspect.variantType),
   });
 };
 

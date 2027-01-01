@@ -26,7 +26,6 @@ import {
 } from "#lib/brand-marks";
 import { assertSameOrigin } from "#lib/csrf";
 import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import { tenantSiteCacheTag } from "#lib/public-api";
 import { refusedForm } from "#lib/refused-form";
@@ -109,8 +108,10 @@ const tenantThemeSchema = async (locale: Locale) => {
 };
 
 /** The label of each color's field on the form, by which a contrast error names it. */
-const themeColorLabels = (t: AdminMessageAccessor) =>
-  ({
+const themeColorLabels = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return {
     accentColor: t("admin.settings.theme.colors.accent.label"),
     accentForegroundColor: t(
       "admin.settings.theme.colors.accent_foreground.label"
@@ -156,7 +157,8 @@ const themeColorLabels = (t: AdminMessageAccessor) =>
     warningForegroundColor: t(
       "admin.settings.theme.colors.warning_foreground.label"
     ),
-  }) satisfies Record<keyof TenantThemeColors, string>;
+  } satisfies Record<keyof TenantThemeColors, string>;
+};
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantBrandingImageSchema = async (locale: Locale) => {
@@ -183,8 +185,10 @@ const tenantBrandingImageSchema = async (locale: Locale) => {
 };
 
 /** What the form says once each image was written. */
-const tenantBrandingImageNotices = (t: AdminMessageAccessor) =>
-  ({
+const tenantBrandingImageNotices = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return {
     icon: {
       delete: t("admin.settings.icon.deleted"),
       upload: t("admin.settings.icon.saved"),
@@ -197,10 +201,11 @@ const tenantBrandingImageNotices = (t: AdminMessageAccessor) =>
       delete: t("admin.settings.sign_in_image.deleted"),
       upload: t("admin.settings.sign_in_image.saved"),
     },
-  }) satisfies Record<
+  } satisfies Record<
     TenantBrandingImageKind,
     Record<"delete" | "upload", string>
   >;
+};
 
 /**
  * Upload and delete share one Action, told apart by `intent`. An upload carries
@@ -280,8 +285,10 @@ const mapThemeContrastFieldErrors = async (
   issues: ReturnType<typeof findThemeTextContrastIssues>,
   locale: Locale
 ): Promise<ActionForm.FieldErrors> => {
-  const t = await getMessagesFor(locale);
-  const colorLabels = themeColorLabels(t);
+  const [t, colorLabels] = await Promise.all([
+    getMessagesFor(locale),
+    themeColorLabels(locale),
+  ]);
 
   const fieldErrors: Partial<Record<keyof TenantThemeColors, string>> = {};
 
@@ -444,8 +451,8 @@ export const updateTenantBrandingImageAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
+  const [notices, schema] = await Promise.all([
+    tenantBrandingImageNotices(locale),
     tenantBrandingImageSchema(locale),
   ]);
 
@@ -497,7 +504,7 @@ export const updateTenantBrandingImageAction = async (
   updateTag(tenantThemeCacheTag(tenantId));
 
   return {
-    message: tenantBrandingImageNotices(t)[input.kind][input.intent],
+    message: notices[input.kind][input.intent],
     ok: true,
   };
 };

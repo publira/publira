@@ -9,7 +9,6 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { formatTenantAmount } from "#lib/price";
 import { getTenantRoleLabel } from "#lib/role-labels";
 
@@ -1513,18 +1512,24 @@ interface AuditLogOutcomeCellProps {
 }
 
 // Who the posted announcement's notification was for.
-const announcementDeliveryLabel = (reason: string, t: AdminMessageAccessor) => {
+const AnnouncementDeliveryLabel = ({ reason }: { reason: string }) => {
   switch (reason) {
     case "delivery=preferred": {
-      return t("admin.audit.reasons.announcement_delivery.preferred");
+      return (
+        <Message message="admin.audit.reasons.announcement_delivery.preferred" />
+      );
     }
 
     case "delivery=everyone": {
-      return t("admin.audit.reasons.announcement_delivery.everyone");
+      return (
+        <Message message="admin.audit.reasons.announcement_delivery.everyone" />
+      );
     }
 
     case "delivery=preferred;audience=targeted": {
-      return t("admin.audit.reasons.announcement_delivery.targeted");
+      return (
+        <Message message="admin.audit.reasons.announcement_delivery.targeted" />
+      );
     }
 
     default: {
@@ -1542,11 +1547,13 @@ const PURCHASE_REFUND_IN_PART_RE =
 
 // The amount of a refund in part, beside staff's reason; a refund of the whole
 // records the reason alone.
-const purchaseRefundLabel = (
-  reason: string,
-  locale: Locale,
-  t: AdminMessageAccessor
-) => {
+const PurchaseRefundLabel = ({
+  locale,
+  reason,
+}: {
+  locale: Locale;
+  reason: string;
+}) => {
   const groups = PURCHASE_REFUND_IN_PART_RE.exec(reason)?.groups;
 
   if (
@@ -1557,25 +1564,33 @@ const purchaseRefundLabel = (
     return reason;
   }
 
-  return t("admin.audit.reasons.purchase_refund_in_part", {
-    amount: formatTenantAmount(BigInt(groups.amount), {
-      currency: groups.currency,
-      locale,
-    }),
-    reason: groups.reason,
-  });
+  return (
+    <Message
+      message="admin.audit.reasons.purchase_refund_in_part"
+      values={{
+        amount: formatTenantAmount(BigInt(groups.amount), {
+          currency: groups.currency,
+          locale,
+        }),
+        reason: groups.reason,
+      }}
+    />
+  );
 };
 
 /**
  * The reason of an entry as the console shows it: the words for a value the
  * server records in a fixed form, and the reason as written otherwise.
  */
-const auditReasonLabel = (
-  action: string,
-  reason: string,
-  locale: Locale,
-  t: AdminMessageAccessor
-) => {
+const AuditReasonLabel = ({
+  action,
+  locale,
+  reason,
+}: {
+  action: string;
+  locale: Locale;
+  reason: string;
+}) => {
   switch (action) {
     case "tenant_smtp_test_email_sent": {
       return smtpTestFailureMessage(reason, locale) ?? reason;
@@ -1583,12 +1598,12 @@ const auditReasonLabel = (
 
     case "announcement_created":
     case "announcement_updated": {
-      return announcementDeliveryLabel(reason, t);
+      return <AnnouncementDeliveryLabel reason={reason} />;
     }
 
     case "purchase_refund_requested":
     case "purchase_refunded": {
-      return purchaseRefundLabel(reason, locale, t);
+      return <PurchaseRefundLabel locale={locale} reason={reason} />;
     }
 
     default: {
@@ -1641,7 +1656,6 @@ export const AuditLogActionCell = async ({
 }: AuditLogActionCellProps) => {
   const t = await getMessagesFor(locale);
   const targetName = targetTypeName(targetType);
-  const reasonLabel = auditReasonLabel(action, reason, locale, t);
 
   return (
     <Table.Cell>
@@ -1651,7 +1665,7 @@ export const AuditLogActionCell = async ({
             (action || <Message message="admin.audit.actions.other" />)}
         </Suspense>
       </div>
-      {(targetType || targetId || reasonLabel) && (
+      {(targetType || targetId || reason) && (
         <div className="text-xs text-muted-foreground">
           {targetName ? (
             <Suspense fallback={<SkeletonLine className="h-3 w-20" />}>
@@ -1668,7 +1682,18 @@ export const AuditLogActionCell = async ({
           ) : (
             ""
           )}
-          {reasonLabel ? ` / ${reasonLabel}` : ""}
+          {reason ? (
+            <>
+              {" / "}
+              <Suspense fallback={<SkeletonLine className="h-3 w-24" />}>
+                <AuditReasonLabel
+                  action={action}
+                  locale={locale}
+                  reason={reason}
+                />
+              </Suspense>
+            </>
+          ) : null}
         </div>
       )}
     </Table.Cell>

@@ -49,7 +49,6 @@ import {
   requiredRecordId,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { refusedField } from "#lib/refused-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
@@ -77,8 +76,10 @@ const zipTranslations = ({
     title: titles[index],
   }));
 
-const translationsSchema = (t: AdminMessageAccessor) =>
-  z
+const translationsSchema = async (uiLocale: Locale) => {
+  const t = await getMessagesFor(uiLocale);
+
+  return z
     .array(
       z.object({
         body: optionalTrimmedString(
@@ -151,6 +152,7 @@ const translationsSchema = (t: AdminMessageAccessor) =>
           locale === "" || title !== "" || body !== ""
       )
     );
+};
 
 /**
  * What a refused translation says about its own language's title or body, which
@@ -186,7 +188,9 @@ const translationFieldErrors = (
  * day count the API takes. Whether the tenant owns the series or the plan, or
  * offers the locale, is the API's to answer.
  */
-const audienceConditionsSchema = (t: AdminMessageAccessor) => {
+const audienceConditionsSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
   const seriesId = requiredRecordId(
     t("admin.announcements.validation.audience_series_required")
   );
@@ -337,8 +341,13 @@ const toRawConditions = (
     }
   });
 
-const announcementFormSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const announcementFormSchema = async (locale: Locale) => {
+  const [t, translations] = await Promise.all([
+    getMessagesFor(locale),
+    translationsSchema(locale),
+  ]);
+
+  return z.object({
     audience: z.preprocess(
       (value) => (value === "targeted" ? "targeted" : "everyone"),
       z.enum(["everyone", "targeted"])
@@ -359,8 +368,9 @@ const announcementFormSchema = (t: AdminMessageAccessor) =>
       z.boolean()
     ),
     pinnedUntil: optionalTrimmedString(64),
-    translations: translationsSchema(t),
+    translations,
   });
+};
 
 const announcementFormFields = {
   audience: "value",
@@ -451,7 +461,9 @@ const parseAnnouncementForm = async (
     }
   );
 
-  const parsed = announcementFormSchema(t).safeParse({
+  const schema = await announcementFormSchema(locale);
+
+  const parsed = schema.safeParse({
     ...fields,
     translations: zipTranslations({ bodies, titles, translationLocales }),
   });
@@ -478,7 +490,8 @@ const parseAnnouncementForm = async (
 
   if (data.audience === "targeted") {
     const rawConditions = toRawConditions(audienceConditions, audienceFields);
-    const conditions = audienceConditionsSchema(t).safeParse(rawConditions);
+    const conditionsSchema = await audienceConditionsSchema(locale);
+    const conditions = conditionsSchema.safeParse(rawConditions);
 
     if (!conditions.success) {
       return {
@@ -770,8 +783,8 @@ export const countAnnouncementAudienceAction = async (input: {
 }): Promise<CountAnnouncementAudienceResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(input.tenantId);
-  const t = await getMessagesFor(locale);
-  const conditions = audienceConditionsSchema(t).safeParse(input.conditions);
+  const schema = await audienceConditionsSchema(locale);
+  const conditions = schema.safeParse(input.conditions);
 
   if (!conditions.success) {
     return { ok: false };

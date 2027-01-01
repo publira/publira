@@ -22,7 +22,7 @@ import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
 import { formatTenantAmount, readCurrency } from "#lib/price";
 import type { PurchaseItem } from "#lib/purchase";
-import { purchasedItemLabel } from "#lib/purchased-item";
+import { purchasedItemLabels } from "#lib/purchased-item";
 
 type PurchaseListProps = CursorPageHrefs & {
   /** The href that opens the drawer on a purchase, keeping the list's page. */
@@ -68,7 +68,11 @@ export const PurchaseList = async ({
   purchases,
   timeZone,
 }: PurchaseListProps) => {
-  const t = await getMessagesFor(locale);
+  const [t, itemLabels] = await Promise.all([
+    getMessagesFor(locale),
+    purchasedItemLabels(purchases, locale),
+  ]);
+
   const hasPageLinks = hasCursorPageLinks({ nextHref, previousHref });
 
   if (listErrorMessage) {
@@ -227,7 +231,7 @@ export const PurchaseList = async ({
                 >
                   <LinkButton
                     aria-label={t("admin.purchases.view_aria", {
-                      item: purchasedItemLabel(purchase, t),
+                      item: itemLabels.get(purchase.id) ?? "",
                       reader:
                         purchase.readerName ||
                         purchase.readerEmail ||

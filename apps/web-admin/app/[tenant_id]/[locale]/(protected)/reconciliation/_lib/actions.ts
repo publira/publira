@@ -1,5 +1,6 @@
 "use server";
 
+import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { plainDateOrNull } from "@publira/utils";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -11,14 +12,15 @@ import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredPlainDate } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { startPaymentReconciliation } from "#lib/payment-reconciliation";
 import { refusedForm } from "#lib/refused-form";
 
 import { reconciliationPeriodProblem } from "./period";
 
-const startReconciliationSchema = (t: AdminMessageAccessor) =>
-  z
+const startReconciliationSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z
     .object({
       endDate: requiredPlainDate(
         t("admin.reconciliation.period.validation.end_required")
@@ -60,6 +62,7 @@ const startReconciliationSchema = (t: AdminMessageAccessor) =>
         }
       }
     });
+};
 
 /**
  * Starts a reconciliation of the period the form names, then opens the first
@@ -75,16 +78,14 @@ export const startPaymentReconciliationAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
-  const t = await getMessagesFor(locale);
+  const schema = await startReconciliationSchema(locale);
 
   const fields = {
     endDate: { kind: "value", name: "end_date" },
     startDate: { kind: "value", name: "start_date" },
   } as const;
 
-  const parsed = startReconciliationSchema(t).safeParse(
-    toFormDataInput(formData, fields)
-  );
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
     return refusedForm(parsed.error, fields, { locale });

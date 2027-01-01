@@ -1,5 +1,3 @@
-import { bindMessages } from "@publira/i18n";
-import { sharedCatalog } from "@publira/i18n/catalog";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import type { Zippable } from "fflate";
 import { describe, expect, it } from "vitest";
@@ -11,7 +9,6 @@ import {
   SERIES_IMPORT_MAX_EPISODE_PAGES,
   SERIES_IMPORT_MAX_EPISODES,
   seriesImportPageContentType,
-  seriesImportProblemText,
 } from "./series-import-manifest";
 import type { SeriesImportProblem } from "./series-import-manifest";
 
@@ -628,23 +625,5 @@ describe("readSeriesImportPages", () => {
     expect(
       Object.keys(readSeriesImportPages(zip, [{ bytes: 6, path: "b.png" }]))
     ).toEqual(["b.png"]);
-  });
-});
-
-describe("seriesImportProblemText", () => {
-  const t = bindMessages(sharedCatalog("en"), "en");
-
-  it("states the limit each count problem is over", () => {
-    const problems: SeriesImportProblem[] = [
-      { code: "episodes_too_many" },
-      { code: "pages_too_many", episode: "E" },
-    ];
-
-    expect(
-      problems.map((problem) => seriesImportProblemText(t, problem))
-    ).toEqual([
-      "The manifest lists more than 200 episodes. Split the episodes over several ZIPs that name the same series by its ID.",
-      "E: more than 1,000 pages are listed.",
-    ]);
   });
 });

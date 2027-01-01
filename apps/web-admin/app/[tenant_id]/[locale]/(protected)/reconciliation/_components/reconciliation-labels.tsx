@@ -4,7 +4,6 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import type { AdminMessageAccessor } from "#lib/messages";
 import type {
   PaymentReconciliationFindingKindValue,
   PaymentReconciliationItem,
@@ -52,31 +51,17 @@ export const ReconciliationSource = ({
 
 /**
  * {@link ReconciliationSource} as a string, for an accessible name that has to
- * tell apart the runs of one period.
+ * tell apart the runs of one period. `storeNames` is what each store is called
+ * in the language of that name.
  */
 export const reconciliationSourceName = (
   run: Pick<PaymentReconciliationItem, "provider" | "store">,
   providerNames: ReadonlyMap<string, string>,
-  t: AdminMessageAccessor
-): string => {
-  if (run.provider) {
-    return providerNames.get(run.provider) ?? run.provider;
-  }
-
-  switch (run.store) {
-    case "app_store": {
-      return t("admin.reconciliation.source.app_store");
-    }
-
-    case "google_play": {
-      return t("admin.reconciliation.source.google_play");
-    }
-
-    default: {
-      return run.store;
-    }
-  }
-};
+  storeNames: ReadonlyMap<string, string>
+): string =>
+  run.provider
+    ? (providerNames.get(run.provider) ?? run.provider)
+    : (storeNames.get(run.store) ?? run.store);
 
 const statusTone: Record<PaymentReconciliationStatusValue, BadgeTone> = {
   failed: "destructive",

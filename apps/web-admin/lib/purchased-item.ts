@@ -1,16 +1,18 @@
+import type { Locale } from "@publira/i18n";
 import { encodePath } from "@publira/utils";
 
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { PurchaseItem } from "./purchase";
 
 /**
  * What `PurchasedItemLabel` writes out, as a string, for an accessible name
  * that has to tell apart the purchases of one list.
  */
-export const purchasedItemLabel = (
+export const purchasedItemLabel = async (
   purchase: PurchaseItem,
-  t: AdminMessageAccessor
-): string => {
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
   const { item } = purchase;
 
   switch (item.kind) {
@@ -31,6 +33,20 @@ export const purchasedItemLabel = (
     }
   }
 };
+
+/** {@link purchasedItemLabel} of every purchase of a list, by purchase ID. */
+export const purchasedItemLabels = async (
+  purchases: readonly PurchaseItem[],
+  locale: Locale
+): Promise<ReadonlyMap<string, string>> =>
+  new Map(
+    await Promise.all(
+      purchases.map(
+        async (purchase) =>
+          [purchase.id, await purchasedItemLabel(purchase, locale)] as const
+      )
+    )
+  );
 
 /**
  * The console page of what a purchase bought, or `null` for a pack of coins,

@@ -33,66 +33,6 @@ export default defineConfig({
     },
     {
       /**
-       * The files whose functions still take the message accessor. A file
-       * leaves the list once none of its functions does, and none is added to
-       * it. A `[` or `]` of a path is escaped, because a glob reads a pair of
-       * them as a set of characters.
-       */
-      files: [
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/announcements/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/audit-logs/_components/audit-log-cells.tsx",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/branding/_components/tenant-branding-image-form.tsx",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/branding/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/campaign-banners/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/coins/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/comments/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/genres/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/integrations/payment/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/integrations/sign-in/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/labels/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/pages/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/promotion-codes/_components/promotion-code-terms.tsx",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/promotion-codes/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/reconciliation/_components/reconciliation-labels.tsx",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/reconciliation/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/series/\\[series_id\\]/episodes/\\[episode_id\\]/_components/episode-preview.tsx",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/series/\\[series_id\\]/episodes/\\[episode_id\\]/_lib/eye-catch-actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/series/\\[series_id\\]/episodes/_components/episode-credits-range-form.tsx",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/series/\\[series_id\\]/volumes/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/series/_lib/actions.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/settings/policy/_lib/policy-form-schemas.ts",
-        "apps/web-admin/app/\\[tenant_id\\]/\\[locale\\]/(protected)/subscription-plans/_lib/actions.ts",
-        "apps/web-admin/app/api/v1/episode-pages/replace/route.ts",
-        "apps/web-admin/app/api/v1/episode-pages/route.ts",
-        "apps/web-admin/app/api/v1/series-import/route.ts",
-        "apps/web-admin/components/eye-catch/aspects.ts",
-        "apps/web-admin/components/eye-catch/upload-aspect-image.ts",
-        "apps/web-admin/components/passkey-ceremony.ts",
-        "apps/web-admin/components/sortable-list.tsx",
-        "apps/web-admin/lib/auth.ts",
-        "apps/web-admin/lib/comment-actions.ts",
-        "apps/web-admin/lib/creator.ts",
-        "apps/web-admin/lib/episode.ts",
-        "apps/web-admin/lib/eye-catch-image.ts",
-        "apps/web-admin/lib/label.ts",
-        "apps/web-admin/lib/mfa.ts",
-        "apps/web-admin/lib/page-upload-request.ts",
-        "apps/web-admin/lib/page.ts",
-        "apps/web-admin/lib/password-refusal.ts",
-        "apps/web-admin/lib/purchased-item.ts",
-        "apps/web-admin/lib/series-import-manifest.ts",
-        "apps/web-admin/lib/series-import.ts",
-        "apps/web-admin/lib/series.ts",
-        "apps/web-admin/lib/service-account-key.ts",
-        "apps/web-admin/lib/tenant-crawler-settings-shared.ts",
-        "apps/web-admin/lib/volume.ts",
-      ],
-      rules: {
-        "publira/no-message-accessor-parameter": "off",
-      },
-    },
-    {
-      /**
        * A test names a class in order to assert something about it, which is
        * the opposite of using one: `theme-preview.test.tsx` renders the
        * preview and checks that no gradient utility came back. Reading those

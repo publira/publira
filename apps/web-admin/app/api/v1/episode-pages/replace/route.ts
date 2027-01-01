@@ -1,4 +1,5 @@
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
+import type { Locale } from "@publira/i18n";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { revalidateTag } from "next/cache";
@@ -15,7 +16,7 @@ import {
   EPISODE_PAGE_REPLACE_MAX_BYTES,
 } from "#lib/episode-pages-upload";
 import { requiredRecordId } from "#lib/form-schemas";
-import type { AdminMessageAccessor } from "#lib/messages";
+import { getMessagesFor } from "#lib/messages";
 import type { PageUploadForm } from "#lib/page-upload-request";
 import {
   handlePageUpload,
@@ -24,8 +25,10 @@ import {
   signInAgain,
 } from "#lib/page-upload-request";
 
-const replaceFormSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const replaceFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     episodeId: requiredRecordId(
       t("admin.series.episodes.validation.episode_missing")
     ),
@@ -37,12 +40,18 @@ const replaceFormSchema = (t: AdminMessageAccessor) =>
       t("admin.series.episodes.validation.image_missing")
     ),
   });
+};
 
 const replacePage = async (
   request: NextRequest,
-  { formData, locale, t, tenantId }: PageUploadForm
+  { formData, locale, tenantId }: PageUploadForm
 ) => {
-  const parsed = replaceFormSchema(t).safeParse(
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    replaceFormSchema(locale),
+  ]);
+
+  const parsed = schema.safeParse(
     toFormDataInput(formData, {
       episodeId: { kind: "value", name: "episode_id" },
       image: { kind: "file", name: "image" },
@@ -74,7 +83,7 @@ const replacePage = async (
     );
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
-      return signInAgain(request, t);
+      return signInAgain(request, locale);
     }
 
     throw error;
@@ -110,9 +119,16 @@ export const POST = (request: NextRequest) =>
     request,
     {
       maxBytes: EPISODE_PAGE_REPLACE_MAX_BYTES,
-      tooLarge: (t) =>
-        t("admin.series.episodes.image_replace.validation.too_large"),
-      unreadable: (t) => t("admin.series.episodes.upload_failed"),
+      refusals: async (locale) => {
+        const t = await getMessagesFor(locale);
+
+        return {
+          tooLarge: t(
+            "admin.series.episodes.image_replace.validation.too_large"
+          ),
+          unreadable: t("admin.series.episodes.upload_failed"),
+        };
+      },
     },
     (form) => replacePage(request, form)
   );

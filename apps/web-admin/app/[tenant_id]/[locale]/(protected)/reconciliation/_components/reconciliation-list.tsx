@@ -59,6 +59,12 @@ export const ReconciliationList = async ({
   timeZone,
 }: ReconciliationListProps) => {
   const t = await getMessagesFor(locale);
+
+  const storeNames = new Map([
+    ["app_store", t("admin.reconciliation.source.app_store")],
+    ["google_play", t("admin.reconciliation.source.google_play")],
+  ]);
+
   const hasPageLinks = hasCursorPageLinks({ nextHref, previousHref });
 
   if (listErrorMessage) {
@@ -224,7 +230,11 @@ export const ReconciliationList = async ({
                   <LinkButton
                     aria-label={t("admin.reconciliation.view_aria", {
                       end: formatPlainDate(run.endDate, { locale }),
-                      source: reconciliationSourceName(run, providerNames, t),
+                      source: reconciliationSourceName(
+                        run,
+                        providerNames,
+                        storeNames
+                      ),
                       start: formatPlainDate(run.startDate, { locale }),
                     })}
                     render={<Link href={detailHref(run.id)} scroll={false} />}

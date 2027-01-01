@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { optionalFileFormSchema } from "#lib/form-schemas";
 import { jsonKeepaliveBody } from "#lib/json-keepalive-body";
+import { getMessagesFor } from "#lib/messages";
 import type { PageUploadForm } from "#lib/page-upload-request";
 import {
   handlePageUpload,
@@ -19,7 +20,6 @@ import { seriesImportCacheTags, startSeriesImport } from "#lib/series-import";
 import {
   checkSeriesImport,
   SERIES_IMPORT_MAX_BYTES,
-  seriesImportProblemText,
 } from "#lib/series-import-manifest";
 import type { SeriesImportResponse } from "#lib/series-import-manifest";
 
@@ -36,8 +36,10 @@ const importFormSchema = z.object({
 
 const importSeries = async (
   request: NextRequest,
-  { formData, holdUntil, locale, t, tenantId }: PageUploadForm
+  { formData, holdUntil, locale, tenantId }: PageUploadForm
 ) => {
+  const t = await getMessagesFor(locale);
+
   const parsed = importFormSchema.safeParse(
     toFormDataInput(formData, {
       archive: { kind: "file", name: "archive" },
@@ -65,9 +67,7 @@ const importSeries = async (
       {
         message: t("admin.series.import.errors.refused"),
         ok: false,
-        problems: check.problems.map((problem) =>
-          seriesImportProblemText(t, problem)
-        ),
+        manifestProblems: check.problems,
       },
       422
     );
@@ -84,7 +84,7 @@ const importSeries = async (
     });
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
-      return signInAgain(request, t);
+      return signInAgain(request, locale);
     }
 
     throw error;
@@ -165,8 +165,14 @@ export const POST = (request: NextRequest) =>
     request,
     {
       maxBytes: SERIES_IMPORT_MAX_BYTES,
-      tooLarge: (t) => t("admin.series.import.validation.too_large"),
-      unreadable: (t) => t("admin.series.import.failed"),
+      refusals: async (locale) => {
+        const t = await getMessagesFor(locale);
+
+        return {
+          tooLarge: t("admin.series.import.validation.too_large"),
+          unreadable: t("admin.series.import.failed"),
+        };
+      },
     },
     (form) => importSeries(request, form)
   );

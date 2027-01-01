@@ -23,7 +23,6 @@ import {
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { refusedForm } from "#lib/refused-form";
 import {
   createSubscriptionPlan,
@@ -97,9 +96,10 @@ const planFieldsSchema = async (locale: Locale) => {
  * one series. The form posts both lists whichever scope is chosen, so only
  * the one the scope names is checked here, and only that one is sent.
  */
-const requireScopeTargets =
-  (t: AdminMessageAccessor) =>
-  (
+const requireScopeTargets = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return (
     fields: Pick<SubscriptionPlanFields, "labelIds" | "scope" | "seriesIds">,
     context: z.RefinementCtx
   ): void => {
@@ -119,6 +119,7 @@ const requireScopeTargets =
       });
     }
   };
+};
 
 const planFormFields = {
   appStoreProductId: { kind: "value", name: "app_store_product_id" },
@@ -154,13 +155,13 @@ export const createSubscriptionPlanAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
+  const [schema, requireTargets] = await Promise.all([
     planFieldsSchema(locale),
+    requireScopeTargets(locale),
   ]);
 
   const parsed = schema
-    .superRefine(requireScopeTargets(t))
+    .superRefine(requireTargets)
     .safeParse(toFormDataInput(formData, planFormFields));
 
   if (!parsed.success) {
@@ -191,9 +192,10 @@ export const updateSubscriptionPlanAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema, id] = await Promise.all([
+  const [t, schema, requireTargets, id] = await Promise.all([
     getMessagesFor(locale),
     planFieldsSchema(locale),
+    requireScopeTargets(locale),
     idSchema(locale),
   ]);
 
@@ -204,7 +206,7 @@ export const updateSubscriptionPlanAction = async (
 
   const parsed = schema
     .extend({ id })
-    .superRefine(requireScopeTargets(t))
+    .superRefine(requireTargets)
     .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {

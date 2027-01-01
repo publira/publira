@@ -41,7 +41,6 @@ import {
   emptyCursorPageTokens,
 } from "./cursor-page";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
 
 export interface PageItem {
@@ -214,10 +213,12 @@ export const pagesCacheTag = (tenantId: string): string =>
 export const pageCacheTag = (tenantId: string, pageId: string): string =>
   tenantCacheTag(tenantId, "console-pages", pageId);
 
-const slugInvalidMessage = (
+const slugInvalidMessage = async (
   cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
-): string => {
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (
     rpcErrorHasFieldViolation(
       cause,
@@ -261,7 +262,7 @@ const mapErrorToMessage = async (
       conflict: t("admin.pages.errors.slug_conflict"),
       // A page form is slug + title + body; only the slug has rules worth
       // spelling out, and the server identifies it in BadRequest details.
-      "invalid-argument": slugInvalidMessage(cause, t),
+      "invalid-argument": await slugInvalidMessage(cause, locale),
       "not-found": t("admin.pages.errors.not_found"),
       precondition: rpcErrorHasReason(cause, RPC_ERROR_REASON.pageLimit)
         ? t("admin.pages.errors.limit_reached")
@@ -1355,28 +1356,34 @@ export const deletePageTranslation = async (
  * reader's agreement to a version is the record of what they agreed to, so
  * nothing clears it.
  */
-const pageDeletionRefusals = (
-  t: AdminMessageAccessor
-): readonly {
-  message: string;
-  reason: RpcErrorReason;
-  reference?: PageDeletionReference;
-}[] => [
-  {
-    message: t("admin.pages.delete.errors.published"),
-    reason: RPC_ERROR_REASON.pagePublished,
-    reference: "unpublish",
-  },
-  {
-    message: t("admin.pages.delete.errors.legal_page"),
-    reason: RPC_ERROR_REASON.pageIsLegalPage,
-    reference: "legal_pages",
-  },
-  {
-    message: t("admin.pages.delete.errors.agreed_to"),
-    reason: RPC_ERROR_REASON.pageAgreedTo,
-  },
-];
+const pageDeletionRefusals = async (
+  locale: Locale
+): Promise<
+  readonly {
+    message: string;
+    reason: RpcErrorReason;
+    reference?: PageDeletionReference;
+  }[]
+> => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    {
+      message: t("admin.pages.delete.errors.published"),
+      reason: RPC_ERROR_REASON.pagePublished,
+      reference: "unpublish",
+    },
+    {
+      message: t("admin.pages.delete.errors.legal_page"),
+      reason: RPC_ERROR_REASON.pageIsLegalPage,
+      reference: "legal_pages",
+    },
+    {
+      message: t("admin.pages.delete.errors.agreed_to"),
+      reason: RPC_ERROR_REASON.pageAgreedTo,
+    },
+  ];
+};
 
 /**
  * Deletes a page with every translation and version of it. Tenant admins
@@ -1408,7 +1415,9 @@ export const deletePage = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = pageDeletionRefusals(t).find(({ reason }) =>
+    const refusals = await pageDeletionRefusals(locale);
+
+    const refusal = refusals.find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 

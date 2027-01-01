@@ -3,7 +3,6 @@ import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { z } from "zod";
 
-import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import type { CropRect } from "#lib/crop-rect";
@@ -14,9 +13,8 @@ import {
 } from "#lib/form-schemas";
 import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 
-import { eyeCatchAspectImageInvalidMessage } from "./aspects";
+import { EYE_CATCH_ASPECTS } from "./aspects";
 import type { EyeCatchAspectActionState } from "./types";
 
 /** One ratio's image, as the RPC that stores it takes it. */
@@ -34,11 +32,12 @@ interface AspectImageUploadOptions {
   /** The form field that names the record. */
   idField: string;
   /** What to answer when that field holds no record id. */
-  idMissingMessage: (t: AdminMessageAccessor) => string;
+  idMissingMessage: string;
+  locale: Locale;
+  tenantId: string;
   /** Stores the image, and drops the cached reads that show it once it has. */
   upload: (
-    input: AspectImageInput,
-    locale: Locale
+    input: AspectImageInput
   ) => Promise<
     | { ok: true }
     | { imageRejected: true; ok: false }
@@ -47,16 +46,42 @@ interface AspectImageUploadOptions {
 }
 
 /**
+ * Why the API refused an image for a ratio, naming the minimum that ratio asks
+ * for. Only a key no slot posts has no minimum to name.
+ */
+const imageInvalidMessage = async (
+  variantType: string,
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
+  const aspect = EYE_CATCH_ASPECTS.find(
+    (entry) => entry.variantType === variantType
+  );
+
+  return aspect
+    ? t("admin.eye_catch.aspect.validation.image_invalid", {
+        height: aspect.minHeight,
+        width: aspect.minWidth,
+      })
+    : t("errors.validation");
+};
+
+/**
  * Reads the form one ratio's slot posts, and has `upload` replace the image of
  * that ratio. The Action checks the origin with `assertSameOrigin` before it
  * calls this.
  */
 export const uploadAspectImage = async (
   formData: FormData,
-  { idField, idMissingMessage, upload }: AspectImageUploadOptions
+  {
+    idField,
+    idMissingMessage,
+    locale,
+    tenantId,
+    upload,
+  }: AspectImageUploadOptions
 ): Promise<EyeCatchAspectActionState> => {
-  const { locale, tenantId } = await getActionContext(formData);
-
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
     artworkUploadFileSchema(locale),
@@ -68,7 +93,7 @@ export const uploadAspectImage = async (
       crop: optionalCropRectFormSchema(
         t("admin.image_crop.validation.invalid")
       ),
-      id: requiredRecordId(idMissingMessage(t)),
+      id: requiredRecordId(idMissingMessage),
       variantType: requiredTrimmedString(
         t("admin.eye_catch.aspect.validation.variant_type_missing")
       ),
@@ -98,24 +123,21 @@ export const uploadAspectImage = async (
   const result = await withAdminSessionReauth(async () => {
     const image = await readImageUpload(aspectImage);
 
-    return upload(
-      {
-        imageContentType: image.contentType,
-        imageData: image.data,
-        crop,
-        id,
-        tenantId,
-        variantType,
-      },
-      locale
-    );
+    return upload({
+      imageContentType: image.contentType,
+      imageData: image.data,
+      crop,
+      id,
+      tenantId,
+      variantType,
+    });
   });
 
   if (!result.ok) {
     return {
       message:
         "imageRejected" in result
-          ? eyeCatchAspectImageInvalidMessage(t, variantType)
+          ? await imageInvalidMessage(variantType, locale)
           : result.message,
       ok: false,
     };

@@ -1,9 +1,6 @@
-import { bindMessages } from "@publira/i18n";
-import { sharedCatalog } from "@publira/i18n/catalog";
 import { describe, expect, it } from "vitest";
 
 import {
-  crawlerPathMessage,
   MAX_CRAWLER_EXCLUDED_PATHS,
   parseCrawlerPaths,
 } from "./tenant-crawler-settings-shared";
@@ -85,23 +82,5 @@ describe("parseCrawlerPaths", () => {
       ok: false,
       reason: "too_many",
     });
-  });
-});
-
-describe("crawlerPathMessage", () => {
-  const t = bindMessages(sharedCatalog("en"), "en");
-
-  it.each([
-    [
-      "invalid",
-      '"drafts" is not a path. Start it with / and leave out spaces, *, $, ?, and #.',
-    ],
-    [
-      "reserved",
-      '"drafts" cannot be excluded, since crawlers need robots.txt and the sitemap to read the site.',
-    ],
-    ["too_long", '"drafts" is too long. A path can be at most 512 bytes.'],
-  ] as const)("words a path refused as %s", (reason, message) => {
-    expect(crawlerPathMessage(t, { path: "drafts", reason })).toBe(message);
   });
 });

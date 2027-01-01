@@ -19,11 +19,11 @@ import { PromotionCodeEditForm } from "./promotion-code-edit-form";
 import { PromotionCodePauseButton } from "./promotion-code-pause-button";
 import { PromotionCodeRedemptions } from "./promotion-code-redemptions";
 import {
+  PromotionCodeDiscountLabel,
+  PromotionCodeRedemptionsLabel,
   PromotionCodeStatusChip,
   PromotionCodeTargetName,
-  promotionCodeDiscountLabel,
-  promotionCodeRedemptionsLabel,
-  promotionCodeWindowLabel,
+  PromotionCodeWindowLabel,
 } from "./promotion-code-terms";
 
 interface PromotionCodeDetailProps {
@@ -126,7 +126,7 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            {promotionCodeDiscountLabel(code, t, locale)}
+            <PromotionCodeDiscountLabel code={code} locale={locale} />
           </dd>
 
           <dt className={labelClassName}>
@@ -144,10 +144,11 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            {promotionCodeWindowLabel(code, t, {
-              locale,
-              timeZone: displayTimeZone,
-            })}
+            <PromotionCodeWindowLabel
+              code={code}
+              locale={locale}
+              timeZone={displayTimeZone}
+            />
           </dd>
 
           <dt className={labelClassName}>
@@ -156,7 +157,7 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            {promotionCodeRedemptionsLabel(code, t)}
+            <PromotionCodeRedemptionsLabel code={code} />
           </dd>
 
           <dt className={labelClassName}>

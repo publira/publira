@@ -21,7 +21,7 @@ import {
   optionalRecordId,
   requiredRecordId,
 } from "#lib/form-schemas";
-import type { AdminMessageAccessor } from "#lib/messages";
+import { getMessagesFor } from "#lib/messages";
 import type { PageUploadForm } from "#lib/page-upload-request";
 import {
   handlePageUpload,
@@ -30,8 +30,10 @@ import {
   signInAgain,
 } from "#lib/page-upload-request";
 
-const uploadFormSchema = (t: AdminMessageAccessor) =>
-  z.object({
+const uploadFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     archive: optionalFileFormSchema,
     episodeId: requiredRecordId(
       t("admin.series.episodes.validation.episode_missing")
@@ -44,6 +46,7 @@ const uploadFormSchema = (t: AdminMessageAccessor) =>
       z.enum(["pages", "zip", "epub"])
     ),
   });
+};
 
 const isArchiveOfMode = (archive: File, mode: "epub" | "zip") => {
   const name = archive.name.toLowerCase();
@@ -57,13 +60,17 @@ const isArchiveOfMode = (archive: File, mode: "epub" | "zip") => {
 type UploadInput = Parameters<typeof uploadEpisodePages>[0];
 
 /** What the form asks to upload, or why it cannot be. */
-const readUpload = (
+const readUpload = async (
   formData: FormData,
   tenantId: string,
-  t: AdminMessageAccessor,
   locale: Locale
-): { input: UploadInput } | { refusal: string } => {
-  const parsed = uploadFormSchema(t).safeParse(
+): Promise<{ input: UploadInput } | { refusal: string }> => {
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    uploadFormSchema(locale),
+  ]);
+
+  const parsed = schema.safeParse(
     toFormDataInput(formData, {
       archive: { kind: "file", name: "archive" },
       episodeId: { kind: "value", name: "episode_id" },
@@ -116,9 +123,12 @@ const uploadedBytes = ({ archive, pages }: UploadInput) =>
 
 const addPages = async (
   request: NextRequest,
-  { formData, locale, t, tenantId }: PageUploadForm
+  { formData, locale, tenantId }: PageUploadForm
 ) => {
-  const upload = readUpload(formData, tenantId, t, locale);
+  const [t, upload] = await Promise.all([
+    getMessagesFor(locale),
+    readUpload(formData, tenantId, locale),
+  ]);
 
   if ("refusal" in upload) {
     return refuse(upload.refusal, 400);
@@ -138,7 +148,7 @@ const addPages = async (
     result = await uploadEpisodePages(input, locale);
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
-      return signInAgain(request, t);
+      return signInAgain(request, locale);
     }
 
     throw error;
@@ -182,8 +192,14 @@ export const POST = (request: NextRequest) =>
     request,
     {
       maxBytes: EPISODE_PAGES_UPLOAD_BODY_MAX_BYTES,
-      tooLarge: (t) => t("admin.series.episodes.validation.upload_too_large"),
-      unreadable: (t) => t("admin.series.episodes.upload_failed"),
+      refusals: async (locale) => {
+        const t = await getMessagesFor(locale);
+
+        return {
+          tooLarge: t("admin.series.episodes.validation.upload_too_large"),
+          unreadable: t("admin.series.episodes.upload_failed"),
+        };
+      },
     },
     (form) => addPages(request, form)
   );

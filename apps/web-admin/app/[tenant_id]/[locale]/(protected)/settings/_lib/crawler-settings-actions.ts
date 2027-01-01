@@ -16,10 +16,11 @@ import {
   updateTenantCrawlerSettings,
 } from "#lib/tenant-crawler-settings";
 import {
-  crawlerPathMessage,
   MAX_CRAWLER_EXCLUDED_PATHS,
+  MAX_CRAWLER_PATH_BYTES,
   parseCrawlerPaths,
 } from "#lib/tenant-crawler-settings-shared";
+import type { CrawlerPathsResult } from "#lib/tenant-crawler-settings-shared";
 
 import type { TenantCrawlerSettingsActionState } from "../settings-types";
 
@@ -34,6 +35,37 @@ import type { TenantCrawlerSettingsActionState } from "../settings-types";
 const tenantCrawlerSettingsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
+  const refusalMessage = (
+    refusal: Extract<CrawlerPathsResult, { ok: false }>
+  ): string => {
+    switch (refusal.reason) {
+      case "too_many": {
+        return t("admin.settings.crawlers.validation.too_many", {
+          max: MAX_CRAWLER_EXCLUDED_PATHS,
+        });
+      }
+
+      case "reserved": {
+        return t("admin.settings.crawlers.validation.path_reserved", {
+          path: refusal.path,
+        });
+      }
+
+      case "too_long": {
+        return t("admin.settings.crawlers.validation.path_too_long", {
+          max: MAX_CRAWLER_PATH_BYTES,
+          path: refusal.path,
+        });
+      }
+
+      default: {
+        return t("admin.settings.crawlers.validation.path_invalid", {
+          path: refusal.path,
+        });
+      }
+    }
+  };
+
   return z.object({
     excludedPaths: z.array(z.string()).transform((values, context) => {
       const result = parseCrawlerPaths(values);
@@ -44,12 +76,7 @@ const tenantCrawlerSettingsSchema = async (locale: Locale) => {
 
       context.addIssue({
         code: "custom",
-        message:
-          result.reason === "too_many"
-            ? t("admin.settings.crawlers.validation.too_many", {
-                max: MAX_CRAWLER_EXCLUDED_PATHS,
-              })
-            : crawlerPathMessage(t, result),
+        message: refusalMessage(result),
       });
 
       return z.NEVER;

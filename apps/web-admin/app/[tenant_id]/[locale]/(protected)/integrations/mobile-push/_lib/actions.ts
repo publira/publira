@@ -47,7 +47,7 @@ export const saveFcmCredentialsAction = async (
 
   const { projectId, serviceAccountFile } = parsed.data;
   const serviceAccountJson = await serviceAccountFile.text();
-  const key = checkServiceAccountKey(serviceAccountJson, t);
+  const key = await checkServiceAccountKey(serviceAccountJson, locale);
 
   if (!key.ok) {
     return refusedField("service_account_file", key.message, locale);

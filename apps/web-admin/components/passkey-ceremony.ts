@@ -9,7 +9,6 @@ import {
 import type { PublicKeyCredentialJSON } from "@simplewebauthn/browser";
 
 import { useClientMessages } from "#components/client-message";
-import type { AdminClientMessageAccessor } from "#lib/messages";
 import type { PasskeyCeremonyStartState } from "#lib/mfa-action-state";
 
 export interface PasskeyFailure {
@@ -38,39 +37,43 @@ type CeremonyFormState<State extends ActionForm.Result | null> =
  * authenticator that broke — has nothing the operator can do about it here
  * but try again or use another factor instead.
  */
-const ceremonyFailureMessage = (
-  cause: unknown,
-  t: AdminClientMessageAccessor
-): string => {
-  const name = cause instanceof Error ? cause.name : "";
+const useCeremonyFailureMessage = () => {
+  const t = useClientMessages();
 
-  if (name === "NotAllowedError" || name === "AbortError") {
-    return t("admin.auth.mfa.errors.passkey_cancelled");
-  }
+  return (cause: unknown): string => {
+    const name = cause instanceof Error ? cause.name : "";
 
-  if (name === "InvalidStateError") {
-    return t("admin.auth.mfa.errors.passkey_already_registered");
-  }
+    if (name === "NotAllowedError" || name === "AbortError") {
+      return t("admin.auth.mfa.errors.passkey_cancelled");
+    }
 
-  return t("admin.auth.mfa.passkey_failed");
+    if (name === "InvalidStateError") {
+      return t("admin.auth.mfa.errors.passkey_already_registered");
+    }
+
+    return t("admin.auth.mfa.passkey_failed");
+  };
 };
 
 /**
  * Run the browser's half of a ceremony with the options the API began it
  * with, answering the credential as the JSON the API parses.
  */
-const runCeremony = async (
-  ceremony: (optionsJson: string) => Promise<PublicKeyCredentialJSON>,
-  optionsJson: string,
-  t: AdminClientMessageAccessor
-): Promise<CeremonyOutcome> => {
-  try {
-    const credential = await ceremony(optionsJson);
+const useRunCeremony = () => {
+  const ceremonyFailureMessage = useCeremonyFailureMessage();
 
-    return { credential: JSON.stringify(credential), ok: true };
-  } catch (error) {
-    return { message: ceremonyFailureMessage(error, t), ok: false };
-  }
+  return async (
+    ceremony: (optionsJson: string) => Promise<PublicKeyCredentialJSON>,
+    optionsJson: string
+  ): Promise<CeremonyOutcome> => {
+    try {
+      const credential = await ceremony(optionsJson);
+
+      return { credential: JSON.stringify(credential), ok: true };
+    } catch (error) {
+      return { message: ceremonyFailureMessage(error), ok: false };
+    }
+  };
 };
 
 /**
@@ -92,6 +95,7 @@ export const usePasskeyCeremony = <State extends ActionForm.Result | null>(
   finish: (formData: FormData) => Promise<State>
 ) => {
   const t = useClientMessages();
+  const runCeremony = useRunCeremony();
 
   return async (
     _previousState: CeremonyFormState<State>,
@@ -110,7 +114,7 @@ export const usePasskeyCeremony = <State extends ActionForm.Result | null>(
       return started;
     }
 
-    const outcome = await runCeremony(ceremony, started.optionsJson, t);
+    const outcome = await runCeremony(ceremony, started.optionsJson);
 
     if (!outcome.ok) {
       return outcome;
@@ -155,6 +159,7 @@ export const usePasskeyConfirmation = <State extends ActionForm.Result | null>(
   action: PasskeyConfirmedAction<State>
 ) => {
   const t = useClientMessages();
+  const runCeremony = useRunCeremony();
 
   return async (
     previousState: CeremonyFormState<State>,
@@ -180,11 +185,7 @@ export const usePasskeyConfirmation = <State extends ActionForm.Result | null>(
       return started;
     }
 
-    const outcome = await runCeremony(
-      authenticatePasskey,
-      started.optionsJson,
-      t
-    );
+    const outcome = await runCeremony(authenticatePasskey, started.optionsJson);
 
     if (!outcome.ok) {
       return outcome;

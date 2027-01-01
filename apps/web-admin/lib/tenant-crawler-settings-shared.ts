@@ -11,8 +11,6 @@
  * pull `next/headers` into the browser graph.
  */
 
-import type { AdminClientMessageAccessor } from "./messages";
-
 /** What a crawler fetches pages for, as the card groups the checklist by. */
 export const CRAWLER_PURPOSES = [
   "ai_training",
@@ -40,7 +38,8 @@ export interface KnownCrawler {
 export const MAX_CRAWLER_EXCLUDED_PATHS = 100;
 
 /** The longest path, in UTF-8 bytes, the server accepts. */
-const MAX_PATH_BYTES = 512;
+/** The longest path the server stores. */
+export const MAX_CRAWLER_PATH_BYTES = 512;
 
 /** What robots.txt and the sitemap index are served at. */
 const RESERVED_PATHS = new Set(["/robots.txt", "/sitemap.xml"]);
@@ -103,7 +102,7 @@ const normalizeCrawlerPath = (value: string): CrawlerPathResult => {
     return { ok: false, reason: "invalid" };
   }
 
-  if (utf8Length(path) > MAX_PATH_BYTES) {
+  if (utf8Length(path) > MAX_CRAWLER_PATH_BYTES) {
     return { ok: false, reason: "too_long" };
   }
 
@@ -157,27 +156,4 @@ export const parseCrawlerPaths = (
   }
 
   return { ok: true, paths };
-};
-
-/** What the card and the Action say about a path the server would refuse. */
-export const crawlerPathMessage = (
-  t: AdminClientMessageAccessor,
-  { path, reason }: { path: string; reason: CrawlerPathRefusal }
-): string => {
-  switch (reason) {
-    case "reserved": {
-      return t("admin.settings.crawlers.validation.path_reserved", { path });
-    }
-
-    case "too_long": {
-      return t("admin.settings.crawlers.validation.path_too_long", {
-        max: MAX_PATH_BYTES,
-        path,
-      });
-    }
-
-    default: {
-      return t("admin.settings.crawlers.validation.path_invalid", { path });
-    }
-  }
 };

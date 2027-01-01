@@ -16,11 +16,11 @@ import { getMessagesFor } from "#lib/messages";
 import type { PromotionCodeItem } from "#lib/promotion-code-shared";
 
 import {
+  PromotionCodeDiscountLabel,
+  PromotionCodeRedemptionsLabel,
   PromotionCodeStatusChip,
   PromotionCodeTargetName,
-  promotionCodeDiscountLabel,
-  promotionCodeRedemptionsLabel,
-  promotionCodeWindowLabel,
+  PromotionCodeWindowLabel,
 } from "./promotion-code-terms";
 
 type PromotionCodeListProps = CursorPageHrefs & {
@@ -162,16 +162,20 @@ export const PromotionCodeList = async ({
                 {code.code.toUpperCase()}
               </Table.Cell>
               <Table.Cell className="tabular-nums">
-                {promotionCodeDiscountLabel(code, t, locale)}
+                <PromotionCodeDiscountLabel code={code} locale={locale} />
               </Table.Cell>
               <Table.Cell>
                 <PromotionCodeTargetName target={code.target} />
               </Table.Cell>
               <Table.Cell className="text-sm tabular-nums">
-                {promotionCodeWindowLabel(code, t, { locale, timeZone })}
+                <PromotionCodeWindowLabel
+                  code={code}
+                  locale={locale}
+                  timeZone={timeZone}
+                />
               </Table.Cell>
               <Table.Cell className="text-right tabular-nums">
-                {promotionCodeRedemptionsLabel(code, t)}
+                <PromotionCodeRedemptionsLabel code={code} />
               </Table.Cell>
               <Table.Cell>
                 <PromotionCodeStatusChip code={code} now={now} />

@@ -128,13 +128,13 @@ export const updateEpisodeEyeCatchAction = async (
       return toFailure(result.message);
     }
 
-    unconfirmed = unconfirmedImageMessage(
-      t,
+    unconfirmed = await unconfirmedImageMessage(
       {
         updatedAt: result.episode.eyeCatchImageUpdatedAt,
         variants: result.episode.eyeCatchImageVariants,
       },
-      currentEyeCatchImageUpdatedAt
+      currentEyeCatchImageUpdatedAt,
+      locale
     );
   }
 
@@ -158,12 +158,15 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
   return uploadAspectImage(formData, {
+    locale,
+    tenantId,
     idField: "episode_id",
-    idMissingMessage: (t) =>
-      t("admin.series.episodes.validation.episode_missing"),
-    upload: async ({ id: episodeId, ...input }, locale) => {
+    idMissingMessage: t("admin.series.episodes.validation.episode_missing"),
+    upload: async ({ id: episodeId, ...input }) => {
       const result = await uploadEpisodeEyeCatchAspectImage(
         { ...input, episodeId },
         locale

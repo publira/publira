@@ -50,22 +50,20 @@ const capitalized = z.preprocess(
 );
 
 /** What is wrong with the application (client) ID posted, if anything. */
-const microsoftClientIdProblem = (
-  {
-    microsoftClientId,
-    microsoftEnabled,
-  }: { microsoftClientId: string; microsoftEnabled: boolean },
-  t: Awaited<ReturnType<typeof getMessagesFor>>
-): string | undefined => {
+const microsoftClientIdProblem = ({
+  microsoftClientId,
+  microsoftEnabled,
+}: {
+  microsoftClientId: string;
+  microsoftEnabled: boolean;
+}): "invalid" | "required" | undefined => {
   if (microsoftClientId) {
     return MICROSOFT_CLIENT_ID_RE.test(microsoftClientId)
       ? undefined
-      : t("admin.settings.sign_in.validation.microsoft_client_id_invalid");
+      : "invalid";
   }
 
-  return microsoftEnabled
-    ? t("admin.settings.sign_in.validation.microsoft_client_id_required")
-    : undefined;
+  return microsoftEnabled ? "required" : undefined;
 };
 
 /**
@@ -165,12 +163,19 @@ const signInSettingsSchema = async (locale: Locale) => {
         });
       }
 
-      const microsoftClientIdError = microsoftClientIdProblem(value, t);
+      const microsoftClientId = microsoftClientIdProblem(value);
 
-      if (microsoftClientIdError) {
+      if (microsoftClientId) {
         ctx.addIssue({
           code: "custom",
-          message: microsoftClientIdError,
+          message:
+            microsoftClientId === "invalid"
+              ? t(
+                  "admin.settings.sign_in.validation.microsoft_client_id_invalid"
+                )
+              : t(
+                  "admin.settings.sign_in.validation.microsoft_client_id_required"
+                ),
           path: ["microsoftClientId"],
         });
       }

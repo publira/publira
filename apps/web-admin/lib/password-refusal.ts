@@ -2,9 +2,10 @@ import {
   RPC_FIELD_VIOLATION_REASON,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
+import type { Locale } from "@publira/i18n";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * What a form says about a new password the API refused for its length, when
@@ -12,11 +13,13 @@ import type { AdminMessageAccessor } from "./messages";
  * the wording the form's own schema uses, so the operator reads the same
  * sentence whichever of the two caught it.
  */
-export const passwordRefusalMessage = (
-  t: AdminMessageAccessor,
+export const passwordRefusalMessage = async (
   cause: unknown,
-  field: string
-): string | undefined => {
+  field: string,
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (
     rpcErrorHasFieldViolation(
       cause,

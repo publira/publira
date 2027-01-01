@@ -4,6 +4,7 @@ import { bindMessages, getLocaleLabel, getLocales } from "@publira/i18n";
 import type { Locale, MessageKey } from "@publira/i18n";
 import { sharedCatalog, sharedMessage } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type { MessageValues } from "@publira/intl";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -17,11 +18,17 @@ interface MessageLocale {
 const messageLocale = vi.hoisted((): MessageLocale => ({ current: "en" }));
 
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
-    bindMessages(
-      sharedCatalog(messageLocale.current),
-      messageLocale.current
-    )(message),
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) =>
+    bindMessages(sharedCatalog(messageLocale.current), messageLocale.current)(
+      message,
+      values
+    ),
 }));
 
 afterEach(() => {

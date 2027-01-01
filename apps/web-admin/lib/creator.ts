@@ -47,7 +47,6 @@ import {
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import { mapReader } from "./reader";
 import type { ReaderItem } from "./reader-shared";
 import { seriesListCacheTag, seriesPublicationListCacheTag } from "./series";
@@ -811,27 +810,33 @@ export const unlinkCreatorAccount = async (
  * a linked account is cleared under **Reader accounts** on the same screen,
  * and a royalty statement line is never cleared.
  */
-const creatorDeletionRefusals = (
-  t: AdminMessageAccessor
-): readonly {
-  message: string;
-  reason: RpcErrorReason;
-  reference?: CreatorDeletionReference;
-}[] => [
-  {
-    message: t("admin.creators.delete.errors.credited"),
-    reason: RPC_ERROR_REASON.creatorCredited,
-    reference: "credits",
-  },
-  {
-    message: t("admin.creators.delete.errors.on_royalty_statement"),
-    reason: RPC_ERROR_REASON.creatorOnRoyaltyStatement,
-  },
-  {
-    message: t("admin.creators.delete.errors.has_linked_account"),
-    reason: RPC_ERROR_REASON.creatorHasLinkedAccount,
-  },
-];
+const creatorDeletionRefusals = async (
+  locale: Locale
+): Promise<
+  readonly {
+    message: string;
+    reason: RpcErrorReason;
+    reference?: CreatorDeletionReference;
+  }[]
+> => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    {
+      message: t("admin.creators.delete.errors.credited"),
+      reason: RPC_ERROR_REASON.creatorCredited,
+      reference: "credits",
+    },
+    {
+      message: t("admin.creators.delete.errors.on_royalty_statement"),
+      reason: RPC_ERROR_REASON.creatorOnRoyaltyStatement,
+    },
+    {
+      message: t("admin.creators.delete.errors.has_linked_account"),
+      reason: RPC_ERROR_REASON.creatorHasLinkedAccount,
+    },
+  ];
+};
 
 /**
  * Deletes an Author that nothing refers to. Tenant admins only. A refusal
@@ -863,7 +868,9 @@ export const deleteCreator = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = creatorDeletionRefusals(t).find(({ reason }) =>
+    const refusals = await creatorDeletionRefusals(locale);
+
+    const refusal = refusals.find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 

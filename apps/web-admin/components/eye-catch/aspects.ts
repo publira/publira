@@ -1,8 +1,3 @@
-import type {
-  AdminClientMessageAccessor,
-  AdminMessageAccessor,
-} from "#lib/messages";
-
 /**
  * The aspect ratios an eye-catch is delivered in, in the order the console
  * shows them. This mirrors `imageproc.EyeCatchAspects()` on the API side: the
@@ -11,7 +6,7 @@ import type {
  * is what a crop frame is locked to.
  *
  * The ratio key is an identifier, never copy: what a ratio is called on screen
- * and in an accessible name is `eyeCatchAspectName`.
+ * and in an accessible name is `useEyeCatchAspectName`.
  *
  * The ratio is stated rather than derived from the minimums. They agree today,
  * but a minimum is the largest width generated for the ratio paired with a
@@ -74,61 +69,9 @@ const ASPECT_ORDER: string[] = EYE_CATCH_ASPECTS.map(
   (aspect) => aspect.variantType
 );
 
-/**
- * What a ratio is called on screen. A key the API starts delivering before
- * this list learns about it is named as an unknown ratio rather than by its
- * key, which is an identifier a reader has no use for.
- */
-export const eyeCatchAspectName = (
-  t: AdminClientMessageAccessor,
-  variantType: string
-): string => {
-  switch (variantType) {
-    case "portrait": {
-      return t("admin.eye_catch.aspect.names.portrait");
-    }
-
-    case "square": {
-      return t("admin.eye_catch.aspect.names.square");
-    }
-
-    case "landscape": {
-      return t("admin.eye_catch.aspect.names.landscape");
-    }
-
-    case "og": {
-      return t("admin.eye_catch.aspect.names.og");
-    }
-
-    default: {
-      return t("admin.eye_catch.aspect.names.other");
-    }
-  }
-};
-
 /** Sort key for a ratio, putting unknown keys after the known ones. */
 export const eyeCatchAspectOrder = (variantType: string): number => {
   const index = ASPECT_ORDER.indexOf(variantType);
 
   return index === -1 ? ASPECT_ORDER.length : index;
-};
-
-/**
- * Why the API refused an image for a ratio, naming the minimum that ratio asks
- * for. Only a key no slot posts has no minimum to name.
- */
-export const eyeCatchAspectImageInvalidMessage = (
-  t: AdminMessageAccessor,
-  variantType: string
-): string => {
-  const aspect = EYE_CATCH_ASPECTS.find(
-    (entry) => entry.variantType === variantType
-  );
-
-  return aspect
-    ? t("admin.eye_catch.aspect.validation.image_invalid", {
-        height: aspect.minHeight,
-        width: aspect.minWidth,
-      })
-    : t("errors.validation");
 };
