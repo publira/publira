@@ -1,6 +1,6 @@
 # comic-viewer-shell
 
-The comic reader both `web-storefront` and `web-admin` mount: the storefront's episode reader, and the admin console's preview of an episode's pages. It is the layout around `@publira/comic-viewer` — the rail the pages turn on, the page template, the page-turn buttons, and the progress toolbar — and the plugin the pages are fetched through. What only the storefront has (the end page, the read and reading-position recorders, the wide viewer, full screen) stays in the storefront.
+The comic reader both `web-storefront` and `web-admin` mount: the storefront's episode reader, and the admin console's preview of an episode's pages. It is the layout around `@publira/comic-viewer` — the rail the pages turn on, the page template, the page-turn buttons, and the progress toolbar — and what fetches and draws the pages. What only the storefront has (the end page, the read and reading-position recorders, the wide viewer, full screen) stays in the storefront.
 
 Like `@publira/ui-components` and `@publira/layouts`, it holds no copy: every string arrives from the caller's catalog, as a slot's `children` or as an `aria-label` on the element it names.
 
@@ -10,9 +10,9 @@ The parts are the `Viewer` namespace of `@publira/comic-viewer-shell/viewer`, im
 
 From `@publira/comic-viewer-shell/viewer`:
 
-- The root: `Viewer.Root`, which takes the pages, the resolved reading direction and spread start, and the page to open on, and fetches every page through a plugin that sends the `Accept` header image-server resizes by, decrypts a page delivered encrypted, and fetches a page whose URL was renewed at the width of the `srcset` candidate being loaded
+- The root: `Viewer.Root`, which takes the pages, the resolved reading direction and spread start, and the page to open on, and loads the pages the rail holds: each in the narrowest rendition of its `srcset` that covers it on screen, and a wider one once it is drawn larger, with the `Accept` header image-server resizes by. It decrypts a page delivered encrypted, and fetches a page whose URL was renewed at the width being loaded
 - The rail: `Viewer.Rail`, holding the page template, which takes as `boxHeight` the height `useBoxHeight` measures, so that a box taller than it is wide shows one page at a time, and passes `gestures` on to the library's `Viewport`
-- The page template: `Viewer.Page`, with `Viewer.PageLoading` and `Viewer.PageError` (`Viewer.PageErrorMessage`, `Viewer.PageRetryButton`) inside it
+- The page template: `Viewer.Page`, one image named by the page's title, whose `data-page-status` is `loading`, `loaded`, or `error`, with `Viewer.PageLoading` and `Viewer.PageError` (`Viewer.PageErrorMessage`, `Viewer.PageRetryButton`) inside it
 - An episode with no pages: `Viewer.Empty`
 - The toolbar: `Viewer.Toolbar`, `Viewer.Progress` with `Viewer.ProgressSlider` and `Viewer.PageStatus`, and `Viewer.ToolbarActions` for the app's own controls
 - The page-turn buttons: `Viewer.PageNavigation`, `Viewer.PreviousPageButton`, `Viewer.NextPageButton`, and the chevrons they draw, `Viewer.BackwardIcon` and `Viewer.ForwardIcon`, for a control an app puts in their place
@@ -23,6 +23,15 @@ From the package root:
 - `describeVisiblePages(value)`: what a `PageStatusValue` has on screen — no page, the end page, one page, or a spread — for the formatter each app words from its own catalog
 - `renewFromPageUrls(readPageUrls)`: a `renewPageUrl` for `Viewer.Root` that answers every page refused at once from one read of all the pages' URLs, keyed by image id
 - `toViewerPages(title, images, formatPageTitle)`: an episode's body images as the viewer's pages, each offering image-server's renditions of its image as `srcset`, no wider than the image is stored
+
+## How a page is drawn
+
+The response says how, in `X-Publira-Image-Puzzle`, and nothing else does: not the URL, and not a setting handed to the viewer.
+
+- With the header, the page arrived as an [atlas of shuffled tiles](../../server/README.md#episode-pages-as-puzzles). `Viewer.Page` composes it as the browser paints, from one SVG `<image>` of the atlas per tile, and never draws the page on a canvas, so what the browser can save of it is the atlas. Each tile lies on `--viewer-mat`, which shows through a translucent page as it does behind one that arrived whole. A header that breaks the rules of the layout, or an atlas of another size than the header gives, fails the page, with its reload control.
+- Without it, the page arrived whole, as it does from a tenant that does not shuffle its pages and from a server of the release before, and is drawn on a canvas.
+
+`src/page-puzzle.test.ts` holds the layout to `crates/image-codec/fixtures/puzzle/contract.json`, which the server and the other clients are tested against.
 
 ## Colours
 

@@ -126,6 +126,9 @@ export default defineConfig({
         // figures a screen hands it, in a box the screen sizes, which no fixed
         // glyph can be.
         "packages/ui-components/src/chart/chart.tsx",
+        // An episode page rather than an icon: each tile shows its part of the
+        // image the page was delivered as.
+        "packages/comic-viewer-shell/src/viewer/page-drawing.tsx",
       ],
       rules: {
         "publira/no-jsx-svg": "off",
@@ -258,6 +261,14 @@ export default defineConfig({
        * regions in a form".
        */
       files: ["packages/ui-components/src/form-message/form-message.tsx"],
+      rules: {
+        "jsx-a11y/prefer-tag-over-role": "off",
+      },
+    },
+    {
+      // A page of an episode is one image to a reader, and is drawn from tiles
+      // or on a canvas so that no `<img>` holds it.
+      files: ["packages/comic-viewer-shell/src/viewer/viewer-page.tsx"],
       rules: {
         "jsx-a11y/prefer-tag-over-role": "off",
       },

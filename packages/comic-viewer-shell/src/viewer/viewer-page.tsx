@@ -1,30 +1,116 @@
 "use client";
 
-import {
-  PageCanvas,
-  usePageLoadState,
-  ViewportPage,
-} from "@publira/comic-viewer";
+import { ViewportPage } from "@publira/comic-viewer";
 import { Button } from "@publira/ui-components/button";
-import type { JSX, ReactNode } from "react";
+import { cn } from "@publira/utils";
+import { useLayoutEffect, useRef } from "react";
+import type { CSSProperties, JSX, ReactNode } from "react";
+
+import type { PageImage } from "../page-image";
+import type { ImageSize } from "../page-puzzle";
+import { usePageState, usePageStore } from "./page-context";
+import { PageDrawing } from "./page-drawing";
+
+/** Calls `onChange` whenever the screen shows more or fewer pixels to a CSS one. */
+const watchDensity = (onChange: () => void, signal: AbortSignal): void => {
+  window
+    .matchMedia?.(`(resolution: ${window.devicePixelRatio}dppx)`)
+    .addEventListener(
+      "change",
+      () => {
+        onChange();
+        watchDensity(onChange, signal);
+      },
+      { once: true, signal }
+    );
+};
+
+const sizeOfImage = (image: PageImage | undefined): ImageSize | undefined =>
+  image?.kind === "atlas" ? image.puzzle : image?.pixels;
+
+const pageProportions = ({ height, width }: ImageSize): CSSProperties =>
+  // SAFETY: React writes a `--` custom property onto the element's style as it
+  // is; `CSSProperties` only has no key for one.
+  ({
+    "--page-aspect": width / height,
+    "--page-width": width,
+  }) as CSSProperties;
 
 /**
- * The page template the rail renders for every managed page. It holds the
- * canvas the viewer draws into, and `children` add the states the canvas
- * cannot show on its own: {@link ViewerPageLoading} and
- * {@link ViewerPageError}.
+ * The page template the rail renders for every page: the page, as one image
+ * named by its title, and over it the `children` that say what the image cannot
+ * show on its own, {@link ViewerPageLoading} and {@link ViewerPageError}.
+ *
+ * Its box is the page as it is on screen, and is laid out from the centre of the
+ * viewport, where {@link ViewerRail} puts the slot: the viewer works out how far
+ * a zoomed page can be moved from the boxes of everything in the rail, and a slot
+ * with a size of its own would let it be moved past its edges.
  */
 export const ViewerPage = ({
   children,
 }: {
   children?: ReactNode;
-}): JSX.Element => (
-  <ViewportPage className="relative flex size-full min-w-0 items-center justify-center data-[page-side=left]:justify-end data-[page-side=right]:justify-start">
-    {/* A preview standing in for the full page is faded back toward the mat. */}
-    <PageCanvas className="block h-full max-h-full w-auto max-w-full bg-viewer-mat object-contain group-data-[page-fit-mode=actual]:size-auto group-data-[page-fit-mode=actual]:max-h-none group-data-[page-fit-mode=actual]:max-w-none group-data-[page-fit-mode=width]:h-auto group-data-[page-fit-mode=width]:max-h-none group-data-[page-fit-mode=width]:w-full group-data-[page-fit-mode=width]:max-w-none data-[placeholder]:opacity-70" />
-    {children}
-  </ViewportPage>
-);
+}): JSX.Element => {
+  const store = usePageStore();
+  const { load, page } = usePageState();
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+
+    if (box === null) {
+      return;
+    }
+
+    const isAhead = box.closest('[data-rail-slot="current"]') === null;
+
+    const request = (): void => {
+      store.load(page, box.clientWidth * window.devicePixelRatio, isAhead);
+    };
+
+    request();
+    const controller = new AbortController();
+    const observer = new ResizeObserver(request);
+    observer.observe(box);
+    watchDensity(request, controller.signal);
+
+    return () => {
+      controller.abort();
+      observer.disconnect();
+    };
+  }, [page, store]);
+
+  const size =
+    page.width && page.height
+      ? { height: page.height, width: page.width }
+      : sizeOfImage(load.image);
+
+  return (
+    <ViewportPage
+      className={cn(
+        "absolute top-[calc(var(--page-box-height)/-2)] left-[calc(var(--page-box-width)/-2)] h-(--page-box-height) w-(--page-box-width) overflow-hidden bg-viewer-mat [--page-slot-width:100cqw] not-data-[page-layout=spread]:data-[page-side]:[--page-slot-width:50cqw] not-data-[page-layout=spread]:data-[page-side=left]:left-[calc(var(--page-box-width)*-1)] not-data-[page-layout=spread]:data-[page-side=right]:left-0",
+        size === undefined
+          ? "[--page-box-height:100cqh] [--page-box-width:var(--page-slot-width)]"
+          : "[--page-box-height:calc(var(--page-box-width)/var(--page-aspect))] [--page-box-width:min(var(--page-slot-width),calc(100cqh*var(--page-aspect)))] group-data-[page-fit-mode=actual]:[--page-box-width:calc(var(--page-width)*1px)] group-data-[page-fit-mode=width]:[--page-box-width:var(--page-slot-width)]"
+      )}
+      style={size === undefined ? undefined : pageProportions(size)}
+    >
+      <div
+        aria-busy={
+          (load.image === undefined && load.status !== "error") || undefined
+        }
+        aria-label={page.title}
+        className="absolute inset-0"
+        data-page-status={load.status}
+        ref={boxRef}
+        role="img"
+      >
+        {load.image === undefined ? null : <PageDrawing image={load.image} />}
+      </div>
+      {children}
+    </ViewportPage>
+  );
+};
 
 /** Shown over a page that has nothing on screen yet. */
 export const ViewerPageLoading = ({
@@ -32,9 +118,9 @@ export const ViewerPageLoading = ({
 }: {
   children: ReactNode;
 }): JSX.Element | null => {
-  const { status } = usePageLoadState();
+  const { load } = usePageState();
 
-  return status === "loading" ? (
+  return load.status === "loading" ? (
     <p className="absolute inset-0 flex items-center justify-center text-sm text-viewer-ink">
       {children}
     </p>
@@ -51,9 +137,9 @@ export const ViewerPageError = ({
 }: {
   children: ReactNode;
 }): JSX.Element | null => {
-  const { status } = usePageLoadState();
+  const { load } = usePageState();
 
-  return status === "error" ? (
+  return load.status === "error" ? (
     <div
       className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-viewer-mat/90 px-6 text-center"
       role="alert"
@@ -74,7 +160,8 @@ export const ViewerPageRetryButton = ({
 }: {
   children: ReactNode;
 }): JSX.Element => {
-  const { retry } = usePageLoadState();
+  const store = usePageStore();
+  const { page } = usePageState();
 
   return (
     // The click stops here. A click near the edge of the viewport turns the
@@ -86,7 +173,7 @@ export const ViewerPageRetryButton = ({
     <Button
       onClick={(event) => {
         event.stopPropagation();
-        retry();
+        store.retry(page);
       }}
       size="sm"
       variant="outline"

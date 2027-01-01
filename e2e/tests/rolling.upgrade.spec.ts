@@ -16,7 +16,7 @@ import {
   WEB_STOREFRONT_BASE_URL,
   WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
 } from "../src/urls";
-import { viewerPageCanvas } from "../src/viewer";
+import { viewerPageImage } from "../src/viewer";
 
 /**
  * The checks `scripts/smoke-upgrade-compose.sh` makes at every step of a
@@ -220,7 +220,7 @@ test.describe("a rolling upgrade", () => {
   test("the tenant site shows an episode's pages", async ({ page }) => {
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
 
-    await expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+    await expect(viewerPageImage(page, 1)).toHaveAttribute(
       "data-page-status",
       "loaded"
     );

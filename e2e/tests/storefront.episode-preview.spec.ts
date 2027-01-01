@@ -19,12 +19,12 @@ import {
   showsLastPage,
 } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
-import { episodeBody, episodePageCanvas, turnToEndPage } from "../src/viewer";
+import { episodeBody, episodePageImage, turnToEndPage } from "../src/viewer";
 
 const { previewPageCount, title } = EPISODE_PREVIEW_EPISODE;
 
-const pageCanvas = (page: Page, pageNumber: number) =>
-  episodePageCanvas(page, title, pageNumber);
+const pageImage = (page: Page, pageNumber: number) =>
+  episodePageImage(page, title, pageNumber);
 
 const readingProgress = (page: Page) => page.getByLabel(VIEWER_PROGRESS_LABEL);
 
@@ -65,7 +65,7 @@ test.describe("web-storefront episode preview", () => {
       )
       .toMatch(showsLastPage(1, previewPageCount));
 
-    await expect(pageCanvas(page, 1)).toHaveAttribute(
+    await expect(pageImage(page, 1)).toHaveAttribute(
       "data-page-status",
       "loaded"
     );
@@ -86,7 +86,7 @@ test.describe("web-storefront episode preview", () => {
       "aria-valuetext",
       "End of the preview"
     );
-    await expect(pageCanvas(page, previewPageCount + 1)).toHaveCount(0);
+    await expect(pageImage(page, previewPageCount + 1)).toHaveCount(0);
     await expect(
       episodeBody(page).getByText("This episode is paid")
     ).toHaveCount(0);

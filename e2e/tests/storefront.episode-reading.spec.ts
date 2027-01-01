@@ -39,10 +39,10 @@ import { signInAsMember } from "../src/storefront";
 import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
 import {
   episodeBody,
-  episodePageCanvas,
+  episodePageImage,
   revealViewerControls,
   turnToEndPage,
-  viewerPageCanvas,
+  viewerPageImage,
 } from "../src/viewer";
 
 const seriesPath = `/series/${SEED_TENANT.series.publicId}`;
@@ -245,11 +245,11 @@ const episodeReadReported = (page: Page): Promise<Response> =>
       response.request().method() === "POST" && response.url().endsWith("/read")
   );
 
-const pageCanvas = (page: Page, pageNumber: number) =>
-  viewerPageCanvas(page, pageNumber);
+const pageImage = (page: Page, pageNumber: number) =>
+  viewerPageImage(page, pageNumber);
 
 const expectFirstPageDrawn = (page: Page): Promise<void> =>
-  expect(pageCanvas(page, 1)).toHaveAttribute("data-page-status", "loaded");
+  expect(pageImage(page, 1)).toHaveAttribute("data-page-status", "loaded");
 
 /**
  * Turn pages until the reader reports the last one, and hand back the last
@@ -386,7 +386,7 @@ test.describe("web-storefront episode reading", () => {
       isStrictlyAscending(visited),
       `every turn moved the reader forward: ${visited.join(", ")}`
     ).toBe(true);
-    await expect(pageCanvas(page, VIEWER_PAGE_COUNT)).toHaveAttribute(
+    await expect(pageImage(page, VIEWER_PAGE_COUNT)).toHaveAttribute(
       "data-page-status",
       "loaded"
     );
@@ -451,7 +451,7 @@ test.describe("web-storefront episode reading", () => {
       "aria-valuetext",
       showsLastPage(VIEWER_PAGE_COUNT)
     );
-    await expect(pageCanvas(page, VIEWER_PAGE_COUNT)).toHaveAttribute(
+    await expect(pageImage(page, VIEWER_PAGE_COUNT)).toHaveAttribute(
       "data-page-status",
       "loaded"
     );
@@ -598,7 +598,7 @@ test.describe("web-storefront episode reading", () => {
     await revealViewerControls(page);
     await dragProgressTo(page, DRAG_TARGET_INDEX);
 
-    const target = pageCanvas(page, DRAG_TARGET_INDEX + 1);
+    const target = pageImage(page, DRAG_TARGET_INDEX + 1);
     await expect(readingProgress(page)).toHaveAttribute(
       "aria-valuetext",
       /^Pages? 6\b/u
@@ -724,7 +724,7 @@ test.describe("web-storefront episode reading", () => {
 
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
 
-    const firstPage = pageCanvas(page, 1);
+    const firstPage = pageImage(page, 1);
     await expect(firstPage).toHaveAttribute("data-page-status", "error");
     await expect(
       page.getByText(
@@ -769,8 +769,8 @@ test.describe("web-storefront episode reading", () => {
     await expectFirstPageDrawn(page);
     await turnPages(page, 1);
 
-    const drawnPage = pageCanvas(page, 2);
-    const refusedPage = pageCanvas(page, 3);
+    const drawnPage = pageImage(page, 2);
+    const refusedPage = pageImage(page, 3);
     await expect(refusedPage).toHaveAttribute("data-page-status", "error");
     await expect(
       page.getByText(
@@ -845,7 +845,7 @@ test.describe("web-storefront episode reading", () => {
       ).toBeVisible();
       await expect(progress).toHaveAttribute("aria-valuetext", leftOn ?? "");
       await expect(
-        pageCanvas(page, lastPageNamed(leftOn)),
+        pageImage(page, lastPageNamed(leftOn)),
         "the page on screen is drawn rather than the body's error"
       ).toHaveAttribute("data-page-status", "loaded");
       await expect(page.getByText("Could not show the episode")).toHaveCount(0);
@@ -857,7 +857,7 @@ test.describe("web-storefront episode reading", () => {
         page.getByRole("heading", { level: 1, name: NEXT_EPISODE_TITLE })
       ).toBeVisible();
       await expect(
-        episodePageCanvas(page, NEXT_EPISODE_TITLE, 1)
+        episodePageImage(page, NEXT_EPISODE_TITLE, 1)
       ).toHaveAttribute("data-page-status", "loaded");
     };
 
@@ -1043,7 +1043,7 @@ test.describe("web-storefront episode reading", () => {
     // The paid last episode is gated, so its pages are read on a free one.
     await page.goto(storefrontPath(FREE_LAST_EPISODE_PATH));
     await expect(
-      episodePageCanvas(page, FREE_LAST_EPISODE_TITLE, 1)
+      episodePageImage(page, FREE_LAST_EPISODE_TITLE, 1)
     ).toHaveAttribute("data-page-status", "loaded");
 
     await expect(

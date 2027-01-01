@@ -11,16 +11,16 @@ import {
 } from "../src/scenarios/staff-reader";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodePageImage, lockedMessage } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
 const STAFF_ACCESS =
   "Open to you through your staff role. Readers see a purchase prompt here.";
 
-/** The canvas the viewer lays out for the paid episode's first page. */
+/** The image the viewer lays out for the paid episode's first page. */
 const paidFirstPage = (page: Page) =>
-  episodePageCanvas(page, SEED_TENANT.series.paidEpisodeTitle, 1);
+  episodePageImage(page, SEED_TENANT.series.paidEpisodeTitle, 1);
 
 /**
  * What the storefront shows on the priced `Seed Episode 001-10` to a member of

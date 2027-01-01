@@ -1,17 +1,28 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { applyScenarioSql } from "../src/db";
+import { uploadEpisodePages } from "../src/episode-pages";
+import {
+  SHUFFLED_PAGES_EPISODES,
+  SHUFFLED_PAGES_SCENARIO,
+} from "../src/scenarios/shuffled-pages";
 import {
   VIEWER_EPISODE_PATH,
+  VIEWER_EPISODE_TITLE,
   VIEWER_PROGRESS_LABEL,
-  showsLastPage,
-  viewerPageLabel,
+  episodePageLabel,
+  lastPageNamed,
 } from "../src/scenarios/viewer-pages";
-import { storefrontPath } from "../src/urls";
-import { viewerPageCanvas } from "../src/viewer";
+import {
+  storefrontUrl,
+  WEB_STOREFRONT_SHUFFLED_PAGES_BASE_URL,
+} from "../src/urls";
+import { episodePageImage } from "../src/viewer";
 
 /**
- * Rendering budget for the canvas reader.
+ * Rendering budget for the reader, held to both by an episode whose pages are
+ * delivered whole and by one whose pages are composed of shuffled tiles.
  *
  * These are ceilings, not targets. A warm dev-container stack draws the first
  * page in a little over 200ms and turns within a single frame, so every budget
@@ -25,12 +36,12 @@ import { viewerPageCanvas } from "../src/viewer";
  * acceptable.
  */
 const BUDGET = {
-  /** Navigation start → the first page is on the canvas. */
+  /** Navigation start → the first page is drawn. */
   firstPageDrawnMs: 2000,
   /** A page turn must not move the layout at all; this is slack for rounding. */
   layoutShift: 0.01,
   /**
-   * Key press → the next spread's first page is on the canvas. The viewer has
+   * Key press → the next spread's first page is drawn. The viewer has
    * already fetched and decoded it, so this normally lands on the same frame as
    * the response; when it does not, the turn is waiting on the network and the
    * prefetch pipeline has regressed.
@@ -86,11 +97,11 @@ declare global {
  *
  * Every timestamp is `performance.now()`, which a document counts from its own
  * navigation start, and every one of them is taken inside `requestAnimationFrame`
- * — the viewer draws its bitmap in a layout effect, so the frame that runs
- * after it is the frame that puts the page on screen.
+ * — the viewer draws a page as it reports it loaded, so the frame that runs
+ * after that is the frame that puts the page on screen.
  */
 const installViewerMetrics = (progressLabel: string) => {
-  const DRAWN_SELECTOR = 'canvas[data-page-status="loaded"]:not([aria-busy])';
+  const DRAWN_SELECTOR = '[data-page-status="loaded"]:not([aria-busy])';
   const TURN_TIMEOUT_MS = 10_000;
 
   const metrics: ViewerMetrics = {
@@ -146,7 +157,7 @@ const installViewerMetrics = (progressLabel: string) => {
 
   const isDrawn = (label: string): boolean =>
     [...document.querySelectorAll(DRAWN_SELECTOR)].some(
-      (canvas) => canvas.getAttribute("aria-label") === label
+      (image) => image.getAttribute("aria-label") === label
     );
 
   const firstPaintObserver = new MutationObserver(() => {
@@ -221,6 +232,25 @@ const installViewerMetrics = (progressLabel: string) => {
   };
 };
 
+interface BudgetedEpisode {
+  title: string;
+  url: string;
+}
+
+const EPISODES = {
+  "delivered whole": {
+    title: VIEWER_EPISODE_TITLE,
+    url: storefrontUrl(VIEWER_EPISODE_PATH),
+  },
+  "of shuffled tiles": {
+    title: SHUFFLED_PAGES_EPISODES.free.title,
+    url: storefrontUrl(
+      SHUFFLED_PAGES_EPISODES.free.path,
+      WEB_STOREFRONT_SHUFFLED_PAGES_BASE_URL
+    ),
+  },
+} satisfies Record<string, BudgetedEpisode>;
+
 /**
  * One pass over the reader: open the episode, wait for the first page, turn
  * once, and hand back what the in-page observers recorded.
@@ -229,11 +259,11 @@ const installViewerMetrics = (progressLabel: string) => {
  * `spreadStartIndex` at 1 the cover stands alone, which puts pages 2 and 3 on
  * screen after one turn.
  */
-const readOneSpread = async (page: Page) => {
+const readOneSpread = async (page: Page, { title, url }: BudgetedEpisode) => {
   await page.addInitScript(installViewerMetrics, VIEWER_PROGRESS_LABEL);
-  await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
+  await page.goto(url);
 
-  await expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+  await expect(episodePageImage(page, title, 1)).toHaveAttribute(
     "data-page-status",
     "loaded"
   );
@@ -245,7 +275,7 @@ const readOneSpread = async (page: Page) => {
 
   await page.evaluate(
     (label) => window.__publiraViewerMetrics?.armTurn(label),
-    viewerPageLabel(2)
+    episodePageLabel(title, 2)
   );
   await page.keyboard.press("ArrowLeft");
   await page.waitForFunction(() => {
@@ -293,47 +323,61 @@ test.describe("web-storefront viewer rendering performance", () => {
    * warms both that cache and web-storefront's rendered shell.
    */
   test.beforeAll(async ({ browser }) => {
-    const warmUpPage = await browser.newPage();
+    applyScenarioSql(SHUFFLED_PAGES_SCENARIO);
+    uploadEpisodePages(SHUFFLED_PAGES_EPISODES.free.publicId);
 
-    try {
-      await readOneSpread(warmUpPage);
-    } finally {
-      await warmUpPage.close();
-    }
+    await Promise.all(
+      Object.values(EPISODES).map(async (episode) => {
+        const warmUpPage = await browser.newPage();
+
+        try {
+          await readOneSpread(warmUpPage, episode);
+        } finally {
+          await warmUpPage.close();
+        }
+      })
+    );
   });
 
-  test("draws the first page, turns, and never moves the layout", async ({
-    page,
-  }) => {
-    const measured = await readOneSpread(page);
+  for (const [pages, episode] of Object.entries(EPISODES)) {
+    test(`draws the first page, turns, and never moves the layout, with pages ${pages}`, async ({
+      page,
+    }) => {
+      const measured = await readOneSpread(page, episode);
 
-    for (const [name, value] of Object.entries(measured)) {
-      test.info().annotations.push({
-        description: String(value),
-        type: `viewer-performance:${name}`,
-      });
-    }
+      for (const [name, value] of Object.entries(measured)) {
+        test.info().annotations.push({
+          description: String(value),
+          type: `viewer-performance:${name}`,
+        });
+      }
 
-    await expect(page.getByLabel(VIEWER_PROGRESS_LABEL)).toHaveAttribute(
-      "aria-valuetext",
-      showsLastPage(3)
-    );
-    expect(measured.layoutShiftSupported, "layout-shift is observable").toBe(
-      true
-    );
-    expect(measured.turnTrackTransitions, "track slides per page turn").toBe(1);
+      expect(
+        lastPageNamed(
+          await page
+            .getByLabel(VIEWER_PROGRESS_LABEL)
+            .getAttribute("aria-valuetext")
+        )
+      ).toBe(3);
+      expect(measured.layoutShiftSupported, "layout-shift is observable").toBe(
+        true
+      );
+      expect(measured.turnTrackTransitions, "track slides per page turn").toBe(
+        1
+      );
 
-    expect
-      .soft(measured.firstPageDrawnMs, "first page drawn (ms)")
-      .toBeLessThan(BUDGET.firstPageDrawnMs);
-    expect
-      .soft(measured.turnResponseMs, "page turn response (ms)")
-      .toBeLessThan(BUDGET.turnResponseMs);
-    expect
-      .soft(measured.turnPageReadyMs, "page turn drawn (ms)")
-      .toBeLessThan(BUDGET.turnPageReadyMs);
-    expect
-      .soft(measured.cumulativeLayoutShift, "cumulative layout shift")
-      .toBeLessThanOrEqual(BUDGET.layoutShift);
-  });
+      expect
+        .soft(measured.firstPageDrawnMs, "first page drawn (ms)")
+        .toBeLessThan(BUDGET.firstPageDrawnMs);
+      expect
+        .soft(measured.turnResponseMs, "page turn response (ms)")
+        .toBeLessThan(BUDGET.turnResponseMs);
+      expect
+        .soft(measured.turnPageReadyMs, "page turn drawn (ms)")
+        .toBeLessThan(BUDGET.turnPageReadyMs);
+      expect
+        .soft(measured.cumulativeLayoutShift, "cumulative layout shift")
+        .toBeLessThanOrEqual(BUDGET.layoutShift);
+    });
+  }
 });

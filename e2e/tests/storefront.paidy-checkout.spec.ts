@@ -25,7 +25,7 @@ import {
   WEB_ADMIN_PAIDY_BASE_URL,
   WEB_STOREFRONT_PAIDY_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodePageImage, lockedMessage } from "../src/viewer";
 
 /**
  * Readers buying an episode through Paidy, against the stack's stand-in for
@@ -173,7 +173,7 @@ test.describe("web-storefront Paidy checkout", () => {
 
     await page.waitForURL(backOnEpisode("success"));
     await expect(
-      episodePageCanvas(page, PAIDY_CHECKOUT_EPISODE.title, 1)
+      episodePageImage(page, PAIDY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
     expect(purchasesOf(PAIDY_CHECKOUT_READERS.payer.publicId)).toBe(1);
@@ -216,7 +216,7 @@ test.describe("web-storefront Paidy checkout", () => {
     await checkout.getByRole("button", { name: "Authorize" }).click();
     await page.waitForURL(backOnEpisode("success"));
     await expect(
-      episodePageCanvas(page, PAIDY_CHECKOUT_EPISODE.title, 1)
+      episodePageImage(page, PAIDY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
 

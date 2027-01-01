@@ -32,7 +32,7 @@ import {
   WEB_STOREFRONT_COINS_BASE_URL,
   WEB_STOREFRONT_COINS_OFF_BASE_URL,
 } from "../src/urls";
-import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodeBody, episodePageImage, lockedMessage } from "../src/viewer";
 import {
   subscribeWebhookReceiver,
   webhookReceiverDeliveries,
@@ -82,7 +82,7 @@ const shownText = (page: Page): Promise<string> =>
   });
 
 const firstPage = (page: Page, episodeTitle: string) =>
-  episodePageCanvas(page, episodeTitle, 1);
+  episodePageImage(page, episodeTitle, 1);
 
 const payButton = (page: Page) =>
   page.getByRole("button", { name: "Pay 30 Points" });

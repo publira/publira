@@ -11,7 +11,7 @@ import {
   waitForScreenToSettle,
 } from "../src/screenshots";
 import { storefrontPath } from "../src/urls";
-import { viewerPageCanvas } from "../src/viewer";
+import { viewerPageImage } from "../src/viewer";
 
 /**
  * What the public site looks like, at a phone width, a tablet width, and a desktop width.
@@ -292,9 +292,9 @@ test.describe("web-storefront screenshots", () => {
       test("an episode with a comic body", async ({ page }) => {
         await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
 
-        // The canvas reports the page it has drawn, so the shot waits for
-        // pixels rather than for the element that will hold them.
-        await expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+        // The page reports that it is drawn, so the shot waits for pixels
+        // rather than for the element that will hold them.
+        await expect(viewerPageImage(page, 1)).toHaveAttribute(
           "data-page-status",
           "loaded"
         );

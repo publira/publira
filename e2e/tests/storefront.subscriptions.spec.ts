@@ -22,7 +22,7 @@ import {
   WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodePageImage, lockedMessage } from "../src/viewer";
 
 /**
  * A reader subscribing to a plan of a label through Stripe Checkout, against
@@ -173,7 +173,7 @@ test.describe("web-storefront subscriptions", () => {
       storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)
     );
     await expect(
-      episodePageCanvas(page, STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)
+      episodePageImage(page, STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
 

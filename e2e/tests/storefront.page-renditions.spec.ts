@@ -7,7 +7,7 @@ import {
   viewerPageImageId,
 } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
-import { viewerPageCanvas } from "../src/viewer";
+import { viewerPageImage } from "../src/viewer";
 
 const firstPageImagePath = `/images/episodes/${viewerPageImageId(1)}`;
 
@@ -30,7 +30,7 @@ const recordFirstPageWidths = (page: Page): number[] => {
 };
 
 const expectFirstPageDrawn = (page: Page): Promise<void> =>
-  expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+  expect(viewerPageImage(page, 1)).toHaveAttribute(
     "data-page-status",
     "loaded"
   );

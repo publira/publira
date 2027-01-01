@@ -16,7 +16,7 @@ import {
   storefrontPath,
   WEB_STOREFRONT_AGE_VERIFICATION_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageImage } from "../src/viewer";
 
 /**
  * An `r18` body on a tenant that verifies ages. The birth date on the reader's
@@ -27,9 +27,9 @@ import { episodePageCanvas } from "../src/viewer";
 
 const episodeUrl = `${WEB_STOREFRONT_AGE_VERIFICATION_BASE_URL}${storefrontPath(AGE_VERIFICATION_EPISODE_PATH)}`;
 
-/** The canvas the viewer lays out for the episode's first page. */
+/** The image the viewer lays out for the episode's first page. */
 const firstPage = (page: Page) =>
-  episodePageCanvas(page, AGE_VERIFICATION_EPISODE.title, 1);
+  episodePageImage(page, AGE_VERIFICATION_EPISODE.title, 1);
 
 /** The browser's own interstitial, which a stopped reader must never meet. */
 const ratingConfirmation = (page: Page) =>

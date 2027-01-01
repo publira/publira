@@ -18,10 +18,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as Viewer from ".";
 import { describeVisiblePages } from "../page-status";
+import { stubPageImages } from "../stub-page-images";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -193,8 +195,6 @@ describe("Viewer.Rail", () => {
     pressViewer();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
-    // A turn waits a while for the pages it brings in before it slides without
-    // them, and none of them arrives here.
     for (
       let step = 0;
       step < 200 && track.dataset.transitionState !== "active";
@@ -254,6 +254,59 @@ describe("Viewer.Page", () => {
     await vi.waitFor(() => {
       expect(fetchMock.mock.calls.length).toBeGreaterThan(attempts);
     });
+  });
+});
+
+/** Answers every page with an atlas of one image, which `header` describes. */
+const deliverAtlases = (header: string) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response(Uint8Array.from([1]), {
+          headers: {
+            "Content-Type": "image/webp",
+            "X-Publira-Image-Puzzle": header,
+          },
+        })
+      )
+    )
+  );
+  stubPageImages({ height: 64, width: 96 });
+};
+
+const pageImage = (name: string) =>
+  screen.getByRole("img", { hidden: true, name });
+
+describe("Viewer.Page of an atlas", () => {
+  it("is one named image composed of the atlas, with no canvas and no other image in it", async () => {
+    deliverAtlases("v1;w=40;h=20;tile=16;bleed=8;columns=3;slots=1,2,3,4,5,0");
+    render(<Shell />);
+
+    await vi.waitFor(() => {
+      expect(pageImage("Page 1").dataset.pageStatus).toBe("loaded");
+    });
+
+    const page = pageImage("Page 1");
+    const images = [...page.querySelectorAll("image")];
+
+    expect(page.hasAttribute("aria-busy")).toBe(false);
+    expect(page.querySelector("canvas, img")).toBeNull();
+    expect(images).toHaveLength(6);
+    expect(
+      new Set(images.map((image) => image.getAttribute("href"))).size
+    ).toBe(1);
+  });
+
+  it("offers another attempt where the atlas cannot be put together", async () => {
+    deliverAtlases("v2;w=40;h=20;tile=16;bleed=8;columns=3;slots=1,2,3,4,5,0");
+    render(<Shell />);
+
+    await expect(
+      screen.findAllByRole("button", { name: "Reload" })
+    ).resolves.toHaveLength(1);
+    expect(pageImage("Page 1").dataset.pageStatus).toBe("error");
+    expect(pageImage("Page 1").querySelector("image")).toBeNull();
   });
 });
 

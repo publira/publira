@@ -835,6 +835,15 @@ export const WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL = siteBaseUrl("brand");
 export const WEB_ADMIN_BRAND_SETTINGS_BASE_URL = adminBaseUrl("brand");
 
 /**
+ * Public site of the tenant whose episode pages are delivered as shuffled
+ * tiles, from the scenario seed `db/seeds/scenarios/970_shuffled_pages.sql`.
+ */
+export const WEB_STOREFRONT_SHUFFLED_PAGES_BASE_URL = siteBaseUrl("shuffled");
+
+/** Admin console of the same tenant. */
+export const WEB_ADMIN_SHUFFLED_PAGES_BASE_URL = adminBaseUrl("shuffled");
+
+/**
  * A public ID no record has and no run has requested, so no `"use cache"` entry
  * can answer it and the render has to reach the API. It is twelve Base58
  * characters because the storefront answers any other shape with 404 without

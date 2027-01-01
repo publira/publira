@@ -1,12 +1,8 @@
 import type { ViewerPage } from "@publira/comic-viewer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  acceptNegotiatedImages,
-  createImageFetchPlugin,
-  decryptImageBuffer,
-} from "./viewer-fetch";
-import type { RenewPageUrl } from "./viewer-fetch";
+import { createPageFetcher, decryptImageBuffer } from "./viewer-fetch";
+import type { FetchedPage, FetchPage, RenewPageUrl } from "./viewer-fetch";
 
 const hex = (value: string): Uint8Array<ArrayBuffer> =>
   Uint8Array.from(value.match(/../gu) ?? [], (byte) =>
@@ -83,14 +79,15 @@ const encryptedResponse = (
     },
   });
 
-const fetchPage = (
-  viewerPage: ViewerPage
-): Promise<ArrayBuffer | undefined> | undefined =>
-  acceptNegotiatedImages.customFetch?.({
-    page: viewerPage,
-    signal: new AbortController().signal,
-    url: viewerPage.src,
-  });
+const fetchWith = (
+  fetchPage: FetchPage,
+  viewerPage: ViewerPage,
+  url = viewerPage.src
+): Promise<FetchedPage> =>
+  fetchPage({ page: viewerPage, signal: new AbortController().signal, url });
+
+const fetchOnce = (viewerPage: ViewerPage): Promise<FetchedPage> =>
+  fetchWith(createPageFetcher(), viewerPage);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -122,8 +119,8 @@ describe("decryptImageBuffer", () => {
   });
 });
 
-describe("acceptNegotiatedImages", () => {
-  it("decrypts an encrypted response and takes the page's MIME type from it", async () => {
+describe("createPageFetcher", () => {
+  it("decrypts an encrypted response and answers the type it is after that", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
@@ -133,10 +130,13 @@ describe("acceptNegotiatedImages", () => {
     vi.stubGlobal("fetch", fetchMock);
     const viewerPage = page();
 
-    const buffer = await fetchPage(viewerPage);
+    const fetched = await fetchOnce(viewerPage);
 
-    expect(buffer).toStrictEqual(entitled.plaintext.buffer);
-    expect(viewerPage.mimeType).toBe("image/avif");
+    expect(fetched).toStrictEqual({
+      body: entitled.plaintext.buffer,
+      contentType: "image/avif",
+      puzzle: undefined,
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       viewerPage.src,
       expect.objectContaining({
@@ -152,24 +152,29 @@ describe("acceptNegotiatedImages", () => {
     );
     const viewerPage = page(`?t=${free.token}`);
 
-    await expect(fetchPage(viewerPage)).resolves.toStrictEqual(
-      free.plaintext.buffer
-    );
-    expect(viewerPage.mimeType).toBe("image/avif");
+    await expect(fetchOnce(viewerPage)).resolves.toStrictEqual({
+      body: free.plaintext.buffer,
+      contentType: "image/avif",
+      puzzle: undefined,
+    });
   });
 
   it("passes an unencrypted public image through as it is", async () => {
     const imageBuffer = Uint8Array.from([1, 2, 3]).buffer;
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(new Response(imageBuffer))
+      vi.fn().mockResolvedValue(
+        new Response(imageBuffer, {
+          headers: { "Content-Type": "image/webp" },
+        })
+      )
     );
-    const viewerPage = page();
 
-    const buffer = await fetchPage(viewerPage);
-
-    expect(buffer).toStrictEqual(imageBuffer);
-    expect(viewerPage.mimeType).toBe("image/jpeg");
+    await expect(fetchOnce(page())).resolves.toStrictEqual({
+      body: imageBuffer,
+      contentType: "image/webp",
+      puzzle: undefined,
+    });
   });
 
   it("passes an unencrypted free body through as it is, as the server flag off leaves it", async () => {
@@ -180,8 +185,58 @@ describe("acceptNegotiatedImages", () => {
     );
     const viewerPage = page(`?t=${free.token}`);
 
-    await expect(fetchPage(viewerPage)).resolves.toStrictEqual(imageBuffer);
-    expect(viewerPage.mimeType).toBe("image/jpeg");
+    const { body } = await fetchOnce(viewerPage);
+
+    expect(body).toStrictEqual(imageBuffer);
+  });
+
+  it("answers how an encrypted atlas goes together beside the atlas", async () => {
+    const response = encryptedResponse(free.ciphertext, free.keyID);
+    response.headers.set(
+      "X-Publira-Image-Puzzle",
+      "v1;w=40;h=20;tile=16;bleed=8;columns=3;slots=1,2,3,4,5,0"
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+    await expect(fetchOnce(page(`?t=${free.token}`))).resolves.toStrictEqual({
+      body: free.plaintext.buffer,
+      contentType: "image/avif",
+      puzzle: {
+        bleed: 8,
+        columns: 3,
+        height: 20,
+        slots: [1, 2, 3, 4, 5, 0],
+        tile: 16,
+        width: 40,
+      },
+    });
+  });
+
+  it("takes a page for whole when the answer to a URL that asks for an atlas names none", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(Uint8Array.from([1])))
+    );
+
+    const { puzzle } = await fetchOnce(page("?puzzle=1"));
+
+    expect(puzzle).toBeUndefined();
+  });
+
+  it("fails the page rather than draw an atlas by a layout it does not know", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(Uint8Array.from([1]), {
+          headers: {
+            "X-Publira-Image-Puzzle":
+              "v2;w=40;h=20;tile=16;bleed=8;columns=3;slots=1,2,3,4,5,0",
+          },
+        })
+      )
+    );
+
+    await expect(fetchOnce(page())).rejects.toThrow("image puzzle");
   });
 
   it("fails the page without decrypting it when the encryption is one it does not support", async () => {
@@ -194,7 +249,7 @@ describe("acceptNegotiatedImages", () => {
       )
     );
 
-    await expect(fetchPage(page())).rejects.toThrow(
+    await expect(fetchOnce(page())).rejects.toThrow(
       "unsupported image encryption algorithm"
     );
   });
@@ -212,7 +267,7 @@ describe("acceptNegotiatedImages", () => {
       vi.fn().mockResolvedValue(encryptedResponse(free.ciphertext, free.keyID))
     );
 
-    await expect(fetchPage(page(search))).rejects.toThrow(
+    await expect(fetchOnce(page(search))).rejects.toThrow(
       "encrypted image response is missing decryption metadata"
     );
   });
@@ -248,35 +303,14 @@ describe("acceptNegotiatedImages", () => {
         )
       );
 
-      await expect(fetchPage(page(`?t=${free.token}`))).rejects.toThrow(
+      await expect(fetchOnce(page(`?t=${free.token}`))).rejects.toThrow(
         "encrypted image response is missing decryption metadata"
       );
     }
   );
 });
 
-const fetchWith = (
-  plugin: ReturnType<typeof createImageFetchPlugin>,
-  viewerPage: ViewerPage
-): Promise<ArrayBuffer | undefined> | undefined =>
-  plugin.customFetch?.({
-    page: viewerPage,
-    signal: new AbortController().signal,
-    url: viewerPage.src,
-  });
-
-const fetchCandidate = (
-  plugin: ReturnType<typeof createImageFetchPlugin>,
-  viewerPage: ViewerPage,
-  url: string
-): Promise<ArrayBuffer | undefined> | undefined =>
-  plugin.customFetch?.({
-    page: viewerPage,
-    signal: new AbortController().signal,
-    url,
-  });
-
-describe("createImageFetchPlugin", () => {
+describe("createPageFetcher with a renewal", () => {
   it("asks again at a renewed URL once the page's own is refused, and goes there from then on", async () => {
     const imageBuffer = Uint8Array.from([7, 8, 9]).buffer;
 
@@ -293,11 +327,11 @@ describe("createImageFetchPlugin", () => {
       Promise.resolve("/images/episodes/page-1?t=fresh")
     );
 
-    const plugin = createImageFetchPlugin(renewPageUrl);
+    const fetchPage = createPageFetcher(renewPageUrl);
 
-    await expect(fetchWith(plugin, viewerPage)).resolves.toStrictEqual(
-      imageBuffer
-    );
+    const { body } = await fetchWith(fetchPage, viewerPage);
+
+    expect(body).toStrictEqual(imageBuffer);
     expect(renewPageUrl).toHaveBeenCalledWith(viewerPage);
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/images/episodes/page-1?t=fresh",
@@ -307,7 +341,7 @@ describe("createImageFetchPlugin", () => {
     expect(viewerPage.src).toBe("/images/episodes/page-1?t=expired");
 
     // A reload of the page goes straight to the URL that worked.
-    await fetchWith(plugin, viewerPage);
+    await fetchWith(fetchPage, viewerPage);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/images/episodes/page-1?t=fresh",
@@ -329,14 +363,14 @@ describe("createImageFetchPlugin", () => {
     // corrupt the page without throwing.
     const viewerPage = page(`?t=${entitled.token}`);
 
-    const plugin = createImageFetchPlugin(() =>
+    const fetchPage = createPageFetcher(() =>
       Promise.resolve(`/images/episodes/page-1?t=${free.token}`)
     );
 
-    await expect(fetchWith(plugin, viewerPage)).resolves.toStrictEqual(
-      free.plaintext.buffer
-    );
-    expect(viewerPage.mimeType).toBe("image/avif");
+    const { body, contentType } = await fetchWith(fetchPage, viewerPage);
+
+    expect(body).toStrictEqual(free.plaintext.buffer);
+    expect(contentType).toBe("image/avif");
   });
 
   it("asks for a refused candidate again at its own width", async () => {
@@ -350,17 +384,17 @@ describe("createImageFetchPlugin", () => {
     vi.stubGlobal("fetch", fetchMock);
     const viewerPage = page("?t=expired");
 
-    const plugin = createImageFetchPlugin(() =>
+    const fetchPage = createPageFetcher(() =>
       Promise.resolve("/images/episodes/page-1?t=fresh")
     );
 
-    await expect(
-      fetchCandidate(
-        plugin,
-        viewerPage,
-        "/images/episodes/page-1?t=expired&w=720&fit=scale-down"
-      )
-    ).resolves.toStrictEqual(imageBuffer);
+    const { body } = await fetchWith(
+      fetchPage,
+      viewerPage,
+      "/images/episodes/page-1?t=expired&w=720&fit=scale-down"
+    );
+
+    expect(body).toStrictEqual(imageBuffer);
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/images/episodes/page-1?t=fresh&w=720&fit=scale-down",
       expect.anything()
@@ -382,16 +416,16 @@ describe("createImageFetchPlugin", () => {
       Promise.resolve("/images/episodes/page-1?t=fresh")
     );
 
-    const plugin = createImageFetchPlugin(renewPageUrl);
+    const fetchPage = createPageFetcher(renewPageUrl);
 
-    await fetchCandidate(
-      plugin,
+    await fetchWith(
+      fetchPage,
       viewerPage,
       "/images/episodes/page-1?t=expired&w=720&fit=scale-down"
     );
     // The slot grew, so the viewer asks for the next candidate up.
-    await fetchCandidate(
-      plugin,
+    await fetchWith(
+      fetchPage,
       viewerPage,
       "/images/episodes/page-1?t=expired&w=1440&fit=scale-down"
     );
@@ -412,11 +446,9 @@ describe("createImageFetchPlugin", () => {
     vi.stubGlobal("fetch", fetchMock);
     const viewerPage = page("?t=expired");
 
-    const plugin = createImageFetchPlugin(() =>
-      Promise.resolve(viewerPage.src)
-    );
+    const fetchPage = createPageFetcher(() => Promise.resolve(viewerPage.src));
 
-    await expect(fetchWith(plugin, viewerPage)).rejects.toThrow(
+    await expect(fetchWith(fetchPage, viewerPage)).rejects.toThrow(
       "page request failed with 403"
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -428,11 +460,11 @@ describe("createImageFetchPlugin", () => {
       vi.fn().mockResolvedValue(new Response(null, { status: 403 }))
     );
 
-    const plugin = createImageFetchPlugin(() =>
+    const fetchPage = createPageFetcher(() =>
       Promise.reject(new Error("the session ended"))
     );
 
-    await expect(fetchWith(plugin, page("?t=expired"))).rejects.toThrow(
+    await expect(fetchWith(fetchPage, page("?t=expired"))).rejects.toThrow(
       "page request failed with 403"
     );
   });
@@ -445,7 +477,7 @@ describe("createImageFetchPlugin", () => {
     const renewPageUrl = vi.fn<RenewPageUrl>();
 
     await expect(
-      fetchWith(createImageFetchPlugin(renewPageUrl), page())
+      fetchWith(createPageFetcher(renewPageUrl), page())
     ).rejects.toThrow("page request failed with 503");
     expect(renewPageUrl).not.toHaveBeenCalled();
   });

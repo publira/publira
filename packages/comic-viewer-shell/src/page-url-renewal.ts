@@ -6,11 +6,6 @@ import type { RenewPageUrl } from "./viewer-fetch";
  * is in flight: the pages of a rail whose media tokens expired together ask
  * together. A read that fails, or answers no URL for a page, leaves that page
  * refused, with its reload control, and the next refusal reads again.
- *
- * It lives apart from `viewer-fetch.ts` and takes nothing from it but a type:
- * Server Components import this package's entry for `toViewerPages`, and the
- * fetch plugin loads `@publira/comic-viewer`, whose runtime cannot be
- * evaluated in the server graph.
  */
 export const renewFromPageUrls = (
   readPageUrls: () => Promise<Record<string, string>>

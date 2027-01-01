@@ -303,9 +303,8 @@ const EpisodeViewerPageNavigation = ({
 
 /**
  * The episode reader, on the shell `@publira/comic-viewer-shell` shares with
- * the admin console's preview. Pages are fetched, decoded, and drawn by
- * `@publira/comic-viewer`, so the body images never become an `<img>` a reader
- * can drag out of the page.
+ * the admin console's preview. The shell fetches and draws the pages, so the
+ * body images never become an `<img>` a reader can drag out of the page.
  *
  * The mat is Sumi rather than paper, which is the one place this design's
  * light scheme does not reach: comics are drawn in black and white, and a page
@@ -474,7 +473,7 @@ export const EpisodeComicViewer = ({
             onClick={stopClick}
           >
             {/* Sized in container units, so the sheet fits the slot the way a
-                page canvas does: as large as the slot allows at the page's
+                page does: as large as the slot allows at the page's
                 own proportion. */}
             <section
               aria-label={endPageLabel}

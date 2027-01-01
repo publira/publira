@@ -701,12 +701,14 @@ for (const locale of DOCS_LOCALES) {
           t("admin.series.episodes.preview.title")
         );
 
-        // The canvas reports the page it has drawn, so the shot waits for
-        // pixels rather than for the element that will hold them — every
-        // page the rail holds, the spreads either side included.
-        await expect(preview.locator("canvas").first()).toBeVisible();
+        // A page reports that it is drawn, so the shot waits for pixels
+        // rather than for the element that will hold them — every page the
+        // rail holds, the spreads either side included.
         await expect(
-          preview.locator('canvas:not([data-page-status="loaded"])')
+          preview.locator("[data-page-status]").first()
+        ).toBeVisible();
+        await expect(
+          preview.locator('[data-page-status]:not([data-page-status="loaded"])')
         ).toHaveCount(0);
 
         await expectDocsScreenshot(page, {

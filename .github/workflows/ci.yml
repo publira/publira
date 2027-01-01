@@ -331,6 +331,9 @@ jobs:
               # Read by apps/web-storefront/lib/mobile-app-association.test.ts,
               # which holds the paths iOS opens in the app to Android's.
               - 'mobile/android/app/src/main/AndroidManifest.xml'
+              # Read by packages/comic-viewer-shell/src/page-puzzle.test.ts, which
+              # holds the viewer to the layouts the server is tested against.
+              - 'crates/image-codec/fixtures/puzzle/contract.json'
               # Every package.json, wherever it is added, so the suite holds
               # its version to the root's in the pull request that adds it.
               - '**/package.json'

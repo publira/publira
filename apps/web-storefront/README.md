@@ -126,9 +126,9 @@ In `GATEWAY` mode, `proxy.ts` answers `/<gateway path>/…` itself, before anyth
 
 The images of series, labels, genres, episodes, and volumes and the campaign banners are drawn by `components/eye-catch-picture.tsx` instead, from the sizes they are stored in. On a screen that matches `(dynamic-range: high)` the browser asks for them with `hdr=1`, for which [HDR renditions](../../server/README.md#hdr-renditions) says what the server answers. The pages of an episode are asked for in SDR on every screen.
 
-### Episode viewer (Canvas)
+### Episode viewer
 
-`@publira/comic-viewer` draws the episode body on a Canvas and owns fetching, decoding, and prefetching the pages. It emits no `<img>`. [`@publira/comic-viewer-shell`](../../packages/comic-viewer-shell/README.md) is the layout around it that this app shares with `web-admin`: it also turns the episode's body images into the viewer's page list, and holds the fetch plugin, which sets the `Accept` the pages are requested with and decrypts an `X-Publira-Image-Encryption` response in the browser. What this app supplies sits under `app/[tenant_id]/[locale]/(site)/series/[series_id]/episodes/[episode_id]/`:
+`@publira/comic-viewer` lays out the episode body and turns its pages. [`@publira/comic-viewer-shell`](../../packages/comic-viewer-shell/README.md) is the layout around it that this app shares with `web-admin`: it also turns the episode's body images into the viewer's page list, requests the pages with the `Accept` they are converted by, decrypts an `X-Publira-Image-Encryption` response in the browser, and [draws each page](../../packages/comic-viewer-shell/README.md#how-a-page-is-drawn), composed of its tiles where the tenant has them shuffled. It emits no `<img>`. What this app supplies sits under `app/[tenant_id]/[locale]/(site)/series/[series_id]/episodes/[episode_id]/`:
 
 | File | What it holds |
 | --- | --- |
@@ -144,11 +144,11 @@ Which read supplies the pages depends on the episode's access, and so does the t
 | Free | `getEpisodeDetail()` in `lib/catalog.ts` — `"use cache"`, one entry shared by every reader, revalidated after 15 minutes and expiring after an hour | A media token naming no reader: the same bytes for every reader of that episode until it rotates the next day |
 | Entitled | `getEpisodeViewer()` in `lib/catalog.ts` — `"use cache: private"`, one entry per reader | A media token naming that reader, which expires 15 minutes after the read. A page refused after that is fetched again at the URL `renewEpisodeImageUrls()` in `lib/catalog.ts` reads past the cache, through the episode route's `renewEpisodePageUrlsAction` |
 
-The shell's fetch plugin derives the decryption key from that token and its subject, the same way for both, and decrypting a free body therefore needs no session. A page whose stream cannot be reversed fails on its own and keeps the reader's reload control; the rest of the body still draws.
+The shell derives the decryption key from that token and its subject, the same way for both, and decrypting a free body therefore needs no session. A page whose stream cannot be reversed fails on its own and keeps the reader's reload control; the rest of the body still draws.
 
 The server encrypts every body it serves, free and entitled alike. A page that still arrives as an ordinary image is passed through untouched, which is what answers a reader a rolling deploy is still routing to an instance it has not replaced yet. What each body is bound to on the server side, and the `Cache-Control` it keeps, is in the [server README](../../server/README.md#image-delivery).
 
-`e2e/tests/storefront.viewer-performance.spec.ts` holds the drawing budget — time to the first page, the response and the drawn page of a page turn, and a cumulative layout shift of zero — against a seeded episode served through the server's image routes. The numbers, what each one covers, and how to measure them again are in [`e2e/README.md`](../../e2e/README.md).
+`e2e/tests/storefront.viewer-performance.spec.ts` holds the drawing budget — time to the first page, the response and the drawn page of a page turn, and a cumulative layout shift of zero — against two seeded episodes served through the server's image routes, one with its pages delivered whole and one with them shuffled. The numbers, what each one covers, and how to measure them again are in [`e2e/README.md`](../../e2e/README.md).
 
 ### Brand images
 

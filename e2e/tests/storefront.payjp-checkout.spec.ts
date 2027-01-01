@@ -22,7 +22,7 @@ import {
   WEB_ADMIN_PAYJP_BASE_URL,
   WEB_STOREFRONT_PAYJP_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodePageImage, lockedMessage } from "../src/viewer";
 
 /**
  * A reader buying an episode through PAY.JP, against the stack's stand-in for
@@ -128,7 +128,7 @@ test.describe("web-storefront PAY.JP checkout", () => {
         url.searchParams.get("checkout") === "success"
     );
     await expect(
-      episodePageCanvas(page, PAYJP_CHECKOUT_EPISODE.title, 1)
+      episodePageImage(page, PAYJP_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
     expect(purchasesOf(PAYJP_CHECKOUT_READER.publicId)).toBe(1);

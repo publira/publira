@@ -39,7 +39,7 @@ import {
 } from "../src/urls";
 import {
   episodeBody,
-  episodePageCanvas,
+  episodePageImage,
   lockedMessage,
   turnToEndPage,
 } from "../src/viewer";
@@ -110,7 +110,7 @@ const paidNotice = (page: Page) =>
 
 /** The episode's first page drawn, which only a reader it is open to sees. */
 const expectEpisodeOpen = async (page: Page, title: string) => {
-  await expect(episodePageCanvas(page, title, 1)).toBeVisible();
+  await expect(episodePageImage(page, title, 1)).toBeVisible();
   await expect(lockedMessage(page)).toHaveCount(0);
 };
 
