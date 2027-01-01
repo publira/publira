@@ -22,7 +22,7 @@ name: publira-e2e
 # one's database: the compose-project lease disappears with its holder process,
 # while this label lives exactly as long as the container carrying it.
 x-run-dir-label: &run-dir-label
-  com.publira.e2e.run-dir: "${PUBLIRA_E2E_RUN_DIR:-}"
+  dev.publira.e2e.run-dir: "${PUBLIRA_E2E_RUN_DIR:-}"
 
 # What every emulator under emulators/ shares. Each is a service of its own,
 # named as its package's directory is, from an image of its own that
@@ -205,7 +205,7 @@ services:
     image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_EDGE_PORT:-3080}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_EDGE_PORT:-3080}"
     network_mode: host
     command:
       # Loopback, like every published port above: a bare `:port` would listen
@@ -253,7 +253,7 @@ services:
       context: ./browser
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_BROWSER_PORT:-3090}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_BROWSER_PORT:-3090}"
     network_mode: host
     init: true
     # Chromium's renderer processes share memory through /dev/shm, which is
@@ -285,7 +285,7 @@ services:
         APP_PATH: emulators/disposable-email-domains
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT:-}"
 
@@ -297,7 +297,7 @@ services:
         APP_PATH: emulators/apple-sign-in
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_APPLE_SIGN_IN_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_APPLE_SIGN_IN_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_APPLE_SIGN_IN_PORT:-}"
       PUBLIRA_E2E_APPLE_SIGN_IN_KEY_FILE: /keys/key.pem
@@ -313,7 +313,7 @@ services:
         APP_PATH: emulators/google-sign-in
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT:-}"
       PUBLIRA_E2E_GOOGLE_SIGN_IN_KEY_FILE: /keys/key.pem
@@ -329,7 +329,7 @@ services:
         APP_PATH: emulators/microsoft-sign-in
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT:-}"
       PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE: /keys/key.pem
@@ -345,7 +345,7 @@ services:
         APP_PATH: emulators/stripe
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_STRIPE_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_STRIPE_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_STRIPE_PORT:-}"
 
@@ -357,7 +357,7 @@ services:
         APP_PATH: emulators/google-tag-gateway
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-}"
 
@@ -369,7 +369,7 @@ services:
         APP_PATH: emulators/paidy
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_PAIDY_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_PAIDY_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_PAIDY_PORT:-}"
 
@@ -381,7 +381,7 @@ services:
         APP_PATH: emulators/payjp
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_PAYJP_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_PAYJP_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_PAYJP_PORT:-}"
 
@@ -393,7 +393,7 @@ services:
         APP_PATH: emulators/paypay
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_PAYPAY_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_PAYPAY_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_PAYPAY_PORT:-}"
 
@@ -405,7 +405,7 @@ services:
         APP_PATH: emulators/app-store
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_APP_STORE_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_APP_STORE_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_APP_STORE_PORT:-}"
       PUBLIRA_E2E_APP_STORE_DIR: /chain
@@ -420,7 +420,7 @@ services:
         APP_PATH: emulators/google-play
     labels:
       <<: *run-dir-label
-      com.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_PLAY_PORT:-}"
+      dev.publira.e2e.host-port: "${PUBLIRA_E2E_GOOGLE_PLAY_PORT:-}"
     environment:
       PORT: "${PUBLIRA_E2E_GOOGLE_PLAY_PORT:-}"
       PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE: /keys/key.pem

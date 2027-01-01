@@ -176,7 +176,7 @@ fi
 while read -r name port; do
   service="$(sed -n "/^  ${name}:\$/,/^\$/p" "${PUBLIRA_E2E_DIR}/compose.yaml")"
   if grep -qF "PORT: \"\${${port%%=*}:-}\"" <<< "${service}" &&
-    grep -qF "com.publira.e2e.host-port: \"\${${port%%=*}:-}\"" <<< "${service}"; then
+    grep -qF "dev.publira.e2e.host-port: \"\${${port%%=*}:-}\"" <<< "${service}"; then
     pass "the ${name} service takes its port from ${port%%=*}"
   else
     fail "the ${name} service does not take its port and its label from ${port%%=*}"
@@ -595,7 +595,7 @@ for arg in "$@"; do
     fi
     exit 0
   fi
-  if [[ "${arg}" == label=com.publira.e2e.host-port=* ]]; then
+  if [[ "${arg}" == label=dev.publira.e2e.host-port=* ]]; then
     if [[ "${arg##*=}" == "${PUBLIRA_STUB_SERVICE_PORT:-}" ]]; then
       echo 0123456789ab
     fi

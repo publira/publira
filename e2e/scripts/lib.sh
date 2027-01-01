@@ -502,7 +502,7 @@ e2e_find_foreign_stack() {
     fi
   done < <(docker ps --all \
     --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" \
-    --format '{{.Label "com.publira.e2e.run-dir"}}' 2> /dev/null | sort -u)
+    --format '{{.Label "dev.publira.e2e.run-dir"}}' 2> /dev/null | sort -u)
   return "${found}"
 }
 
@@ -595,7 +595,7 @@ e2e_host_service_is_running() {
   docker ps --quiet \
     --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" \
     --filter "label=com.docker.compose.service=${service}" \
-    --filter "label=com.publira.e2e.host-port=${port}" 2> /dev/null | grep . > /dev/null
+    --filter "label=dev.publira.e2e.host-port=${port}" 2> /dev/null | grep . > /dev/null
 }
 
 # Refuse to start a service that uses the host's network on a port something
