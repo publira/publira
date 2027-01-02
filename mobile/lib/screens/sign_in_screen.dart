@@ -129,6 +129,16 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
+  /// The sign-up form, in place of this one: its way back to sign-in replaces
+  /// it in turn, and a form left under them would be what the reader goes back
+  /// to once signed in.
+  void _openSignUp() {
+    replaceScreen(
+      context,
+      AppRoutes.signUpPath(returnTo: widget.returnTo ?? _openedFrom(context)),
+    );
+  }
+
   /// The contact form, which a guest can send too.
   void _openContact() {
     context.openInTab(AppRoutes.accountContact);
@@ -268,7 +278,7 @@ class _SignInScreenState extends State<SignInScreen> {
           const SizedBox(height: 8),
           OutlinedButton(
             key: const ValueKey('sign-in-to-sign-up'),
-            onPressed: () => context.pushInTab(AppRoutes.signUp),
+            onPressed: _openSignUp,
             child: AutospacedText(messages.signInSignUp),
           ),
         ],
@@ -287,12 +297,44 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 }
 
+/// The screens on the stack below the one [context] is on, nearest first.
+Iterable<String> _locationsBelow(BuildContext context) {
+  Iterable<RouteMatch> screens(List<RouteMatchBase> matches) => matches.expand(
+    (match) => switch (match) {
+      ShellRouteMatch(:final matches) => screens(matches),
+      final RouteMatch match => [match],
+      _ => const [],
+    },
+  );
+  final stack = screens(
+    GoRouter.of(context).routerDelegate.currentConfiguration.matches,
+  ).toList();
+  return stack.reversed.skip(1).map((match) => match.matchedLocation);
+}
+
+/// The screen that sent a reader to sign in without naming where to return,
+/// past the other account forms, and `null` when it is a tab's own.
+String? _openedFrom(BuildContext context) {
+  final tab = AppTab.of(context);
+  const forms = {
+    AppRoutes.signIn,
+    AppRoutes.resetPassword,
+    AppRoutes.resendVerification,
+  };
+  return _locationsBelow(context)
+      .map(tab.locationOf)
+      .firstWhere((location) => !forms.contains(location), orElse: () => null);
+}
+
 /// Leaves a sign-in screen for [returnTo], in its place so going back does not
 /// land on it, or else for whatever asked for a signed-in reader: a locked
 /// episode reloads its body from there, and the catalog picks up the account
-/// entry point.
+/// entry point. A [returnTo] that is the screen below is gone back to, rather
+/// than opened a second time over itself.
 void leaveSignIn(BuildContext context, String? returnTo) {
-  if (returnTo != null) {
+  if (returnTo != null &&
+      _locationsBelow(context).firstOrNull !=
+          AppTab.of(context).locate(returnTo)) {
     replaceScreen(context, returnTo);
     return;
   }
