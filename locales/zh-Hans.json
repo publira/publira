@@ -7955,7 +7955,7 @@
       "manage_billing": "管理付款",
       "manage_subscription": "管理订阅",
       "manage_subscription_failed": "无法打开商店的订阅页面。请重试。",
-      "name": "昵称",
+      "name": "显示名称",
       "name_unset": "未设置",
       "notification_category_announcements": "公告",
       "notification_category_comments": "我的评论",
@@ -8727,7 +8727,8 @@
       },
       "failed": "无法创建您的账户。请检查您输入的内容。",
       "have_account": "已经有账户了？",
-      "name_label": "昵称",
+      "name_help": "会与您的评论一起显示给所有人。之后可以在账户页面中更改。",
+      "name_label": "显示名称",
       "password_confirm_label": "确认密码",
       "submit": "注册",
       "title": "注册"
@@ -8775,6 +8776,7 @@
     },
     "edit_name": {
       "failed": "无法更新您的个人资料。请重试。",
+      "help": "会与您的评论一起显示给所有人。",
       "label": "显示名称",
       "save": "保存",
       "title": "显示名称",

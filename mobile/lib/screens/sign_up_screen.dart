@@ -246,6 +246,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
             controller: _nameController,
             decoration: InputDecoration(
               label: AutospacedText(messages.signUpNameLabel),
+              helper: AutospacedText(messages.signUpNameHelp),
+              helperMaxLines: 4,
               border: const OutlineInputBorder(),
             ),
             autofillHints: const [AutofillHints.name],

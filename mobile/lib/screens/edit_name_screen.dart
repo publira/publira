@@ -110,6 +110,8 @@ class _EditNameScreenState extends State<EditNameScreen> {
                           controller: _nameController,
                           decoration: InputDecoration(
                             label: AutospacedText(messages.editNameLabel),
+                            helper: AutospacedText(messages.editNameHelp),
+                            helperMaxLines: 4,
                             border: const OutlineInputBorder(),
                           ),
                           autofillHints: const [AutofillHints.name],

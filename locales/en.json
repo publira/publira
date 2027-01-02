@@ -7955,7 +7955,7 @@
       "manage_billing": "Manage billing",
       "manage_subscription": "Manage subscription",
       "manage_subscription_failed": "Could not open the store's subscriptions. Try again.",
-      "name": "Name",
+      "name": "Display name",
       "name_unset": "Not set",
       "notification_category_announcements": "Announcements",
       "notification_category_comments": "Your comments",
@@ -8727,7 +8727,8 @@
       },
       "failed": "Could not create your account. Please check what you entered.",
       "have_account": "Already have an account?",
-      "name_label": "Name",
+      "name_help": "Shown beside your comments, where anyone can see it. You can change it later on the Account screen.",
+      "name_label": "Display name",
       "password_confirm_label": "Confirm password",
       "submit": "Sign up",
       "title": "Sign up"
@@ -8775,6 +8776,7 @@
     },
     "edit_name": {
       "failed": "Could not update your profile. Try again.",
+      "help": "Shown beside your comments, where anyone can see it.",
       "label": "Display name",
       "save": "Save",
       "title": "Display name",

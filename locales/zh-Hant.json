@@ -7955,7 +7955,7 @@
       "manage_billing": "管理付款",
       "manage_subscription": "管理訂閱",
       "manage_subscription_failed": "無法開啟商店的訂閱頁面。請重試。",
-      "name": "名稱",
+      "name": "顯示名稱",
       "name_unset": "未設定",
       "notification_category_announcements": "公告",
       "notification_category_comments": "我的留言",
@@ -8727,7 +8727,8 @@
       },
       "failed": "無法建立您的帳戶。請檢查您輸入的內容。",
       "have_account": "已經有帳戶了嗎？",
-      "name_label": "名稱",
+      "name_help": "會與您的留言一起顯示給所有人。之後可以在帳戶頁面中變更。",
+      "name_label": "顯示名稱",
       "password_confirm_label": "確認密碼",
       "submit": "註冊",
       "title": "註冊"
@@ -8775,6 +8776,7 @@
     },
     "edit_name": {
       "failed": "無法更新您的個人資料。請重試。",
+      "help": "會與您的留言一起顯示給所有人。",
       "label": "顯示名稱",
       "save": "儲存",
       "title": "顯示名稱",

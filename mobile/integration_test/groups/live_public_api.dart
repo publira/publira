@@ -1905,10 +1905,7 @@ void livePublicApi() {
           find.byKey(const ValueKey('sign-up-password-confirm')),
           'live-signup-password',
         );
-        await tapReachable(
-          tester,
-          find.byKey(const ValueKey('sign-up-submit')),
-        );
+        await tapVisible(tester, find.byKey(const ValueKey('sign-up-submit')));
         await pumpUntilFound(
           tester,
           find.byKey(const ValueKey('sign-up-pending')),
