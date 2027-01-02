@@ -1628,11 +1628,12 @@ type Querier interface {
 	GetPlatformWebPushConfig(ctx context.Context) (PlatformWebpushConfig, error)
 	// GetPublishedEpisodeForTenant, previewed.
 	GetPreviewedEpisodeForTenant(ctx context.Context, arg GetPreviewedEpisodeForTenantParams) (GetPreviewedEpisodeForTenantRow, error)
-	// What an episode will open to everyone once it is public: whether any surface
-	// shows it, and whether its body is free at the instant it opens. image-server
-	// reads it for a previewed media token, in place of the publication state and
-	// beside the free body the image queries answer.
-	GetPreviewedEpisodeOpening(ctx context.Context, arg GetPreviewedEpisodeOpeningParams) (GetPreviewedEpisodeOpeningRow, error)
+	// What a previewed media token opens of one page, which image-server reads in
+	// place of the publication state and the access the image queries answer for
+	// this moment: whether any surface will show the episode, and whether the page
+	// will be open to the reader, or to a guest with a NULL user_id, once it is
+	// public. A free window open now and closed by then opens nothing.
+	GetPreviewedEpisodeImageAccess(ctx context.Context, arg GetPreviewedEpisodeImageAccessParams) (GetPreviewedEpisodeImageAccessRow, error)
 	// GetPublishedSeriesAgeRating, previewed.
 	GetPreviewedSeriesAgeRating(ctx context.Context, arg GetPreviewedSeriesAgeRatingParams) (GetPreviewedSeriesAgeRatingRow, error)
 	// The reads of the series page and the episode page as a preview grant answers

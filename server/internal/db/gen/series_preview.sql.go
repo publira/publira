@@ -243,40 +243,53 @@ func (q *Queries) GetPreviewedEpisodeForTenant(ctx context.Context, arg GetPrevi
 	return i, err
 }
 
-const GetPreviewedEpisodeOpening = `-- name: GetPreviewedEpisodeOpening :one
+const GetPreviewedEpisodeImageAccess = `-- name: GetPreviewedEpisodeImageAccess :one
 SELECT EXISTS (
         SELECT 1
         FROM episode_surfaces es
         WHERE es.episode_id = e.id
     ) AS is_shown,
-    EXISTS (
-        SELECT 1
-        FROM previewed_free_episodes fe
-        WHERE fe.episode_id = e.id
-    ) AS is_free
-FROM episodes e
-WHERE e.tenant_id = $1
-    AND e.id = $2
+    (
+        EXISTS (
+            SELECT 1
+            FROM previewed_free_episodes fe
+            WHERE fe.episode_id = e.id
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM episode_grants g
+            WHERE g.tenant_id = e.tenant_id
+                AND g.user_id = $1::uuid
+                AND g.episode_id = e.id
+        )
+        OR episode_page_in_preview(e.id, ei.id)
+    )::boolean AS has_access
+FROM episode_images ei
+    JOIN episodes e ON e.id = ei.episode_id
+WHERE ei.tenant_id = $2
+    AND ei.id = $3
 `
 
-type GetPreviewedEpisodeOpeningParams struct {
-	TenantID  uuid.UUID `json:"tenant_id"`
-	EpisodeID uuid.UUID `json:"episode_id"`
+type GetPreviewedEpisodeImageAccessParams struct {
+	UserID   uuid.NullUUID `json:"user_id"`
+	TenantID uuid.UUID     `json:"tenant_id"`
+	ImageID  uuid.UUID     `json:"image_id"`
 }
 
-type GetPreviewedEpisodeOpeningRow struct {
-	IsShown bool `json:"is_shown"`
-	IsFree  bool `json:"is_free"`
+type GetPreviewedEpisodeImageAccessRow struct {
+	IsShown   bool `json:"is_shown"`
+	HasAccess bool `json:"has_access"`
 }
 
-// What an episode will open to everyone once it is public: whether any surface
-// shows it, and whether its body is free at the instant it opens. image-server
-// reads it for a previewed media token, in place of the publication state and
-// beside the free body the image queries answer.
-func (q *Queries) GetPreviewedEpisodeOpening(ctx context.Context, arg GetPreviewedEpisodeOpeningParams) (GetPreviewedEpisodeOpeningRow, error) {
-	row := q.db.QueryRowContext(ctx, GetPreviewedEpisodeOpening, arg.TenantID, arg.EpisodeID)
-	var i GetPreviewedEpisodeOpeningRow
-	err := row.Scan(&i.IsShown, &i.IsFree)
+// What a previewed media token opens of one page, which image-server reads in
+// place of the publication state and the access the image queries answer for
+// this moment: whether any surface will show the episode, and whether the page
+// will be open to the reader, or to a guest with a NULL user_id, once it is
+// public. A free window open now and closed by then opens nothing.
+func (q *Queries) GetPreviewedEpisodeImageAccess(ctx context.Context, arg GetPreviewedEpisodeImageAccessParams) (GetPreviewedEpisodeImageAccessRow, error) {
+	row := q.db.QueryRowContext(ctx, GetPreviewedEpisodeImageAccess, arg.UserID, arg.TenantID, arg.ImageID)
+	var i GetPreviewedEpisodeImageAccessRow
+	err := row.Scan(&i.IsShown, &i.HasAccess)
 	return i, err
 }
 

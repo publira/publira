@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/auth"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -118,6 +120,90 @@ func TestDBEpisodeImageHoldsAPreviewedTokenToItsReader(t *testing.T) {
 			rec := env.get(t, "/images/episodes/"+tc.page.String()+previewedTokenQuery(t, env.tenant.ID, tc.episodeID, tc.user))
 			if rec.Code != tc.want {
 				t.Fatalf("status = %d, want %d (body = %q)", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// A previewed page is open on the terms its episode will have once it is
+// public, as the API says of it, and not on those of today: an episode already
+// published inside a series still to come has a free window of its own running.
+func TestDBEpisodeImageJudgesAPreviewedTokenAtTheOpening(t *testing.T) {
+	env := newPreviewDBEnv(t)
+	now := time.Now()
+	opensAt := now.Add(7 * 24 * time.Hour)
+	series := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Upcoming", Published: true, PublishedAt: opensAt})
+	episode := func(publicID string, freeFrom, freeUntil time.Time) uuid.UUID {
+		seeded := env.pg.SeedEpisode(t, env.tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: publicID, Title: publicID, Price: 500, Status: testutil.EpisodeStatusPublished})
+		env.pg.SeedEpisodeFreeWindow(t, env.tenant.ID, seeded.ID, freeFrom, freeUntil)
+		return seeded.ID
+	}
+	freeNow := episode("EPFREENOW001", now.Add(-time.Hour), now.Add(time.Hour))
+	freeThen := episode("EPFREETHEN01", opensAt.Add(-time.Hour), opensAt.Add(time.Hour))
+	freeNowPage, freeThenPage := env.seedPage(t, freeNow, 1), env.seedPage(t, freeThen, 1)
+	reader := env.pg.SeedEndUser(t, env.tenant.ID, "READERA00001", "reader@tenant-a.example.com", "Reader")
+
+	for name, tc := range map[string]struct {
+		page, episodeID uuid.UUID
+		user            *testutil.TenantUser
+		want            int
+	}{
+		"a guest, free only until it opens":  {freeNowPage, freeNow, nil, http.StatusForbidden},
+		"a reader, free only until it opens": {freeNowPage, freeNow, &reader, http.StatusForbidden},
+		"a guest, free when it opens":        {freeThenPage, freeThen, nil, http.StatusOK},
+		"a reader, free when it opens":       {freeThenPage, freeThen, &reader, http.StatusOK},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := env.get(t, "/images/episodes/"+tc.page.String()+previewedTokenQuery(t, env.tenant.ID, tc.episodeID, tc.user))
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (body = %q)", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// countingFactory counts the requests its queries were opened for.
+type countingFactory struct {
+	TenantScopedQuerierFactory
+	opened atomic.Int32
+}
+
+func (f *countingFactory) ForTenant(ctx context.Context, tenantID uuid.UUID) (TenantScopedQuerier, func(), error) {
+	f.opened.Add(1)
+	return f.TenantScopedQuerierFactory.ForTenant(ctx, tenantID)
+}
+
+// The blurred preview may be answered on the replica, except under a previewed
+// token: staff preview what they have just saved.
+func TestDBEpisodePreviewReadsAPreviewedTokenOnThePrimary(t *testing.T) {
+	env := newPreviewDBEnv(t)
+	series := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Published", Published: true})
+	episode := env.pg.SeedEpisode(t, env.tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEPAY01", Title: "Paid", Status: testutil.EpisodeStatusPublished, Price: 500})
+	page := env.seedPage(t, episode.ID, 1)
+
+	publicDB := env.pg.OpenPublicDB(t)
+	primary := &countingFactory{TenantScopedQuerierFactory: NewDBTenantScopedFactory(publicDB, nil)}
+	replica := &countingFactory{TenantScopedQuerierFactory: NewDBTenantScopedFactory(publicDB, nil)}
+	site := SiteDB{Pool: publicDB, Tenants: primary, Reads: replica}
+	env.srv = newTestServerWithSites(t, dbmodels.New(publicDB), site, site, env.store, testutil.TokenManager())
+
+	for _, tc := range []struct {
+		name             string
+		query            string
+		primary, replica int32
+	}{
+		{"no token", "", 0, 1},
+		{"an ordinary token", freeEpisodeTokenQuery(t, env.tenant.ID, episode.ID), 0, 1},
+		{"a previewed token", previewedTokenQuery(t, env.tenant.ID, episode.ID, nil), 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primary.opened.Store(0)
+			replica.opened.Store(0)
+			if rec := env.get(t, "/images/episodes/"+page.String()+"/preview"+tc.query); rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200 (body = %q)", rec.Code, rec.Body.String())
+			}
+			if p, r := primary.opened.Load(), replica.opened.Load(); p != tc.primary || r != tc.replica {
+				t.Fatalf("opened the primary %d and the replica %d times, want %d and %d", p, r, tc.primary, tc.replica)
 			}
 		})
 	}

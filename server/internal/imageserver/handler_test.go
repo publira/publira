@@ -289,8 +289,8 @@ func (s stubTenantQueries) GetEpisodeImagePublicAccessByIDForTenant(context.Cont
 	return s.public, s.publicErr
 }
 
-func (stubTenantQueries) GetPreviewedEpisodeOpening(context.Context, dbmodels.GetPreviewedEpisodeOpeningParams) (dbmodels.GetPreviewedEpisodeOpeningRow, error) {
-	return dbmodels.GetPreviewedEpisodeOpeningRow{}, nil
+func (stubTenantQueries) GetPreviewedEpisodeImageAccess(context.Context, dbmodels.GetPreviewedEpisodeImageAccessParams) (dbmodels.GetPreviewedEpisodeImageAccessRow, error) {
+	return dbmodels.GetPreviewedEpisodeImageAccessRow{}, nil
 }
 
 // GetEpisodePreviewImageByIDForTenant answers for the one page it holds and

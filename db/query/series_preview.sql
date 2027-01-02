@@ -483,21 +483,33 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
 ORDER BY e.order_index ASC,
     e.id ASC;
 
--- name: GetPreviewedEpisodeOpening :one
--- What an episode will open to everyone once it is public: whether any surface
--- shows it, and whether its body is free at the instant it opens. image-server
--- reads it for a previewed media token, in place of the publication state and
--- beside the free body the image queries answer.
+-- name: GetPreviewedEpisodeImageAccess :one
+-- What a previewed media token opens of one page, which image-server reads in
+-- place of the publication state and the access the image queries answer for
+-- this moment: whether any surface will show the episode, and whether the page
+-- will be open to the reader, or to a guest with a NULL user_id, once it is
+-- public. A free window open now and closed by then opens nothing.
 SELECT EXISTS (
         SELECT 1
         FROM episode_surfaces es
         WHERE es.episode_id = e.id
     ) AS is_shown,
-    EXISTS (
-        SELECT 1
-        FROM previewed_free_episodes fe
-        WHERE fe.episode_id = e.id
-    ) AS is_free
-FROM episodes e
-WHERE e.tenant_id = sqlc.arg('tenant_id')
-    AND e.id = sqlc.arg('episode_id');
+    (
+        EXISTS (
+            SELECT 1
+            FROM previewed_free_episodes fe
+            WHERE fe.episode_id = e.id
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM episode_grants g
+            WHERE g.tenant_id = e.tenant_id
+                AND g.user_id = sqlc.narg('user_id')::uuid
+                AND g.episode_id = e.id
+        )
+        OR episode_page_in_preview(e.id, ei.id)
+    )::boolean AS has_access
+FROM episode_images ei
+    JOIN episodes e ON e.id = ei.episode_id
+WHERE ei.tenant_id = sqlc.arg('tenant_id')
+    AND ei.id = sqlc.arg('image_id');

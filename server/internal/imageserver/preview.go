@@ -51,7 +51,14 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
+	// A preview is read on the primary, as the API reads the one its token
+	// came with.
+	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
+	openQueries := h.readQueries
+	if previewedEpisodeID.Valid {
+		openQueries = h.tenantQueries
+	}
+	tenantQueries, cleanup, err := openQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
 		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -59,7 +66,6 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 	}
 	defer cleanup()
 
-	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
 	page, err := tenantQueries.GetEpisodePreviewImageByIDForTenant(ctx, dbmodels.GetEpisodePreviewImageByIDForTenantParams{
 		ID:        mediaID,
 		TenantID:  tenant.ID,
@@ -74,13 +80,15 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	opening, err := previewedEpisodeOpening(ctx, tenantQueries, tenant.ID, page.EpisodeID, previewedEpisodeID)
-	if err != nil {
-		h.logRequestError(ctx, "failed to get what a previewed episode will open", err, "media_id", mediaID.String())
+	// The rendition is open to whoever may see the episode, so the access to
+	// the page itself is not asked about.
+	var pageAccess bool
+	if err := applyPreview(ctx, tenantQueries, tenant.ID, mediaID, page.EpisodeID, previewedEpisodeID, uuid.NullUUID{}, &page.IsPublished, &pageAccess); err != nil {
+		h.logRequestError(ctx, "failed to evaluate previewed image access", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	if !page.IsPublished && !opening.IsShown {
+	if !page.IsPublished {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
