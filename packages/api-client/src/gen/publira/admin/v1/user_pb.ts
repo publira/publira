@@ -4,15 +4,17 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { TenantContext, UserIconVariant } from "../../types/v1/types_pb";
+import type { SubscriptionStatus, TenantContext, UserIconVariant } from "../../types/v1/types_pb";
 import { file_publira_types_v1_types } from "../../types/v1/types_pb";
+import type { InAppPurchaseStore } from "../../v1/catalog_pb";
+import { file_publira_v1_catalog } from "../../v1/catalog_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file publira/admin/v1/user.proto.
  */
 export const file_publira_admin_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChtwdWJsaXJhL2FkbWluL3YxL3VzZXIucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEiTAoPQWRtaW5UZW5hbnRVc2VyEhEKCXB1YmxpY19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHJvbGUYAyABKAkSCgoCaWQYBCABKAkidgoWTGlzdFRlbmFudFVzZXJzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUSDQoFdG9rZW4YBCABKAkidwoXTGlzdFRlbmFudFVzZXJzUmVzcG9uc2USMAoFdXNlcnMYASADKAsyIS5wdWJsaXJhLmFkbWluLnYxLkFkbWluVGVuYW50VXNlchIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJIpUCCgtBZG1pblJlYWRlchIRCglwdWJsaWNfaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRIOCgZzdGF0dXMYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRIZChFlbWFpbF92ZXJpZmllZF9hdBgGIAEoCRISCgpiaXJ0aF9kYXRlGAggASgJEgoKAmlkGAkgASgJEgwKBHJvbGUYCiABKAkSPgoTaWNvbl9pbWFnZV92YXJpYW50cxgLIAMoCzIhLnB1YmxpcmEudHlwZXMudjEuVXNlckljb25WYXJpYW50EhMKC21mYV9lbmFibGVkGAwgASgISgQIBxAIUg5oYXNfYmlydGhfZGF0ZSKWAQoSTGlzdFJlYWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVxdWVyeRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbGltaXQYBCABKAUSDQoFdG9rZW4YBSABKAkSEgoKcmVhZGVyX2lkcxgGIAMoCSJxChNMaXN0UmVhZGVyc1Jlc3BvbnNlEi4KB3JlYWRlcnMYASADKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkiVgoQR2V0UmVhZGVyUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcHVibGljX2lkGAIgASgJIkIKEUdldFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIiawoUU3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkYKFVN1c3BlbmRSZWFkZXJSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIm0KFlVuc3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkgKF1Vuc3VzcGVuZFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIihAEKGVNldFJlYWRlckJpcnRoRGF0ZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhIKCmJpcnRoX2RhdGUYAyABKAkSEQoJcmVhZGVyX2lkGAQgASgJSgQIAhADUglwdWJsaWNfaWQiSwoaU2V0UmVhZGVyQmlydGhEYXRlUmVzcG9uc2USLQoGcmVhZGVyGAEgASgLMh0ucHVibGlyYS5hZG1pbi52MS5BZG1pblJlYWRlciJdChdSZW1vdmVSZWFkZXJJY29uUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcmVhZGVyX2lkGAIgASgJIkkKGFJlbW92ZVJlYWRlckljb25SZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyImoKE0RlbGV0ZVJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIjwKFERlbGV0ZVJlYWRlclJlc3BvbnNlEhEKCXB1YmxpY19pZBgBIAEoCRIRCglyZWFkZXJfaWQYAiABKAkiWwoVUmVzZXRSZWFkZXJNZmFSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglyZWFkZXJfaWQYAiABKAkiRwoWUmVzZXRSZWFkZXJNZmFSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIsIBChNSZWFkZXJXYWl0RnJlZVN0YXRlEhEKCXNlcmllc19pZBgBIAEoCRIYChBzZXJpZXNfcHVibGljX2lkGAIgASgJEhQKDHNlcmllc190aXRsZRgDIAEoCRIPCgdvZmZlcmVkGAQgASgIEhkKEW5leHRfYXZhaWxhYmxlX2F0GAUgASgJEjwKDG9wZW5fdGlja2V0cxgGIAMoCzImLnB1YmxpcmEuYWRtaW4udjEuUmVhZGVyV2FpdEZyZWVUaWNrZXQicAoUUmVhZGVyV2FpdEZyZWVUaWNrZXQSEgoKZXBpc29kZV9pZBgBIAEoCRIZChFlcGlzb2RlX3B1YmxpY19pZBgCIAEoCRIVCg1lcGlzb2RlX3RpdGxlGAMgASgJEhIKCmV4cGlyZXNfYXQYBCABKAkigwEKH0xpc3RSZWFkZXJXYWl0RnJlZVN0YXRlc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgCIAEoCRINCgVsaW1pdBgDIAEoBRINCgV0b2tlbhgEIAEoCSKFAQogTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVzcG9uc2USNQoGc3RhdGVzGAEgAygLMiUucHVibGlyYS5hZG1pbi52MS5SZWFkZXJXYWl0RnJlZVN0YXRlEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkyrggKEEFkbWluVXNlclNlcnZpY2USaAoPTGlzdFRlbmFudFVzZXJzEigucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50VXNlcnNSZXF1ZXN0GikucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50VXNlcnNSZXNwb25zZSIAElwKC0xpc3RSZWFkZXJzEiQucHVibGlyYS5hZG1pbi52MS5MaXN0UmVhZGVyc1JlcXVlc3QaJS5wdWJsaXJhLmFkbWluLnYxLkxpc3RSZWFkZXJzUmVzcG9uc2UiABJWCglHZXRSZWFkZXISIi5wdWJsaXJhLmFkbWluLnYxLkdldFJlYWRlclJlcXVlc3QaIy5wdWJsaXJhLmFkbWluLnYxLkdldFJlYWRlclJlc3BvbnNlIgASgwEKGExpc3RSZWFkZXJXYWl0RnJlZVN0YXRlcxIxLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVxdWVzdBoyLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVzcG9uc2UiABJiCg1TdXNwZW5kUmVhZGVyEiYucHVibGlyYS5hZG1pbi52MS5TdXNwZW5kUmVhZGVyUmVxdWVzdBonLnB1YmxpcmEuYWRtaW4udjEuU3VzcGVuZFJlYWRlclJlc3BvbnNlIgASaAoPVW5zdXNwZW5kUmVhZGVyEigucHVibGlyYS5hZG1pbi52MS5VbnN1c3BlbmRSZWFkZXJSZXF1ZXN0GikucHVibGlyYS5hZG1pbi52MS5VbnN1c3BlbmRSZWFkZXJSZXNwb25zZSIAEnEKElNldFJlYWRlckJpcnRoRGF0ZRIrLnB1YmxpcmEuYWRtaW4udjEuU2V0UmVhZGVyQmlydGhEYXRlUmVxdWVzdBosLnB1YmxpcmEuYWRtaW4udjEuU2V0UmVhZGVyQmlydGhEYXRlUmVzcG9uc2UiABJrChBSZW1vdmVSZWFkZXJJY29uEikucHVibGlyYS5hZG1pbi52MS5SZW1vdmVSZWFkZXJJY29uUmVxdWVzdBoqLnB1YmxpcmEuYWRtaW4udjEuUmVtb3ZlUmVhZGVySWNvblJlc3BvbnNlIgASXwoMRGVsZXRlUmVhZGVyEiUucHVibGlyYS5hZG1pbi52MS5EZWxldGVSZWFkZXJSZXF1ZXN0GiYucHVibGlyYS5hZG1pbi52MS5EZWxldGVSZWFkZXJSZXNwb25zZSIAEmUKDlJlc2V0UmVhZGVyTWZhEicucHVibGlyYS5hZG1pbi52MS5SZXNldFJlYWRlck1mYVJlcXVlc3QaKC5wdWJsaXJhLmFkbWluLnYxLlJlc2V0UmVhZGVyTWZhUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvYWRtaW4vdjE7cHVibGlyYWFkbWludjFiBnByb3RvMw", [file_publira_types_v1_types]);
+  fileDesc("ChtwdWJsaXJhL2FkbWluL3YxL3VzZXIucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEiTAoPQWRtaW5UZW5hbnRVc2VyEhEKCXB1YmxpY19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHJvbGUYAyABKAkSCgoCaWQYBCABKAkidgoWTGlzdFRlbmFudFVzZXJzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUSDQoFdG9rZW4YBCABKAkidwoXTGlzdFRlbmFudFVzZXJzUmVzcG9uc2USMAoFdXNlcnMYASADKAsyIS5wdWJsaXJhLmFkbWluLnYxLkFkbWluVGVuYW50VXNlchIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJIpUCCgtBZG1pblJlYWRlchIRCglwdWJsaWNfaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRIOCgZzdGF0dXMYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRIZChFlbWFpbF92ZXJpZmllZF9hdBgGIAEoCRISCgpiaXJ0aF9kYXRlGAggASgJEgoKAmlkGAkgASgJEgwKBHJvbGUYCiABKAkSPgoTaWNvbl9pbWFnZV92YXJpYW50cxgLIAMoCzIhLnB1YmxpcmEudHlwZXMudjEuVXNlckljb25WYXJpYW50EhMKC21mYV9lbmFibGVkGAwgASgISgQIBxAIUg5oYXNfYmlydGhfZGF0ZSKWAQoSTGlzdFJlYWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVxdWVyeRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbGltaXQYBCABKAUSDQoFdG9rZW4YBSABKAkSEgoKcmVhZGVyX2lkcxgGIAMoCSJxChNMaXN0UmVhZGVyc1Jlc3BvbnNlEi4KB3JlYWRlcnMYASADKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkiVgoQR2V0UmVhZGVyUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcHVibGljX2lkGAIgASgJIkIKEUdldFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIiawoUU3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkYKFVN1c3BlbmRSZWFkZXJSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIm0KFlVuc3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkgKF1Vuc3VzcGVuZFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIihAEKGVNldFJlYWRlckJpcnRoRGF0ZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhIKCmJpcnRoX2RhdGUYAyABKAkSEQoJcmVhZGVyX2lkGAQgASgJSgQIAhADUglwdWJsaWNfaWQiSwoaU2V0UmVhZGVyQmlydGhEYXRlUmVzcG9uc2USLQoGcmVhZGVyGAEgASgLMh0ucHVibGlyYS5hZG1pbi52MS5BZG1pblJlYWRlciJdChdSZW1vdmVSZWFkZXJJY29uUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcmVhZGVyX2lkGAIgASgJIkkKGFJlbW92ZVJlYWRlckljb25SZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyImoKE0RlbGV0ZVJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIjwKFERlbGV0ZVJlYWRlclJlc3BvbnNlEhEKCXB1YmxpY19pZBgBIAEoCRIRCglyZWFkZXJfaWQYAiABKAkiWwoVUmVzZXRSZWFkZXJNZmFSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglyZWFkZXJfaWQYAiABKAkiRwoWUmVzZXRSZWFkZXJNZmFSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIsIBChNSZWFkZXJXYWl0RnJlZVN0YXRlEhEKCXNlcmllc19pZBgBIAEoCRIYChBzZXJpZXNfcHVibGljX2lkGAIgASgJEhQKDHNlcmllc190aXRsZRgDIAEoCRIPCgdvZmZlcmVkGAQgASgIEhkKEW5leHRfYXZhaWxhYmxlX2F0GAUgASgJEjwKDG9wZW5fdGlja2V0cxgGIAMoCzImLnB1YmxpcmEuYWRtaW4udjEuUmVhZGVyV2FpdEZyZWVUaWNrZXQicAoUUmVhZGVyV2FpdEZyZWVUaWNrZXQSEgoKZXBpc29kZV9pZBgBIAEoCRIZChFlcGlzb2RlX3B1YmxpY19pZBgCIAEoCRIVCg1lcGlzb2RlX3RpdGxlGAMgASgJEhIKCmV4cGlyZXNfYXQYBCABKAkigwEKH0xpc3RSZWFkZXJXYWl0RnJlZVN0YXRlc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgCIAEoCRINCgVsaW1pdBgDIAEoBRINCgV0b2tlbhgEIAEoCSKFAQogTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVzcG9uc2USNQoGc3RhdGVzGAEgAygLMiUucHVibGlyYS5hZG1pbi52MS5SZWFkZXJXYWl0RnJlZVN0YXRlEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAki2wIKElJlYWRlclN1YnNjcmlwdGlvbhIKCgJpZBgBIAEoCRIPCgdwbGFuX2lkGAIgASgJEhEKCXBsYW5fbmFtZRgDIAEoCRI0CgZzdGF0dXMYBCABKA4yJC5wdWJsaXJhLnR5cGVzLnYxLlN1YnNjcmlwdGlvblN0YXR1cxISCgpjcmVhdGVkX2F0GAUgASgJEhoKEmN1cnJlbnRfcGVyaW9kX2VuZBgGIAEoCRIcChRjYW5jZWxfYXRfcGVyaW9kX2VuZBgHIAEoCBIQCghlbmRlZF9hdBgIIAEoCRIQCghwcm92aWRlchgJIAEoCRI9ChVpbl9hcHBfcHVyY2hhc2Vfc3RvcmUYCiABKA4yHi5wdWJsaXJhLnYxLkluQXBwUHVyY2hhc2VTdG9yZRIMCgR0ZXN0GAsgASgIEiAKGHByb3ZpZGVyX3N1YnNjcmlwdGlvbl9pZBgMIAEoCSKCAQoeTGlzdFJlYWRlclN1YnNjcmlwdGlvbnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglyZWFkZXJfaWQYAiABKAkSDQoFbGltaXQYAyABKAUSDQoFdG9rZW4YBCABKAkiigEKH0xpc3RSZWFkZXJTdWJzY3JpcHRpb25zUmVzcG9uc2USOwoNc3Vic2NyaXB0aW9ucxgBIAMoCzIkLnB1YmxpcmEuYWRtaW4udjEuUmVhZGVyU3Vic2NyaXB0aW9uEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkysQkKEEFkbWluVXNlclNlcnZpY2USaAoPTGlzdFRlbmFudFVzZXJzEigucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50VXNlcnNSZXF1ZXN0GikucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50VXNlcnNSZXNwb25zZSIAElwKC0xpc3RSZWFkZXJzEiQucHVibGlyYS5hZG1pbi52MS5MaXN0UmVhZGVyc1JlcXVlc3QaJS5wdWJsaXJhLmFkbWluLnYxLkxpc3RSZWFkZXJzUmVzcG9uc2UiABJWCglHZXRSZWFkZXISIi5wdWJsaXJhLmFkbWluLnYxLkdldFJlYWRlclJlcXVlc3QaIy5wdWJsaXJhLmFkbWluLnYxLkdldFJlYWRlclJlc3BvbnNlIgASgwEKGExpc3RSZWFkZXJXYWl0RnJlZVN0YXRlcxIxLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVxdWVzdBoyLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVzcG9uc2UiABKAAQoXTGlzdFJlYWRlclN1YnNjcmlwdGlvbnMSMC5wdWJsaXJhLmFkbWluLnYxLkxpc3RSZWFkZXJTdWJzY3JpcHRpb25zUmVxdWVzdBoxLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlclN1YnNjcmlwdGlvbnNSZXNwb25zZSIAEmIKDVN1c3BlbmRSZWFkZXISJi5wdWJsaXJhLmFkbWluLnYxLlN1c3BlbmRSZWFkZXJSZXF1ZXN0GicucHVibGlyYS5hZG1pbi52MS5TdXNwZW5kUmVhZGVyUmVzcG9uc2UiABJoCg9VbnN1c3BlbmRSZWFkZXISKC5wdWJsaXJhLmFkbWluLnYxLlVuc3VzcGVuZFJlYWRlclJlcXVlc3QaKS5wdWJsaXJhLmFkbWluLnYxLlVuc3VzcGVuZFJlYWRlclJlc3BvbnNlIgAScQoSU2V0UmVhZGVyQmlydGhEYXRlEisucHVibGlyYS5hZG1pbi52MS5TZXRSZWFkZXJCaXJ0aERhdGVSZXF1ZXN0GiwucHVibGlyYS5hZG1pbi52MS5TZXRSZWFkZXJCaXJ0aERhdGVSZXNwb25zZSIAEmsKEFJlbW92ZVJlYWRlckljb24SKS5wdWJsaXJhLmFkbWluLnYxLlJlbW92ZVJlYWRlckljb25SZXF1ZXN0GioucHVibGlyYS5hZG1pbi52MS5SZW1vdmVSZWFkZXJJY29uUmVzcG9uc2UiABJfCgxEZWxldGVSZWFkZXISJS5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVJlYWRlclJlcXVlc3QaJi5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVJlYWRlclJlc3BvbnNlIgASZQoOUmVzZXRSZWFkZXJNZmESJy5wdWJsaXJhLmFkbWluLnYxLlJlc2V0UmVhZGVyTWZhUmVxdWVzdBooLnB1YmxpcmEuYWRtaW4udjEuUmVzZXRSZWFkZXJNZmFSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9hZG1pbi92MTtwdWJsaXJhYWRtaW52MWIGcHJvdG8z", [file_publira_types_v1_types, file_publira_v1_catalog]);
 
 /**
  * @generated from message publira.admin.v1.AdminTenantUser
@@ -749,6 +751,187 @@ export const ListReaderWaitFreeStatesResponseSchema: GenMessage<ListReaderWaitFr
   messageDesc(file_publira_admin_v1_user, 23);
 
 /**
+ * One subscription a reader holds or has held, as the payment provider or the
+ * store that bills it last reported it.
+ *
+ * @generated from message publira.admin.v1.ReaderSubscription
+ */
+export type ReaderSubscription = Message<"publira.admin.v1.ReaderSubscription"> & {
+  /**
+   * The subscription's primary key, a UUID.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * The plan it bills, published or not, by its primary key
+   * (AdminSubscriptionPlan.id) and the name it has now.
+   *
+   * @generated from field: string plan_id = 2;
+   */
+  planId: string;
+
+  /**
+   * @generated from field: string plan_name = 3;
+   */
+  planName: string;
+
+  /**
+   * @generated from field: publira.types.v1.SubscriptionStatus status = 4;
+   */
+  status: SubscriptionStatus;
+
+  /**
+   * RFC 3339; when the subscription started, which is when it was first
+   * recorded.
+   *
+   * @generated from field: string created_at = 5;
+   */
+  createdAt: string;
+
+  /**
+   * RFC 3339; the end of the period paid for, or of the grace period a past
+   * due subscription is given to pay. Empty when none was reported.
+   *
+   * @generated from field: string current_period_end = 6;
+   */
+  currentPeriodEnd: string;
+
+  /**
+   * Whether it is set to end at current_period_end rather than renew. It
+   * stays true once the subscription has ended that way.
+   *
+   * @generated from field: bool cancel_at_period_end = 7;
+   */
+  cancelAtPeriodEnd: boolean;
+
+  /**
+   * RFC 3339; when the subscription ended, which is before current_period_end
+   * for one canceled at once. Empty while it has not ended, and for an ended
+   * one whose end was not reported, or was recorded by a release that did not
+   * keep it.
+   *
+   * @generated from field: string ended_at = 8;
+   */
+  endedAt: string;
+
+  /**
+   * The payment provider that bills it, as its declaration names it
+   * ("stripe"). Empty for a subscription a store bills.
+   *
+   * @generated from field: string provider = 9;
+   */
+  provider: string;
+
+  /**
+   * The store that bills it. Unspecified for a subscription a payment
+   * provider bills.
+   *
+   * @generated from field: publira.v1.InAppPurchaseStore in_app_purchase_store = 10;
+   */
+  inAppPurchaseStore: InAppPurchaseStore;
+
+  /**
+   * True for a subscription made in the provider's or the store's test mode,
+   * which no money reaches the tenant through.
+   *
+   * @generated from field: bool test = 11;
+   */
+  test: boolean;
+
+  /**
+   * The provider's or the store's own ID of the subscription: a Subscription
+   * on Stripe, the original transaction on the App Store, and a purchase token
+   * on Google Play.
+   *
+   * @generated from field: string provider_subscription_id = 12;
+   */
+  providerSubscriptionId: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.ReaderSubscription.
+ * Use `create(ReaderSubscriptionSchema)` to create a new message.
+ */
+export const ReaderSubscriptionSchema: GenMessage<ReaderSubscription> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 24);
+
+/**
+ * Cursor pagination. Field shape and token rules: proto/README.md.
+ *
+ * @generated from message publira.admin.v1.ListReaderSubscriptionsRequest
+ */
+export type ListReaderSubscriptionsRequest = Message<"publira.admin.v1.ListReaderSubscriptionsRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * The reader's primary key (AdminReader.id).
+   *
+   * @generated from field: string reader_id = 2;
+   */
+  readerId: string;
+
+  /**
+   * Max items in one page. <= 0 or > 100 falls back to 20.
+   *
+   * @generated from field: int32 limit = 3;
+   */
+  limit: number;
+
+  /**
+   * Opaque token from a previous response. Empty for the first page. A token
+   * issued for another reader is invalid_argument.
+   *
+   * @generated from field: string token = 4;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.ListReaderSubscriptionsRequest.
+ * Use `create(ListReaderSubscriptionsRequestSchema)` to create a new message.
+ */
+export const ListReaderSubscriptionsRequestSchema: GenMessage<ListReaderSubscriptionsRequest> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 25);
+
+/**
+ * @generated from message publira.admin.v1.ListReaderSubscriptionsResponse
+ */
+export type ListReaderSubscriptionsResponse = Message<"publira.admin.v1.ListReaderSubscriptionsResponse"> & {
+  /**
+   * Newest first, by created_at.
+   *
+   * @generated from field: repeated publira.admin.v1.ReaderSubscription subscriptions = 1;
+   */
+  subscriptions: ReaderSubscription[];
+
+  /**
+   * Token for the previous page. Empty on the first page.
+   *
+   * @generated from field: string previous_token = 2;
+   */
+  previousToken: string;
+
+  /**
+   * Token for the next page. Empty on the last page.
+   *
+   * @generated from field: string next_token = 3;
+   */
+  nextToken: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.ListReaderSubscriptionsResponse.
+ * Use `create(ListReaderSubscriptionsResponseSchema)` to create a new message.
+ */
+export const ListReaderSubscriptionsResponseSchema: GenMessage<ListReaderSubscriptionsResponse> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 26);
+
+/**
  * @generated from service publira.admin.v1.AdminUserService
  */
 export const AdminUserService: GenService<{
@@ -802,6 +985,20 @@ export const AdminUserService: GenService<{
     methodKind: "unary";
     input: typeof ListReaderWaitFreeStatesRequestSchema;
     output: typeof ListReaderWaitFreeStatesResponseSchema;
+  },
+  /**
+   * Lists the subscriptions a reader holds or has held, whoever bills them,
+   * for staff answering a question about one. It answers them as recorded and
+   * asks neither the payment provider nor a store. not_found as GetReader.
+   *
+   * Minimum role: tenant_admin.
+   *
+   * @generated from rpc publira.admin.v1.AdminUserService.ListReaderSubscriptions
+   */
+  listReaderSubscriptions: {
+    methodKind: "unary";
+    input: typeof ListReaderSubscriptionsRequestSchema;
+    output: typeof ListReaderSubscriptionsResponseSchema;
   },
   /**
    * Suspends an account and ends every session it holds. Suspending an account

@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -1320,6 +1321,20 @@ func TestDBProcessPaymentWebhookOwesTheReaderOneMailWhenTheSubscriptionEnds(t *t
 	gaveUpAt := canceledAt.Add(time.Minute)
 	end(t, subscriptionOf("sub_given_up", "past_due"), gaveUpAt)
 
+	for stripeID, want := range map[string]time.Time{
+		"sub_canceled_at_once":       canceledAt,
+		"sub_canceled_at_period_end": periodEnd,
+		"sub_given_up":               gaveUpAt,
+	} {
+		var endedAt sql.NullTime
+		if err := f.pg.DB.QueryRowContext(context.Background(), "SELECT ended_at FROM subscriptions WHERE id = $1", recordedID(t, stripeID)).Scan(&endedAt); err != nil {
+			t.Fatalf("read the end of %s: %v", stripeID, err)
+		}
+		if !endedAt.Valid || !endedAt.Time.Equal(want) {
+			t.Errorf("%s is recorded as ended at %+v, want %s", stripeID, endedAt, want)
+		}
+	}
+
 	mails := f.subscriptionEndedMails(t)
 	if len(mails) != 3 {
 		t.Fatalf("ended subscription mails = %d, want one per subscription however often its end is delivered", len(mails))
@@ -1354,5 +1369,31 @@ func TestDBProcessPaymentWebhookOwesTheReaderOneMailWhenTheSubscriptionEnds(t *t
 	deliver(t, "the end of the orphaned subscription", payload, headers, 1)
 	if got := len(f.subscriptionEndedMails(t)); got != 3 {
 		t.Fatalf("ended subscription mails after the reader is gone = %d, want none for them", got)
+	}
+}
+
+// A subscription is recorded in the mode Stripe holds it in, and has no end
+// until it ends.
+func TestDBStripeSubscriptionIsRecordedInItsMode(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	for stripeID, test := range map[string]bool{"sub_live": false, "sub_test": true} {
+		payload, headers := f.stripe.SubscriptionUpdated(t, f.credentials, stripetest.Subscription{
+			ID:               stripeID,
+			CustomerID:       "cus_mode",
+			PriceID:          "price_monthly",
+			Status:           "active",
+			CurrentPeriodEnd: time.Now().Add(30 * 24 * time.Hour).Unix(),
+			Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+			Test:             test,
+		})
+		if err := f.deliver(t, payload, headers); err != nil {
+			t.Fatalf("deliver the update of %s: %v", stripeID, err)
+		}
+		if got := f.countRows(t, "SELECT count(*) FROM subscriptions WHERE stripe_subscription_id = $1 AND is_test = $2 AND ended_at IS NULL", stripeID, test); got != 1 {
+			t.Errorf("%s is not recorded as going on with is_test = %v", stripeID, test)
+		}
 	}
 }

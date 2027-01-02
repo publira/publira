@@ -1733,6 +1733,7 @@ type Subscription struct {
 	StoreSubscriptionID  sql.NullString `json:"store_subscription_id"`
 	StoreProductID       sql.NullString `json:"store_product_id"`
 	IsTest               bool           `json:"is_test"`
+	EndedAt              sql.NullTime   `json:"ended_at"`
 }
 
 type SubscriptionCheckout struct {

@@ -571,5 +571,6 @@ func readSubscription(subscription *stripego.Subscription) (paymentprovider.Subs
 		CurrentPeriodEnd:  currentPeriodEnd,
 		CancelAtPeriodEnd: subscription.CancelAtPeriodEnd,
 		EndedAt:           endedAt,
+		Test:              !subscription.Livemode,
 	}, nil
 }

@@ -144,6 +144,7 @@ export type {
 
 export type {
   AdminReader,
+  ReaderSubscription,
   ReaderWaitFreeState,
   ReaderWaitFreeTicket,
   AdminTenantUser,

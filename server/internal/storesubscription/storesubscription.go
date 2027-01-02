@@ -30,6 +30,10 @@ type State struct {
 	// episodes; zero when the store reported none.
 	CurrentPeriodEnd  time.Time
 	CancelAtPeriodEnd bool
+	// EndedAt is when a subscription that is over ended, which is where its
+	// last period did; zero for one that is not over, one the reader never
+	// paid for, and one the store reported no end of.
+	EndedAt time.Time
 }
 
 // FromAppStore reads the state of a subscription from its status in Get All
@@ -58,11 +62,13 @@ func FromAppStore(status int, transaction appstore.Transaction, renewal appstore
 		state.Status = paymentprovider.SubscriptionUnpaid
 	case appstore.SubscriptionStatusExpired:
 		state.Status = paymentprovider.SubscriptionCanceled
+		state.EndedAt = state.CurrentPeriodEnd
 	case appstore.SubscriptionStatusRevoked:
 		state.Status = paymentprovider.SubscriptionCanceled
 		if transaction.RevocationDate != 0 {
 			state.CurrentPeriodEnd = fromMillis(transaction.RevocationDate)
 		}
+		state.EndedAt = state.CurrentPeriodEnd
 	default:
 		return State{}, fmt.Errorf("storesubscription: the App Store reports subscription status %d", status)
 	}
@@ -102,6 +108,7 @@ func FromGooglePlay(purchase googleplay.SubscriptionPurchase, item googleplay.Su
 		state.Status = paymentprovider.SubscriptionPaused
 	case googleplay.SubscriptionStateExpired:
 		state.Status = paymentprovider.SubscriptionCanceled
+		state.EndedAt = state.CurrentPeriodEnd
 	case googleplay.SubscriptionStatePending:
 		state.Status = paymentprovider.SubscriptionIncomplete
 	case googleplay.SubscriptionStatePendingPurchaseCanceled:

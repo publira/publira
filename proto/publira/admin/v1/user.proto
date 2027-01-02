@@ -3,6 +3,7 @@ syntax = "proto3";
 package publira.admin.v1;
 
 import "publira/types/v1/types.proto";
+import "publira/v1/catalog.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
@@ -223,6 +224,66 @@ message ListReaderWaitFreeStatesResponse {
   string next_token = 3;
 }
 
+// One subscription a reader holds or has held, as the payment provider or the
+// store that bills it last reported it.
+message ReaderSubscription {
+  // The subscription's primary key, a UUID.
+  string id = 1;
+  // The plan it bills, published or not, by its primary key
+  // (AdminSubscriptionPlan.id) and the name it has now.
+  string plan_id = 2;
+  string plan_name = 3;
+  publira.types.v1.SubscriptionStatus status = 4;
+  // RFC 3339; when the subscription started, which is when it was first
+  // recorded.
+  string created_at = 5;
+  // RFC 3339; the end of the period paid for, or of the grace period a past
+  // due subscription is given to pay. Empty when none was reported.
+  string current_period_end = 6;
+  // Whether it is set to end at current_period_end rather than renew. It
+  // stays true once the subscription has ended that way.
+  bool cancel_at_period_end = 7;
+  // RFC 3339; when the subscription ended, which is before current_period_end
+  // for one canceled at once. Empty while it has not ended, and for an ended
+  // one whose end was not reported, or was recorded by a release that did not
+  // keep it.
+  string ended_at = 8;
+  // The payment provider that bills it, as its declaration names it
+  // ("stripe"). Empty for a subscription a store bills.
+  string provider = 9;
+  // The store that bills it. Unspecified for a subscription a payment
+  // provider bills.
+  publira.v1.InAppPurchaseStore in_app_purchase_store = 10;
+  // True for a subscription made in the provider's or the store's test mode,
+  // which no money reaches the tenant through.
+  bool test = 11;
+  // The provider's or the store's own ID of the subscription: a Subscription
+  // on Stripe, the original transaction on the App Store, and a purchase token
+  // on Google Play.
+  string provider_subscription_id = 12;
+}
+
+// Cursor pagination. Field shape and token rules: proto/README.md.
+message ListReaderSubscriptionsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The reader's primary key (AdminReader.id).
+  string reader_id = 2;
+  // Max items in one page. <= 0 or > 100 falls back to 20.
+  int32 limit = 3;
+  // Opaque token from a previous response. Empty for the first page. A token
+  // issued for another reader is invalid_argument.
+  string token = 4;
+}
+
+message ListReaderSubscriptionsResponse {
+  // Newest first, by created_at.
+  repeated ReaderSubscription subscriptions = 1;
+  // Token for the previous page. Empty on the first page.
+  string previous_token = 2;
+  // Token for the next page. Empty on the last page.
+  string next_token = 3;
+}
+
 service AdminUserService {
   // Minimum role: tenant_admin.
   rpc ListTenantUsers(ListTenantUsersRequest) returns (ListTenantUsersResponse) {}
@@ -243,6 +304,12 @@ service AdminUserService {
   //
   // Minimum role: tenant_admin.
   rpc ListReaderWaitFreeStates(ListReaderWaitFreeStatesRequest) returns (ListReaderWaitFreeStatesResponse) {}
+  // Lists the subscriptions a reader holds or has held, whoever bills them,
+  // for staff answering a question about one. It answers them as recorded and
+  // asks neither the payment provider nor a store. not_found as GetReader.
+  //
+  // Minimum role: tenant_admin.
+  rpc ListReaderSubscriptions(ListReaderSubscriptionsRequest) returns (ListReaderSubscriptionsResponse) {}
   // Suspends an account and ends every session it holds. Suspending an account
   // that is already suspended changes nothing. not_found as GetReader.
   // failed_precondition for the caller's own account, and, with the

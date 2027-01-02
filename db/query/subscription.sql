@@ -15,7 +15,9 @@ INSERT INTO subscriptions (
         stripe_price_id,
         status,
         current_period_end,
-        cancel_at_period_end
+        cancel_at_period_end,
+        ended_at,
+        is_test
     )
 VALUES (
         sqlc.arg('id'),
@@ -33,7 +35,9 @@ VALUES (
         sqlc.arg('stripe_price_id')::text,
         sqlc.arg('status'),
         sqlc.narg('current_period_end'),
-        sqlc.arg('cancel_at_period_end')
+        sqlc.arg('cancel_at_period_end'),
+        sqlc.narg('ended_at'),
+        sqlc.arg('is_test')
     ) ON CONFLICT (tenant_id, stripe_subscription_id) DO
 UPDATE
 SET plan_id = EXCLUDED.plan_id,
@@ -42,6 +46,8 @@ SET plan_id = EXCLUDED.plan_id,
     status = EXCLUDED.status,
     current_period_end = EXCLUDED.current_period_end,
     cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+    ended_at = EXCLUDED.ended_at,
+    is_test = EXCLUDED.is_test,
     updated_at = NOW()
 RETURNING id,
     user_id,
@@ -80,6 +86,89 @@ FROM subscriptions s
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.user_id = sqlc.arg('user_id')::uuid
     AND s.id = sqlc.arg('id');
+
+-- name: ListReaderSubscriptionsDesc :many
+-- The subscriptions one reader holds or has held, as staff look them up, newest
+-- first. idx_subscriptions_tenant_user_updated_at narrows the scan to one
+-- reader's rows, which are few, so sorting them needs no index of its own.
+--
+-- cursor rules: proto/README.md.
+SELECT s.id,
+    s.plan_id,
+    sp.name AS plan_name,
+    s.provider,
+    COALESCE(s.stripe_subscription_id, s.store_subscription_id)::text AS provider_subscription_id,
+    s.status,
+    s.created_at,
+    s.current_period_end,
+    s.cancel_at_period_end,
+    s.ended_at,
+    s.is_test
+FROM subscriptions s
+    JOIN subscription_plans sp ON sp.tenant_id = s.tenant_id
+    AND sp.id = s.plan_id
+WHERE s.tenant_id = sqlc.arg('tenant_id')
+    AND s.user_id = sqlc.arg('user_id')::uuid
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (s.created_at, s.id) <= (
+                sqlc.narg('cursor_created_at')::timestamptz,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (s.created_at, s.id) < (
+                sqlc.narg('cursor_created_at')::timestamptz,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+    )
+ORDER BY s.created_at DESC,
+    s.id DESC
+LIMIT sqlc.arg('limit');
+
+-- name: ListReaderSubscriptionsAsc :many
+-- The previous-page half of ListReaderSubscriptionsDesc. The handler reverses
+-- the returned rows to preserve its order.
+SELECT s.id,
+    s.plan_id,
+    sp.name AS plan_name,
+    s.provider,
+    COALESCE(s.stripe_subscription_id, s.store_subscription_id)::text AS provider_subscription_id,
+    s.status,
+    s.created_at,
+    s.current_period_end,
+    s.cancel_at_period_end,
+    s.ended_at,
+    s.is_test
+FROM subscriptions s
+    JOIN subscription_plans sp ON sp.tenant_id = s.tenant_id
+    AND sp.id = s.plan_id
+WHERE s.tenant_id = sqlc.arg('tenant_id')
+    AND s.user_id = sqlc.arg('user_id')::uuid
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (s.created_at, s.id) >= (
+                sqlc.narg('cursor_created_at')::timestamptz,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (s.created_at, s.id) > (
+                sqlc.narg('cursor_created_at')::timestamptz,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+    )
+ORDER BY s.created_at ASC,
+    s.id ASC
+LIMIT sqlc.arg('limit');
 
 -- name: UserHoldsLiveSubscription :one
 -- Whether the reader holds a subscription Stripe or a store will go on
