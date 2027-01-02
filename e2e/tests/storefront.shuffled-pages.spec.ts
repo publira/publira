@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, deleteReadingPosition, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import {
   SHUFFLED_PAGES_ADMIN,
@@ -30,6 +30,7 @@ import { drawnPageImage, episodePageImage } from "../src/viewer";
 
 const PUZZLE_HEADER = "x-publira-image-puzzle";
 const PAGE_IMAGE = /\/images\/episodes\//u;
+const READING_POSITION = /\/reading-position$/u;
 
 const { free, paid } = SHUFFLED_PAGES_EPISODES;
 
@@ -158,6 +159,10 @@ const expectComposedAsDeliveredWhole = async ({
     deliverPagesShuffled(shuffled);
     // A context of its own, since the browser keeps a page it has been sent.
     const context = await browser.newContext({ storageState, ...screen });
+    // A position the first screen saved would open the second one on it.
+    await context.route(READING_POSITION, (route) =>
+      route.fulfill({ status: 204 })
+    );
     const page = await context.newPage();
     await page.goto(url);
     const picture = await photographSecondPage(page, episodeTitle);
@@ -219,6 +224,8 @@ test.describe("web-storefront shuffled pages", () => {
     browser,
     page,
   }) => {
+    // Before signing in, which opens the episode and saves the page it opens on.
+    deleteReadingPosition(SHUFFLED_PAGES_MEMBER.publicId, paid.publicId);
     await signInAsMember(
       page,
       SHUFFLED_PAGES_MEMBER,

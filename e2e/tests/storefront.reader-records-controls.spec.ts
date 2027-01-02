@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { quoteSqlLiteral, runSql } from "../src/db";
+import { deleteReadingPosition } from "../src/db";
 import { openStorefrontLocaleMenu } from "../src/locale";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { SEED_MEMBER } from "../src/scenarios/seed-users";
@@ -25,14 +25,7 @@ const EPISODE_PATH = `/series/SeedSERSAAA2/episodes/${EPISODE_ID}`;
 
 /** Put this member back where they had never opened the episode. */
 const clearReadingPosition = (): void => {
-  runSql(`
-    DELETE FROM episode_reading_positions p
-    USING users u, episodes e
-    WHERE u.id = p.user_id
-        AND e.id = p.episode_id
-        AND u.public_id = ${quoteSqlLiteral(SEED_MEMBER.publicId)}
-        AND e.public_id = ${quoteSqlLiteral(EPISODE_ID)};
-  `);
+  deleteReadingPosition(SEED_MEMBER.publicId, EPISODE_ID);
 };
 
 const readingProgress = (page: Page) => page.getByLabel(VIEWER_PROGRESS_LABEL);
