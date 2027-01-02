@@ -187,6 +187,13 @@ var Messages = map[string]map[string]string{
 		"zh-Hans": "您管理控制台账户的恢复码已重新生成。之前的恢复码已无法使用。",
 		"zh-Hant": "您管理主控台帳戶的復原碼已重新產生。先前的復原碼已無法使用。",
 	},
+	"email.admin_console_mfa_changed_notice.change_removed_by_staff": {
+		"ja":      "管理画面アカウントの2段階認証が、ほかの人の操作で解除されました。設定し直すまで、アカウントを守るのはパスワードだけです。",
+		"en":      "Two-step verification was removed from your admin console account by someone else. Only your password protects the account until you set it up again.",
+		"ko":      "다른 사람이 관리자 콘솔 계정의 2단계 인증을 해제했습니다. 다시 설정할 때까지 계정은 비밀번호로만 보호됩니다.",
+		"zh-Hans": "您管理控制台账户的两步验证已被他人移除。在您重新设置之前，该账户仅受密码保护。",
+		"zh-Hant": "您管理主控台帳戶的兩步驟驗證已被他人移除。在您重新設定之前，該帳戶僅受密碼保護。",
+	},
 	"email.admin_console_mfa_changed_notice.change_totp_disabled": {
 		"ja":      "管理画面アカウントの認証アプリが解除されました。",
 		"en":      "The authenticator app on your admin console account was turned off.",
@@ -231,10 +238,10 @@ var Messages = map[string]map[string]string{
 	},
 	"email.admin_console_mfa_changed_notice.warning": {
 		"ja":      "この変更に心当たりがない場合は、すぐにパスワードを変更し、2段階認証の設定を確認してください。",
-		"en":      "If you did not make this change, reset your password right away and review your two-step verification settings.",
+		"en":      "If you did not make or request this change, reset your password right away and review your two-step verification settings.",
 		"ko":      "이 변경을 요청하지 않으셨다면 즉시 비밀번호를 재설정하고 2단계 인증 설정을 확인해 주세요.",
-		"zh-Hans": "如果这不是您本人的操作，请立即重设密码，并检查两步验证的设置。",
-		"zh-Hant": "如果這不是您本人的操作，請立即重設密碼，並檢查兩步驟驗證的設定。",
+		"zh-Hans": "如果这不是您本人的操作或请求，请立即重设密码，并检查两步验证的设置。",
+		"zh-Hant": "如果這不是您本人的操作或請求，請立即重設密碼，並檢查兩步驟驗證的設定。",
 	},
 	"email.admin_console_password_changed_notice.action": {
 		"ja":      "パスワードを再設定",

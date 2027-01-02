@@ -409,10 +409,11 @@ var adminMfaChanges = []mfaflow.Change{
 	mfaflow.ChangePasskeyRegistered,
 	mfaflow.ChangePasskeyRemoved,
 	mfaflow.ChangeRecoveryCodesRegenerated,
+	mfaflow.ChangeRemovedByStaff,
 }
 
-// NewAdminMfaChangedNoticeEmailHandler tells a console account that one of
-// its second factors was added or removed, at the address the account holds
+// NewAdminMfaChangedNoticeEmailHandler tells a console account that its second
+// factors changed, whether it or someone else changed them, at the address the account holds
 // when the mail goes out. An account deleted since has nobody left to tell.
 func NewAdminMfaChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
 	cfg = cfg.WithDefaults()

@@ -47,6 +47,8 @@ const changeMessages: Record<
     "email.admin_console_mfa_changed_notice.change_passkey_removed",
   recovery_codes_regenerated:
     "email.admin_console_mfa_changed_notice.change_recovery_codes_regenerated",
+  removed_by_staff:
+    "email.admin_console_mfa_changed_notice.change_removed_by_staff",
   totp_disabled: "email.admin_console_mfa_changed_notice.change_totp_disabled",
   totp_enabled: "email.admin_console_mfa_changed_notice.change_totp_enabled",
 };

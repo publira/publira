@@ -27,13 +27,14 @@
       "change_passkey_registered": "A passkey was added to your admin console account.",
       "change_passkey_removed": "A passkey was removed from your admin console account.",
       "change_recovery_codes_regenerated": "The recovery codes on your admin console account were regenerated. The previous codes no longer work.",
+      "change_removed_by_staff": "Two-step verification was removed from your admin console account by someone else. Only your password protects the account until you set it up again.",
       "change_totp_disabled": "The authenticator app on your admin console account was turned off.",
       "change_totp_enabled": "An authenticator app was set up on your admin console account.",
       "changed_at": "Changed at: {$changed_at}",
       "heading": "Your admin console two-step verification was changed",
       "preview": "The two-step verification on your admin console account was changed.",
       "subject": "{$tenant_name} admin console two-step verification changed",
-      "warning": "If you did not make this change, reset your password right away and review your two-step verification settings."
+      "warning": "If you did not make or request this change, reset your password right away and review your two-step verification settings."
     },
     "admin_console_password_changed_notice": {
       "action": "Reset password",

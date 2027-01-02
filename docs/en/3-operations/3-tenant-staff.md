@@ -2,7 +2,7 @@
 title: A tenant's staff
 description: Give a tenant's staff access to its console, choose their roles, remove a two-step verification a member lost, turn password sign-in back on, and recover a tenant that lost its last administrator.
 published: 2026-10-06
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 A tenant's staff are the people who sign in to its console. This page covers how they get there from the operator's side: inviting the first administrator, the roles staff hold, and what to do when a tenant has no administrator left. Once a tenant has an administrator, that administrator manages the rest of the staff from **Members** in the tenant console, as [Members](../4-console/3-setup/6-members.md) describes, and the operator is needed again only when something goes wrong.
@@ -126,7 +126,7 @@ publiractl tenant member reset-mfa --tenant comics.example.com --email editor@co
 
 Removing it leaves the account behind its password alone, which is what someone holding a stolen password would ask for. Before you run the command, confirm that the request comes from the member, through a channel you already know is theirs rather than the one the request arrived on.
 
-The removal is recorded in the Platform Console's **Audit logs**, with **Command line** as the actor. The Platform Console itself has no equivalent.
+The removal is recorded in the Platform Console's **Audit logs**, with **Command line** as the actor, and the member is mailed a notice that someone else removed it, so one who did not ask for it finds out. The Platform Console itself has no equivalent.
 
 ## Turning password sign-in back on
 

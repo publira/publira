@@ -57,7 +57,7 @@ describe("AdminConsoleMfaChangedNoticeEmail", () => {
       "A passkey was added to your admin console account."
     );
     expect(result.html).toContain("Jan 15, 2030, 4:00");
-    expect(result.html).toContain("If you did not make this change");
+    expect(result.html).toContain("If you did not make or request this change");
     expect(result.html).toContain(data.tenant_name);
     expect(result.html).not.toContain("Publira");
   });
@@ -67,6 +67,10 @@ describe("AdminConsoleMfaChangedNoticeEmail", () => {
     ["totp_disabled", "The authenticator app on your admin console account"],
     ["passkey_removed", "A passkey was removed"],
     ["recovery_codes_regenerated", "The previous codes no longer work."],
+    [
+      "removed_by_staff",
+      "removed from your admin console account by someone else",
+    ],
   ])("words the %s change", async (change, copy) => {
     const result = await renderEmail({
       data: { ...data, change },

@@ -184,7 +184,7 @@ The long-lived background process. It hosts one River client, on which it drains
 | `reader_password_reset_email` | Reader password reset |
 | `reader_password_changed_notice_email` | Reader notice that the password on the account was changed |
 | `reader_sign_in_method_changed_notice_email` | Reader notice that a passkey was added to or removed from the account, or a sign-in provider was unlinked from it |
-| `reader_mfa_changed_notice_email` | Reader notice that the account's two-step verification was turned on, turned off, or removed by a Tenant admin, or its recovery codes were regenerated, whatever the reader's notification settings say. An account that holds a console role gets `admin_mfa_changed_notice_email` for its own changes instead |
+| `reader_mfa_changed_notice_email` | Reader notice that the account's two-step verification was turned on, turned off, or removed by a Tenant admin or by `publiractl tenant member reset-mfa`, or its recovery codes were regenerated, whatever the reader's notification settings say. An account that holds a console role gets `admin_mfa_changed_notice_email` instead |
 | `reader_signup_attempt_notice_email` | Reader notice that a sign-up was attempted with an address that already has an account |
 | `purchase_receipt` | Reader receipt for a purchase recorded from a payment provider's notification, one per purchase however often the notification is redelivered |
 | `purchase_refund_notice` | Reader notice of a refund recorded from a payment provider's notification, whatever the reader's notification settings say: one per refund that adds to what the purchase has had refunded, however often the notification is redelivered. A refund through the App Store or Google Play sends none |
@@ -196,7 +196,7 @@ The long-lived background process. It hosts one River client, on which it drains
 | `admin_email_change_confirmation_email` | Admin console email change confirmation, one event per address to confirm |
 | `admin_email_changed_notice_email` | Admin console notice to the previous address once the change completes |
 | `admin_password_changed_notice_email` | Admin console notice that the password on the account was changed |
-| `admin_mfa_changed_notice_email` | Admin console notice that the account's authenticator app was turned on or off, a passkey was added or removed, or its recovery codes were regenerated. The first factor added to finish a sign-in that requires one sends none |
+| `admin_mfa_changed_notice_email` | Admin console notice that the account's authenticator app was turned on or off, a passkey was added or removed, its recovery codes were regenerated, or a Tenant admin or `publiractl tenant member reset-mfa` removed its two-step verification. The first factor added to finish a sign-in that requires one sends none |
 | `contact_message_staff_email` | Notice to every active Tenant admin that a reader sent a contact message, or that a reader's emailed reply reopened one |
 | `contact_message_reply_email` | The answer staff wrote to a contact message, to the reader who sent it |
 | `notification_email` | One reader notification, to each of its recipients except those whose notification settings turn email off for its category |

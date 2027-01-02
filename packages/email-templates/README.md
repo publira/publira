@@ -27,7 +27,7 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `reader_signup_attempt_notice` | to an address a sign-up tried to reuse | `tenant_name`, `email`, `account_state`, `action_url` |
 | `admin_console_email_change_confirmation` | admin console address change | `tenant_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
 | `admin_console_email_changed_notice` | admin console, to the previous address | `tenant_name`, `previous_email`, `new_email` |
-| `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, or its recovery codes are regenerated | `tenant_name`, `change`, `changed_at` |
+| `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its two-step verification | `tenant_name`, `change`, `changed_at` |
 | `admin_console_password_changed_notice` | admin console, when the account's password is changed | `tenant_name`, `email`, `reset_url` |
 | `admin_console_password_reset` | admin console password reset | `tenant_name`, `reset_url`, `expires_at` |
 | `platform_console_email_change_confirmation` | platform console address change | `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
@@ -57,7 +57,7 @@ Template IDs and variable names are snake_case. The copy lives under `email.*` i
 
 `role` is the console role the invitation grants — `tenant_admin`, `tenant_editor`, or `tenant_auditor` — and the copy names it.
 
-In the two consoles' mails, `change` names what changed among a console account's second factors: `totp_enabled`, `totp_disabled`, `passkey_registered`, `passkey_removed`, or `recovery_codes_regenerated`, the platform console taking all but the two passkey ones. `changed_at` (RFC3339) is when, displayed in the `timeZone` zone.
+In the two consoles' mails, `change` names what changed among a console account's second factors: `totp_enabled`, `totp_disabled`, `passkey_registered`, `passkey_removed`, `recovery_codes_regenerated`, or `removed_by_staff`, the platform console taking neither the two passkey ones nor `removed_by_staff`. `changed_at` (RFC3339) is when, displayed in the `timeZone` zone.
 
 In `reader_sign_in_method_changed_notice`, `change` is `passkey_added`, `passkey_removed`, or `identity_unlinked`. `provider_name` is the name of the provider unlinked, and the empty string for a passkey.
 

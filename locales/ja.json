@@ -27,6 +27,7 @@
       "change_passkey_registered": "管理画面アカウントにパスキーが追加されました。",
       "change_passkey_removed": "管理画面アカウントからパスキーが削除されました。",
       "change_recovery_codes_regenerated": "管理画面アカウントのリカバリーコードが再発行されました。以前のコードは使えなくなりました。",
+      "change_removed_by_staff": "管理画面アカウントの2段階認証が、ほかの人の操作で解除されました。設定し直すまで、アカウントを守るのはパスワードだけです。",
       "change_totp_disabled": "管理画面アカウントの認証アプリが解除されました。",
       "change_totp_enabled": "管理画面アカウントに認証アプリが設定されました。",
       "changed_at": "変更日時は{$changed_at}です。",

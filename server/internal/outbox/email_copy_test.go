@@ -399,6 +399,18 @@ var emailCopyCases = []struct {
 		},
 	},
 	{
+		name:     "admin_console_mfa_changed_notice for removed_by_staff",
+		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		request: emailrenderer.Request{
+			Template: "admin_console_mfa_changed_notice",
+			Data: map[string]any{
+				"change":      "removed_by_staff",
+				"changed_at":  copyExpiresAt,
+				"tenant_name": "Aoto Press",
+			},
+		},
+	},
+	{
 		name:     "platform_console_mfa_changed_notice for totp_enabled",
 		subjects: map[string]string{"en": "Publira Platform Console two-step verification changed", "ja": "Publiraプラットフォーム管理画面2段階認証の変更"},
 		request: emailrenderer.Request{
@@ -1775,7 +1787,7 @@ func TestEmailCopyWritesAnMfaChangedNotice(t *testing.T) {
 	want := "Aoto Press\n\nYour admin console two-step verification was changed\n\n" +
 		"A passkey was removed from your admin console account.\n\n" +
 		"Changed at: Jan 15, 2030, 9:00 PM\n\n" +
-		"If you did not make this change, reset your password right away and review your two-step verification settings.\n\n" +
+		"If you did not make or request this change, reset your password right away and review your two-step verification settings.\n\n" +
 		"This email was sent by Aoto Press."
 	if email.Text != want {
 		t.Errorf("text =\n%q\nwant\n%q", email.Text, want)

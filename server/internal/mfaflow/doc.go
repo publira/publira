@@ -60,8 +60,8 @@
 // whichever side made the change, the site included, since the authenticator
 // and the codes are the console's too; a reader who holds no console role is
 // told by a mail of the site's own. The tenant side's passkeys queue the
-// console's mail from the admin API, which also tells a reader whose factors a
-// Tenant admin removed.
+// console's mail from the admin API. tenantmembers.ResetMFA queues whichever of
+// the two mails the account gets when someone else removes its factors.
 //
 // # The two sides
 //
