@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
 import { clearNotifications, deliverNotification } from "../src/notifications";
@@ -14,6 +15,40 @@ import {
 
 const inboxUrl = (pathname: string): string =>
   storefrontUrl(pathname, WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL);
+
+const ANNOUNCEMENT_TITLE = "A new announcement";
+
+/** File one unread notification, whose link opens the announcements screen. */
+const deliverAnnouncementNotification = (): void => {
+  deliverNotification(NOTIFICATION_INBOX_MEMBER.publicId, {
+    category: "announcements",
+    payload: { announcement_title: "Inbox Notice" },
+    subjectKey: "announcement:018f0f24-0001-7000-8000-000000000001",
+    type: "announcement_posted",
+  });
+};
+
+const unreadBell = (page: Page) =>
+  page.getByRole("button", { name: "Notifications, 1 unread" });
+
+const readBell = (page: Page) =>
+  page.getByRole("button", { name: "Notifications, none unread" });
+
+const openNotificationFromBell = async (page: Page): Promise<void> => {
+  await unreadBell(page).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link")
+    .filter({ hasText: ANNOUNCEMENT_TITLE })
+    .click();
+};
+
+const expectAnnouncementsScreen = async (page: Page): Promise<void> => {
+  await expect(page).toHaveURL(/\/announcements\/?$/u);
+  await expect(
+    page.getByRole("heading", { exact: true, level: 1, name: "Announcements" })
+  ).toBeVisible();
+};
 
 /**
  * The host inbox, empty and with a notification in it: header chrome plus
@@ -85,24 +120,13 @@ test.describe("web-storefront notification bell", () => {
   test("counts a delivered notification as unread until it is marked as read", async ({
     page,
   }) => {
-    const title = "A new announcement";
+    const title = ANNOUNCEMENT_TITLE;
     const description = "“Inbox Notice” was posted by the operator.";
 
-    deliverNotification(NOTIFICATION_INBOX_MEMBER.publicId, {
-      category: "announcements",
-      payload: { announcement_title: "Inbox Notice" },
-      subjectKey: "announcement:018f0f24-0001-7000-8000-000000000001",
-      type: "announcement_posted",
-    });
-
+    deliverAnnouncementNotification();
     await signInAsNotificationInboxMember(page, "/");
 
-    const unreadBell = page.getByRole("button", {
-      name: "Notifications, 1 unread",
-    });
-
-    await expect(unreadBell).toBeVisible();
-    await unreadBell.click();
+    await unreadBell(page).click();
     const menu = page.getByRole("dialog");
     const item = menu.getByRole("link").filter({ hasText: title });
     await expect(item).toContainText("Unread");
@@ -121,17 +145,77 @@ test.describe("web-storefront notification bell", () => {
 
     await row.getByRole("button", { name: `Mark ${title} as read` }).click();
 
-    const readBell = page.getByRole("button", {
-      name: "Notifications, none unread",
-    });
-
     await expect(row.getByText("Read", { exact: true })).toBeVisible();
-    await expect(readBell).toBeVisible();
+    await expect(readBell(page)).toBeVisible();
 
     // Read again from the server, which is what says the mark was saved.
     await page.reload();
     await expect(row.getByText("Read", { exact: true })).toBeVisible();
-    await expect(readBell).toBeVisible();
+    await expect(readBell(page)).toBeVisible();
+  });
+
+  test("marks a notification as read when it is opened from the bell", async ({
+    page,
+  }) => {
+    deliverAnnouncementNotification();
+    await signInAsNotificationInboxMember(page, "/");
+
+    await openNotificationFromBell(page);
+
+    await expectAnnouncementsScreen(page);
+    await expect(readBell(page)).toBeVisible();
+
+    await page.reload();
+    await expect(readBell(page)).toBeVisible();
+  });
+
+  test("marks a notification as read when it is opened from the notification list", async ({
+    page,
+  }) => {
+    deliverAnnouncementNotification();
+    await signInAsNotificationInboxMember(page, "/notifications");
+    await expect(unreadBell(page)).toBeVisible();
+
+    await page
+      .getByRole("main")
+      .getByRole("link", { exact: true, name: ANNOUNCEMENT_TITLE })
+      .click();
+
+    await expectAnnouncementsScreen(page);
+    await expect(readBell(page)).toBeVisible();
+  });
+
+  test("opens the destination of a notification before it is marked as read, and when that fails", async ({
+    page,
+  }) => {
+    deliverAnnouncementNotification();
+    await signInAsNotificationInboxMember(page, "/");
+    await expect(unreadBell(page)).toBeVisible();
+
+    const opened = Promise.withResolvers<null>();
+
+    await page.route("**/*", async (route) => {
+      if (!route.request().headers()["next-action"]) {
+        await route.fallback();
+
+        return;
+      }
+
+      await opened.promise;
+      await route.fulfill({ status: 500 });
+    });
+
+    const failed = page.waitForResponse(
+      (response) => response.request().method() === "POST"
+    );
+
+    await openNotificationFromBell(page);
+    await expectAnnouncementsScreen(page);
+
+    opened.resolve(null);
+    await failed;
+    await expectAnnouncementsScreen(page);
+    await expect(unreadBell(page)).toBeVisible();
   });
 
   test("/notifications redirects to login while signed out", async ({

@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { NotificationItem } from "#lib/notification";
+
 import * as NotificationBell from "./notification-bell";
 
 vi.mock("next/link", () => ({
@@ -14,7 +16,28 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const { mockMarkOpenedNotificationAsRead } = vi.hoisted(() => ({
+  mockMarkOpenedNotificationAsRead: vi.fn(),
+}));
+
+vi.mock("#lib/notification-actions", () => ({
+  markOpenedNotificationAsReadAction: mockMarkOpenedNotificationAsRead,
+}));
+
+vi.mock("./locale-context", () => ({
+  useLocale: () => "ja",
+  useTenantDefaultLocale: () => "en",
+}));
+
 afterEach(cleanup);
+
+const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+const unreadNotification = {
+  href: "/series/SR01/episodes/EP01",
+  id: "n1",
+  isRead: false,
+} satisfies Partial<NotificationItem>;
 
 const renderBell = ({
   state = "empty",
@@ -52,8 +75,8 @@ const renderBell = ({
         {state === "notification" ? (
           <NotificationBell.List>
             <NotificationBell.Item
-              href="/ja/series/SR01/episodes/EP01"
-              isRead={false}
+              notification={unreadNotification}
+              tenantId={tenantId}
             >
               <NotificationBell.ItemState>Unread</NotificationBell.ItemState>
               <NotificationBell.ItemTitle>
@@ -120,6 +143,24 @@ describe("NotificationBell", () => {
         .getByRole("link", { name: /A new episode has been published/u })
         .getAttribute("href")
     ).toBe("/ja/series/SR01/episodes/EP01");
+  });
+
+  it("marks a notification as read and closes the menu when its link is followed", () => {
+    renderBell({ state: "notification", unreadCount: 1 });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Notifications, 1 unread" })
+    );
+    expect(mockMarkOpenedNotificationAsRead).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("link", { name: /A new episode has been published/u })
+    );
+    expect(mockMarkOpenedNotificationAsRead).toHaveBeenCalledExactlyOnceWith(
+      tenantId,
+      "ja",
+      "n1"
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens the notification menu when the notifications fail to load", () => {

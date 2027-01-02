@@ -9,6 +9,10 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
+import type { NotificationItem } from "#lib/notification";
+
+import { NotificationLink } from "./notification-link";
+
 const NotificationBellCloseContext = createContext<(() => void) | null>(null);
 
 const useNotificationBellClose = () => {
@@ -128,12 +132,12 @@ const NotificationBellList = ({ children }: { children: ReactNode }) => (
 
 const NotificationBellItem = ({
   children,
-  href,
-  isRead,
+  notification,
+  tenantId,
 }: {
   children: ReactNode;
-  href?: string;
-  isRead: boolean;
+  notification: Pick<NotificationItem, "href" | "id" | "isRead">;
+  tenantId: string;
 }) => {
   const close = useNotificationBellClose();
 
@@ -142,7 +146,7 @@ const NotificationBellItem = ({
       <span
         aria-hidden="true"
         className={
-          isRead
+          notification.isRead
             ? "mt-1.5 size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
             : "mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
         }
@@ -151,14 +155,16 @@ const NotificationBellItem = ({
     </span>
   );
 
-  return href ? (
-    <Link
+  return notification.href ? (
+    <NotificationLink
       className="block cursor-default rounded-control px-2.5 py-2.5 text-left outline-hidden select-none data-highlighted:bg-muted/70"
-      href={href}
+      href={notification.href}
+      notification={notification}
       onClick={close}
+      tenantId={tenantId}
     >
       {content}
-    </Link>
+    </NotificationLink>
   ) : (
     <div className="px-2.5 py-2.5 text-left">{content}</div>
   );

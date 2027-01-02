@@ -4,13 +4,21 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NotificationItem } from "#lib/notification";
 
 import { NotificationList } from "./notification-list";
+
+const { mockMarkOpenedNotificationAsRead } = vi.hoisted(() => ({
+  mockMarkOpenedNotificationAsRead: vi.fn(),
+}));
+
+vi.mock("#lib/notification-actions", () => ({
+  markOpenedNotificationAsReadAction: mockMarkOpenedNotificationAsRead,
+}));
 
 // `<Message>` is an async Server Component, which the client renderer cannot
 // mount. It resolves through the real catalog here, so the assertions stay on
@@ -31,8 +39,10 @@ vi.mock("#components/locale-context", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ children, href }: React.ComponentProps<"a">) => (
-    <a href={href}>{children}</a>
+  default: ({ children, href, onClick }: React.ComponentProps<"a">) => (
+    <a href={href} onClick={onClick}>
+      {children}
+    </a>
   ),
 }));
 
@@ -99,6 +109,10 @@ const renderList = async (
   render(list);
 };
 
+beforeEach(() => {
+  mockMarkOpenedNotificationAsRead.mockReset();
+});
+
 afterEach(() => {
   cleanup();
 });
@@ -160,6 +174,28 @@ describe("NotificationList", () => {
     expect(
       screen.getByRole("link", { name: "Next page" }).getAttribute("href")
     ).toBe("/notifications?token=next");
+  });
+
+  it("marks an unread notification as read when its link is followed, and not a read one", async () => {
+    await renderList({
+      notifications: [
+        notification("n1"),
+        notification("n2", { isRead: true, title: "An older episode" }),
+      ],
+      unreadCount: 1,
+    });
+
+    fireEvent.click(screen.getByRole("link", { name: "An older episode" }));
+    expect(mockMarkOpenedNotificationAsRead).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("link", { name: "A new episode has been published" })
+    );
+    expect(mockMarkOpenedNotificationAsRead).toHaveBeenCalledExactlyOnceWith(
+      tenantId,
+      "en",
+      "n1"
+    );
   });
 
   it("shows the error alone, without the empty state, when the list cannot be read", async () => {
