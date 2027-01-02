@@ -8673,6 +8673,8 @@
       "remainder_buy_tax_included": "以含稅價{$price}購買剩餘的{$count :integer}章",
       "remainder_discount": "逐章購買需{$list_price}，現優惠{$percent}",
       "remainder_failed": "無法顯示剩餘章節的價格",
+      "remainder_free_period_note": "此價格包含目前可免費閱讀的章節。您購買的章節不會因免費閱讀期間結束而受到影響。",
+      "remainder_plan_note": "此價格包含您的方案已可閱讀的章節。您購買的章節不會因方案結束而受到影響。",
       "volume_bookstore_links_heading": "購買紙本書",
       "volume_buy": "購買本卷",
       "volume_owned": "本卷的所有章節皆已購買",
