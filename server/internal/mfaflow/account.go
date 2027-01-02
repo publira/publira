@@ -165,6 +165,9 @@ const (
 	ChangePasskeyRegistered        Change = "passkey_registered"
 	ChangePasskeyRemoved           Change = "passkey_removed"
 	ChangeRecoveryCodesRegenerated Change = "recovery_codes_regenerated"
+	// ChangeRemovedByStaff is a Tenant admin taking every factor off a
+	// reader's account, which no flow here does.
+	ChangeRemovedByStaff Change = "removed_by_staff"
 )
 
 // The factors an audit entry names as the one that settled a step.

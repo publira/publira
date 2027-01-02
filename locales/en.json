@@ -263,6 +263,37 @@
       "series": "Series: {$series_title}",
       "subject": "New episode of {$series_title}"
     },
+    "reader_mfa_changed_notice": {
+      "action": "Open Security settings",
+      "changed_at": "Changed at: {$changed_at}",
+      "email": "Email address: {$email}",
+      "fallback_link": "If the button does not work, paste this URL into your browser.",
+      "recovery_codes_regenerated": {
+        "body": "The recovery codes for two-step verification on your account were regenerated. The previous codes no longer work.",
+        "heading": "Your recovery codes were regenerated",
+        "preview": "The recovery codes on your account were regenerated.",
+        "subject": "{$tenant_name} recovery codes regenerated"
+      },
+      "removed_by_staff": {
+        "body": "The staff of {$tenant_name} removed two-step verification from your account. Signing in no longer asks for a code.",
+        "heading": "Two-step verification was removed",
+        "preview": "Two-step verification was removed from your account.",
+        "subject": "{$tenant_name} two-step verification removed"
+      },
+      "totp_disabled": {
+        "body": "The authenticator app on your account was removed. Signing in no longer asks for its code.",
+        "heading": "Two-step verification was turned off",
+        "preview": "Two-step verification was turned off for your account.",
+        "subject": "{$tenant_name} two-step verification turned off"
+      },
+      "totp_enabled": {
+        "body": "An authenticator app was set up on your account. Signing in now asks for its code unless you use a passkey.",
+        "heading": "Two-step verification was turned on",
+        "preview": "Two-step verification was turned on for your account.",
+        "subject": "{$tenant_name} two-step verification turned on"
+      },
+      "warning": "If you did not make or request this change, reset your password right away and check two-step verification under Security. If you cannot sign in, contact {$tenant_name}."
+    },
     "reader_password_changed_notice": {
       "action": "Reset password",
       "body": "The password on your account was changed.",

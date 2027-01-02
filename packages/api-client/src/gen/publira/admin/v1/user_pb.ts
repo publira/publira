@@ -887,7 +887,8 @@ export const AdminUserService: GenService<{
    * console. The passkeys the reader signs in to the site with stay, and so do
    * the password and any role. The next sign-in asks for the password alone,
    * or for an enrollment where the platform requires the factor of the
-   * account's console role. not_found as GetReader. failed_precondition for
+   * account's console role. An account with no console role is mailed a notice
+   * that staff removed it. not_found as GetReader. failed_precondition for
    * an account that has no two-step verification set up, and, with the
    * OWN_ACCOUNT reason, for the caller's own account, which a stolen session
    * could otherwise strip of its second factor.
