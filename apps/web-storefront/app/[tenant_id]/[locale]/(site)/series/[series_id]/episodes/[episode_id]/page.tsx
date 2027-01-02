@@ -323,12 +323,6 @@ const EpisodeContent = async (
     timeZone,
   });
 
-  const scheduledAt = formatDateTime(episode.scheduledAt, {
-    fallback: "",
-    locale,
-    timeZone,
-  });
-
   return (
     <>
       {/* Outside the rating gate, for the reason the series page gives. */}
@@ -513,16 +507,6 @@ const EpisodeContent = async (
                     tenantId={tenantId}
                   />
                 </Suspense>
-                {scheduledAt ? (
-                  <span className="tabular-nums">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
-                      <Message
-                        message="storefront.episode.scheduled_at"
-                        values={{ date: scheduledAt }}
-                      />
-                    </Suspense>
-                  </span>
-                ) : null}
               </p>
             </header>
 

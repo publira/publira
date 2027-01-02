@@ -154,7 +154,6 @@ const episode: EpisodeDetail = {
   readingPeriodHours: 72,
   rentalPeriodHours: 0,
   rentalPrice: 0,
-  scheduledAt: "",
   spreadStartIndex: 1,
   status: "published",
   title: "Last light",

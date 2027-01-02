@@ -354,7 +354,6 @@ export interface EpisodeDetail {
    * below it. 0 on an episode that is not rented.
    */
   rentalPrice: number;
-  scheduledAt: string;
   /**
    * Zero-based index of the page from which two pages share a screen. Every
    * page before it stands alone. Already resolved the same way.
@@ -387,7 +386,6 @@ type RawEpisode = Pick<
   | "readingPeriodHours"
   | "rentalPeriodHours"
   | "rentalPrice"
-  | "scheduledAt"
   | "spreadStartIndex"
   | "status"
   | "title"
@@ -502,7 +500,6 @@ const mapEpisodeDetail = (
   readingPeriodHours: episode.readingPeriodHours ?? 0,
   rentalPeriodHours: episode.rentalPeriodHours ?? 0,
   rentalPrice: episode.rentalPrice ?? 0,
-  scheduledAt: episode.scheduledAt ?? "",
   spreadStartIndex: episode.spreadStartIndex ?? DEFAULT_SPREAD_START_INDEX,
   status: episode.status ?? "",
   title: episode.title ?? "",
