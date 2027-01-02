@@ -375,6 +375,18 @@ abstract class OfflineLibrary implements EpisodePageStore {
   /// no later session on this device may send it for them.
   Future<void> forgetUnsentProgress({required String readerId});
 
+  /// Drops where [readerId] stopped in [episodePublicId] and what they left
+  /// unsent about it, which taking it out of their reading history does. The
+  /// saved body stays.
+  Future<void> forgetEpisodeProgress(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String readerId,
+  });
+
+  /// Does what [forgetEpisodeProgress] does, for every episode at once.
+  Future<void> forgetAllProgress({required String readerId});
+
   /// Drops everything the device holds for [readerId] alone: the episodes
   /// saved for them, with the pages no other episode claims, every position
   /// they stopped at, and what they left unsent.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -212,11 +214,25 @@ void main() {
     );
   });
 
-  testWidgets('the button beside a row opens its series', (tester) async {
+  Finder removeItem(int orderIndex) => find.byKey(
+    ValueKey('reading-history-remove-${series.id}-ep-$orderIndex'),
+  );
+
+  Future<void> openMenu(WidgetTester tester, int orderIndex) async {
+    await tester.tap(
+      find.byKey(
+        ValueKey('reading-history-actions-${series.id}-ep-$orderIndex'),
+      ),
+    );
+    await pumpUntilFound(tester, removeItem(orderIndex));
+  }
+
+  testWidgets('the menu beside a row opens its series', (tester) async {
     catalog.episodeReads = [read(1)];
     await pumpApp(tester);
     await pumpUntilFound(tester, row(1));
 
+    await openMenu(tester, 1);
     await tester.tap(
       find.byKey(ValueKey('reading-history-series-${series.id}-ep-1')),
     );
@@ -382,6 +398,263 @@ void main() {
 
     expect(row(1), findsNothing);
     expect(catalog.episodeReadsTokens, ['', '']);
+  });
+
+  group('taking an episode out of the history', () {
+    testWidgets('leaves the other rows standing', (tester) async {
+      catalog
+        ..recentSeries = [recent(3, pageIndex: 3)]
+        ..episodeReads = [read(2), read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, list);
+
+      await openMenu(tester, 1);
+      await tester.tap(removeItem(1));
+      await pumpUntilFound(
+        tester,
+        find.text('“#1 Episode 1” was removed from your reading history.'),
+      );
+
+      expect(row(1), findsNothing);
+      expect(row(2), findsOne);
+
+      await openMenu(tester, 3);
+      await tester.tap(removeItem(3));
+      await pumpUntilGone(tester, inProgressRow(3));
+
+      expect(find.text('In progress'), findsNothing);
+      expect(row(2), findsOne);
+      expect(catalog.episodeReads.map((read) => read.episode.orderIndex), [2]);
+    });
+
+    testWidgets('keeps the pages read under the first one', (tester) async {
+      catalog.episodeReads = [
+        for (var index = 21; index >= 1; index--) read(index),
+      ];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, list);
+      await tester.fling(list, const Offset(0, -4000), 1000);
+      await pumpUntilFound(tester, row(1));
+
+      await openMenu(tester, 2);
+      await tester.tap(removeItem(2));
+      await pumpUntilGone(tester, row(2));
+      await tester.pumpAndSettle();
+
+      expect(row(1), findsOne);
+    });
+
+    testWidgets('empties the history with its last episode', (tester) async {
+      catalog.episodeReads = [read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, row(1));
+
+      await openMenu(tester, 1);
+      await tester.tap(removeItem(1));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('reading-history-empty')),
+      );
+
+      expect(find.byKey(const ValueKey('reading-history-clear')), findsNothing);
+    });
+
+    testWidgets('is not offered twice while it is on its way', (tester) async {
+      final gate = catalog.historyRemovalGate = Completer<void>();
+      catalog.episodeReads = [read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, row(1));
+
+      await openMenu(tester, 1);
+      await tester.tap(removeItem(1));
+      await tester.pumpAndSettle();
+      expect(row(1), findsOne);
+
+      await openMenu(tester, 1);
+      expect(tester.widget<MenuItemButton>(removeItem(1)).onPressed, isNull);
+
+      gate.complete();
+      await pumpUntilGone(tester, row(1));
+    });
+
+    for (final (kind, copy) in [
+      (
+        CatalogFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+      (
+        CatalogFailureKind.unexpected,
+        'Could not remove the episode from your reading history. '
+            'Please try again later.',
+      ),
+    ]) {
+      testWidgets('keeps the row and says why on a ${kind.name} failure', (
+        tester,
+      ) async {
+        catalog
+          ..episodeReads = [read(1)]
+          ..historyRemovalError = CatalogFailure(kind);
+        await pumpApp(tester);
+        await pumpUntilFound(tester, row(1));
+
+        await openMenu(tester, 1);
+        await tester.tap(removeItem(1));
+        await pumpUntilFound(tester, find.text(copy));
+        expect(row(1), findsOne);
+
+        catalog.historyRemovalError = null;
+        await openMenu(tester, 1);
+        await tester.tap(removeItem(1));
+        await pumpUntilGone(tester, row(1));
+      });
+    }
+
+    testWidgets("takes its mark off the series' screen", (tester) async {
+      final episode = fixtureDetails()[series.id]!.episodes.first;
+      catalog
+        ..episodeReads = [
+          EpisodeReadItem(
+            series: series,
+            episode: episode,
+            readAt: DateTime.utc(2026, 9, 1, 12),
+          ),
+        ]
+        ..seriesProgress = {
+          series.internalId: SeriesProgress(
+            episode: episode,
+            isFinished: true,
+            finishedEpisodeIds: {episode.id},
+          ),
+        };
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.seriesDetailPath(series.id),
+      );
+      final mark = find.text('Finished');
+      await pumpUntilFound(tester, mark);
+
+      router.go(AppRoutes.accountReadingHistory);
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(ValueKey('reading-history-actions-${episode.id}')),
+      );
+      await tester.tap(
+        find.byKey(ValueKey('reading-history-actions-${episode.id}')),
+      );
+      final remove = find.byKey(
+        ValueKey('reading-history-remove-${episode.id}'),
+      );
+      await pumpUntilFound(tester, remove);
+      await tester.tap(remove);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('reading-history-empty')),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('tab-home')));
+      await tester.pumpAndSettle();
+      expect(find.text('Episodes'), findsOne);
+      expect(mark, findsNothing);
+    });
+
+    testWidgets("takes its series off the catalog's shelf", (tester) async {
+      catalog.recentSeries = [recent(1, pageIndex: 3)];
+      await pumpApp(tester, initialLocation: AppRoutes.catalog);
+      final card = find.byKey(ValueKey('continue-reading-${series.id}'));
+      await pumpUntilFound(tester, card);
+
+      router.go(AppRoutes.accountReadingHistory);
+      await pumpUntilRouteSettled(tester, inProgressRow(1));
+      await openMenu(tester, 1);
+      await tester.tap(removeItem(1));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('reading-history-empty')),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('tab-home')));
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+    });
+  });
+
+  group('clearing the history', () {
+    final clear = find.byKey(const ValueKey('reading-history-clear'));
+    final confirm = find.byKey(const ValueKey('reading-history-clear-confirm'));
+    final empty = find.byKey(const ValueKey('reading-history-empty'));
+
+    testWidgets('asks first, and leaves the history empty', (tester) async {
+      catalog
+        ..recentSeries = [recent(22, pageIndex: 3)]
+        ..episodeReads = [
+          for (var index = 21; index >= 1; index--) read(index),
+        ];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, list);
+
+      await tester.tap(clear);
+      await pumpUntilFound(tester, confirm);
+      await tester.tap(find.text('Cancel'));
+      await pumpUntilGone(tester, confirm);
+      expect(catalog.episodeReads, hasLength(21));
+      expect(list, findsOne);
+
+      await tester.tap(clear);
+      await pumpUntilFound(tester, confirm);
+      await tester.tap(confirm);
+      await pumpUntilFound(tester, empty);
+      await tester.pumpAndSettle();
+
+      expect(catalog.episodeReads, isEmpty);
+      expect(empty, findsOne);
+      expect(clear, findsNothing);
+      expect(find.text('Your reading history was cleared.'), findsOne);
+    });
+
+    testWidgets('leaves the list as it was when it fails', (tester) async {
+      catalog
+        ..episodeReads = [read(1)]
+        ..historyRemovalError = const CatalogFailure(
+          CatalogFailureKind.rateLimited,
+        );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, row(1));
+
+      await tester.tap(clear);
+      await pumpUntilFound(tester, confirm);
+      await tester.tap(confirm);
+      await pumpUntilFound(tester, find.byType(SnackBar));
+
+      expect(row(1), findsOne);
+      expect(tester.widget<IconButton>(clear).onPressed, isNotNull);
+    });
+
+    testWidgets('is not offered with nothing to clear', (tester) async {
+      await pumpApp(tester);
+      await pumpUntilFound(tester, empty);
+
+      expect(clear, findsNothing);
+    });
+
+    testWidgets('clears nothing of the reader who signed in since it asked', (
+      tester,
+    ) async {
+      catalog.episodeReads = [read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, row(1));
+      await tester.tap(clear);
+      await pumpUntilFound(tester, confirm);
+
+      await auth.signOut();
+      catalog.episodeReads = [read(3)];
+      await auth.signIn(email: 'another@example.com', password: 'password');
+      await tester.pump();
+      await tester.tap(confirm);
+      await pumpUntilFound(tester, row(3));
+      await tester.pumpAndSettle();
+
+      expect(catalog.episodeReads, hasLength(1));
+    });
   });
 
   group('the episodes in progress', () {

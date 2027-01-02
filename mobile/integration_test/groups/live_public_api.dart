@@ -1408,6 +1408,45 @@ void livePublicApi() {
       });
     });
 
+    testApp('an episode the seed member removes leaves the API history', (
+      tester,
+    ) async {
+      await withFailureScreenshot(tester, 'live-history-removal', () async {
+        final member = await signInSeedMember();
+        await finishSeedEpisode(tester, member.session);
+        await pumpUntilSeedEpisodeRecorded(tester, member);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpLive(
+          tester,
+          initialLocation: AppRoutes.accountReadingHistory,
+          session: member.session,
+        );
+        const episodeId = ConnectFixtureServer.seedEpisodeId;
+        final row = find.byKey(
+          const ValueKey('reading-history-row-$episodeId'),
+        );
+        await pumpUntilRouteSettled(
+          tester,
+          row,
+          timeout: const Duration(seconds: 20),
+        );
+
+        await tapReachable(
+          tester,
+          find.byKey(const ValueKey('reading-history-actions-$episodeId')),
+        );
+        final remove = find.byKey(
+          const ValueKey('reading-history-remove-$episodeId'),
+        );
+        await pumpUntilFound(tester, remove);
+        await tapReachable(tester, remove);
+        await pumpUntilGone(tester, row);
+
+        expect(await finishedEpisodeIds(member), isNot(contains(episodeId)));
+      });
+    });
+
     testApp('the seed recommendations reach the library on the live API', (
       tester,
     ) async {

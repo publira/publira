@@ -4,11 +4,16 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
-import 'package:publira/typography/autospaced_tooltip.dart';
+
+/// What a row calls [episode]: its number, and its title when it has one.
+String episodeRowTitle(AppMessages messages, EpisodeItem episode) => [
+  messages.commonEpisodeNumber(number: episode.orderIndex),
+  if (episode.title.isNotEmpty) episode.title,
+].join(' ');
 
 /// An episode in a list drawn from many series: a row that opens the episode,
-/// naming the series it belongs to, and a button beside it that opens the
-/// series.
+/// naming the series it belongs to, and [trailing] beside it, which offers the
+/// way to the series.
 class EpisodeRow extends StatelessWidget {
   const EpisodeRow({
     super.key,
@@ -17,8 +22,7 @@ class EpisodeRow extends StatelessWidget {
     required this.detail,
     this.marks,
     this.finished = false,
-    required this.openSeriesKey,
-    required this.openSeriesLabel,
+    required this.trailing,
     required this.onOpen,
   });
 
@@ -38,21 +42,17 @@ class EpisodeRow extends StatelessWidget {
   /// episodes alone leaves it off.
   final bool finished;
 
-  /// Names the button that opens the series.
-  final ValueKey<String> openSeriesKey;
-  final String openSeriesLabel;
+  /// What stands beside the row, as wide as one icon button: the title has
+  /// little room left next to the cover on a phone.
+  final Widget trailing;
 
-  /// Opens the location of the episode or of the series.
+  /// Opens the location of the episode.
   final void Function(String location) onOpen;
 
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
     final detail = this.detail;
-    final title = [
-      messages.commonEpisodeNumber(number: episode.orderIndex),
-      if (episode.title.isNotEmpty) episode.title,
-    ].join(' ');
     return ListTile(
       isThreeLine: true,
       textColor: finished
@@ -64,7 +64,10 @@ class EpisodeRow extends StatelessWidget {
         seriesVariants: series.eyeCatchVariants,
         requestHeaders: series.imageRequestHeaders,
       ),
-      title: AutospacedText(title, locale: episode.textLocale),
+      title: AutospacedText(
+        episodeRowTitle(messages, episode),
+        locale: episode.textLocale,
+      ),
       // Two lines rather than one joined text: the title is set in the
       // language it was served in, and the line under it in the app's.
       subtitle: Column(
@@ -77,14 +80,7 @@ class EpisodeRow extends StatelessWidget {
           ?marks,
         ],
       ),
-      trailing: AutospacedTooltip(
-        message: openSeriesLabel,
-        child: IconButton(
-          key: openSeriesKey,
-          icon: const Icon(Icons.library_books_outlined),
-          onPressed: () => onOpen(AppRoutes.seriesDetailPath(series.id)),
-        ),
-      ),
+      trailing: trailing,
       onTap: () => onOpen(AppRoutes.episodeViewerPath(series.id, episode.id)),
     );
   }

@@ -3866,6 +3866,36 @@ final class AppMessages {
     return _format('mobile.reading_history.account_description');
   }
 
+  /// `mobile.reading_history.actions`
+  String readingHistoryActions({required String title}) {
+    return _format('mobile.reading_history.actions', {'title': title});
+  }
+
+  /// `mobile.reading_history.clear`
+  String get readingHistoryClear {
+    return _format('mobile.reading_history.clear');
+  }
+
+  /// `mobile.reading_history.clear_confirm_description`
+  String get readingHistoryClearConfirmDescription {
+    return _format('mobile.reading_history.clear_confirm_description');
+  }
+
+  /// `mobile.reading_history.clear_confirm_title`
+  String get readingHistoryClearConfirmTitle {
+    return _format('mobile.reading_history.clear_confirm_title');
+  }
+
+  /// `mobile.reading_history.clear_failed`
+  String get readingHistoryClearFailed {
+    return _format('mobile.reading_history.clear_failed');
+  }
+
+  /// `mobile.reading_history.cleared`
+  String get readingHistoryCleared {
+    return _format('mobile.reading_history.cleared');
+  }
+
   /// `mobile.reading_history.empty`
   String get readingHistoryEmpty {
     return _format('mobile.reading_history.empty');
@@ -3902,6 +3932,21 @@ final class AppMessages {
   /// `mobile.reading_history.open_series`
   String get readingHistoryOpenSeries {
     return _format('mobile.reading_history.open_series');
+  }
+
+  /// `mobile.reading_history.remove`
+  String get readingHistoryRemove {
+    return _format('mobile.reading_history.remove');
+  }
+
+  /// `mobile.reading_history.remove_failed`
+  String get readingHistoryRemoveFailed {
+    return _format('mobile.reading_history.remove_failed');
+  }
+
+  /// `mobile.reading_history.removed`
+  String readingHistoryRemoved({required String title}) {
+    return _format('mobile.reading_history.removed', {'title': title});
   }
 
   /// `mobile.reading_history.sign_in_prompt`
@@ -6123,6 +6168,13 @@ const _jaSources = <String, String>{
   'mobile.ranking.title_genre': '{\$genre}ランキング',
   'mobile.reading_history.account_description':
       '読みかけのエピソードと読み終えたエピソードを、どこで読んだものも含めて確認できます。',
+  'mobile.reading_history.actions': '「{\$title}」の操作',
+  'mobile.reading_history.clear': '履歴をすべて削除',
+  'mobile.reading_history.clear_confirm_description':
+      'すべてのエピソードがどの端末の読書履歴からも消え、読みかけのページと読了の記録も失われます。購入したものやダウンロードには影響しません。この操作は取り消せません。',
+  'mobile.reading_history.clear_confirm_title': '読書履歴をすべて削除しますか?',
+  'mobile.reading_history.clear_failed': '読書履歴を削除できませんでした。時間をおいて再度お試しください。',
+  'mobile.reading_history.cleared': '読書履歴をすべて削除しました。',
   'mobile.reading_history.empty':
       'まだ読書履歴がありません。読み始めたエピソードや読み終えたエピソードは、ログインしたどの端末でもここに表示されます。',
   'mobile.reading_history.failed': '読書履歴を表示できませんでした。もう一度お試しください。',
@@ -6132,6 +6184,10 @@ const _jaSources = <String, String>{
   'mobile.reading_history.in_progress_page':
       '全{\$count :integer}ページ中{\$page :integer}ページ目',
   'mobile.reading_history.open_series': 'シリーズを開く',
+  'mobile.reading_history.remove': '履歴から削除',
+  'mobile.reading_history.remove_failed':
+      'エピソードを読書履歴から削除できませんでした。時間をおいて再度お試しください。',
+  'mobile.reading_history.removed': '「{\$title}」を読書履歴から削除しました。',
   'mobile.reading_history.sign_in_prompt':
       'ログインすると、読みかけのエピソードと読み終えたエピソードを確認できます。',
   'mobile.reading_history.title': '読書履歴',
@@ -7443,6 +7499,14 @@ const _enSources = <String, String>{
   'mobile.ranking.title_genre': '{\$genre} ranking',
   'mobile.reading_history.account_description':
       'Episodes you are partway through or have finished, wherever you read them.',
+  'mobile.reading_history.actions': 'Actions for “{\$title}”',
+  'mobile.reading_history.clear': 'Clear history',
+  'mobile.reading_history.clear_confirm_description':
+      'Every episode leaves your reading history on every device, and the page you stopped on and which episodes you finished are forgotten. Your purchases and downloads are not affected. This cannot be undone.',
+  'mobile.reading_history.clear_confirm_title': 'Clear your reading history?',
+  'mobile.reading_history.clear_failed':
+      'Could not clear your reading history. Please try again later.',
+  'mobile.reading_history.cleared': 'Your reading history was cleared.',
   'mobile.reading_history.empty':
       'No reading history yet. Episodes you start or finish appear here on every device you sign in on.',
   'mobile.reading_history.failed':
@@ -7453,6 +7517,11 @@ const _enSources = <String, String>{
   'mobile.reading_history.in_progress_page':
       'Page {\$page :integer} of {\$count :integer}',
   'mobile.reading_history.open_series': 'Open the series',
+  'mobile.reading_history.remove': 'Remove from history',
+  'mobile.reading_history.remove_failed':
+      'Could not remove the episode from your reading history. Please try again later.',
+  'mobile.reading_history.removed':
+      '“{\$title}” was removed from your reading history.',
   'mobile.reading_history.sign_in_prompt':
       'Sign in to see the episodes you are partway through and the ones you have finished.',
   'mobile.reading_history.title': 'Reading history',
@@ -8689,6 +8758,13 @@ const _koSources = <String, String>{
   'mobile.ranking.title_genre': '{\$genre} 랭킹',
   'mobile.reading_history.account_description':
       '어디에서 읽었든 읽고 있는 에피소드와 다 읽은 에피소드를 확인할 수 있습니다.',
+  'mobile.reading_history.actions': '“{\$title}” 작업',
+  'mobile.reading_history.clear': '기록 모두 삭제',
+  'mobile.reading_history.clear_confirm_description':
+      '모든 에피소드가 모든 기기의 읽은 기록에서 사라지고, 읽던 페이지와 완독 표시도 지워집니다. 구매한 항목과 다운로드에는 영향이 없습니다. 이 작업은 되돌릴 수 없습니다.',
+  'mobile.reading_history.clear_confirm_title': '읽은 기록을 모두 삭제할까요?',
+  'mobile.reading_history.clear_failed': '읽은 기록을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.reading_history.cleared': '읽은 기록을 모두 삭제했습니다.',
   'mobile.reading_history.empty':
       '아직 읽은 기록이 없습니다. 읽기 시작했거나 다 읽은 에피소드는 로그인한 모든 기기에서 여기에 표시됩니다.',
   'mobile.reading_history.failed': '읽은 기록을 표시할 수 없습니다. 다시 시도해 주세요.',
@@ -8698,6 +8774,10 @@ const _koSources = <String, String>{
   'mobile.reading_history.in_progress_page':
       '전체 {\$count :integer}페이지 중 {\$page :integer}페이지',
   'mobile.reading_history.open_series': '시리즈 열기',
+  'mobile.reading_history.remove': '기록에서 삭제',
+  'mobile.reading_history.remove_failed':
+      '읽은 기록에서 에피소드를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.reading_history.removed': '읽은 기록에서 “{\$title}”을(를) 삭제했습니다.',
   'mobile.reading_history.sign_in_prompt':
       '로그인하면 읽고 있는 에피소드와 다 읽은 에피소드를 볼 수 있습니다.',
   'mobile.reading_history.title': '읽은 기록',
@@ -9774,6 +9854,13 @@ const _zhHansSources = <String, String>{
   'mobile.ranking.title': '排行榜',
   'mobile.ranking.title_genre': '{\$genre}排行榜',
   'mobile.reading_history.account_description': '查看您正在阅读和已读完的章节，无论在哪里阅读。',
+  'mobile.reading_history.actions': '“{\$title}”的操作',
+  'mobile.reading_history.clear': '清空记录',
+  'mobile.reading_history.clear_confirm_description':
+      '所有章节都会从每台设备的阅读记录中移除，您上次读到的页码和已读完的标记也会一并清除。您购买的内容和下载不受影响。此操作无法撤销。',
+  'mobile.reading_history.clear_confirm_title': '要清空阅读记录吗？',
+  'mobile.reading_history.clear_failed': '无法清空您的阅读记录。请稍后再试。',
+  'mobile.reading_history.cleared': '已清空阅读记录。',
   'mobile.reading_history.empty': '暂无阅读记录。您开始阅读或读完的章节会显示在您登录的每台设备上。',
   'mobile.reading_history.failed': '无法显示您的阅读记录。请重试。',
   'mobile.reading_history.finished_at': '{\$date}读完',
@@ -9782,6 +9869,9 @@ const _zhHansSources = <String, String>{
   'mobile.reading_history.in_progress_page':
       '第{\$page :integer}页，共{\$count :integer}页',
   'mobile.reading_history.open_series': '打开系列',
+  'mobile.reading_history.remove': '从记录中移除',
+  'mobile.reading_history.remove_failed': '无法从阅读记录中移除该章节。请稍后再试。',
+  'mobile.reading_history.removed': '已从阅读记录中移除“{\$title}”。',
   'mobile.reading_history.sign_in_prompt': '登录后即可查看您正在阅读和已读完的章节。',
   'mobile.reading_history.title': '阅读记录',
   'mobile.recommended.load_failed': '无法显示推荐作品。',
@@ -10829,6 +10919,13 @@ const _zhHantSources = <String, String>{
   'mobile.ranking.title': '排行榜',
   'mobile.ranking.title_genre': '{\$genre}排行榜',
   'mobile.reading_history.account_description': '查看您正在閱讀和已讀完的章節，無論在哪裡閱讀。',
+  'mobile.reading_history.actions': '「{\$title}」的操作',
+  'mobile.reading_history.clear': '清除記錄',
+  'mobile.reading_history.clear_confirm_description':
+      '所有章節都會從每台裝置的閱讀記錄中移除，您上次讀到的頁碼和已讀完的標示也會一併清除。您購買的內容和下載不受影響。此操作無法復原。',
+  'mobile.reading_history.clear_confirm_title': '要清除閱讀記錄嗎？',
+  'mobile.reading_history.clear_failed': '無法清除您的閱讀記錄。請稍後再試。',
+  'mobile.reading_history.cleared': '已清除閱讀記錄。',
   'mobile.reading_history.empty': '目前沒有閱讀記錄。您開始閱讀或讀完的章節會顯示在您登入的每台裝置上。',
   'mobile.reading_history.failed': '無法顯示您的閱讀記錄。請重試。',
   'mobile.reading_history.finished_at': '{\$date}讀完',
@@ -10837,6 +10934,9 @@ const _zhHantSources = <String, String>{
   'mobile.reading_history.in_progress_page':
       '第{\$page :integer}頁，共{\$count :integer}頁',
   'mobile.reading_history.open_series': '開啟系列',
+  'mobile.reading_history.remove': '從記錄中移除',
+  'mobile.reading_history.remove_failed': '無法從閱讀記錄中移除該章節。請稍後再試。',
+  'mobile.reading_history.removed': '已從閱讀記錄中移除「{\$title}」。',
   'mobile.reading_history.sign_in_prompt': '登入後即可查看您正在閱讀和已讀完的章節。',
   'mobile.reading_history.title': '閱讀記錄',
   'mobile.recommended.load_failed': '無法顯示推薦作品。',

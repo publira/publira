@@ -17,6 +17,7 @@ import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/genre_chip.dart';
 import 'package:publira/catalog/paged_rows.dart';
+import 'package:publira/catalog/reread_on_return.dart';
 import 'package:publira/catalog/series_tile.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
@@ -224,10 +225,23 @@ const _directoryShelfLimit = 10;
 ///
 /// A reader who is signed out has nothing here to ask for, and one in the
 /// middle of nothing is shown no row: it is an offer rather than a report.
-class _ContinueReadingShelf extends StatelessWidget {
+/// It follows what they read, and what they take out of their history, on any
+/// screen of the app.
+class _ContinueReadingShelf extends StatefulWidget {
   const _ContinueReadingShelf({required this.refreshes});
 
   final int refreshes;
+
+  @override
+  State<_ContinueReadingShelf> createState() => _ContinueReadingShelfState();
+}
+
+class _ContinueReadingShelfState extends State<_ContinueReadingShelf>
+    with RereadOnReturn {
+  var _rereads = 0;
+
+  @override
+  Future<void> reread() async => setState(() => _rereads++);
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +253,8 @@ class _ContinueReadingShelf extends StatelessWidget {
       sectionKey: 'continue-reading',
       heading: messages.catalogContinueHeading,
       failureMessage: messages.catalogContinueFailed,
-      reloadToken: '$readerId#$refreshes',
+      reloadToken: '$readerId#${widget.refreshes}',
+      rereads: _rereads,
       ageRatingOf: (item) => item.series.ageRating,
       load: (catalog, locale) async {
         if (readerId.isEmpty) {

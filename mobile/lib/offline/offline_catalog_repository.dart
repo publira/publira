@@ -528,6 +528,47 @@ class OfflineCatalogRepository implements CatalogRepository {
     _reached();
   }
 
+  /// Takes the episode out of the history at the API, then off the device,
+  /// which would otherwise resume it where the reader stopped or send a page
+  /// queued before the removal.
+  ///
+  /// It is never queued: the reader is waiting to see the episode gone, and one
+  /// the API did not take leaves the device as it was.
+  @override
+  Future<void> removeFromReadingHistory(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String episodeInternalId,
+  }) async {
+    final reader = _readerId();
+    await outbox.erase(
+      reader,
+      atApi: () => _origin.removeFromReadingHistory(
+        seriesPublicId,
+        episodePublicId,
+        episodeInternalId: episodeInternalId,
+      ),
+      onDevice: () => library.forgetEpisodeProgress(
+        seriesPublicId,
+        episodePublicId,
+        readerId: reader,
+      ),
+    );
+    _reached();
+  }
+
+  /// Does what [removeFromReadingHistory] does, for every episode at once.
+  @override
+  Future<void> clearReadingHistory() async {
+    final reader = _readerId();
+    await outbox.erase(
+      reader,
+      atApi: _origin.clearReadingHistory,
+      onDevice: () => library.forgetAllProgress(readerId: reader),
+    );
+    _reached();
+  }
+
   // Reactions are account-specific and immediately visible on the website, so
   // unlike catalog reads they are never served from or queued into offline
   // storage.

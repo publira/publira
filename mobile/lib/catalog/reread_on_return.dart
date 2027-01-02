@@ -7,7 +7,7 @@ import 'package:publira/navigation/app_tabs.dart';
 /// Reads a list of the reader's own episodes again once what they did in an
 /// episode may have moved it: on the way back from a screen it opened, where
 /// they may have read or bought one, and when a reading position or a finish
-/// is written.
+/// is written or taken out of their history.
 ///
 /// The viewer sends what the reader read without waiting for it, the last page
 /// as it goes away, so a write can land after the reader is back on the list.
@@ -20,10 +20,11 @@ mixin RereadOnReturn<W extends StatefulWidget> on State<W> {
   /// every page turned.
   var _screensOpen = 0;
 
-  /// Whether this tab is the one on screen.
+  /// Whether this screen is the one the reader sees: its tab is on screen, and
+  /// nothing covers it there.
   var _active = true;
 
-  /// Whether something was read on another tab since the list was.
+  /// Whether something was read elsewhere since the list was.
   var _stale = false;
 
   /// Reads the list again behind the rows on screen. Does nothing while there
@@ -49,7 +50,9 @@ mixin RereadOnReturn<W extends StatefulWidget> on State<W> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final catalog = CatalogScope.of(context);
-    _active = AppTabScope.isActive(context);
+    _active =
+        AppTabScope.isActive(context) &&
+        (ModalRoute.isCurrentOf(context) ?? true);
     if (!identical(catalog, _listenedTo)) {
       _listenedTo = catalog;
       unawaited(_progressWrites?.cancel());

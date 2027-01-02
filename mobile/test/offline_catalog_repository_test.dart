@@ -1269,6 +1269,144 @@ void main() {
     );
   });
 
+  group('the reading history', () {
+    /// Stops on a page the API takes, then on one it cannot, in two episodes.
+    Future<void> readTwoEpisodes() async {
+      readerId = _reader;
+      for (final episodeId in [_episodeId, 'another-episode']) {
+        origin.readingPositionError = null;
+        await build().saveReadingPosition(
+          _seriesId,
+          episodeId,
+          3,
+          episodeInternalId: 'internal-$episodeId',
+        );
+        origin.readingPositionError = _network;
+        await build().saveReadingPosition(
+          _seriesId,
+          episodeId,
+          5,
+          episodeInternalId: 'internal-$episodeId',
+        );
+      }
+      origin.readingPositionError = null;
+    }
+
+    Future<int?> resumed(String episodeId) => build().getReadingPosition(
+      _seriesId,
+      episodeId,
+      episodeInternalId: 'internal-$episodeId',
+    );
+
+    Future<Iterable<String>> unsent() async =>
+        (await library.readUnsentProgress(
+          readerId: _reader,
+        )).map((progress) => progress.episodeId);
+
+    test('an episode removed is not resumed or recorded again', () async {
+      await readTwoEpisodes();
+
+      await build().removeFromReadingHistory(
+        _seriesId,
+        _episodeId,
+        episodeInternalId: 'internal-$_episodeId',
+      );
+      await pumpEventQueue();
+
+      expect(await resumed(_episodeId), isNull);
+      expect(await resumed('another-episode'), 5);
+      expect(origin.readingPositions, {
+        episodeKey(_seriesId, 'another-episode'): 5,
+      });
+    });
+
+    test('a history cleared leaves nothing to resume or send', () async {
+      await readTwoEpisodes();
+
+      await build().clearReadingHistory();
+      await pumpEventQueue();
+
+      expect(await resumed(_episodeId), isNull);
+      expect(await resumed('another-episode'), isNull);
+      expect(await unsent(), isEmpty);
+      expect(origin.readingPositions, isEmpty);
+    });
+
+    test(
+      'a removal the API did not take leaves the device as it was',
+      () async {
+        await readTwoEpisodes();
+        origin.historyRemovalError = _network;
+
+        expect(
+          await failureOf(
+            () => build().removeFromReadingHistory(
+              _seriesId,
+              _episodeId,
+              episodeInternalId: 'internal-$_episodeId',
+            ),
+          ),
+          CatalogFailureKind.network,
+        );
+        expect(
+          await failureOf(() => build().clearReadingHistory()),
+          CatalogFailureKind.network,
+        );
+
+        expect(await unsent(), [_episodeId, 'another-episode']);
+        expect(
+          await library.readReadingPosition(
+            _seriesId,
+            _episodeId,
+            readerId: _reader,
+          ),
+          5,
+        );
+      },
+    );
+
+    test('a page on its way when it is cleared does not outlive it', () async {
+      readerId = _reader;
+      final catalog = build();
+      final gate = origin.readingPositionSaveGate = Completer<void>();
+      final saving = catalog.saveReadingPosition(
+        _seriesId,
+        _episodeId,
+        3,
+        episodeInternalId: 'internal-$_episodeId',
+      );
+      await pumpEventQueue();
+      final clearing = catalog.clearReadingHistory();
+      await pumpEventQueue();
+      gate.complete();
+      await saving;
+      await clearing;
+
+      expect(origin.readingPositions, isEmpty);
+      expect(await resumed(_episodeId), isNull);
+    });
+
+    test('a reader signed in before its turn keeps their own', () async {
+      readerId = _reader;
+      final catalog = build();
+      final gate = origin.readingPositionSaveGate = Completer<void>();
+      final saving = catalog.saveReadingPosition(
+        _seriesId,
+        _episodeId,
+        3,
+        episodeInternalId: 'internal-$_episodeId',
+      );
+      await pumpEventQueue();
+      final clearing = failureOf(catalog.clearReadingHistory);
+      readerId = 'SeedMMBRAAA2';
+      gate.complete();
+      await saving;
+
+      expect(await clearing, CatalogFailureKind.sessionExpired);
+      expect(origin.readingPositions, hasLength(1));
+    });
+  });
+
   test('a second reader on the device resumes nowhere', () async {
     readerId = _reader;
     await build().saveReadingPosition(

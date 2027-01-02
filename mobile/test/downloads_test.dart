@@ -155,6 +155,23 @@ class _RealTimeLibrary implements OfflineLibrary {
       _run(() => _inner.forgetUnsentProgress(readerId: readerId));
 
   @override
+  Future<void> forgetEpisodeProgress(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String readerId,
+  }) => _run(
+    () => _inner.forgetEpisodeProgress(
+      seriesPublicId,
+      episodePublicId,
+      readerId: readerId,
+    ),
+  );
+
+  @override
+  Future<void> forgetAllProgress({required String readerId}) =>
+      _run(() => _inner.forgetAllProgress(readerId: readerId));
+
+  @override
   Future<void> forgetReader({required String readerId}) =>
       _run(() => _inner.forgetReader(readerId: readerId));
 

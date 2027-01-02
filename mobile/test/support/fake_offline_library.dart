@@ -161,6 +161,25 @@ class InMemoryOfflineLibrary implements OfflineLibrary {
   }
 
   @override
+  Future<void> forgetEpisodeProgress(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String readerId,
+  }) async {
+    unsent.remove(unsentProgressKey(readerId, episodePublicId));
+    final key = savedEpisodeKey(seriesPublicId, episodePublicId);
+    if (positions[key]?.readerId == readerId) {
+      positions.remove(key);
+    }
+  }
+
+  @override
+  Future<void> forgetAllProgress({required String readerId}) async {
+    unsent.removeWhere((key, progress) => progress.readerId == readerId);
+    positions.removeWhere((key, position) => position.readerId == readerId);
+  }
+
+  @override
   Future<void> forgetReader({required String readerId}) async {
     if (readerId.isEmpty) {
       return;

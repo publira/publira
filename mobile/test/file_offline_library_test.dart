@@ -602,6 +602,74 @@ void main() {
     );
   });
 
+  group('forgetting progress', () {
+    const reader = 'SeedMMBRAAA1';
+    const other = 'SeedMMBRAAA2';
+
+    Future<void> read(
+      FileOfflineLibrary library,
+      String episodeId, {
+      String readerId = reader,
+    }) async {
+      await library.writeReadingPosition(
+        _seriesId,
+        episodeId,
+        readerId: readerId,
+        pageIndex: 4,
+      );
+      await library.queueUnsentProgress(
+        UnsentProgress(
+          readerId: readerId,
+          episodeId: episodeId,
+          episodeInternalId: 'internal-$episodeId',
+          seriesId: _seriesId,
+          pageIndex: 4,
+          finished: true,
+        ),
+      );
+    }
+
+    /// The page [readerId] resumes [episodeId] at, and whether the device
+    /// still has progress of it to send.
+    Future<(int?, bool)> left(String episodeId, String readerId) async {
+      final library = open();
+      final unsent = await library.readUnsentProgress(readerId: readerId);
+      return (
+        await library.readReadingPosition(
+          _seriesId,
+          episodeId,
+          readerId: readerId,
+        ),
+        unsent.any((progress) => progress.episodeId == episodeId),
+      );
+    }
+
+    test('of one episode keeps the others, and its saved body', () async {
+      final library = open();
+      await library.writeEpisode(_episode('EP1'));
+      await read(library, 'EP1');
+      await read(library, 'EP2');
+
+      await library.forgetEpisodeProgress(_seriesId, 'EP1', readerId: reader);
+
+      expect(await left('EP1', reader), (null, false));
+      expect(await left('EP2', reader), (4, true));
+      expect(await open().readEpisode(_seriesId, 'EP1'), isNotNull);
+    });
+
+    test('of every episode keeps what another reader left', () async {
+      final library = open();
+      await read(library, 'EP1');
+      await read(library, 'EP2', readerId: other);
+
+      await library.forgetEpisodeProgress(_seriesId, 'EP2', readerId: reader);
+      await library.forgetAllProgress(readerId: reader);
+
+      expect(await left('EP1', reader), (null, false));
+      expect(await left('EP2', other), (4, true));
+    });
+  });
+
   test('unsent progress is read back by the next launch', () async {
     await open().queueUnsentProgress(
       const UnsentProgress(

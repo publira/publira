@@ -295,6 +295,39 @@ class FileOfflineLibrary implements OfflineLibrary {
   }
 
   @override
+  Future<void> forgetEpisodeProgress(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String readerId,
+  }) {
+    final key = savedEpisodeKey(seriesPublicId, episodePublicId);
+    return _update((index) {
+      final unsent = index.unsent.remove(
+        unsentProgressKey(readerId, episodePublicId),
+      );
+      if (index.positions[key]?.readerId != readerId) {
+        return unsent != null;
+      }
+      index.positions.remove(key);
+      return true;
+    });
+  }
+
+  @override
+  Future<void> forgetAllProgress({required String readerId}) {
+    return _update((index) {
+      final before = index.unsent.length + index.positions.length;
+      index.unsent.removeWhere(
+        (key, progress) => progress.readerId == readerId,
+      );
+      index.positions.removeWhere(
+        (key, position) => position.readerId == readerId,
+      );
+      return index.unsent.length + index.positions.length != before;
+    });
+  }
+
+  @override
   Future<void> forgetReader({required String readerId}) {
     // A reader with no id is a signed-out device, whose saved bodies are the
     // free ones every reader shares.

@@ -65,6 +65,29 @@ class ProgressOutbox {
     });
   }
 
+  /// Erases what [readerId] read, [atApi] first and [onDevice] once the API has
+  /// accepted it, in turn with every send: a page or a finish on its way when
+  /// the reader asked lands before the erasure rather than after it.
+  ///
+  /// Throws [CatalogFailure] without asking the API when another reader holds
+  /// the session by the time its turn comes, whose reading it would erase.
+  Future<void> erase(
+    String readerId, {
+    required Future<void> Function() atApi,
+    required Future<void> Function() onDevice,
+  }) {
+    return _inTurn(() async {
+      if (_readerId() != readerId) {
+        throw const CatalogFailure(
+          CatalogFailureKind.sessionExpired,
+          message: 'the reader who asked has signed out',
+        );
+      }
+      await atApi();
+      await onDevice();
+    });
+  }
+
   /// The page [readerId] rested on in [episodePublicId] that the API has not
   /// taken yet, or `null` when none is queued.
   ///

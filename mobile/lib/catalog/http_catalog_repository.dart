@@ -915,6 +915,54 @@ class HttpCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<void> removeFromReadingHistory(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String episodeInternalId,
+  }) => _eraseReads(
+    (context, tenant) => _reads.deleteMyReadingHistoryEntry(
+      context,
+      pb.DeleteMyReadingHistoryEntryRequest(
+        episodeId: episodeInternalId,
+        tenant: tenant,
+      ),
+    ),
+  );
+
+  @override
+  Future<void> clearReadingHistory() => _eraseReads(
+    (context, tenant) => _reads.clearMyReadingHistory(
+      context,
+      pb.ClearMyReadingHistoryRequest(tenant: tenant),
+    ),
+  );
+
+  Future<void> _eraseReads(
+    Future<void> Function(ConnectCallContext context, pb.TenantContext tenant)
+    erase,
+  ) async {
+    final accessToken = _client.accessToken;
+    // Unlike a page that goes unrecorded, a removal that did not happen has to
+    // be reported: the reader would take the history for gone.
+    if (accessToken.isEmpty) {
+      throw const CatalogFailure(
+        CatalogFailureKind.sessionExpired,
+        message: 'the reading history requires a session',
+      );
+    }
+    try {
+      final tenantId = await _tenants.resolve();
+      await erase(
+        ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
+        _tenant(tenantId),
+      );
+      _readingProgressWrites.add(null);
+    } on ConnectException catch (error) {
+      throw _toFailure(error);
+    }
+  }
+
+  @override
   Future<EpisodeReaction?> getEpisodeReaction(String episodeInternalId) async {
     final accessToken = _client.accessToken;
     if (accessToken.isEmpty) {

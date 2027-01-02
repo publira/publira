@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
@@ -15,6 +17,7 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/typography/autospaced_tooltip.dart';
 
 /// How many finished episodes one page asks for, the API's own default.
 const _finishedPageSize = 20;
@@ -29,29 +32,16 @@ const _recentSeriesPageSize = 100;
 /// episode read on the site or on another device is here too.
 ///
 /// A row opens its episode, which the viewer opens on the page the reader
-/// stopped on, and the button beside it opens the series.
-class ReadingHistoryScreen extends StatelessWidget {
+/// stopped on, and the menu beside it opens the series or takes the episode
+/// out of the history. The app bar clears the whole history.
+class ReadingHistoryScreen extends StatefulWidget {
   const ReadingHistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: AutospacedText(AppMessages.of(context).readingHistoryTitle),
-      ),
-      body: const SafeArea(child: _ReadingHistoryList()),
-    );
-  }
+  State<ReadingHistoryScreen> createState() => _ReadingHistoryScreenState();
 }
 
-class _ReadingHistoryList extends StatefulWidget {
-  const _ReadingHistoryList();
-
-  @override
-  State<_ReadingHistoryList> createState() => _ReadingHistoryListState();
-}
-
-class _ReadingHistoryListState extends State<_ReadingHistoryList>
+class _ReadingHistoryScreenState extends State<ReadingHistoryScreen>
     with RereadOnReturn {
   final _inProgress = CatalogPager<_InProgressItem, Null, CatalogFailure>(
     _nothingAsked,
@@ -65,6 +55,11 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList>
   CatalogRepository? _catalog;
   String? _readerId;
   String? _locale;
+
+  /// Public ids of the episodes being taken out of the history.
+  final _removing = <String>{};
+
+  var _clearing = false;
 
   /// Reads the lists again whenever the reader, the locale, or the repository
   /// changes: the history is one reader's own, its titles are in the app's
@@ -82,6 +77,10 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList>
       return;
     }
     _catalog = catalog;
+    if (readerId != _readerId) {
+      _removing.clear();
+      _clearing = false;
+    }
     _readerId = readerId;
     _locale = locale;
     if (readerId.isEmpty) {
@@ -144,9 +143,139 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList>
     ]);
   }
 
+  Future<void> _remove(SeriesItem series, EpisodeItem episode) async {
+    final messages = AppMessages.of(context);
+    setState(() => _removing.add(episode.id));
+    final removed = await _erase(
+      (catalog) => catalog.removeFromReadingHistory(
+        series.id,
+        episode.id,
+        episodeInternalId: episode.internalId,
+      ),
+      done: messages.readingHistoryRemoved(
+        title: episodeRowTitle(messages, episode),
+      ),
+      failed: messages.readingHistoryRemoveFailed,
+    );
+    if (removed == null) {
+      return;
+    }
+    setState(() => _removing.remove(episode.id));
+    if (removed) {
+      _inProgress.removeWhere((item) => item.episode.id == episode.id);
+      _finished.removeWhere((read) => read.episode.id == episode.id);
+    }
+  }
+
+  Future<void> _clear() async {
+    final messages = AppMessages.of(context);
+    final readerId = _readerId;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('reading-history-clear-dialog'),
+        title: AutospacedText(messages.readingHistoryClearConfirmTitle),
+        content: AutospacedText(messages.readingHistoryClearConfirmDescription),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: AutospacedText(messages.commonCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('reading-history-clear-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: AutospacedText(messages.readingHistoryClear),
+          ),
+        ],
+      ),
+    );
+    // Another reader's history stands here when the session changed under the
+    // dialog, and nobody has confirmed clearing that one.
+    if (confirmed != true || !mounted || readerId != _readerId) {
+      return;
+    }
+    setState(() => _clearing = true);
+    final cleared = await _erase(
+      (catalog) => catalog.clearReadingHistory(),
+      done: messages.readingHistoryCleared,
+      failed: messages.readingHistoryClearFailed,
+    );
+    if (cleared == null) {
+      return;
+    }
+    setState(() => _clearing = false);
+    if (cleared) {
+      _inProgress.empty();
+      _finished.empty();
+    }
+  }
+
+  /// Runs [erase] and tells the reader how it went, [done] or why not with
+  /// [failed] for a refusal that has no closer words. Answers whether it went
+  /// through, or `null` once the screen no longer shows the history of the
+  /// reader who asked, who is told nothing.
+  Future<bool?> _erase(
+    Future<void> Function(CatalogRepository catalog) erase, {
+    required String done,
+    required String failed,
+  }) async {
+    final messages = AppMessages.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final readerId = _readerId;
+    CatalogFailure? failure;
+    try {
+      await erase(_catalog!);
+    } on CatalogFailure catch (error) {
+      failure = error;
+    }
+    if (!mounted || readerId != _readerId) {
+      return null;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: AutospacedText(
+          failure == null
+              ? done
+              : catalogFailureCopy(messages, failure, failed),
+        ),
+      ),
+    );
+    return failure == null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
+    return ListenableBuilder(
+      listenable: _pagers,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: AutospacedText(messages.readingHistoryTitle),
+          actions: [
+            if (_holdsRows)
+              AutospacedTooltip(
+                message: messages.readingHistoryClear,
+                child: IconButton(
+                  key: const ValueKey('reading-history-clear'),
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  onPressed: _clearing ? null : () => unawaited(_clear()),
+                ),
+              ),
+          ],
+        ),
+        body: SafeArea(child: _buildBody(context, messages)),
+      ),
+    );
+  }
+
+  /// Whether there is anything to clear, rows left out for their age rating
+  /// and pages not read yet included.
+  bool get _holdsRows =>
+      (_inProgress.items?.isNotEmpty ?? false) ||
+      (_finished.items?.isNotEmpty ?? false) ||
+      _finished.hasFooter;
+
+  Widget _buildBody(BuildContext context, AppMessages messages) {
     if (!AuthScope.of(context).isSignedIn) {
       return CatalogMessage(
         key: const ValueKey('reading-history-signed-out'),
@@ -156,13 +285,6 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList>
         onAction: () => context.pushInTab(AppRoutes.signIn),
       );
     }
-    return ListenableBuilder(
-      listenable: _pagers,
-      builder: (context, _) => _buildLists(context, messages),
-    );
-  }
-
-  Widget _buildLists(BuildContext context, AppMessages messages) {
     final inProgressRead = _inProgress.items;
     final inProgressFailure = _inProgress.failure;
     final finishedRead = _finished.items;
@@ -338,8 +460,33 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList>
       series: series,
       episode: episode,
       detail: standing,
-      openSeriesKey: ValueKey('reading-history-series-${episode.id}'),
-      openSeriesLabel: messages.readingHistoryOpenSeries,
+      trailing: MenuAnchor(
+        menuChildren: [
+          MenuItemButton(
+            key: ValueKey('reading-history-series-${episode.id}'),
+            onPressed: () =>
+                openAndReread(AppRoutes.seriesDetailPath(series.id)),
+            child: AutospacedText(messages.readingHistoryOpenSeries),
+          ),
+          MenuItemButton(
+            key: ValueKey('reading-history-remove-${episode.id}'),
+            onPressed: _clearing || _removing.contains(episode.id)
+                ? null
+                : () => unawaited(_remove(series, episode)),
+            child: AutospacedText(messages.readingHistoryRemove),
+          ),
+        ],
+        builder: (context, menu, child) => AutospacedTooltip(
+          message: messages.readingHistoryActions(
+            title: episodeRowTitle(messages, episode),
+          ),
+          child: IconButton(
+            key: ValueKey('reading-history-actions-${episode.id}'),
+            icon: const Icon(Icons.more_vert),
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+          ),
+        ),
+      ),
       onOpen: openAndReread,
     );
   }

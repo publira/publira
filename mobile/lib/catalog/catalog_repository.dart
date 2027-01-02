@@ -296,6 +296,22 @@ abstract class CatalogRepository {
     required String episodeInternalId,
   });
 
+  /// Takes [episodePublicId] out of the signed-in reader's reading history:
+  /// the page they stopped on and that they finished it are forgotten on every
+  /// device, and a later read records them again.
+  ///
+  /// Succeeds whether or not there was anything to forget, and for an episode
+  /// no longer published. Throws [CatalogFailure] on a transport or unexpected
+  /// server error, and for a reader who is signed out.
+  Future<void> removeFromReadingHistory(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String episodeInternalId,
+  });
+
+  /// Does what [removeFromReadingHistory] does, for every episode at once.
+  Future<void> clearReadingHistory();
+
   /// This signed-in reader's reaction state for the episode
   /// [episodeInternalId] names. A signed-out reader has no private state, so
   /// this returns `null` without a request.
@@ -313,7 +329,8 @@ abstract class CatalogRepository {
   Stream<void> get reactionWrites;
 
   /// Fires each time a write of the signed-in reader's place lands at the API:
-  /// a page they stopped on, or an episode they finished.
+  /// a page they stopped on, an episode they finished, or either taken out of
+  /// their reading history.
   ///
   /// The viewer sends both without waiting for them, the last page as it goes
   /// away, so a screen showing where the reader stands can be asked again

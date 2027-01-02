@@ -13,7 +13,9 @@ import 'package:publira/catalog/reread_on_return.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/typography/autospaced_tooltip.dart';
 
 /// How many episodes one page of the list asks for, the API's own default.
 const _pageSize = 20;
@@ -145,8 +147,15 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList>
             finished: update.finished,
           ),
           finished: update.finished,
-          openSeriesKey: ValueKey('follow-updates-series-${update.episode.id}'),
-          openSeriesLabel: messages.followUpdatesOpenSeries,
+          trailing: AutospacedTooltip(
+            message: messages.followUpdatesOpenSeries,
+            child: IconButton(
+              key: ValueKey('follow-updates-series-${update.episode.id}'),
+              icon: const Icon(Icons.library_books_outlined),
+              onPressed: () =>
+                  openAndReread(AppRoutes.seriesDetailPath(update.series.id)),
+            ),
+          ),
           onOpen: openAndReread,
         ),
       ),

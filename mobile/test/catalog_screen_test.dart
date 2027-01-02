@@ -223,6 +223,66 @@ void main() {
     await pumpUntilNoPendingFrameCallbacks(tester);
   });
 
+  testWidgets(
+    'the continue-reading row follows what the reader read once it is '
+    'on screen again',
+    (tester) async {
+      final series = fixtureSeries.first;
+      final episode = fixtureDetails()[series.id]!.episodes.first;
+      catalog
+        ..recentSeries = fixtureRecentSeries()
+        ..episodes = fixtureEpisodes();
+      await pumpApp(tester, session: fakeSession);
+      final card = find.byKey(ValueKey('continue-reading-${series.id}'));
+      await pumpUntilFound(tester, card);
+      await tester.tap(card);
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('episode-page-view')),
+      );
+      final reads = catalog.recentSeriesLimits.length;
+
+      for (final page in [1, 2]) {
+        await catalog.saveReadingPosition(
+          series.id,
+          episode.id,
+          page,
+          episodeInternalId: episode.internalId,
+        );
+      }
+      await tester.pump();
+      expect(catalog.recentSeriesLimits, hasLength(reads));
+
+      catalog.recentSeries = [];
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+      expect(catalog.recentSeriesLimits, hasLength(reads + 1));
+    },
+  );
+
+  testWidgets('the continue-reading row keeps its cards when it cannot be read '
+      'again', (tester) async {
+    final series = fixtureSeries.first;
+    catalog.recentSeries = fixtureRecentSeries();
+    await pumpApp(tester, session: fakeSession);
+    final card = find.byKey(ValueKey('continue-reading-${series.id}'));
+    await pumpUntilFound(tester, card);
+
+    catalog.recentSeriesError = const CatalogFailure(
+      CatalogFailureKind.network,
+    );
+    await catalog.saveReadingPosition(
+      series.id,
+      'episode',
+      1,
+      episodeInternalId: 'internal-episode',
+    );
+    await tester.pumpAndSettle();
+
+    expect(card, findsOne);
+  });
+
   testWidgets('a signed-out reader is offered no continue-reading row', (
     tester,
   ) async {

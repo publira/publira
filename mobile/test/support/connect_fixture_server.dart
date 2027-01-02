@@ -2591,6 +2591,8 @@ class ConnectFixtureServer {
     if (path.endsWith('/GetMyReadingPosition') ||
         path.endsWith('/SaveReadingPosition') ||
         path.endsWith('/MarkEpisodeAsRead') ||
+        path.endsWith('/DeleteMyReadingHistoryEntry') ||
+        path.endsWith('/ClearMyReadingHistory') ||
         path.endsWith('/ListMyEpisodeReads') ||
         path.endsWith('/ListMyRecentSeries') ||
         path.endsWith('/GetMySeriesProgress')) {
@@ -4223,6 +4225,12 @@ class ConnectFixtureServer {
     final markRead = path.endsWith('/MarkEpisodeAsRead')
         ? recorded.decode(pb.MarkEpisodeAsReadRequest())
         : null;
+    final remove = path.endsWith('/DeleteMyReadingHistoryEntry')
+        ? recorded.decode(pb.DeleteMyReadingHistoryEntryRequest())
+        : null;
+    final clear = path.endsWith('/ClearMyReadingHistory')
+        ? recorded.decode(pb.ClearMyReadingHistoryRequest())
+        : null;
     final save = path.endsWith('/SaveReadingPosition')
         ? recorded.decode(pb.SaveReadingPositionRequest())
         : null;
@@ -4300,6 +4308,29 @@ class ConnectFixtureServer {
         request,
         pb.MarkEpisodeAsReadResponse(readAt: readAt),
       );
+      return;
+    }
+    if (remove != null) {
+      final episodeId = publicIdOf(remove.episodeId);
+      episodeReads.remove(episodeId);
+      readingPositions = {...readingPositions}..remove(episodeId);
+      recentSeries = [
+        for (final item in recentSeries)
+          if (item.episode.publicId != episodeId) item,
+      ];
+      episodeReadHistory = [
+        for (final read in episodeReadHistory)
+          if (read.episode.publicId != episodeId) read,
+      ];
+      await _writeMessage(request, pb.DeleteMyReadingHistoryEntryResponse());
+      return;
+    }
+    if (clear != null) {
+      episodeReads.clear();
+      readingPositions = {};
+      recentSeries = [];
+      episodeReadHistory = [];
+      await _writeMessage(request, pb.ClearMyReadingHistoryResponse());
       return;
     }
     if (save != null) {
