@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/links/app_link.dart';
+import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
@@ -579,6 +581,141 @@ void main() {
         find.text('Could not start the purchase. Try again later.'),
         findsOne,
       );
+    });
+  });
+
+  group('what the rest of the series adds', () {
+    final planNote = find.text(
+      'The price includes episodes your plan already opens. The ones you buy '
+      'are not affected when the plan ends.',
+    );
+    final freePeriodNote = find.text(
+      'The price includes episodes that are free for now. The ones you buy '
+      'are not affected when the free period ends.',
+    );
+    final pricedPublicId = '${series.id}-ep-${series.episodeCount}';
+
+    /// The fixture series with its priced episode free until [freeUntil] and
+    /// sold on [surface].
+    void sell({
+      DateTime? freeUntil,
+      EpisodePurchaseSurface surface = EpisodePurchaseSurface.all,
+    }) {
+      final detail = catalog.details[series.id]!;
+      catalog.details[series.id] = SeriesDetail(
+        series: detail.series,
+        episodes: [
+          for (final episode in detail.episodes)
+            episode.id == pricedPublicId
+                ? EpisodeItem(
+                    id: episode.id,
+                    internalId: episode.internalId,
+                    title: episode.title,
+                    orderIndex: episode.orderIndex,
+                    price: episode.price,
+                    freeUntil: freeUntil,
+                    purchaseSurface: surface,
+                  )
+                : episode,
+        ],
+        volumes: detail.volumes,
+      );
+    }
+
+    void subscribe() {
+      purchases
+        ..access = {pricedPublicId: EpisodeAccess.entitled}
+        ..sources = {pricedPublicId: EpisodeEntitlementSource.subscription};
+    }
+
+    DateTime inThreeDays() => clock.now().add(const Duration(days: 3));
+
+    testWidgets('is not said when nothing opens an episode in the sale', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(planNote, findsNothing);
+      expect(freePeriodNote, findsNothing);
+    });
+
+    testWidgets('is said of a plan that opens one', (tester) async {
+      subscribe();
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(planNote, findsOne);
+      expect(freePeriodNote, findsNothing);
+    });
+
+    testWidgets('is said of a free period open on one, to a guest as well', (
+      tester,
+    ) async {
+      sell(freeUntil: inThreeDays());
+      await pumpApp(tester, session: null);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(freePeriodNote, findsOne);
+      expect(planNote, findsNothing);
+    });
+
+    testWidgets('is said of both where both apply', (tester) async {
+      subscribe();
+      sell(freeUntil: inThreeDays());
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(planNote, findsOne);
+      expect(freePeriodNote, findsOne);
+    });
+
+    testWidgets('is no longer said of a free period that has closed', (
+      tester,
+    ) async {
+      sell(freeUntil: clock.now().add(const Duration(minutes: 5)));
+      await pumpApp(tester);
+      await pumpUntilFound(tester, freePeriodNote);
+
+      await tester.pump(const Duration(minutes: 6));
+      await pumpUntilGone(tester, freePeriodNote);
+
+      expect(buyRemainder, findsOne);
+    });
+
+    testWidgets('is not said of a ticket, which the plan did not open', (
+      tester,
+    ) async {
+      purchases
+        ..access = {pricedPublicId: EpisodeAccess.entitled}
+        ..sources = {pricedPublicId: EpisodeEntitlementSource.accessTicket};
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(planNote, findsNothing);
+    });
+
+    testWidgets('leaves out an episode the reader owns', (tester) async {
+      subscribe();
+      sell(freeUntil: inThreeDays());
+      purchases.owned = {pricedEpisodeId};
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(planNote, findsNothing);
+      expect(freePeriodNote, findsNothing);
+    });
+
+    testWidgets('leaves out an episode sold on the website alone', (
+      tester,
+    ) async {
+      subscribe();
+      sell(freeUntil: inThreeDays(), surface: EpisodePurchaseSurface.web);
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyRemainder);
+
+      expect(planNote, findsNothing);
+      expect(freePeriodNote, findsNothing);
     });
   });
 

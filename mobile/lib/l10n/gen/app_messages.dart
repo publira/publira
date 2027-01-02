@@ -4251,6 +4251,16 @@ final class AppMessages {
     return _format('mobile.series.remainder_failed');
   }
 
+  /// `mobile.series.remainder_free_period_note`
+  String get seriesRemainderFreePeriodNote {
+    return _format('mobile.series.remainder_free_period_note');
+  }
+
+  /// `mobile.series.remainder_plan_note`
+  String get seriesRemainderPlanNote {
+    return _format('mobile.series.remainder_plan_note');
+  }
+
   /// `mobile.series.save_offline_aria`
   String seriesSaveOfflineAria({required String title}) {
     return _format('mobile.series.save_offline_aria', {'title': title});
@@ -6190,6 +6200,10 @@ const _jaSources = <String, String>{
       '残りの{\$count :integer}話を税込{\$price}で購入',
   'mobile.series.remainder_discount': '1話ずつ買うと{\$list_price}のところ{\$percent}オフ',
   'mobile.series.remainder_failed': '残りのエピソードの価格を表示できませんでした',
+  'mobile.series.remainder_free_period_note':
+      'この価格には、いま無料で読めるエピソードも含まれます。購入したエピソードは、無料公開期間が終わっても影響を受けません。',
+  'mobile.series.remainder_plan_note':
+      'この価格には、プランですでに読めるエピソードも含まれます。購入したエピソードは、プランが終了しても影響を受けません。',
   'mobile.series.save_offline_aria': '「{\$title}」をオフラインで読めるように保存',
   'mobile.series.save_offline_failed': '「{\$title}」を保存できませんでした。もう一度お試しください。',
   'mobile.series.save_offline_saved': '「{\$title}」をこの端末に保存しました。',
@@ -7521,6 +7535,10 @@ const _enSources = <String, String>{
       '{\$percent} off the {\$list_price} they cost one by one',
   'mobile.series.remainder_failed':
       'Could not show the price of the remaining episodes',
+  'mobile.series.remainder_free_period_note':
+      'The price includes episodes that are free for now. The ones you buy are not affected when the free period ends.',
+  'mobile.series.remainder_plan_note':
+      'The price includes episodes your plan already opens. The ones you buy are not affected when the plan ends.',
   'mobile.series.save_offline_aria': 'Save “{\$title}” for offline reading',
   'mobile.series.save_offline_failed': 'Could not save “{\$title}”. Try again.',
   'mobile.series.save_offline_saved': '“{\$title}” is saved on this device.',
@@ -8746,6 +8764,10 @@ const _koSources = <String, String>{
   'mobile.series.remainder_discount':
       '한 화씩 사면 {\$list_price}인 것을 {\$percent} 할인',
   'mobile.series.remainder_failed': '남은 에피소드의 가격을 표시할 수 없습니다',
+  'mobile.series.remainder_free_period_note':
+      '이 가격에는 지금 무료로 읽을 수 있는 에피소드도 포함됩니다. 구매한 에피소드는 무료 공개 기간이 끝나도 영향을 받지 않습니다.',
+  'mobile.series.remainder_plan_note':
+      '이 가격에는 플랜으로 이미 읽을 수 있는 에피소드도 포함됩니다. 구매한 에피소드는 플랜이 종료되어도 영향을 받지 않습니다.',
   'mobile.series.save_offline_aria': '“{\$title}”을(를) 오프라인으로 읽을 수 있도록 저장',
   'mobile.series.save_offline_failed':
       '“{\$title}”을(를) 저장하지 못했습니다. 다시 시도해 주세요.',
@@ -9820,6 +9842,9 @@ const _zhHansSources = <String, String>{
       '以含税价{\$price}购买剩余的{\$count :integer}章',
   'mobile.series.remainder_discount': '逐章购买需{\$list_price}，现优惠{\$percent}',
   'mobile.series.remainder_failed': '无法显示剩余章节的价格',
+  'mobile.series.remainder_free_period_note':
+      '此价格包含目前可免费阅读的章节。您购买的章节不会因免费阅读期结束而受到影响。',
+  'mobile.series.remainder_plan_note': '此价格包含您的方案已可阅读的章节。您购买的章节不会因方案结束而受到影响。',
   'mobile.series.save_offline_aria': '保存“{\$title}”以供离线阅读',
   'mobile.series.save_offline_failed': '无法保存“{\$title}”。请重试。',
   'mobile.series.save_offline_saved': '“{\$title}”已保存到此设备。',
@@ -10871,6 +10896,9 @@ const _zhHantSources = <String, String>{
       '以含稅價{\$price}購買剩餘的{\$count :integer}章',
   'mobile.series.remainder_discount': '逐章購買需{\$list_price}，現優惠{\$percent}',
   'mobile.series.remainder_failed': '無法顯示剩餘章節的價格',
+  'mobile.series.remainder_free_period_note':
+      '此價格包含目前可免費閱讀的章節。您購買的章節不會因免費閱讀期間結束而受到影響。',
+  'mobile.series.remainder_plan_note': '此價格包含您的方案已可閱讀的章節。您購買的章節不會因方案結束而受到影響。',
   'mobile.series.save_offline_aria': '儲存「{\$title}」以供離線閱讀',
   'mobile.series.save_offline_failed': '無法儲存「{\$title}」。請重試。',
   'mobile.series.save_offline_saved': '「{\$title}」已儲存到此裝置。',

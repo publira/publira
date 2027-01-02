@@ -364,15 +364,22 @@ class SeriesPurchaseState {
   /// series could sell is already the reader's for good. An absent [remainder]
   /// does not say so: none is quoted either where the discount leaves nothing
   /// to charge, or where more is left than one checkout holds.
-  bool ownsEverySold(Iterable<EpisodeItem> episodes) {
-    final sold = episodes.where(
-      (episode) =>
-          episode.price > 0 &&
-          episode.purchaseSurface != EpisodePurchaseSurface.web,
-    );
-    return sold.isNotEmpty &&
-        sold.every((episode) => ownedEpisodeIds.contains(episode.internalId));
-  }
+  bool ownsEverySold(Iterable<EpisodeItem> episodes) =>
+      episodes.any(_soldWithRemainder) && leftToSell(episodes).isEmpty;
+
+  /// The ones of [episodes] the app's checkout of the rest of a series would
+  /// sell: each it could sell that is not the reader's for good yet, whether
+  /// or not something else opens it to them for now.
+  Iterable<EpisodeItem> leftToSell(Iterable<EpisodeItem> episodes) =>
+      episodes.where(
+        (episode) =>
+            _soldWithRemainder(episode) &&
+            !ownedEpisodeIds.contains(episode.internalId),
+      );
+
+  static bool _soldWithRemainder(EpisodeItem episode) =>
+      episode.price > 0 &&
+      episode.purchaseSurface != EpisodePurchaseSurface.web;
 }
 
 /// Paid-episode purchase and tips, through the public site's checkout or the

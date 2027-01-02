@@ -1,6 +1,9 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
+import 'package:publira/models/episode_detail.dart';
+import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/buy_bundle_button.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/selling_terms.dart';
@@ -11,11 +14,18 @@ import 'package:publira/typography/autospaced_text.dart';
 /// where the app sells through the web checkout and the API quotes a sale:
 /// how many, at what price, and what the series takes off buying them one
 /// by one. A quote that could not be read says so in its place.
+///
+/// The sale is of permanent copies, so it holds episodes the reader can read
+/// without it: one their plan opens, and one in a free window. A line for each
+/// says so, since the rows below mark those episodes as open to them while the
+/// price counts them. Neither says for how long a copy can be read, which is
+/// each episode's own reading period to set.
 class SeriesRemainder extends StatelessWidget {
   const SeriesRemainder({
     super.key,
     required this.seriesInternalId,
-    required this.remainder,
+    required this.episodes,
+    required this.holdings,
     required this.holdingsFailed,
     required this.terms,
     required this.onOpened,
@@ -24,12 +34,14 @@ class SeriesRemainder extends StatelessWidget {
 
   final String seriesInternalId;
 
-  /// What the checkout would sell this reader, or `null` when it would sell
-  /// nothing or that is unknown.
-  final SeriesRemainderOffer? remainder;
+  /// Every episode the series screen lists.
+  final List<EpisodeItem> episodes;
 
-  /// Whether what the reader holds, which [remainder] is quoted from, could
-  /// not be read.
+  /// What the reader holds of the series and the sale quoted from it, or
+  /// `null` while that is unknown.
+  final SeriesPurchaseState? holdings;
+
+  /// Whether [holdings] could not be read.
   final bool holdingsFailed;
 
   final SellingTerms terms;
@@ -53,11 +65,13 @@ class SeriesRemainder extends StatelessWidget {
         message: messages.seriesRemainderFailed,
       );
     }
-    final remainder = this.remainder;
-    if (remainder == null) {
+    final holdings = this.holdings;
+    final remainder = holdings?.remainder;
+    if (holdings == null || remainder == null) {
       return const SizedBox.shrink();
     }
-    final theme = Theme.of(context);
+    final forSale = holdings.leftToSell(episodes);
+    final now = clock.now();
     final price = messages.formatPrice(remainder.price, currency);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -84,20 +98,50 @@ class SeriesRemainder extends StatelessWidget {
             onRefused: onRefused,
             onOpened: onOpened,
           ),
-          if (remainder.discountPercent > 0) ...[
-            const SizedBox(height: 4),
-            AutospacedText(
+          if (remainder.discountPercent > 0)
+            _RemainderNote(
               key: const ValueKey('series-remainder-discount'),
               messages.seriesRemainderDiscount(
                 listPrice: messages.formatPrice(remainder.listPrice, currency),
                 percent: messages.formatPercent(remainder.discountPercent),
               ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
             ),
-          ],
+          if (forSale.any(
+            (episode) =>
+                holdings.entitlementSources[episode.id] ==
+                EpisodeEntitlementSource.subscription,
+          ))
+            _RemainderNote(
+              key: const ValueKey('series-remainder-plan-note'),
+              messages.seriesRemainderPlanNote,
+            ),
+          if (forSale.any((episode) => episode.isFreeAt(now)))
+            _RemainderNote(
+              key: const ValueKey('series-remainder-free-period-note'),
+              messages.seriesRemainderFreePeriodNote,
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// A line under the button about what the sale holds.
+class _RemainderNote extends StatelessWidget {
+  const _RemainderNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: AutospacedText(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

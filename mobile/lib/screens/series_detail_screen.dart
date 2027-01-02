@@ -854,7 +854,8 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                 ),
               SeriesRemainder(
                 seriesInternalId: series.internalId,
-                remainder: _holdings?.remainder,
+                episodes: episodes,
+                holdings: _holdings,
                 holdingsFailed: _holdingsFailed,
                 terms: _terms,
                 onOpened: _checkoutOpened,
