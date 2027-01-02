@@ -790,6 +790,27 @@ describe("bulkEditEpisodeCreditsAction", () => {
         bulkEditEpisodeCreditsAction(null, bulkCreditFormData())
       ).resolves.toMatchObject({ ok: true, reopenedEpisodeCount: 0 });
     });
+
+    it("keeps the saved edit's answer when reading them again throws", async () => {
+      const warn = vi.spyOn(console, "warn").mockReturnValue();
+      const error = new Error("The episodes could not be read.");
+      mockListAllEpisodes.mockRejectedValueOnce(error);
+
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      await expect(
+        bulkEditEpisodeCreditsAction(null, bulkCreditFormData())
+      ).resolves.toMatchObject({
+        changedEpisodeIds: [changed?.id, draft?.id],
+        ok: true,
+        reopenedEpisodeCount: 0,
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "[web-admin] countReopenedEpisodes failed",
+        error
+      );
+      warn.mockRestore();
+    });
   });
 
   it("refuses the selection when a checked episode has left the series", async () => {

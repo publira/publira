@@ -23,7 +23,6 @@ import {
   listAllEpisodesForTenant,
   reorderEpisodePage,
 } from "#lib/episode";
-import type { EpisodeItem } from "#lib/episode";
 import {
   createSeriesCampaignPrices,
   episodeCampaignPricesCacheTag,
@@ -68,6 +67,7 @@ import {
   MAX_SERIES_FREE_WINDOW_EPISODES,
   freeWindowEpisodes,
 } from "./free-window-target";
+import { countReopenedEpisodes } from "./reopened-episodes";
 import { selectedEpisodesInSeries } from "./selected-episodes";
 
 const createEpisodeSchema = async (locale: Locale) => {
@@ -516,33 +516,6 @@ export const listEpisodeCreditRangeOptionsAction = async (
       ? undefined
       : episodesResult.message,
   };
-};
-
-/**
- * How many of `approved`, episodes a bulk edit has just changed, are back in
- * review. The edit's answer does not say, so the series is listed again, past
- * the entry its tag was cleared from; a list that cannot be read counts none.
- */
-const countReopenedEpisodes = async (
-  approved: readonly EpisodeItem[],
-  series: { seriesId: string; tenantId: string },
-  locale: Locale
-): Promise<number> => {
-  if (approved.length === 0) {
-    return 0;
-  }
-
-  const listed = await listAllEpisodesForTenant(series, locale);
-
-  if (!listed.ok) {
-    return 0;
-  }
-
-  const ids = new Set(approved.map((episode) => episode.id));
-
-  return listed.episodes.filter(
-    (episode) => ids.has(episode.id) && episode.reviewState === "in_review"
-  ).length;
 };
 
 export const bulkEditEpisodeCreditsAction = async (
