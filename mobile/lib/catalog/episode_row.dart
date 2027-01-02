@@ -15,6 +15,8 @@ class EpisodeRow extends StatelessWidget {
     required this.series,
     required this.episode,
     required this.detail,
+    this.marks,
+    this.finished = false,
     required this.openSeriesKey,
     required this.openSeriesLabel,
     required this.onOpen,
@@ -26,6 +28,15 @@ class EpisodeRow extends StatelessWidget {
   /// Why the episode is in the list, such as when it was published, under the
   /// series title. `null` leaves it off.
   final String? detail;
+
+  /// What the row says of the episode before it is opened, such as its price,
+  /// under [detail]. `null` leaves it off.
+  final Widget? marks;
+
+  /// Whether the row steps back as one the reader has finished, so that the
+  /// episodes still ahead are the ones that stand out. A list of finished
+  /// episodes alone leaves it off.
+  final bool finished;
 
   /// Names the button that opens the series.
   final ValueKey<String> openSeriesKey;
@@ -44,6 +55,9 @@ class EpisodeRow extends StatelessWidget {
     ].join(' ');
     return ListTile(
       isThreeLine: true,
+      textColor: finished
+          ? Theme.of(context).colorScheme.onSurfaceVariant
+          : null,
       leading: EpisodeCover(
         episodeId: episode.id,
         variants: episode.eyeCatchVariants,
@@ -60,6 +74,7 @@ class EpisodeRow extends StatelessWidget {
           if (series.title.isNotEmpty)
             AutospacedText(series.title, locale: series.textLocale),
           if (detail != null) AutospacedText(detail),
+          ?marks,
         ],
       ),
       trailing: AutospacedTooltip(

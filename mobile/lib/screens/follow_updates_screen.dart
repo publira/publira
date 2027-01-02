@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/catalog_failure.dart';
@@ -5,11 +7,12 @@ import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/episode_row.dart';
+import 'package:publira/catalog/episode_row_marks.dart';
 import 'package:publira/catalog/paged_list.dart';
+import 'package:publira/catalog/reread_on_return.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_item.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// How many episodes one page of the list asks for, the API's own default.
@@ -41,7 +44,8 @@ class _FollowUpdatesList extends StatefulWidget {
   State<_FollowUpdatesList> createState() => _FollowUpdatesListState();
 }
 
-class _FollowUpdatesListState extends State<_FollowUpdatesList> {
+class _FollowUpdatesListState extends State<_FollowUpdatesList>
+    with RereadOnReturn {
   late final _pager = CatalogPager<FollowUpdateItem, Null, CatalogFailure>(
     _readPage,
   );
@@ -79,11 +83,18 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
     String token,
   ) async {
     final page = await _catalog!.listFollowUpdates(
-      limit: _pageSize,
+      limit: _pager.limitFor(token, pageSize: _pageSize),
       locale: _locale!,
       token: token,
     );
     return CatalogPageRead(items: page.updates, nextToken: page.nextToken);
+  }
+
+  @override
+  Future<void> reread() async {
+    if (_readerId?.isNotEmpty ?? false) {
+      await _pager.reread();
+    }
   }
 
   @override
@@ -95,32 +106,49 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return PagedList(
-      pager: _pager,
-      sectionKey: 'follow-updates',
-      listKey: const ValueKey('follow-updates-list'),
-      emptyMessage: messages.followUpdatesEmpty,
-      failureCopy: (failure) =>
-          catalogFailureCopy(messages, failure, messages.followUpdatesFailed),
-      readable: true,
-      signInPrompt: messages.followUpdatesSignInPrompt,
-      // The screen stays mounted while the reader follows something on
-      // another tab, so what they followed appears once they ask for it.
-      onRefresh: _pager.refresh,
-      ageRatingOf: (update) => update.series.ageRating,
-      itemBuilder: (update) => EpisodeRow(
-        key: ValueKey('follow-updates-row-${update.episode.id}'),
-        series: update.series,
-        episode: update.episode,
-        detail: switch (update.publishedAt) {
-          final publishedAt? => messages.followUpdatesPublishedAt(
-            date: messages.formatDateTime(publishedAt),
+    return ListenableBuilder(
+      listenable: _pager,
+      builder: (context, child) => EpisodeRowPricing(
+        episodes: [
+          for (final update in _pager.items ?? const <FollowUpdateItem>[])
+            (episode: update.episode, access: update.access),
+        ],
+        onWindowEnd: () => unawaited(reread()),
+        child: child!,
+      ),
+      child: PagedList(
+        pager: _pager,
+        sectionKey: 'follow-updates',
+        listKey: const ValueKey('follow-updates-list'),
+        emptyMessage: messages.followUpdatesEmpty,
+        failureCopy: (failure) =>
+            catalogFailureCopy(messages, failure, messages.followUpdatesFailed),
+        readable: true,
+        signInPrompt: messages.followUpdatesSignInPrompt,
+        // The screen stays mounted while the reader follows something on
+        // another tab, so what they followed appears once they ask for it.
+        onRefresh: _pager.refresh,
+        ageRatingOf: (update) => update.series.ageRating,
+        itemBuilder: (update) => EpisodeRow(
+          key: ValueKey('follow-updates-row-${update.episode.id}'),
+          series: update.series,
+          episode: update.episode,
+          detail: switch (update.publishedAt) {
+            final publishedAt? => messages.followUpdatesPublishedAt(
+              date: messages.formatDateTime(publishedAt),
+            ),
+            null => null,
+          },
+          marks: EpisodeRowMarks(
+            episode: update.episode,
+            access: update.access,
+            finished: update.finished,
           ),
-          null => null,
-        },
-        openSeriesKey: ValueKey('follow-updates-series-${update.episode.id}'),
-        openSeriesLabel: messages.followUpdatesOpenSeries,
-        onOpen: context.pushInTab,
+          finished: update.finished,
+          openSeriesKey: ValueKey('follow-updates-series-${update.episode.id}'),
+          openSeriesLabel: messages.followUpdatesOpenSeries,
+          onOpen: openAndReread,
+        ),
       ),
     );
   }

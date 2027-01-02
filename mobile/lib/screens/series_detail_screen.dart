@@ -390,30 +390,14 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// Sets [_windowClose] for the soonest free window or campaign still open,
   /// or for none when no episode has one. A row is drawn free, discounted, or
   /// priced at build time, so without it a screen left open past the close
-  /// would keep saying the episode is free or cheaper than it is. A window the
-  /// free-after-publication rule opened never closes on its own, so it is no
-  /// candidate.
+  /// would keep saying the episode is free or cheaper than it is.
   void _scheduleWindowClose() {
     _windowClose?.cancel();
-    final now = clock.now();
-    DateTime? soonest;
-    for (final episode in widget.detail.episodes) {
-      for (final end in [
-        if (!episode.freeWindowIsOpenEnded) episode.freeUntil,
-        episode.campaign?.endsAt,
-      ]) {
-        if (end != null &&
-            end.isAfter(now) &&
-            (soonest == null || end.isBefore(soonest))) {
-          soonest = end;
-        }
-      }
-    }
-    if (soonest == null) {
+    final closesAt = soonestWindowEnd(widget.detail.episodes, clock.now());
+    if (closesAt == null) {
       _windowClose = null;
       return;
     }
-    final closesAt = soonest;
     _windowClose = windowEndTimer(
       end: closesAt,
       onStep: () {

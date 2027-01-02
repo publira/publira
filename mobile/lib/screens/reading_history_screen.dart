@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
@@ -9,6 +7,7 @@ import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/episode_row.dart';
 import 'package:publira/catalog/paged_rows.dart';
+import 'package:publira/catalog/reread_on_return.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
@@ -52,7 +51,8 @@ class _ReadingHistoryList extends StatefulWidget {
   State<_ReadingHistoryList> createState() => _ReadingHistoryListState();
 }
 
-class _ReadingHistoryListState extends State<_ReadingHistoryList> {
+class _ReadingHistoryListState extends State<_ReadingHistoryList>
+    with RereadOnReturn {
   final _inProgress = CatalogPager<_InProgressItem, Null, CatalogFailure>(
     _nothingAsked,
   );
@@ -66,21 +66,6 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
   String? _readerId;
   String? _locale;
 
-  /// The viewer sends what the reader read without waiting for it, the last
-  /// page as it goes away, so a write can land after the reader is back here.
-  StreamSubscription<void>? _progressWrites;
-
-  /// How many screens opened from here the reader has not come back from yet.
-  /// What is read in them is read back once, on the return, rather than at
-  /// every page turned.
-  var _screensOpen = 0;
-
-  /// Whether this tab is the one on screen.
-  var _active = true;
-
-  /// Whether something was read on another tab since the lists were.
-  var _stale = false;
-
   /// Reads the lists again whenever the reader, the locale, or the repository
   /// changes: the history is one reader's own, its titles are in the app's
   /// language, and the tokens under it belong to the repository that answered
@@ -91,25 +76,14 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
     final catalog = CatalogScope.of(context);
     final readerId = AuthScope.of(context).session?.userPublicId ?? '';
     final locale = Localizations.localeOf(context).toLanguageTag();
-    _active = AppTabScope.isActive(context);
-    if (!identical(catalog, _catalog)) {
-      unawaited(_progressWrites?.cancel());
-      _progressWrites = catalog.readingProgressWrites.listen(
-        (_) => _onProgressWritten(),
-      );
-    }
     if (identical(catalog, _catalog) &&
         readerId == _readerId &&
         locale == _locale) {
-      if (_active && _stale && _screensOpen == 0) {
-        unawaited(_reread());
-      }
       return;
     }
     _catalog = catalog;
     _readerId = readerId;
     _locale = locale;
-    _stale = false;
     if (readerId.isEmpty) {
       _inProgress.clear();
       _finished.clear();
@@ -141,7 +115,6 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
 
   @override
   void dispose() {
-    unawaited(_progressWrites?.cancel());
     _inProgress.dispose();
     _finished.dispose();
     super.dispose();
@@ -155,12 +128,11 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
   Future<void> _refresh() =>
       Future.wait([_inProgress.refresh(), _finished.refresh()]);
 
-  /// Reads both lists again behind the rows on screen.
-  Future<void> _reread() async {
+  @override
+  Future<void> reread() async {
     if (_readerId?.isEmpty ?? true) {
       return;
     }
-    _stale = false;
     await Future.wait([
       _inProgress.reread(),
       // An episode finished since goes to the top, and one read again stays
@@ -170,30 +142,6 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
             items.firstOrNull?.episode.id == page.firstOrNull?.episode.id,
       ),
     ]);
-  }
-
-  void _onProgressWritten() {
-    if (_screensOpen > 0) {
-      return;
-    }
-    if (_active) {
-      unawaited(_reread());
-    } else {
-      _stale = true;
-    }
-  }
-
-  /// Opens [location], and reads the lists again once the reader is back.
-  Future<void> _open(String location) async {
-    _screensOpen++;
-    try {
-      await context.pushInTab<void>(location);
-    } finally {
-      _screensOpen--;
-    }
-    if (mounted && _screensOpen == 0) {
-      await _reread();
-    }
   }
 
   @override
@@ -392,7 +340,7 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
       detail: standing,
       openSeriesKey: ValueKey('reading-history-series-${episode.id}'),
       openSeriesLabel: messages.readingHistoryOpenSeries,
-      onOpen: _open,
+      onOpen: openAndReread,
     );
   }
 }

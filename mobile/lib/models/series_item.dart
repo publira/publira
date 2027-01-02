@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:publira/l10n/locale_negotiation.dart';
+import 'package:publira/models/episode_detail.dart';
 
 /// One stored rendition of a series eye-catch image, as
 /// `publira.types.v1.SeriesEyeCatchVariant` describes it.
@@ -643,6 +644,7 @@ class RecentSeriesItem {
   const RecentSeriesItem({
     required this.series,
     required this.episode,
+    this.access = EpisodeAccess.unknown,
     this.position,
   });
 
@@ -653,6 +655,10 @@ class RecentSeriesItem {
   /// It is offered whatever they may do with its body, so a paid episode they
   /// have not bought is the episode they are sent to buy.
   final EpisodeItem episode;
+
+  /// What the reader may do with the body of [episode]. It is
+  /// [EpisodeAccess.unknown] where the API does not say.
+  final EpisodeAccess access;
 
   /// Where the reader stopped in [episode]. `null` when they have never opened
   /// it, and when they can no longer open its body.
@@ -721,11 +727,20 @@ class FollowUpdateItem {
   const FollowUpdateItem({
     required this.series,
     required this.episode,
+    this.access = EpisodeAccess.unknown,
+    this.finished = false,
     this.publishedAt,
   });
 
   final SeriesItem series;
   final EpisodeItem episode;
+
+  /// What the reader may do with the body of [episode]. It is
+  /// [EpisodeAccess.unknown] where the API does not say.
+  final EpisodeAccess access;
+
+  /// Whether the reader has finished [episode].
+  final bool finished;
 
   /// When the episode was published. `null` when the API sent a timestamp this
   /// build could not read.

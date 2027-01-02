@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
@@ -5,9 +7,11 @@ import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/episode_row_marks.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/paged_rows.dart';
+import 'package:publira/catalog/reread_on_return.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/series_item.dart';
@@ -31,7 +35,8 @@ class ContinueReadingList extends StatefulWidget {
   State<ContinueReadingList> createState() => _ContinueReadingListState();
 }
 
-class _ContinueReadingListState extends State<ContinueReadingList> {
+class _ContinueReadingListState extends State<ContinueReadingList>
+    with RereadOnReturn {
   final _pager = CatalogPager<RecentSeriesItem, Null, CatalogFailure>(
     _nothingAsked,
   );
@@ -64,12 +69,19 @@ class _ContinueReadingListState extends State<ContinueReadingList> {
     }
     _pager.restart((token) async {
       final page = await catalog.listRecentSeries(
-        limit: _pageSize,
+        limit: _pager.limitFor(token, pageSize: _pageSize),
         locale: locale,
         token: token,
       );
       return CatalogPageRead(items: page.series, nextToken: page.nextToken);
     });
+  }
+
+  @override
+  Future<void> reread() async {
+    if (_readerId?.isNotEmpty ?? false) {
+      await _pager.reread();
+    }
   }
 
   @override
@@ -138,14 +150,22 @@ class _ContinueReadingListState extends State<ContinueReadingList> {
             failure,
             messages.commonMoreSeriesFailed,
           ),
-          itemBuilder: (item) => _ContinueReadingRow(item: item),
+          itemBuilder: (item) =>
+              _ContinueReadingRow(item: item, onOpen: openAndReread),
         );
-        return ListView.separated(
-          key: const ValueKey('library-continue-list'),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: rows.count,
-          separatorBuilder: (context, index) => const Divider(height: 1),
-          itemBuilder: rows.build,
+        return EpisodeRowPricing(
+          episodes: [
+            for (final item in items)
+              (episode: item.episode, access: item.access),
+          ],
+          onWindowEnd: () => unawaited(reread()),
+          child: ListView.separated(
+            key: const ValueKey('library-continue-list'),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: rows.count,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: rows.build,
+          ),
         );
       },
     );
@@ -153,9 +173,12 @@ class _ContinueReadingListState extends State<ContinueReadingList> {
 }
 
 class _ContinueReadingRow extends StatelessWidget {
-  const _ContinueReadingRow({required this.item});
+  const _ContinueReadingRow({required this.item, required this.onOpen});
 
   final RecentSeriesItem item;
+
+  /// Opens the location of the episode.
+  final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -177,17 +200,22 @@ class _ContinueReadingRow extends StatelessWidget {
         ),
       ),
       title: AutospacedText(series.title, locale: series.textLocale),
-      subtitle: episode.title.isEmpty
-          ? null
-          : AutospacedText(
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (episode.title.isNotEmpty)
+            AutospacedText(
               episode.title,
               locale: episode.textLocale,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+          EpisodeRowMarks(episode: episode, access: item.access),
+        ],
+      ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () =>
-          context.pushInTab(AppRoutes.episodeViewerPath(series.id, episode.id)),
+      onTap: () => onOpen(AppRoutes.episodeViewerPath(series.id, episode.id)),
     );
   }
 }

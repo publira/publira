@@ -1156,6 +1156,8 @@ class HttpCatalogRepository implements CatalogRepository {
           (update) => FollowUpdateItem(
             series: _series(update.series, 'updates[].series'),
             episode: _episode(update.episode, 'updates[].episode'),
+            access: EpisodeAccess.fromWire(update.access),
+            finished: update.finished,
             publishedAt: DateTime.tryParse(
               update.episode.publishedAt.trim(),
             )?.toLocal(),
@@ -1171,6 +1173,7 @@ class HttpCatalogRepository implements CatalogRepository {
           (item) => RecentSeriesItem(
             series: _series(item.series, 'series[].series'),
             episode: _episode(item.episode, 'series[].episode'),
+            access: EpisodeAccess.fromWire(item.access),
             position: item.hasPosition()
                 ? SavedPosition(
                     pageIndex: item.position.pageIndex,
