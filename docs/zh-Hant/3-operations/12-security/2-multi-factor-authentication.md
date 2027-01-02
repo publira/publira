@@ -26,7 +26,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 
 ![「安全性政策」頁面的末尾：「要求租戶管理員使用多重要素驗證」、「一次性郵件網域清單URL」和「儲存安全性政策」。](./multi-factor-authentication-mfa-required.png)
 
-`--mfa-required-for-tenant-admin=false`會停止要求。這項要求會在租戶管理員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段；它的作用和涵蓋的對象，請參閱[平台預設值與政策](../9-platform-policies.md#租戶管理員的多重要素驗證)。這項要求針對的是以密碼登入。透過[Google或Microsoft](../../4-console/7-sign-in.md#登入主控台)登入租戶主控台時從不要求驗證碼，因此也請讓租戶在Google或Microsoft端要求這些帳戶使用第二道驗證。
+`--mfa-required-for-tenant-admin=false`會停止要求。這項要求會在租戶管理員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段；它的作用和涵蓋的對象，請參閱[平台預設值與政策](../9-platform-policies.md#租戶管理員的多重要素驗證)。這項要求針對的是以密碼，以及透過[Google或Microsoft](../../4-console/7-sign-in.md#登入主控台)登入租戶主控台。租戶可以讓主控台專用用戶端[由Google或Microsoft負責多重要素驗證](../../4-console/7-sign-in.md#由google或microsoft負責多重要素驗證)，此後無論您是否要求，透過這些用戶端登入時都不會要求驗證碼：請讓這樣的租戶在Google或Microsoft端要求這些帳戶使用第二道驗證。
 
 遺失了所有第二驗證要素——驗證器和通行金鑰——以及所有復原碼的工作人員，在其帳戶的多重要素驗證被移除之前無法再次登入。租戶的其他租戶管理員可以在主控台中移除它，如[遺失多重要素驗證](../../4-console/2-readers/1-accounts.md#遺失多重要素驗證)所述；您也可以使用`publiractl tenant member reset-mfa`來移除，如[租戶的工作人員](../3-tenant-staff.md#遺失多重要素驗證)所述，這是租戶唯一的租戶管理員恢復存取的途徑。
 
@@ -56,7 +56,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 publiractl policy set --mfa-required-for-platform-operator
 ```
 
-`--mfa-required-for-platform-operator=false`會停止要求。它會在營運人員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段，包括您自己的；尚未設定的營運人員會看到什麼，請參閱[平台預設值與政策](../9-platform-policies.md#平台營運人員的多重要素驗證)。這項要求針對的是以密碼登入。透過[Google或Microsoft](../1-platform-console.md#透過google或microsoft登入)登入時從不要求驗證碼，因此也請在Google或Microsoft端要求這些帳戶使用第二道驗證。請在要求之前先設定好自己的驗證器，免得您成為第一個發現登入會要求什麼的人。
+`--mfa-required-for-platform-operator=false`會停止要求。它會在營運人員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段，包括您自己的；尚未設定的營運人員會看到什麼，請參閱[平台預設值與政策](../9-platform-policies.md#平台營運人員的多重要素驗證)。這項要求針對的是以密碼，以及透過[Google或Microsoft](../1-platform-console.md#透過google或microsoft登入)登入。如果您已經在Google或Microsoft端要求這些帳戶使用第二道驗證，可以[由Google或Microsoft負責多重要素驗證](../1-platform-console.md#由google或microsoft負責多重要素驗證)，此後使用其中任何一種登入時都不會要求驗證碼。請在要求之前先設定好自己的驗證器，免得您成為第一個發現登入會要求什麼的人。
 
 同時遺失了驗證器和所有復原碼的營運人員，無法再次登入，其他營運人員也無法在平台主控台中從其帳戶移除它。您可以使用`publiractl operator reset-mfa`來移除，如[遺失多重要素驗證](../1-platform-console.md#遺失多重要素驗證)所述。它不需要任何帳戶，因此即使遺失的營運人員是安裝實例唯一的**超級管理員**也能使用。
 

@@ -42,7 +42,7 @@ An account whose invitation was accepted with Google or Microsoft has no passwor
 1. Choose **Link** beside Google or Microsoft, and sign in there with the account you want to use. Its address need not be the one of your console account.
 2. Back in **Account settings**, confirm it's you: enter your **Password** and choose **Link**, or choose **Continue with Google** or **Continue with Microsoft** to sign in to an account you have already linked for the console. If you use multi-factor authentication, the password also needs a code from your authenticator app, a recovery code, or a passkey.
 
-The account then signs you in to the console, and to the tenant's site as well. The console asks for no code from your authenticator app or passkey when you sign in with it.
+The account then signs you in to the console, and to the tenant's site as well. If you use multi-factor authentication, the console asks for it after Google or Microsoft as it does after your password, unless a Tenant admin has [left it to them](../7-sign-in.md#leaving-multi-factor-authentication-to-google-and-microsoft).
 
 An account you linked on the site reads "Linked on the site only. Link it here to sign in to this console with it." until you link it here in the same way. An account that already signs in to another account of the tenant cannot be linked to yours.
 
@@ -50,11 +50,11 @@ To unlink an account, choose **Unlink** beside it under **Settings** › **Secur
 
 ## Multi-factor authentication
 
-Multi-factor authentication asks for a second proof after your password, so a stolen password is not enough to sign in. The proof is either a code from an authenticator app on your phone or a passkey. Any authenticator app that reads a QR code works, including the one built into many password managers. A passkey is unlocked with your device's screen lock, a password manager, or a security key, and asks for nothing to be typed.
+Multi-factor authentication asks for a second proof after your password, or after Google or Microsoft, so a stolen password is not enough to sign in. The proof is either a code from an authenticator app on your phone or a passkey. Any authenticator app that reads a QR code works, including the one built into many password managers. A passkey is unlocked with your device's screen lock, a password manager, or a security key, and asks for nothing to be typed.
 
 The **Multi-factor authentication** card has a part for each: **Authenticator app** and **Passkeys**. You can use either, or both, and the line at the top of the card says which of them is on. Multi-factor authentication is on as long as you have at least one of them.
 
-The operator can require it of every Tenant admin on the install. A Tenant admin who has not set it up is then asked to, right after their password, before they can use the console, and **Multi-factor authentication** says "This tenant requires multi-factor authentication for administrators." They can answer with either an authenticator app or a passkey, as [Signing in with a passkey](#signing-in-with-a-passkey) describes. Editors and Auditors are never required to, but can turn it on for themselves.
+The operator can require it of every Tenant admin on the install. A Tenant admin who has not set it up is then asked to, right after their password or after Google or Microsoft, before they can use the console, and **Multi-factor authentication** says "This tenant requires multi-factor authentication for administrators." They can answer with either an authenticator app or a passkey, as [Signing in with a passkey](#signing-in-with-a-passkey) describes. Editors and Auditors are never required to, but can turn it on for themselves.
 
 ![The Multi-factor authentication card while it is off: Set up under Authenticator app, and Add a passkey under Passkeys.](./your-account-multi-factor.png)
 
@@ -78,7 +78,7 @@ A code or a passkey the console refuses changes nothing and counts toward the sa
 
 ![Multi-factor authentication just turned on: the ten recovery codes, covered over in this picture, the Regenerate recovery codes and Turn off multi-factor authentication forms below them, and the Passkeys part with Add a passkey.](./your-account-recovery-codes.png)
 
-From then on, the console asks for a code from the app each time you sign in. You have five minutes to enter it after your password. After five wrong codes, the account is locked for fifteen minutes.
+From then on, the console asks for a code from the app each time you sign in. You have five minutes to enter it after your password, or after Google or Microsoft. After five wrong codes, the account is locked for fifteen minutes.
 
 ### Adding a passkey
 
@@ -99,9 +99,9 @@ If it was your last passkey and you have no authenticator app, multi-factor auth
 
 ### Signing in with a passkey
 
-Once you have added a passkey, from **Account settings** or at sign-in, it answers the screen after your password. When the operator requires multi-factor authentication of Tenant admins and yours is not set up yet, that screen offers **Set up an authenticator app** and **Set up a passkey**. **Set up a passkey** has the browser create a passkey for the console, which you confirm with your device's screen lock, a password manager, or a security key. The console then shows ten **Recovery codes**, as it does for an authenticator app, and goes on to the console once you have stored them.
+Once you have added a passkey, from **Account settings** or at sign-in, it answers the screen after your password, or after Google or Microsoft. When the operator requires multi-factor authentication of Tenant admins and yours is not set up yet, that screen offers **Set up an authenticator app** and **Set up a passkey**. **Set up a passkey** has the browser create a passkey for the console, which you confirm with your device's screen lock, a password manager, or a security key. The console then shows ten **Recovery codes**, as it does for an authenticator app, and goes on to the console once you have stored them.
 
-From then on, the screen after your password offers **Use a passkey** first. Choose it and unlock the passkey when the browser asks: you are signed in, with no code typed. **Enter a code instead** brings up the field for a code from your authenticator app or a recovery code, and **Use a passkey instead** goes back. If a passkey is the only second factor you have, the link reads **Enter a recovery code instead**.
+From then on, that screen offers **Use a passkey** first. Choose it and unlock the passkey when the browser asks: you are signed in, with no code typed. **Enter a code instead** brings up the field for a code from your authenticator app or a recovery code, and **Use a passkey instead** goes back. If a passkey is the only second factor you have, the link reads **Enter a recovery code instead**.
 
 A passkey answers within the same five minutes as a code, and a passkey the console refuses counts toward the same lock as a wrong code. The browser saying it cannot use a passkey, a prompt you closed or that timed out, and a passkey the console does not recognize each leave a message on the screen, and the code field is still one click away.
 

@@ -45,6 +45,11 @@ export interface TenantConsoleSignInSettings {
   microsoftClientId: string;
   microsoftDirectoryId: string;
   passwordSignInDisabled: boolean;
+  /**
+   * Whether a sign-in through a client above is asked for no second factor
+   * here, leaving it to Google and Microsoft.
+   */
+  providerMfaAccepted: boolean;
   /** The revision the settings were read at. */
   revision: bigint;
 }
@@ -55,7 +60,7 @@ export const tenantConsoleSignInSettingsCacheTag = (tenantId: string): string =>
 const toTenantConsoleSignInSettings = (
   settings?: Pick<
     RpcTenantConsoleSignInSettings,
-    "passwordSignInDisabled" | "revision"
+    "passwordSignInDisabled" | "providerMfaAccepted" | "revision"
   > & {
     google?: Pick<TenantConsoleGoogleSignInClient, "clientId">;
     microsoft?: Pick<
@@ -68,6 +73,7 @@ const toTenantConsoleSignInSettings = (
   microsoftClientId: settings?.microsoft?.clientId ?? "",
   microsoftDirectoryId: settings?.microsoft?.directoryId ?? "",
   passwordSignInDisabled: settings?.passwordSignInDisabled ?? false,
+  providerMfaAccepted: settings?.providerMfaAccepted ?? false,
   revision: settings?.revision ?? 0n,
 });
 
@@ -146,6 +152,16 @@ export interface PasswordSignInUpdate {
   passwordSignInDisabled: boolean;
 }
 
+/** Whether to leave the second factor to Google and Microsoft. */
+export interface ProviderMfaUpdate {
+  providerMfaAccepted: boolean;
+}
+
+export type ConsoleSignInSettingsUpdate =
+  | ConsoleSignInClientUpdate
+  | PasswordSignInUpdate
+  | ProviderMfaUpdate;
+
 export type SaveTenantConsoleSignInSettingsResult =
   | { ok: true }
   | {
@@ -158,11 +174,13 @@ export type SaveTenantConsoleSignInSettingsResult =
  * The update as the API takes it. Signing in verifies an ID token and takes no
  * client secret, so the console asks for none and leaves none stored.
  */
-const toUpdateMessage = (
-  update: ConsoleSignInClientUpdate | PasswordSignInUpdate
-) => {
+const toUpdateMessage = (update: ConsoleSignInSettingsUpdate) => {
   if ("passwordSignInDisabled" in update) {
     return { passwordSignInDisabled: update.passwordSignInDisabled };
+  }
+
+  if ("providerMfaAccepted" in update) {
+    return { providerMfaAccepted: update.providerMfaAccepted };
   }
 
   const clientSecretUpdateMode = SECRET_UPDATE_MODE_CLEAR;
@@ -197,7 +215,7 @@ const clientIdInvalidMessage = async (
  */
 export const saveTenantConsoleSignInSettings = async (
   tenantId: string,
-  update: ConsoleSignInClientUpdate | PasswordSignInUpdate,
+  update: ConsoleSignInSettingsUpdate,
   expectedRevision: bigint,
   locale: Locale
 ): Promise<SaveTenantConsoleSignInSettingsResult> => {
@@ -231,6 +249,22 @@ export const saveTenantConsoleSignInSettings = async (
             ? t("admin.settings.console_sign_in.password.errors.last_client")
             : t(
                 "admin.settings.console_sign_in.password.errors.client_required"
+              ),
+        ok: false,
+      };
+    }
+
+    // Refused both ways again: accepting it without a client to accept it from,
+    // and removing the last such client while it is accepted.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.providerMfaClientRequired)) {
+      return {
+        message:
+          "provider" in update
+            ? t(
+                "admin.settings.console_sign_in.provider_mfa.errors.last_client"
+              )
+            : t(
+                "admin.settings.console_sign_in.provider_mfa.errors.client_required"
               ),
         ok: false,
       };

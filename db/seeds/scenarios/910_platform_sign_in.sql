@@ -2,12 +2,14 @@
 -- sign-in E2E may change
 --
 -- `platform.sign-in.spec.ts` links Google and Microsoft to this operator,
--- signs in with each, and unlinks them. No operator another suite signs in as
--- can absorb that.
+-- signs in with each, unlinks them, and turns multi-factor authentication on.
+-- `platform.mfa-sign-in.spec.ts` signs them in with Google while the platform
+-- requires a second factor they have not set up. No operator another suite
+-- signs in as can absorb that.
 --
--- Applying it is also how the suite puts the operator back, so it deletes the
--- provider accounts linked to them. Password hash matches the dev seed
--- (`platformpass`). Constants are in e2e/src/scenarios/platform-sign-in.ts.
+-- Applying it is also how the suites put the operator back, so it deletes the
+-- provider accounts linked to them and the second factor they set up. Password
+-- hash matches the dev seed (`platformpass`). Constants are in e2e/src/scenarios/platform-sign-in.ts.
 --   platform user PsgnPFUSAAA1 (platform-sign-in@example.com)
 
 INSERT INTO platform_users (id, public_id, email, password_hash, name, status)
@@ -35,6 +37,16 @@ WHERE pu.public_id = 'PsgnPFUSAAA1'
 ON CONFLICT (platform_user_id, role) DO NOTHING;
 
 DELETE FROM platform_user_identities
+WHERE platform_user_id IN (
+    SELECT id FROM platform_users WHERE public_id = 'PsgnPFUSAAA1'
+);
+
+DELETE FROM platform_user_mfa_recovery_codes
+WHERE platform_user_id IN (
+    SELECT id FROM platform_users WHERE public_id = 'PsgnPFUSAAA1'
+);
+
+DELETE FROM platform_user_mfa_totp
 WHERE platform_user_id IN (
     SELECT id FROM platform_users WHERE public_id = 'PsgnPFUSAAA1'
 );

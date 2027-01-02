@@ -107,11 +107,11 @@ The buttons follow the clients a Super admin registers on `/services/sign-in`, a
 | The callback, which signs in, sets up an account, links, unlinks, or confirms it's the operator, by the purpose in that cookie | `app/api/v1/auth/[provider]/callback/route.ts` |
 | The operator's linked accounts | `lib/identities.ts` and `app/[locale]/(protected)/account/_components/linked-accounts-card.tsx` |
 | Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[locale]/reauthenticated/` |
-| The platform's clients, and the password sign-in turned off and on | `lib/sign-in-settings.ts` and `app/[locale]/(protected)/services/sign-in/` |
+| The platform's clients, the second factor left to the providers, and the password sign-in turned off and on | `lib/sign-in-settings.ts` and `app/[locale]/(protected)/services/sign-in/` |
 
 ### Second factor (MFA)
 
-A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factor from the Multi-factor authentication card on `/account`.
+While the account still owes a second factor, a password that is accepted, or a sign-in with Google or Microsoft, earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factor from the Multi-factor authentication card on `/account`.
 
 | Part | Where it lives |
 | --- | --- |

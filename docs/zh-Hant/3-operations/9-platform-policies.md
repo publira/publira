@@ -70,7 +70,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 租戶管理員的多重要素驗證
 
-**要求租戶管理員使用多重要素驗證**（`--mfa-required-for-tenant-admin`）會讓租戶管理員無法只憑密碼登入租戶的主控台。尚未設定驗證器應用程式的管理員不會被拒於門外：輸入密碼後，主控台會顯示**設定多重要素驗證**，等他們註冊了驗證器後才會完成登入。畫面會告訴他們這是租戶的要求，但實際上這是平台的要求，租戶無法關閉。
+**要求租戶管理員使用多重要素驗證**（`--mfa-required-for-tenant-admin`）會讓租戶管理員無法只憑密碼，或只憑Google或Microsoft帳戶登入租戶的主控台。尚未設定驗證器應用程式的管理員不會被拒於門外：輸入密碼或透過Google、Microsoft驗證後，主控台會顯示**設定多重要素驗證**，等他們註冊了驗證器後才會完成登入。畫面會告訴他們這是租戶的要求，但實際上這是平台的要求，租戶無法關閉。不過，租戶可以[由Google或Microsoft負責多重要素驗證](../4-console/7-sign-in.md#由google或microsoft負責多重要素驗證)，此後透過主控台專用用戶端登入時不會要求多重要素驗證。
 
 ![「安全性」上的「要求租戶管理員使用多重要素驗證」核取方塊。](./platform-policies-mfa-required.png)
 
@@ -80,7 +80,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 平台營運人員的多重要素驗證
 
-**要求平台主控台的所有營運人員使用多重要素驗證**（`--mfa-required-for-platform-operator`）會讓營運人員無法只憑密碼登入平台主控台。尚未設定驗證器應用程式的營運人員不會被拒於門外：輸入密碼後，主控台會顯示**設定多重要素驗證**，等他們註冊了驗證器並看過自己的復原碼後才會完成登入。
+**要求平台主控台的所有營運人員使用多重要素驗證**（`--mfa-required-for-platform-operator`）會讓營運人員無法只憑密碼，或只憑Google或Microsoft帳戶登入平台主控台。尚未設定驗證器應用程式的營運人員不會被拒於門外：輸入密碼或透過Google、Microsoft驗證後，主控台會顯示**設定多重要素驗證**，等他們註冊了驗證器並看過自己的復原碼後才會完成登入。在平台[由Google或Microsoft負責多重要素驗證](./1-platform-console.md#由google或microsoft負責多重要素驗證)期間，使用其中任何一種登入時都不會要求多重要素驗證。
 
 ![「安全性」上的「要求平台主控台的所有營運人員使用多重要素驗證」核取方塊。](./platform-policies-operator-mfa-required.png)
 

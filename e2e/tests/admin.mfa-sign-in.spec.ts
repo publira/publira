@@ -4,14 +4,28 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
+import { stubGoogleSignIn } from "../src/google-sign-in";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
+import {
+  consoleSignInProvidersTag,
+  revalidateAdminTags,
+} from "../src/revalidate";
 import {
   ADMIN_MFA_ADMIN,
   ADMIN_MFA_SCENARIO,
   ADMIN_PASSKEY_ADMIN,
 } from "../src/scenarios/admin-mfa";
+import {
+  CONSOLE_SIGN_IN_ADMIN_ACCOUNT,
+  CONSOLE_SIGN_IN_SCENARIO,
+  CONSOLE_SIGN_IN_TENANT,
+  consoleGoogleAccount,
+} from "../src/scenarios/console-sign-in";
 import { totpCode } from "../src/totp";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
+import {
+  WEB_ADMIN_BASE_URL,
+  WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL,
+} from "../src/urls";
 import { addVirtualAuthenticator } from "../src/webauthn";
 
 /**
@@ -20,7 +34,8 @@ import { addVirtualAuthenticator } from "../src/webauthn";
  * enrollment issued. Both submissions store the session and answer on the
  * same screen, so each has to stay there rather than fall back to `/login`.
  * A second administrator enrolls a passkey instead, from Chromium's virtual
- * authenticator, and answers the next sign-in with it alone.
+ * authenticator, and answers the next sign-in with it alone. A third signs in
+ * with Google and is held for the same enrollment.
  *
  * Requiring MFA of tenant administrators is a platform-wide policy that every
  * console sign-in reads, which is why this suite has a project of its own.
@@ -82,6 +97,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async ({ browser }) => {
   await requireMfaOfTenantAdmins(browser, false);
   applyScenarioSql(ADMIN_MFA_SCENARIO);
+  applyScenarioSql(CONSOLE_SIGN_IN_SCENARIO);
 });
 
 test.describe("admin MFA sign-in", () => {
@@ -197,5 +213,45 @@ test.describe("admin passkey sign-in", () => {
 
     await usePasskey.click();
     await expectConsole(page);
+  });
+});
+
+test.describe("admin MFA sign-in with Google", () => {
+  test("a sign-in with Google is held for the required enrollment too", async ({
+    browser,
+  }) => {
+    applyScenarioSql(CONSOLE_SIGN_IN_SCENARIO);
+    await revalidateAdminTags([
+      consoleSignInProvidersTag(CONSOLE_SIGN_IN_TENANT.id),
+    ]);
+
+    const context = await browser.newContext({
+      baseURL: WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL,
+    });
+
+    await stubGoogleSignIn(
+      context,
+      consoleGoogleAccount(CONSOLE_SIGN_IN_ADMIN_ACCOUNT)
+    );
+    const page = await context.newPage();
+    await page.goto(`/login?next=${encodeURIComponent(NEXT_PATH)}`);
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page).toHaveURL(/\/mfa$/u);
+
+    await page
+      .getByRole("button", { name: "Set up an authenticator app" })
+      .click();
+    const secret = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
+    await fillField(
+      page.getByLabel("Verification code"),
+      totpCode(secret?.trim() ?? "")
+    );
+    await page
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
+      .click();
+    await expect(recoveryCodes(page)).toHaveCount(10);
+    await page.getByRole("link", { name: "Continue to the console" }).click();
+    await expectConsole(page);
+    await context.close();
   });
 });

@@ -14,6 +14,7 @@ export const PLATFORM_SIGN_IN_OPERATOR = {
   email: "platform-sign-in@example.com",
   name: "Platform Sign-in E2E Operator",
   password: "platformpass",
+  publicId: "PsgnPFUSAAA1",
 } as const;
 
 export const PLATFORM_GOOGLE_CLIENT_ID =

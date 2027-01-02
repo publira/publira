@@ -19,7 +19,7 @@ If your account has multi-factor authentication turned on, the console then asks
 
 ![The console asking for the code from an authenticator app after the password: the Verification code field, the Verify button, and Back to sign-in.](./index-multi-factor-code.png)
 
-Where the tenant [offers them](./7-sign-in.md#signing-in-to-the-console), **Continue with Google** and **Continue with Microsoft** below the form sign you in with an account that is linked to yours. The console then asks for no code of its own. An account linked only on the tenant's site does not sign in here: sign in with your password first and link it from your [account settings](./3-setup/9-your-account.md#linked-accounts).
+Where the tenant [offers them](./7-sign-in.md#signing-in-to-the-console), **Continue with Google** and **Continue with Microsoft** below the form sign you in with an account that is linked to yours. The console then asks for your second factor as it does after a password, unless a Tenant admin has [left it to Google and Microsoft](./7-sign-in.md#leaving-multi-factor-authentication-to-google-and-microsoft). An account linked only on the tenant's site does not sign in here: sign in with your password first and link it from your [account settings](./3-setup/9-your-account.md#linked-accounts).
 
 ![The console's sign-in screen on a tenant that offers both: Continue with Google and Continue with Microsoft below the Sign in button.](./index-sign-in-providers.png)
 

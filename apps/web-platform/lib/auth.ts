@@ -6,8 +6,6 @@ import {
   rpcErrorDisposition,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
-import { MfaChallengeKind } from "@publira/api-client/platform/auth";
-import { parseInstant } from "@publira/utils";
 import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { toLoginDevice } from "@publira/web-session";
@@ -20,7 +18,8 @@ import {
   buildSessionHeaders,
 } from "./api-client";
 import { PLATFORM_SESSION_CACHE_TAG } from "./auth-shared";
-import type { MfaChallengeKindName } from "./mfa-challenge";
+import { toIssuedMfaChallenge } from "./mfa-challenge";
+import type { IssuedMfaChallenge } from "./mfa-challenge";
 import { normalizePlatformRole } from "./roles";
 import { resolveAccessToken } from "./session";
 import { toPlatformSession } from "./session-cookie";
@@ -69,37 +68,15 @@ export type PlatformLoginResult =
       device: LoginDevice | null;
       session: PlatformSession;
     }
-  | {
+  | (IssuedMfaChallenge & {
       ok: true;
       kind: "challenge";
-      challengeKind: MfaChallengeKindName;
-      challengeToken: string;
       device: LoginDevice | null;
-      expiresAt: Temporal.Instant;
-    }
+    })
   | {
       ok: false;
       refusal: "credentials" | "password-off" | "processing" | "rate-limited";
     };
-
-/**
- * The challenge kind as the console names it, or `null` for a kind this build
- * has no screen for — which is a sign-in it cannot finish, not one to wave
- * through on the password alone.
- */
-const toChallengeKindName = (
-  kind: MfaChallengeKind
-): MfaChallengeKindName | null => {
-  if (kind === MfaChallengeKind.VERIFY) {
-    return "verify";
-  }
-
-  if (kind === MfaChallengeKind.ENROLL) {
-    return "enroll";
-  }
-
-  return null;
-};
 
 /**
  * Sign in with a password. `deviceToken` is the login device token this
@@ -120,26 +97,14 @@ export const loginPlatform = async (
       await buildClientAddressHeaders()
     );
 
-    const challenge = response.mfaChallenge;
     const device = toLoginDevice(response.device);
 
-    if (challenge) {
-      const challengeKind = toChallengeKindName(challenge.kind);
-      const challengeToken = challenge.token.trim();
-      const expiresAt = parseInstant(challenge.expiresAt);
+    if (response.mfaChallenge) {
+      const challenge = toIssuedMfaChallenge(response.mfaChallenge);
 
-      if (!(challengeKind && challengeToken && expiresAt)) {
-        return { ok: false, refusal: "processing" };
-      }
-
-      return {
-        challengeKind,
-        challengeToken,
-        device,
-        expiresAt,
-        kind: "challenge",
-        ok: true,
-      };
+      return challenge
+        ? { ...challenge, device, kind: "challenge", ok: true }
+        : { ok: false, refusal: "processing" };
     }
 
     const session = toPlatformSession(

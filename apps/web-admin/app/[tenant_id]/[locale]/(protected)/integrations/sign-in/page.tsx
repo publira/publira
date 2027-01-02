@@ -48,6 +48,7 @@ import {
 } from "./_components/console-client-section";
 import type { ConsoleClientSource } from "./_components/console-client-section";
 import { PasswordSignInSection } from "./_components/password-sign-in-section";
+import { ProviderMfaSection } from "./_components/provider-mfa-section";
 import { TenantSignInSettingsForm } from "./_components/tenant-sign-in-settings-form";
 import { microsoftAppRedirectUris } from "./_lib/microsoft-app-redirect-uris";
 
@@ -216,6 +217,14 @@ const ConsoleSignIn = async () => {
           ) : null}
         </ConsoleClient>
       </ConsoleClientsSection>
+      <ProviderMfaSection
+        accepted={settings.providerMfaAccepted}
+        hasOwnClient={Boolean(
+          settings.googleClientId || settings.microsoftClientId
+        )}
+        revision={settings.revision}
+        tenantId={tenantId}
+      />
       <PasswordSignInSection
         disabled={settings.passwordSignInDisabled}
         hasClient={

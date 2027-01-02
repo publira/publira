@@ -1,16 +1,33 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql } from "../src/db";
+import {
+  applyScenarioSql,
+  quoteSqlLiteral,
+  restorePlatformSettingsRow,
+  runSql,
+  snapshotPlatformSettingsRow,
+} from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
+import { stubGoogleSignIn } from "../src/google-sign-in";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
 } from "../src/platform";
 import {
+  platformSignInProvidersTag,
+  revalidatePlatformTags,
+} from "../src/revalidate";
+import {
   PLATFORM_MFA_OPERATOR,
   PLATFORM_MFA_SCENARIO,
 } from "../src/scenarios/platform-mfa";
+import {
+  PLATFORM_GOOGLE_CLIENT_ID,
+  PLATFORM_SIGN_IN_OPERATOR,
+  PLATFORM_SIGN_IN_SCENARIO,
+  platformGoogleAccount,
+} from "../src/scenarios/platform-sign-in";
 import { totpCode } from "../src/totp";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
@@ -18,7 +35,8 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
  * A Platform Console operator finishing a sign-in on `/mfa`: first the
  * enrollment the platform requires of every operator, then a sign-in with a
  * code from the authenticator, then one with a recovery code that enrollment
- * issued.
+ * issued. A second operator signs in with Google and is held for the same
+ * enrollment.
  *
  * Once the requirement is on, no operator can sign in to switch it off
  * without enrolling first, so the scenario file switches it off on teardown
@@ -62,6 +80,35 @@ const recoveryCodes = (page: Page) =>
 
 const tenantsHeading = (page: Page) =>
   page.getByRole("heading", { exact: true, name: "Tenants" }).first();
+
+/** The Google account linked to {@link PLATFORM_SIGN_IN_OPERATOR}. */
+const LINKED_ACCOUNT = platformGoogleAccount("e2e-mfa-enrollment");
+
+/**
+ * Register the platform's Google client and link {@link LINKED_ACCOUNT}. Once
+ * the requirement is on, no operator can sign in to do either from the console
+ * without enrolling first.
+ */
+const linkGoogleAccount = async (): Promise<void> => {
+  applyScenarioSql(PLATFORM_SIGN_IN_SCENARIO);
+  runSql(`
+    DELETE FROM platform_sign_in_config;
+    INSERT INTO platform_sign_in_config (google_client_id)
+    VALUES (${quoteSqlLiteral(PLATFORM_GOOGLE_CLIENT_ID)});
+    INSERT INTO platform_user_identities (
+      id, platform_user_id, provider, subject, email_at_link
+    )
+    SELECT
+      '018f0f53-0003-7000-8000-000000000001'::uuid,
+      id,
+      'google',
+      ${quoteSqlLiteral(LINKED_ACCOUNT.subject)},
+      ${quoteSqlLiteral(LINKED_ACCOUNT.email)}
+    FROM platform_users
+    WHERE public_id = ${quoteSqlLiteral(PLATFORM_SIGN_IN_OPERATOR.publicId)};
+  `);
+  await revalidatePlatformTags([platformSignInProvidersTag]);
+};
 
 test.describe.configure({ mode: "serial" });
 
@@ -174,5 +221,59 @@ test.describe("platform operator MFA sign-in", () => {
     await page.goto(`${WEB_PLATFORM_BASE_URL}/mfa`);
 
     await expect(page).toHaveURL(/\/login/u);
+  });
+});
+
+test.describe("platform operator MFA sign-in with Google", () => {
+  let snapshot = "";
+
+  test.beforeAll(async () => {
+    snapshot = snapshotPlatformSettingsRow("platform_sign_in_config");
+    await linkGoogleAccount();
+  });
+
+  test.afterAll(async () => {
+    applyScenarioSql(PLATFORM_SIGN_IN_SCENARIO);
+
+    if (snapshot) {
+      restorePlatformSettingsRow("platform_sign_in_config", snapshot);
+    } else {
+      runSql("DELETE FROM platform_sign_in_config;");
+    }
+
+    await revalidatePlatformTags([platformSignInProvidersTag]);
+  });
+
+  test("a sign-in with Google is held for the required enrollment too", async ({
+    page,
+  }) => {
+    await stubGoogleSignIn(page, LINKED_ACCOUNT);
+
+    // Dropping the tag revalidates in the background, so the first load can
+    // still show the sign-in screen without the button.
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    await expect(async () => {
+      await page.goto(`/login?next=${encodeURIComponent(NEXT_PATH)}`);
+      await expect(google).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await google.click();
+    await expect(page).toHaveURL(/\/mfa$/u);
+
+    await page.getByRole("button", { name: "Start setup" }).click();
+    const secret = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
+    await fillField(
+      page.getByLabel("Verification code"),
+      totpCode(secret?.trim() ?? "")
+    );
+    await page
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
+      .click();
+    await expect(recoveryCodes(page)).toHaveCount(10);
+
+    await page
+      .getByRole("link", { name: "Continue to the Platform Console" })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${NEXT_PATH}/?$`, "u"));
+    await expect(tenantsHeading(page)).toBeVisible();
   });
 });

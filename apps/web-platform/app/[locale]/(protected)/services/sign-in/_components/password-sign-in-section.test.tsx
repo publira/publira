@@ -26,6 +26,7 @@ const renderSection = (settings: Partial<PlatformSignInSettings>) =>
         microsoftClientId: "",
         microsoftDirectoryId: "",
         passwordSignInDisabled: false,
+        providerMfaAccepted: false,
         revision: 3n,
         ...settings,
       }}

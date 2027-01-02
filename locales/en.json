@@ -4445,7 +4445,7 @@
       },
       "mfa": {
         "title": "Multi-factor authentication",
-        "description": "Ask for a code from an authenticator app or a passkey in addition to your password.",
+        "description": "Ask for a code from an authenticator app or a passkey as a second step when you sign in.",
         "status_authenticator": "Multi-factor authentication is on with an authenticator app.",
         "status_passkey": "Multi-factor authentication is on with a passkey.",
         "status_both": "Multi-factor authentication is on with an authenticator app and a passkey.",
@@ -5173,6 +5173,20 @@
         "save_failed": "Could not save the console's sign-in settings. Please try again later.",
         "errors": {
           "save_conflict": "These settings were changed elsewhere while this page was open, so nothing was saved. Reload the page and try again."
+        },
+        "provider_mfa": {
+          "title": "Leave multi-factor authentication to Google and Microsoft",
+          "description": "Whether members who sign in through one of the console's own clients skip this console's multi-factor authentication, even where the operator requires it. Google and Microsoft don't tell the console whether they asked for a second factor, so this relies on your organization requiring one of every account that can use those clients. Signing in with a password, or through the readers' client, asks for it as usual.",
+          "on": "On",
+          "off": "Off",
+          "turn_off": "Turn off",
+          "turn_on": "Turn on",
+          "turn_on_title": "Leave multi-factor authentication to Google and Microsoft?",
+          "turn_on_description": "Anyone who signs in through one of the console's own clients is no longer asked for a code or a passkey here. Before you turn it on, make sure your organization requires a second factor at Google or Microsoft of every account that can use those clients.",
+          "errors": {
+            "client_required": "Register a Google or Microsoft client that only this console uses to turn it on. The readers' client can't be relied on for a second factor.",
+            "last_client": "Multi-factor authentication is left to Google and Microsoft, so the last client of the console's own can't be removed. Turn that off first."
+          }
         },
         "password": {
           "title": "Password sign-in to this console",
@@ -9946,7 +9960,7 @@
       },
       "mfa": {
         "title": "Multi-factor authentication",
-        "description": "Ask for a code from an authenticator app in addition to your password.",
+        "description": "Ask for a code from an authenticator app as a second step when you sign in.",
         "status_enabled": "Multi-factor authentication is on.",
         "status_disabled": "Multi-factor authentication is off.",
         "status_required": "This platform requires multi-factor authentication for every operator.",
@@ -10592,6 +10606,20 @@
         },
         "directory_id": "Directory (tenant) ID",
         "directory_id_description": "The directory (tenant) ID in the same Overview. Only accounts of this directory can sign in, so an operator whose linked account is in another one has to link again after you change it."
+      },
+      "provider_mfa": {
+        "title": "Leave multi-factor authentication to Google and Microsoft",
+        "description": "Whether operators who sign in with Google or Microsoft skip this console's multi-factor authentication, even where the platform requires it. Google and Microsoft don't tell the console whether they asked for a second factor, so this relies on your organization requiring one of every account that can use the clients above. Signing in with a password asks for it as usual.",
+        "on": "On",
+        "off": "Off",
+        "turn_off": "Turn off",
+        "turn_on": "Turn on",
+        "turn_on_title": "Leave multi-factor authentication to Google and Microsoft?",
+        "turn_on_description": "Anyone who signs in with Google or Microsoft is no longer asked for a code here. Before you turn it on, make sure your organization requires a second factor at Google or Microsoft of every account that can use the clients registered here.",
+        "errors": {
+          "client_required": "Register a Google or Microsoft client to turn it on.",
+          "last_client": "Multi-factor authentication is left to Google and Microsoft, so the last client can't be removed. Turn that off first."
+        }
       },
       "password": {
         "title": "Password sign-in",

@@ -57,6 +57,7 @@ describe("getTenantConsoleSignInSettings", () => {
         google: { clientId: GOOGLE_CLIENT_ID },
         microsoft: { clientId: "", directoryId: "" },
         passwordSignInDisabled: true,
+        providerMfaAccepted: true,
         revision: 4n,
       },
     });
@@ -70,6 +71,7 @@ describe("getTenantConsoleSignInSettings", () => {
         microsoftClientId: "",
         microsoftDirectoryId: "",
         passwordSignInDisabled: true,
+        providerMfaAccepted: true,
         revision: 4n,
       },
     });

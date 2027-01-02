@@ -4445,7 +4445,7 @@
       },
       "mfa": {
         "title": "多重要素驗證",
-        "description": "在密碼之外，再要求輸入驗證器應用程式中的驗證碼或使用通行金鑰確認。",
+        "description": "登入時，再要求輸入驗證器應用程式中的驗證碼或使用通行金鑰確認。",
         "status_authenticator": "多重要素驗證已透過驗證器應用程式開啟。",
         "status_passkey": "多重要素驗證已透過通行金鑰開啟。",
         "status_both": "多重要素驗證已透過驗證器應用程式和通行金鑰開啟。",
@@ -5173,6 +5173,20 @@
         "save_failed": "無法儲存主控台的登入設定。請稍後再試。",
         "errors": {
           "save_conflict": "此頁面開啟期間，設定已在他處被變更，因此未儲存。請重新載入頁面後再試一次。"
+        },
+        "provider_mfa": {
+          "title": "由Google或Microsoft負責多重要素驗證",
+          "description": "設定成員透過主控台專用用戶端登入時，是否不再要求此主控台的多重要素驗證。開啟後，即使營運人員要求啟用多重要素驗證，也不會要求。Google和Microsoft不會告知主控台是否進行過多重要素驗證，因此前提是您的組織對所有可以使用專用用戶端的帳戶都強制要求多重要素驗證。使用密碼或透過讀者使用的用戶端登入時，仍會照常要求。",
+          "on": "已開啟",
+          "off": "已關閉",
+          "turn_off": "關閉",
+          "turn_on": "開啟",
+          "turn_on_title": "要由Google或Microsoft負責多重要素驗證嗎？",
+          "turn_on_description": "透過主控台專用用戶端登入的人將不再需要在此輸入驗證碼或使用通行金鑰。開啟前，請確認您的組織已在Google或Microsoft中，對所有可以使用這些用戶端的帳戶強制要求多重要素驗證。",
+          "errors": {
+            "client_required": "如需開啟，請先註冊此主控台專用的Google或Microsoft用戶端。讀者使用的用戶端無法負責多重要素驗證。",
+            "last_client": "多重要素驗證由Google或Microsoft負責，因此無法移除主控台的最後一個專用用戶端。請先關閉該設定。"
+          }
         },
         "password": {
           "title": "此主控台的密碼登入",
@@ -9946,7 +9960,7 @@
       },
       "mfa": {
         "title": "多重要素驗證",
-        "description": "在密碼之外，再要求輸入驗證器應用程式中的驗證碼。",
+        "description": "登入時，再要求輸入驗證器應用程式中的驗證碼。",
         "status_enabled": "多重要素驗證已開啟。",
         "status_disabled": "多重要素驗證已關閉。",
         "status_required": "此平台要求所有營運人員啟用多重要素驗證。",
@@ -10592,6 +10606,20 @@
         },
         "directory_id": "目錄（租用戶）識別碼",
         "directory_id_description": "同一「概觀」中顯示的目錄（租用戶）識別碼。只有此目錄中的帳戶才能登入。變更後，連結了其他目錄帳戶的營運人員需要重新連結。"
+      },
+      "provider_mfa": {
+        "title": "由Google或Microsoft負責多重要素驗證",
+        "description": "設定營運人員使用Google或Microsoft登入時，是否不再要求此主控台的多重要素驗證。開啟後，即使平台要求啟用多重要素驗證，也不會要求。Google和Microsoft不會告知主控台是否進行過多重要素驗證，因此前提是您的組織對所有可以使用上方用戶端的帳戶都強制要求多重要素驗證。使用密碼登入時，仍會照常要求。",
+        "on": "已開啟",
+        "off": "已關閉",
+        "turn_off": "關閉",
+        "turn_on": "開啟",
+        "turn_on_title": "要由Google或Microsoft負責多重要素驗證嗎？",
+        "turn_on_description": "使用Google或Microsoft登入的人將不再需要在此輸入驗證碼。開啟前，請確認您的組織已在Google或Microsoft中，對所有可以使用此處所註冊用戶端的帳戶強制要求多重要素驗證。",
+        "errors": {
+          "client_required": "如需開啟，請先註冊Google或Microsoft用戶端。",
+          "last_client": "多重要素驗證由Google或Microsoft負責，因此無法移除最後一個用戶端。請先關閉該設定。"
+        }
       },
       "password": {
         "title": "密碼登入",

@@ -4445,7 +4445,7 @@
       },
       "mfa": {
         "title": "다중 인증",
-        "description": "비밀번호에 더해 인증 앱의 코드나 패스키로 확인을 요구합니다.",
+        "description": "로그인할 때 인증 앱의 코드나 패스키로 한 번 더 확인합니다.",
         "status_authenticator": "인증 앱으로 다중 인증이 켜져 있습니다.",
         "status_passkey": "패스키로 다중 인증이 켜져 있습니다.",
         "status_both": "인증 앱과 패스키로 다중 인증이 켜져 있습니다.",
@@ -5173,6 +5173,20 @@
         "save_failed": "콘솔 로그인 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "errors": {
           "save_conflict": "이 페이지를 열어 둔 사이에 다른 곳에서 설정이 변경되어 저장하지 않았습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요."
+        },
+        "provider_mfa": {
+          "title": "다중 인증을 Google·Microsoft에 맡기기",
+          "description": "콘솔 전용 클라이언트로 로그인하는 멤버에게 이 콘솔의 다중 인증을 요구하지 않을지 설정합니다. 켜면 운영자가 다중 인증을 필수로 하고 있어도 요구하지 않습니다. Google과 Microsoft는 다중 인증을 했는지 콘솔에 알려 주지 않습니다. 따라서 전용 클라이언트를 사용할 수 있는 모든 계정에 조직이 다중 인증을 필수로 하고 있어야 합니다. 비밀번호나 독자용 클라이언트로 로그인할 때는 지금까지와 같이 요구합니다.",
+          "on": "켜짐",
+          "off": "꺼짐",
+          "turn_off": "끄기",
+          "turn_on": "켜기",
+          "turn_on_title": "다중 인증을 Google·Microsoft에 맡길까요?",
+          "turn_on_description": "콘솔 전용 클라이언트로 로그인하는 사람에게 더 이상 인증 앱의 코드나 패스키를 요구하지 않습니다. 켜기 전에 그 클라이언트를 사용할 수 있는 모든 계정에 조직이 Google이나 Microsoft에서 다중 인증을 필수로 하고 있는지 확인해 주세요.",
+          "errors": {
+            "client_required": "켜려면 이 콘솔 전용 Google 또는 Microsoft 클라이언트를 등록해 주세요. 독자용 클라이언트에는 다중 인증을 맡길 수 없습니다.",
+            "last_client": "다중 인증을 Google·Microsoft에 맡기고 있어 콘솔 전용 클라이언트 중 마지막 하나를 삭제할 수 없습니다. 먼저 그 설정을 꺼 주세요."
+          }
         },
         "password": {
           "title": "이 콘솔의 비밀번호 로그인",
@@ -9946,7 +9960,7 @@
       },
       "mfa": {
         "title": "다중 인증",
-        "description": "비밀번호에 더해 인증 앱의 코드를 함께 요구합니다.",
+        "description": "로그인할 때 인증 앱의 코드로 한 번 더 확인합니다.",
         "status_enabled": "다중 인증이 켜져 있습니다.",
         "status_disabled": "다중 인증이 꺼져 있습니다.",
         "status_required": "이 플랫폼은 모든 운영자에게 다중 인증을 필수로 하고 있습니다.",
@@ -10592,6 +10606,20 @@
         },
         "directory_id": "디렉터리(테넌트) ID",
         "directory_id_description": "같은 개요에 표시되는 디렉터리(테넌트) ID입니다. 이 디렉터리의 계정으로만 로그인할 수 있습니다. 변경하면 다른 디렉터리의 계정을 연결한 운영자는 다시 연결해야 합니다."
+      },
+      "provider_mfa": {
+        "title": "다중 인증을 Google·Microsoft에 맡기기",
+        "description": "Google이나 Microsoft로 로그인하는 운영자에게 이 콘솔의 다중 인증을 요구하지 않을지 설정합니다. 켜면 플랫폼이 다중 인증을 필수로 하고 있어도 요구하지 않습니다. Google과 Microsoft는 다중 인증을 했는지 콘솔에 알려 주지 않습니다. 따라서 위의 클라이언트를 사용할 수 있는 모든 계정에 조직이 다중 인증을 필수로 하고 있어야 합니다. 비밀번호로 로그인할 때는 지금까지와 같이 요구합니다.",
+        "on": "켜짐",
+        "off": "꺼짐",
+        "turn_off": "끄기",
+        "turn_on": "켜기",
+        "turn_on_title": "다중 인증을 Google·Microsoft에 맡길까요?",
+        "turn_on_description": "Google이나 Microsoft로 로그인하는 사람에게 더 이상 인증 앱의 코드를 요구하지 않습니다. 켜기 전에 여기에 등록한 클라이언트를 사용할 수 있는 모든 계정에 조직이 Google이나 Microsoft에서 다중 인증을 필수로 하고 있는지 확인해 주세요.",
+        "errors": {
+          "client_required": "켜려면 Google 또는 Microsoft 클라이언트를 등록해 주세요.",
+          "last_client": "다중 인증을 Google·Microsoft에 맡기고 있어 마지막 클라이언트를 삭제할 수 없습니다. 먼저 그 설정을 꺼 주세요."
+        }
       },
       "password": {
         "title": "비밀번호 로그인",

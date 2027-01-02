@@ -101,11 +101,11 @@ Two values carry a sign-in through, each in a cookie, sealed and expiring within
 | The callback, which signs in, accepts an invitation, links, or confirms it's the member, by the purpose in that cookie | `app/[tenant_id]/api/v1/auth/[provider]/callback/route.ts` |
 | The member's linked accounts | `lib/identities.ts`, `lib/pending-link.ts`, and `app/[tenant_id]/[locale]/(protected)/settings/_components/linked-accounts-card.tsx` |
 | Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[tenant_id]/[locale]/reauthenticated/` |
-| The console's own clients, and the password sign-in turned off and on | `lib/tenant-console-sign-in-settings.ts`, and `console-client-section.tsx` and `password-sign-in-section.tsx` in `app/[tenant_id]/[locale]/(protected)/integrations/sign-in/_components/` |
+| The console's own clients, the second factor left to the providers, and the password sign-in turned off and on | `lib/tenant-console-sign-in-settings.ts`, and `console-client-section.tsx`, `provider-mfa-section.tsx`, and `password-sign-in-section.tsx` in `app/[tenant_id]/[locale]/(protected)/integrations/sign-in/_components/` |
 
 ### Second factor (MFA)
 
-A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an administrator manages their own factor from the Multi-factor authentication card on `/settings/account`.
+While the account still owes a second factor, a password that is accepted, or a sign-in with Google or Microsoft, earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an administrator manages their own factor from the Multi-factor authentication card on `/settings/account`.
 
 | Part | Where it lives |
 | --- | --- |

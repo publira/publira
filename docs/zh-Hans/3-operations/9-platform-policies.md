@@ -70,7 +70,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 租户管理员的多因素认证
 
-**要求租户管理员使用多因素认证**（`--mfa-required-for-tenant-admin`）会阻止租户管理员仅凭密码登录租户控制台。尚未设置身份验证器应用的管理员不会被拒之门外：输入密码后，控制台会显示**设置多因素认证**，只有在注册了身份验证器之后才能完成登录。页面会告诉他们这是租户的要求，但实际上这是平台的要求，租户无法关闭它。
+**要求租户管理员使用多因素认证**（`--mfa-required-for-tenant-admin`）会阻止租户管理员仅凭密码，或仅凭Google或Microsoft账户登录租户控制台。尚未设置身份验证器应用的管理员不会被拒之门外：输入密码或通过Google、Microsoft认证后，控制台会显示**设置多因素认证**，只有在注册了身份验证器之后才能完成登录。页面会告诉他们这是租户的要求，但实际上这是平台的要求，租户无法关闭它。不过，租户可以[由Google或Microsoft负责多因素认证](../4-console/7-sign-in.md#由google或microsoft负责多因素认证)，此后通过控制台专用客户端登录时不会要求多因素认证。
 
 ![安全页面上的“要求租户管理员使用多因素认证”复选框。](./platform-policies-mfa-required.png)
 
@@ -80,7 +80,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 平台运营人员的多因素认证
 
-**要求平台控制台的所有运营人员使用多因素认证**（`--mfa-required-for-platform-operator`）会阻止运营人员仅凭密码登录平台控制台。尚未设置身份验证器应用的运营人员不会被拒之门外：输入密码后，控制台会显示**设置多因素认证**，只有在注册了身份验证器并看到恢复码之后才能完成登录。
+**要求平台控制台的所有运营人员使用多因素认证**（`--mfa-required-for-platform-operator`）会阻止运营人员仅凭密码，或仅凭Google或Microsoft账户登录平台控制台。尚未设置身份验证器应用的运营人员不会被拒之门外：输入密码或通过Google、Microsoft认证后，控制台会显示**设置多因素认证**，只有在注册了身份验证器并看到恢复码之后才能完成登录。在平台[由Google或Microsoft负责多因素认证](./1-platform-console.md#由google或microsoft负责多因素认证)期间，使用其中任何一种登录时都不会要求多因素认证。
 
 ![安全页面上的“要求平台控制台的所有运营人员使用多因素认证”复选框。](./platform-policies-operator-mfa-required.png)
 

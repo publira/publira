@@ -5,9 +5,16 @@ import {
   ErrorInfoSchema,
   RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
-import { IdentityProvider } from "@publira/api-client/platform/auth";
+import {
+  IdentityProvider,
+  MfaChallengeKind,
+} from "@publira/api-client/platform/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  MFA_CHALLENGE_COOKIE_NAME,
+  readMfaChallenge,
+} from "#lib/mfa-challenge";
 import { PENDING_LINK_COOKIE_NAME, writePendingLink } from "#lib/pending-link";
 import {
   SIGN_IN_REQUEST_COOKIE_NAME,
@@ -232,6 +239,7 @@ describe("signing in", () => {
     ).resolves.toBe("/tenants");
     expect(mockLoginWithIdToken).toHaveBeenCalledWith(
       {
+        acceptsMfaChallenge: true,
         identity: {
           nonce,
           idToken: "google-token",
@@ -241,6 +249,50 @@ describe("signing in", () => {
       CLIENT_ADDRESS_OPTIONS
     );
     expect(cookieJar.size).toBe(1);
+  });
+
+  it.each([
+    ["verify", MfaChallengeKind.VERIFY],
+    ["enroll", MfaChallengeKind.ENROLL],
+  ])(
+    "holds an account owing a second factor at the %s step, remembering the page asked for",
+    async (kind, rpcKind) => {
+      mockLoginWithIdToken.mockResolvedValueOnce({
+        mfaChallenge: {
+          expiresAt: "2099-01-01T00:05:00Z",
+          kind: rpcKind,
+          token: "challenge",
+        },
+      });
+      const { state } = await start("google", login);
+
+      await expect(
+        answerWith("google", { state, id_token: "google-token" })
+      ).resolves.toBe("/mfa");
+      await expect(readMfaChallenge()).resolves.toEqual({
+        kind,
+        challengeToken: "challenge",
+        expiresAt: "2099-01-01T00:05:00Z",
+        nextPath: "/tenants",
+      });
+      expect([...cookieJar.keys()]).toEqual([MFA_CHALLENGE_COOKIE_NAME]);
+    }
+  );
+
+  it("fails a sign-in whose challenge the console has no screen for", async () => {
+    mockLoginWithIdToken.mockResolvedValueOnce({
+      mfaChallenge: {
+        expiresAt: "2099-01-01T00:05:00Z",
+        kind: MfaChallengeKind.UNSPECIFIED,
+        token: "challenge",
+      },
+    });
+    const { state } = await start("google", login);
+
+    await expect(
+      answerWith("google", { state, id_token: "google-token" })
+    ).resolves.toBe("/login?next=%2Ftenants&notice=failed&provider=google");
+    expect(cookieJar.size).toBe(0);
   });
 
   it.each([

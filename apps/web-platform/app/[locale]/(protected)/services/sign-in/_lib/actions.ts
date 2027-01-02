@@ -20,10 +20,7 @@ import {
   platformSignInSettingsCacheTag,
   savePlatformSignInSettings,
 } from "#lib/sign-in-settings";
-import type {
-  PasswordSignInUpdate,
-  SignInClientUpdate,
-} from "#lib/sign-in-settings";
+import type { SignInSettingsUpdate } from "#lib/sign-in-settings";
 
 import {
   googleClientFormFields,
@@ -32,13 +29,15 @@ import {
   microsoftClientFormSchema,
   passwordSignInFormFields,
   passwordSignInFormSchema,
+  providerMfaFormFields,
+  providerMfaFormSchema,
   removeClientFormFields,
   removeClientFormSchema,
 } from "./form-schemas";
 
 /** Send `update` and clear what it changed, or answer why it was refused. */
 const saveSettings = async (
-  update: SignInClientUpdate | PasswordSignInUpdate,
+  update: SignInSettingsUpdate,
   revision: bigint,
   locale: Locale
 ): Promise<ActionForm.State> => {
@@ -57,7 +56,7 @@ const saveSettings = async (
   updateTag(platformAuditLogsCacheTag);
 
   // The section the page renders again says whether it is on.
-  if ("passwordSignInDisabled" in update) {
+  if (!("provider" in update)) {
     return { message: "", ok: true };
   }
 
@@ -165,6 +164,31 @@ export const setPasswordSignInAction = async (
 
   return saveSettings(
     { passwordSignInDisabled: passwordSignIn === "off" },
+    revision,
+    locale
+  );
+};
+
+export const setProviderMfaAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
+  await assertSameOrigin();
+  const locale = await getPlatformLocale();
+  const schema = await providerMfaFormSchema(locale);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, providerMfaFormFields)
+  );
+
+  if (!parsed.success) {
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+  }
+
+  const { providerMfa, revision } = parsed.data;
+
+  return saveSettings(
+    { providerMfaAccepted: providerMfa === "on" },
     revision,
     locale
   );

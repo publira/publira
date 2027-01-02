@@ -40,6 +40,11 @@ export interface PlatformSignInSettings {
   microsoftClientId: string;
   microsoftDirectoryId: string;
   passwordSignInDisabled: boolean;
+  /**
+   * Whether a sign-in through a client above is asked for no second factor
+   * here, leaving it to Google and Microsoft.
+   */
+  providerMfaAccepted: boolean;
   /** The revision the settings were read at. */
   revision: bigint;
 }
@@ -50,7 +55,7 @@ export const platformSignInSettingsCacheTag = "platform:sign-in-settings";
 const toPlatformSignInSettings = (
   settings?: Pick<
     RawPlatformSignInSettings,
-    "passwordSignInDisabled" | "revision"
+    "passwordSignInDisabled" | "providerMfaAccepted" | "revision"
   > & {
     google?: Pick<PlatformGoogleSignInClient, "clientId">;
     microsoft?: Pick<PlatformMicrosoftSignInClient, "clientId" | "directoryId">;
@@ -60,6 +65,7 @@ const toPlatformSignInSettings = (
   microsoftClientId: settings?.microsoft?.clientId ?? "",
   microsoftDirectoryId: settings?.microsoft?.directoryId ?? "",
   passwordSignInDisabled: settings?.passwordSignInDisabled ?? false,
+  providerMfaAccepted: settings?.providerMfaAccepted ?? false,
   revision: settings?.revision ?? 0n,
 });
 
@@ -137,6 +143,16 @@ export interface PasswordSignInUpdate {
   passwordSignInDisabled: boolean;
 }
 
+/** Whether to leave the second factor to Google and Microsoft. */
+export interface ProviderMfaUpdate {
+  providerMfaAccepted: boolean;
+}
+
+export type SignInSettingsUpdate =
+  | SignInClientUpdate
+  | PasswordSignInUpdate
+  | ProviderMfaUpdate;
+
 export type SavePlatformSignInSettingsResult =
   | { ok: true }
   | {
@@ -149,9 +165,13 @@ export type SavePlatformSignInSettingsResult =
  * The update as the API takes it. Signing in verifies an ID token and takes no
  * client secret, so the console asks for none and leaves none stored.
  */
-const toUpdateMessage = (update: SignInClientUpdate | PasswordSignInUpdate) => {
+const toUpdateMessage = (update: SignInSettingsUpdate) => {
   if ("passwordSignInDisabled" in update) {
     return { passwordSignInDisabled: update.passwordSignInDisabled };
+  }
+
+  if ("providerMfaAccepted" in update) {
+    return { providerMfaAccepted: update.providerMfaAccepted };
   }
 
   const clientSecretUpdateMode = SECRET_UPDATE_MODE_CLEAR;
@@ -185,7 +205,7 @@ const clientIdInvalidMessage = async (
  * of rolling their change back.
  */
 export const savePlatformSignInSettings = async (
-  update: SignInClientUpdate | PasswordSignInUpdate,
+  update: SignInSettingsUpdate,
   expectedRevision: bigint,
   locale: Locale
 ): Promise<SavePlatformSignInSettingsResult> => {
@@ -218,6 +238,18 @@ export const savePlatformSignInSettings = async (
           "provider" in update
             ? t("platform.sign_in.password.errors.last_client")
             : t("platform.sign_in.password.errors.client_required"),
+        ok: false,
+      };
+    }
+
+    // Refused both ways again: accepting it without a client to accept it from,
+    // and removing the last such client while it is accepted.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.providerMfaClientRequired)) {
+      return {
+        message:
+          "provider" in update
+            ? t("platform.sign_in.provider_mfa.errors.last_client")
+            : t("platform.sign_in.provider_mfa.errors.client_required"),
         ok: false,
       };
     }

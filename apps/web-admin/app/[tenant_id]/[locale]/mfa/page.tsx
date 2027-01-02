@@ -38,8 +38,8 @@ const MfaPageFallback = () => (
  *
  * The challenge lives in a sealed cookie rather than the URL, so this screen
  * has nothing to read from the request but that cookie: no challenge means the
- * password step has not happened, or has run out, and the operator starts over
- * at `/login`. A finished challenge renders the same flow, which is what keeps
+ * first step has not happened, or has run out, and the operator starts over at
+ * `/login`. A finished challenge renders the same flow, which is what keeps
  * the answer to the submission that finished it on screen.
  */
 const MfaPageContent = async () => {

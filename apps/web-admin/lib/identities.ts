@@ -27,6 +27,8 @@ import {
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { AdminMfaConfirmation } from "./mfa";
+import { toIssuedMfaChallenge } from "./mfa-challenge";
+import type { IssuedMfaChallenge } from "./mfa-challenge";
 import { getAccessToken } from "./session";
 import { toAdminSession } from "./session-cookie";
 import type { AdminSession } from "./session-cookie";
@@ -67,26 +69,44 @@ const providerSignInRefusal = (cause: unknown): ProviderSignInRefusal => {
 };
 
 export type LoginWithProviderResult =
-  | { ok: true; session: AdminSession }
+  | { ok: true; kind: "session"; session: AdminSession }
+  | { ok: true; kind: "challenge"; challenge: IssuedMfaChallenge }
   | { ok: false; refusal: ProviderSignInRefusal | "not_linked" };
 
-/** Sign in as the operator the provider account is linked to. */
+/**
+ * Sign in as the operator the provider account is linked to. One who owes a
+ * second factor earns a challenge, as a password does.
+ */
 export const loginWithProvider = async (
   tenantId: string,
   identity: ProviderIdToken
 ): Promise<LoginWithProviderResult> => {
   try {
     const response = await apiClient.auth.loginWithIdToken(
-      { identity: toIdTokenMessage(identity), tenant: { tenantId } },
+      {
+        acceptsMfaChallenge: true,
+        identity: toIdTokenMessage(identity),
+        tenant: { tenantId },
+      },
       await withClientAddressHeaders()
     );
+
+    if (response.mfaChallenge) {
+      const challenge = toIssuedMfaChallenge(response.mfaChallenge);
+
+      return challenge
+        ? { challenge, kind: "challenge", ok: true }
+        : { ok: false, refusal: "failed" };
+    }
 
     const session = toAdminSession(
       response.accessToken?.token,
       response.accessToken?.expiresAt
     );
 
-    return session ? { ok: true, session } : { ok: false, refusal: "failed" };
+    return session
+      ? { kind: "session", ok: true, session }
+      : { ok: false, refusal: "failed" };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 

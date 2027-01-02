@@ -70,7 +70,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 테넌트 관리자의 다중 인증
 
-**테넌트 관리자에게 다중 인증 필수**(`--mfa-required-for-tenant-admin`)를 켜면 테넌트 관리자가 비밀번호만으로 테넌트 콘솔에 로그인할 수 없습니다. 인증 앱을 설정하지 않은 관리자를 돌려보내지는 않습니다. 비밀번호를 입력하면 콘솔이 **다중 인증 설정**을 표시하며, 인증 앱을 등록해야만 로그인이 완료됩니다. 화면에는 테넌트가 이를 요구한다고 표시되지만, 실제로는 플랫폼의 요구이며 테넌트가 끌 수는 없습니다.
+**테넌트 관리자에게 다중 인증 필수**(`--mfa-required-for-tenant-admin`)를 켜면 테넌트 관리자가 비밀번호만으로도, Google이나 Microsoft 계정만으로도 테넌트 콘솔에 로그인할 수 없습니다. 인증 앱을 설정하지 않은 관리자를 돌려보내지는 않습니다. 비밀번호를 입력하거나 Google 또는 Microsoft로 인증하면 콘솔이 **다중 인증 설정**을 표시하며, 인증 앱을 등록해야만 로그인이 완료됩니다. 화면에는 테넌트가 이를 요구한다고 표시되지만, 실제로는 플랫폼의 요구이며 테넌트가 끌 수는 없습니다. 다만 테넌트는 [다중 인증을 Google과 Microsoft에 맡길](../4-console/7-sign-in.md#다중-인증을-google과-microsoft에-맡기기) 수 있으며, 그러면 콘솔 전용 클라이언트로 하는 로그인에는 다중 인증을 요구하지 않습니다.
 
 ![보안의 테넌트 관리자에게 다중 인증 필수 체크박스.](./platform-policies-mfa-required.png)
 
@@ -80,7 +80,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 플랫폼 운영자의 다중 인증
 
-**플랫폼 콘솔의 모든 운영자에게 다중 인증 필수**(`--mfa-required-for-platform-operator`)를 켜면 운영자가 비밀번호만으로 플랫폼 콘솔에 로그인할 수 없습니다. 인증 앱을 설정하지 않은 운영자를 돌려보내지는 않습니다. 비밀번호를 입력하면 콘솔이 **다중 인증 설정**을 표시하며, 인증 앱을 등록하고 복구 코드를 확인해야만 로그인이 완료됩니다.
+**플랫폼 콘솔의 모든 운영자에게 다중 인증 필수**(`--mfa-required-for-platform-operator`)를 켜면 운영자가 비밀번호만으로도, Google이나 Microsoft 계정만으로도 플랫폼 콘솔에 로그인할 수 없습니다. 인증 앱을 설정하지 않은 운영자를 돌려보내지는 않습니다. 비밀번호를 입력하거나 Google 또는 Microsoft로 인증하면 콘솔이 **다중 인증 설정**을 표시하며, 인증 앱을 등록하고 복구 코드를 확인해야만 로그인이 완료됩니다. 플랫폼이 [다중 인증을 Google과 Microsoft에 맡기는](./1-platform-console.md#다중-인증을-google과-microsoft에-맡기기) 동안에는 Google이나 Microsoft로 하는 로그인에 다중 인증을 요구하지 않습니다.
 
 ![보안의 플랫폼 콘솔의 모든 운영자에게 다중 인증 필수 체크박스.](./platform-policies-operator-mfa-required.png)
 

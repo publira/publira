@@ -18,8 +18,8 @@ import { WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL } from "../src/urls";
  * The tenant console's sign-in providers, as
  * `docs/<locale>/4-console/7-sign-in.md` shows them: Apple, Google, and
  * Microsoft, each offered, with where readers see its button, and the clients
- * the console's own sign-in uses, with whether it takes a password. Then what
- * those clients put on the console's sign-in screen and on a member's account
+ * the console's own sign-in uses, with whether it leaves the second factor to
+ * them and whether it takes a password. Then what those clients put on the console's sign-in screen and on a member's account
  * settings.
  *
  * Saving them changes the sign-in screens of the tenant's site, so they are
@@ -219,6 +219,15 @@ for (const locale of DOCS_LOCALES) {
         element: section,
         page: "console/sign-in",
         subject: "console-clients",
+      });
+      await expectDocsScreenshot(page, {
+        locale,
+        element: docsSection(
+          page,
+          t("admin.settings.console_sign_in.provider_mfa.title")
+        ),
+        page: "console/sign-in",
+        subject: "provider-mfa",
       });
       await expectDocsScreenshot(page, {
         locale,

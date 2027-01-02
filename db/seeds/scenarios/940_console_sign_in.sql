@@ -2,7 +2,9 @@
 --
 -- `admin.console-sign-in.spec.ts` registers the tenant's console-only Google
 -- and Microsoft clients and removes them again, accepts invitations with a
--- Google and a Microsoft account, and links both to the editor below. The
+-- Google and a Microsoft account, and links both to the editor below.
+-- `admin.mfa-sign-in.spec.ts` signs the admin in with Google while the platform
+-- requires a second factor they have not set up. The
 -- clients decide what the console's sign-in screen offers, so no tenant
 -- another suite signs in on can absorb them.
 --
@@ -12,7 +14,8 @@
 -- Constants are in e2e/src/scenarios/console-sign-in.ts.
 --   tenant  CsgnTNNTAAA1 (console-sign-in.localhost /
 --           admin.console-sign-in.localhost), whose readers sign in with Google
---   admin   CsgnADMNAAA1 (console-sign-in-admin@example.com)
+--   admin   CsgnADMNAAA1 (console-sign-in-admin@example.com), whose Google
+--           account was linked for the console
 --   editor  CsgnEDTRAAA1 (console-sign-in-editor@example.com), whose Google
 --           account was linked on the site
 
@@ -113,22 +116,40 @@ FROM (
 ) AS r (id, public_id, role)
 JOIN users u ON u.public_id = r.public_id;
 
--- Linked on the site, so `console_linked_at` stays NULL and it does not sign
--- in to the console.
+-- The editor's is linked on the site, so `console_linked_at` stays NULL and it
+-- does not sign in to the console.
 INSERT INTO user_identities (
     id,
     tenant_id,
     user_id,
     provider,
     subject,
-    email_at_link
+    email_at_link,
+    console_linked_at
 )
 SELECT
-    '018f1940-0004-7000-8000-000000000001'::uuid,
+    i.id,
     u.tenant_id,
     u.id,
     'google',
-    'google-console-sign-in-editor',
-    'console-sign-in-editor@google.example'
-FROM users u
-WHERE u.public_id = 'CsgnEDTRAAA1';
+    i.subject,
+    i.email_at_link,
+    i.console_linked_at
+FROM (
+    VALUES
+        (
+            '018f1940-0004-7000-8000-000000000001'::uuid,
+            'CsgnEDTRAAA1',
+            'google-console-sign-in-editor',
+            'console-sign-in-editor@google.example',
+            NULL::timestamptz
+        ),
+        (
+            '018f1940-0004-7000-8000-000000000002'::uuid,
+            'CsgnADMNAAA1',
+            'google-console-sign-in-admin',
+            'console-sign-in-admin@google.example',
+            NOW()
+        )
+) AS i (id, public_id, subject, email_at_link, console_linked_at)
+JOIN users u ON u.public_id = i.public_id;
