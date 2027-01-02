@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
+import { EpisodeAccess } from "@publira/api-client/public/catalog";
 import {
   ClientSurface,
   SeriesAgeRating,
@@ -70,6 +71,14 @@ describe("listMyFollowUpdates", () => {
         {
           episode: update.episode,
           eyeCatchImageVariants: undefined,
+          isFinished: false,
+          price: {
+            access: undefined,
+            campaign: undefined,
+            freeUntil: undefined,
+            price: 0,
+            purchaseSurface: "all",
+          },
           series: {
             publicId: "SERIES_001",
             title: "A long night",
@@ -87,6 +96,35 @@ describe("listMyFollowUpdates", () => {
       },
       { Authorization: "Bearer session-token" }
     );
+  });
+
+  it("carries what the reader may do with the episode, its price, and that they finished it", async () => {
+    mockListMyFollowUpdates.mockResolvedValue({
+      updates: [
+        {
+          ...update,
+          access: EpisodeAccess.LOCKED,
+          episode: {
+            ...update.episode,
+            campaignEndsAt: "2026-10-01T00:00:00Z",
+            campaignPrice: 50,
+            price: 100,
+          },
+          finished: true,
+        },
+      ],
+    });
+
+    const result = await listMyFollowUpdates(TENANT_ID, { locale: "en" });
+
+    expect(result.ok && result.updates[0]).toMatchObject({
+      isFinished: true,
+      price: {
+        access: "locked",
+        campaign: { endsAt: "2026-10-01T00:00:00Z", price: 50 },
+        price: 100,
+      },
+    });
   });
 
   it("draws each episode's own eye-catch, and its series' where it has none", async () => {

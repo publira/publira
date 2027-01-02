@@ -11,8 +11,11 @@ import type { Locale } from "@publira/i18n";
 import type { RestrictedAgeRating } from "./age-rating";
 import { withRestrictedAgeRating } from "./age-rating";
 import { apiClient, buildSessionHeaders } from "./api-client";
-import { toEpisodeRowEyeCatchImageVariants } from "./catalog";
-import type { EyeCatchImageVariant } from "./catalog";
+import {
+  toEpisodeRowEyeCatchImageVariants,
+  toEpisodeRowPriceItem,
+} from "./catalog";
+import type { EpisodeRowPriceItem, EyeCatchImageVariant } from "./catalog";
 import { getMessagesFor } from "./messages";
 import { resolveAccessToken } from "./session";
 
@@ -28,6 +31,9 @@ export interface FollowUpdateItem {
   };
   /** The picture the row draws, from {@link toEpisodeRowEyeCatchImageVariants}. */
   eyeCatchImageVariants?: EyeCatchImageVariant[];
+  /** The reader has finished the episode. */
+  isFinished: boolean;
+  price: EpisodeRowPriceItem;
   series: {
     ageRating?: RestrictedAgeRating;
     publicId: string;
@@ -46,27 +52,32 @@ export interface ListMyFollowUpdatesInput {
 }
 
 /** The generated `FollowUpdate` fields {@link mapFollowUpdate} reads. */
-type RawFollowUpdate = Pick<FollowUpdate, "episode" | "series">;
+type RawFollowUpdate = Pick<
+  FollowUpdate,
+  "access" | "episode" | "finished" | "series"
+>;
 
 const mapFollowUpdate = (update: RawFollowUpdate): FollowUpdateItem | null => {
   const episodePublicId = update.episode?.publicId?.trim() ?? "";
   const seriesPublicId = update.series?.publicId?.trim() ?? "";
 
-  if (!(episodePublicId && seriesPublicId)) {
+  if (!(update.episode && episodePublicId && seriesPublicId)) {
     return null;
   }
 
   return {
     episode: {
-      orderIndex: update.episode?.orderIndex ?? 0,
+      orderIndex: update.episode.orderIndex ?? 0,
       publicId: episodePublicId,
-      publishedAt: update.episode?.publishedAt ?? "",
-      title: update.episode?.title ?? "",
+      publishedAt: update.episode.publishedAt ?? "",
+      title: update.episode.title ?? "",
     },
     eyeCatchImageVariants: toEpisodeRowEyeCatchImageVariants(
       update.episode,
       update.series
     ),
+    isFinished: update.finished ?? false,
+    price: toEpisodeRowPriceItem(update.episode, update.access),
     series: withRestrictedAgeRating(
       {
         publicId: seriesPublicId,

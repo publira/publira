@@ -18,9 +18,16 @@ import Page from "./page";
 
 const COOKIE_NAME = "publira_web_storefront_age_rating";
 
-const { emptyRead, mockGetCatalogTopFeaturedWork } = vi.hoisted(() => ({
+const { emptyRead, mockGetCatalogTopFeaturedWork, sales } = vi.hoisted(() => ({
   emptyRead: () => Promise.resolve({ ok: true, value: [] }),
   mockGetCatalogTopFeaturedWork: vi.fn(),
+  sales: {
+    app: false,
+    currency: "JPY",
+    paymentProviders: [],
+    taxIncluded: false,
+    web: true,
+  },
 }));
 
 vi.mock("#lib/tenant-id", () => ({
@@ -33,15 +40,10 @@ vi.mock("#lib/locale", () => ({
 
 vi.mock("#lib/tenant", () => ({
   getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
+  getTenantSales: () => Promise.resolve(sales),
   getTenantSiteInfo: () => Promise.resolve(null),
   getTenantSiteLabel: () => Promise.resolve("Aoto Press"),
-  tenantSales: () => ({
-    app: false,
-    currency: "JPY",
-    paymentProviders: [],
-    taxIncluded: false,
-    web: true,
-  }),
+  tenantSales: () => sales,
 }));
 
 vi.mock("#lib/tenant-locale-path", () => ({

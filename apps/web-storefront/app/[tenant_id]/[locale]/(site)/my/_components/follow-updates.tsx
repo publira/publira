@@ -1,7 +1,7 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDate } from "@publira/utils";
+import { cn, formatDate } from "@publira/utils";
 import { Suspense } from "react";
 
 import { AgeRatedVisibility } from "#components/age-rated-visibility";
@@ -13,9 +13,10 @@ import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
 import { episodePath } from "#lib/episode-path";
 import { listMyFollowUpdates } from "#lib/follow-updates";
 import { getLocale } from "#lib/locale";
-import { getTenantDisplayTimeZone } from "#lib/tenant";
+import { getTenantDisplayTimeZone, getTenantSales } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
+import { EpisodeRowPrice } from "../../_components/episode-row-price";
 import { myPageHref, resolveMyPageToken } from "../_lib/search-params";
 import type { MyPageSearchParams } from "../_lib/search-params";
 
@@ -70,8 +71,9 @@ export const FollowUpdatesSection = async ({
   // it answer for a guest as well, which is not what `/my` is.
   await requirePublicSession(locale, returnTo, tenantId);
 
-  const [result, timeZone] = await Promise.all([
+  const [result, sales, timeZone] = await Promise.all([
     listMyFollowUpdates(tenantId, { limit: maxFollowUpdates, locale }),
+    getTenantSales(tenantId),
     getTenantDisplayTimeZone(tenantId),
   ]);
 
@@ -115,50 +117,79 @@ export const FollowUpdatesSection = async ({
 
   return (
     <ol className="divide-y divide-border">
-      {result.updates.map(({ episode, eyeCatchImageVariants, series }) => (
-        <AgeRatedVisibility key={episode.publicId} rating={series.ageRating}>
-          <li>
-            <LocaleLink
-              className="group flex items-center gap-4 py-3"
-              href={episodePath(series.publicId, episode.publicId)}
-            >
-              <EyeCatchThumbnail
-                alt={series.title}
-                variants={eyeCatchImageVariants}
-              />
-              <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
-                <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
-                      <Message
-                        message="storefront.common.episode_number"
-                        values={{ number: episode.orderIndex }}
+      {result.updates.map(
+        ({ episode, eyeCatchImageVariants, isFinished, price, series }) => (
+          <AgeRatedVisibility key={episode.publicId} rating={series.ageRating}>
+            <li>
+              <LocaleLink
+                className={cn(
+                  "group flex items-center gap-4 py-3",
+                  isFinished && "text-muted-foreground"
+                )}
+                href={episodePath(series.publicId, episode.publicId)}
+              >
+                <EyeCatchThumbnail
+                  alt={series.title}
+                  variants={eyeCatchImageVariants}
+                />
+                <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+                  {/* The price and the finished mark take a line of their own,
+                      so that on a phone they do not squeeze the title to
+                      nothing. */}
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-10" />}
+                        >
+                          <Message
+                            message="storefront.common.episode_number"
+                            values={{ number: episode.orderIndex }}
+                          />
+                        </Suspense>
+                      </span>
+                      <span className="truncate underline-offset-4 group-hover:underline">
+                        {episode.title}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 empty:hidden">
+                      <EpisodeRowPrice
+                        locale={locale}
+                        price={price}
+                        sales={sales}
+                        timeZone={timeZone}
                       />
-                    </Suspense>
+                      {isFinished ? (
+                        <span className="text-sm">
+                          <Suspense
+                            fallback={<SkeletonLine className="h-4 w-12" />}
+                          >
+                            <Message message="storefront.series.episode_finished" />
+                          </Suspense>
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                  <span className="truncate underline-offset-4 group-hover:underline">
-                    {episode.title}
+                  <span className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground sm:w-64 sm:shrink-0">
+                    <span className="truncate">{series.title}</span>
+                    <span className="shrink-0">
+                      <RelativeTime
+                        absolute={formatDate(episode.publishedAt, {
+                          fallback: "",
+                          locale,
+                          timeZone,
+                        })}
+                        timeZone={timeZone}
+                        value={episode.publishedAt}
+                      />
+                    </span>
                   </span>
                 </span>
-                <span className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground sm:w-64 sm:shrink-0">
-                  <span className="truncate">{series.title}</span>
-                  <span className="shrink-0">
-                    <RelativeTime
-                      absolute={formatDate(episode.publishedAt, {
-                        fallback: "",
-                        locale,
-                        timeZone,
-                      })}
-                      timeZone={timeZone}
-                      value={episode.publishedAt}
-                    />
-                  </span>
-                </span>
-              </span>
-            </LocaleLink>
-          </li>
-        </AgeRatedVisibility>
-      ))}
+              </LocaleLink>
+            </li>
+          </AgeRatedVisibility>
+        )
+      )}
     </ol>
   );
 };
