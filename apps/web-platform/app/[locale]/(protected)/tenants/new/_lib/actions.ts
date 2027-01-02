@@ -30,8 +30,8 @@ import { platformEndUsersCacheTag } from "#lib/users";
 
 /**
  * The new tenant's locales are checked against the supported list here as well
- * as on the server: `Accept-Language` only seeded the selector, and a
- * hand-built request can name any code at all. The form keeps the default's
+ * as on the server: the selector opens with nothing chosen when the platform's
+ * default cannot be read, and a hand-built request can name any code at all. The form keeps the default's
  * box ticked and sends it as an entry of its own, so a set that leaves it out
  * was not sent by the form.
  */

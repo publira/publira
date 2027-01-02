@@ -24,7 +24,7 @@ afterEach(() => {
   cleanup();
 });
 
-const renderPicker = async (initialDefaultLocale: Locale) => {
+const renderPicker = async (initialDefaultLocale?: Locale) => {
   let form: HTMLFormElement | undefined;
   await act(async () => {
     render(
@@ -61,41 +61,78 @@ const isChecked = (code: Locale) =>
 const isDisabled = (code: Locale) =>
   languageBox(code).dataset.disabled !== undefined;
 
+const chooseDefault = async (code: Locale) => {
+  const trigger = screen.getByRole("combobox", { name: /^Default language/u });
+
+  fireEvent.click(trigger);
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  fireEvent.keyDown(
+    await screen.findByRole("option", { name: getLocaleLabel(code) }),
+    { key: "Enter" }
+  );
+
+  await waitFor(() => {
+    expect(isDisabled(code)).toBe(true);
+  });
+};
+
+const offeredLocales = (form: HTMLFormElement) =>
+  new FormData(form).getAll("tenant_supported_locales").toSorted();
+
 describe("TenantLocalesPicker", () => {
   it("offers the default language alone, and keeps it ticked", async () => {
     const form = await renderPicker("ja");
 
+    expect(
+      screen.getByRole("combobox", { name: /^Default language/u }).textContent
+    ).toContain(getLocaleLabel("ja"));
     expect(isChecked("ja")).toBe(true);
     expect(isDisabled("ja")).toBe(true);
     expect(isChecked("en")).toBe(false);
-    expect(new FormData(form).getAll("tenant_supported_locales")).toEqual([
-      "ja",
-    ]);
+    expect(offeredLocales(form)).toEqual(["ja"]);
   });
 
-  it("ticks and closes a language when it becomes the default", async () => {
+  it("offers the new default alone once the default is changed", async () => {
     const form = await renderPicker("ja");
 
-    const trigger = screen.getByRole("combobox", {
-      name: /^Default language/u,
-    });
+    await chooseDefault("en");
 
-    fireEvent.click(trigger);
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: getLocaleLabel("en") }),
-      { key: "Enter" }
-    );
-
-    await waitFor(() => {
-      expect(isChecked("en")).toBe(true);
-    });
-    expect(isDisabled("en")).toBe(true);
-    expect(isChecked("ja")).toBe(true);
+    expect(isChecked("en")).toBe(true);
+    expect(isChecked("ja")).toBe(false);
     expect(isDisabled("ja")).toBe(false);
     expect(new FormData(form).get("tenant_default_locale")).toBe("en");
-    expect(
-      new FormData(form).getAll("tenant_supported_locales").toSorted()
-    ).toEqual(["en", "ja"]);
+    expect(offeredLocales(form)).toEqual(["en"]);
+  });
+
+  it("keeps a language the operator ticked when the default is changed", async () => {
+    const form = await renderPicker("ja");
+
+    fireEvent.click(languageBox("ko"));
+    await chooseDefault("en");
+
+    expect(isChecked("ko")).toBe(true);
+    expect(isChecked("ja")).toBe(false);
+    expect(offeredLocales(form)).toEqual(["en", "ko"]);
+  });
+
+  it("keeps a ticked language that was the default for a while", async () => {
+    const form = await renderPicker("ja");
+
+    fireEvent.click(languageBox("ko"));
+    await chooseDefault("ko");
+    await chooseDefault("en");
+
+    expect(offeredLocales(form)).toEqual(["en", "ko"]);
+  });
+
+  it("names no default and offers nothing until one is chosen", async () => {
+    const form = await renderPicker();
+
+    expect(new FormData(form).get("tenant_default_locale")).toBe("");
+    expect(offeredLocales(form)).toEqual([]);
+
+    await chooseDefault("en");
+
+    expect(offeredLocales(form)).toEqual(["en"]);
   });
 });

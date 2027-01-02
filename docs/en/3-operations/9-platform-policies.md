@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security settings, rate limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -36,7 +36,7 @@ Until a policy is saved, the **Setup status** card on the Platform Console's das
 
 ![General settings: Default language with Save default language, Default time zone with Save default time zone, Default currency, read-only because a tenant that sells in it has a purchase, with Save default currency, and Help links with Official documentation chosen and Save Help links.](./platform-policies-general.png)
 
-**Default language** is the language the Platform Console is shown in to an operator who has not chosen one, its sign-in screen included, and the language of the mail the Platform Console sends its operators, such as a password reset. It does not decide any tenant's language: every tenant is given its own default language when it is created, as [Tenants](./2-tenants.md#before-you-create-a-tenant) describes. The first operator chose this value on the setup screen.
+**Default language** is the language the Platform Console is shown in to an operator who has not chosen one, its sign-in screen included, and the language of the mail the Platform Console sends its operators, such as a password reset. It is also what a new tenant's own default language starts as on the **Create tenant** form. It changes nothing for a tenant that already exists: every tenant is given its own default language when it is created, as [Tenants](./2-tenants.md#before-you-create-a-tenant) describes. The first operator chose this value on the setup screen.
 
 **Default time zone** is the time zone a new tenant starts on when it is created without one, and the one the Platform Console shows and counts dates in. A tenant keeps the time zone it was created on, so changing the default moves only tenants created afterwards. A tenant's administrators change its time zone from the tenant console. The first operator chose this value on the setup screen, which offered the time zone of their browser.
 

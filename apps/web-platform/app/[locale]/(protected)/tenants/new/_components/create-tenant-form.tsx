@@ -18,11 +18,11 @@ import { createTenantAction } from "../_lib/actions";
 import { TenantLocalesFields } from "./tenant-locales-fields";
 
 /**
- * The language fields open on the operator's `Accept-Language`, a request-time
- * read, and the rest of the form is in the static shell. They therefore share
- * the boundary the page puts around the whole form rather than one of their
- * own: a form that could be submitted before the fields streamed in would send
- * no default language.
+ * The language fields open on the platform's default language, which is read
+ * after the operator's session, and the rest of the form is in the static
+ * shell. They therefore share the boundary the page puts around the whole form
+ * rather than one of their own: a form that could be submitted before the
+ * fields streamed in would send no default language.
  */
 export const CreateTenantForm = () => (
   <ActionForm.Root
