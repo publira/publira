@@ -129,9 +129,12 @@ const ProfileSection = async () => {
 
   return (
     <section className="border border-border bg-card p-6">
-      <h2 className="mb-4 text-lg font-semibold">
+      <h2 className="mb-2 text-lg font-semibold">
         {t("storefront.settings.profile_heading")}
       </h2>
+      <p className="mb-4 text-sm text-muted-foreground">
+        <Message message="storefront.settings.profile_privacy_help" />
+      </p>
       {/* Saved as soon as it changes, so it stands outside the form's Save. */}
       {offersReaderIconField(iconChoice, icon !== null) ? (
         <div className="mb-6">
@@ -183,7 +186,8 @@ const ProfileSection = async () => {
 
 const ProfileSectionFallback = () => (
   <section className="space-y-4 border border-border bg-card p-6">
-    <SkeletonLine className="mb-4 h-6 w-32" />
+    <SkeletonLine className="mb-2 h-6 w-32" />
+    <SkeletonLine className="h-4 w-80 max-w-full" />
     <div className="flex items-center gap-4">
       <Skeleton className="size-20 rounded-full" />
       <Skeleton className="h-8 w-32 pointer-coarse:h-11" />

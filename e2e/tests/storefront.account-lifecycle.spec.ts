@@ -167,7 +167,7 @@ const submitSignup = async (
   account: { email: string; name: string; password: string }
 ): Promise<void> => {
   await page.goto(storefrontUrl("/signup"));
-  await page.getByLabel("Name").fill(account.name);
+  await page.getByLabel("Display name").fill(account.name);
   await page.getByLabel("Email address").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByLabel("Confirm password").fill(account.password);

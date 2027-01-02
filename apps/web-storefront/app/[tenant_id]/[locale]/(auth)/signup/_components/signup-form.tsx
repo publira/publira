@@ -74,6 +74,11 @@ export const SignupForm = () => (
             <Suspense fallback={<Skeleton className="h-10 w-full" />}>
               <NameInput />
             </Suspense>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+                <Message message="storefront.auth.signup.name_help" />
+              </Suspense>
+            </Field.Description>
           </Field.Content>
         </Field.Root>
 

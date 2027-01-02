@@ -160,6 +160,30 @@ describe("AccountIconField", () => {
     );
   });
 
+  it.each([
+    ["uploads", UPLOAD],
+    ["presets", PRESETS],
+  ])(
+    "says where the icon is shown on a site that offers %s",
+    async (_, choice) => {
+      await renderWithClientMessages(
+        <AccountIconField
+          choice={choice}
+          iconPresetId={null}
+          icon={null}
+          locale="en"
+          tenantId={TENANT_ID}
+        />
+      );
+
+      expect(
+        await screen.findByText(
+          "Your icon is shown beside your comments, where everyone who visits this site can see it."
+        )
+      ).toBeTruthy();
+    }
+  );
+
   it("uploads the picked image for this tenant and locale", async () => {
     mockUploadIcon.mockResolvedValueOnce({
       message: "Your icon has been updated.",
