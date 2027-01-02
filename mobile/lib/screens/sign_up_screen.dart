@@ -62,9 +62,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   /// build rather than as the copy of the locale it failed under.
   AuthFailureKind? _failure;
 
-  /// The password the API last refused for its length, which the password
-  /// field says is refused for as long as it holds it.
-  PasswordLengthRefusal? _refusedPassword;
+  /// The password the API last refused, which the password field says is
+  /// refused for as long as it holds it.
+  PasswordRefusal? _refusedPassword;
 
   /// Set when the pages to agree to changed between the form being read and
   /// being sent, which asks the reader for the consent again.
@@ -169,10 +169,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
     // A refusal leaves every field as the reader wrote it, so a retry is one
-    // correction rather than the whole form again. One the API made for the
-    // password's length is said on the password field instead of above the
+    // correction rather than the whole form again. One the API made of the
+    // password itself is said on the password field instead of above the
     // form.
-    final refused = passwordLengthRefusal(failure, password);
+    final refused = passwordRefusal(failure, password);
     setState(() {
       _submitting = false;
       _failure = refused == null ? failure : null;
@@ -268,6 +268,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
             autofillHints: const [AutofillHints.newUsername],
             textInputAction: TextInputAction.next,
             errorBuilder: (context, error) => AutospacedText(error),
+            // The API also refuses a password that is this address, so one it
+            // refused may be fine beside another address.
+            onChanged: (_) => _refusedPassword = null,
             validator: (value) => validateAuthEmail(messages, value ?? ''),
           ),
           const SizedBox(height: 16),

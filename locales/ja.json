@@ -8747,6 +8747,7 @@
         "password_confirm_required": "パスワード確認を入力してください。",
         "password_mismatch": "パスワード確認が一致しません。同じパスワードを入力してください。",
         "password_required": "パスワードを入力してください",
+        "password_too_common": "このパスワードは、よく使われているか、メールアドレスと同じため、使用できません。別のパスワードを入力してください。",
         "password_too_long": "パスワードが長すぎます。半角の英数字と記号だけなら{$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。",
         "password_too_short": "パスワードが短すぎます。{$min :integer}文字以上で入力してください。"
       },

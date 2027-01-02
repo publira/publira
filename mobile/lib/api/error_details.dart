@@ -121,10 +121,12 @@ const promotionCodeNotApplicableReason = 'PROMOTION_CODE_NOT_APPLICABLE';
 const promotionCodeNoStoreProductReason = 'PROMOTION_CODE_NO_STORE_PRODUCT';
 
 /// The field-violation reasons the API refuses a new password with, on the
-/// request field that carried it: fewer characters than it takes, or more
-/// bytes. They are `BadRequest` reasons, not `ErrorInfo` ones.
+/// request field that carried it: fewer characters than it takes, more bytes,
+/// or a password that is among the most common ones or is the account's own
+/// email address. They are `BadRequest` reasons, not `ErrorInfo` ones.
 const passwordTooShortReason = 'PASSWORD_TOO_SHORT';
 const passwordTooLongReason = 'PASSWORD_TOO_LONG';
+const passwordTooCommonReason = 'PASSWORD_TOO_COMMON';
 
 /// The field-violation reasons the API refuses an address with, on the
 /// request field that carried it, when the tenant's email rejection settings

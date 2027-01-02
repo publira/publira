@@ -49,9 +49,9 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
       ? AuthFailureKind.linkInvalid
       : null;
 
-  /// The password the API last refused for its length, which the password
-  /// field says is refused for as long as it holds it.
-  PasswordLengthRefusal? _refusedPassword;
+  /// The password the API last refused, which the password field says is
+  /// refused for as long as it holds it.
+  PasswordRefusal? _refusedPassword;
 
   @override
   void dispose() {
@@ -84,9 +84,9 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
     if (!mounted) {
       return;
     }
-    // A refusal for the password's length is said on the password field,
-    // and leaves the link unspent for a longer one.
-    final refused = passwordLengthRefusal(failure, password);
+    // A refusal of the password itself is said on the password field, and
+    // leaves the link unspent for another one.
+    final refused = passwordRefusal(failure, password);
     setState(() {
       _submitting = false;
       _failure = refused == null ? failure : null;

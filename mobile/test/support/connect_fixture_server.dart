@@ -168,6 +168,10 @@ class ConnectFixtureServer {
   static const memberName = 'Sample Member';
   static const memberPublicId = 'SeedMMBRAAA1';
 
+  /// A password long enough to set that the API refuses as one of the most
+  /// common ones.
+  static const commonPassword = 'password';
+
   /// The readers `db/seeds/scenarios/830_mobile_reader_mfa.sql` gives the
   /// mobile E2E stack for two-step verification, both with [memberPassword]:
   /// one the app turns it on for, and one the site's settings do.
@@ -4796,6 +4800,7 @@ class ConnectFixtureServer {
       request,
       body.password,
       'password',
+      email: body.email,
     )) {
       return;
     }
@@ -4868,6 +4873,7 @@ class ConnectFixtureServer {
       request,
       body.newPassword,
       'new_password',
+      email: memberEmail,
     )) {
       return;
     }
@@ -5159,9 +5165,8 @@ class ConnectFixtureServer {
       preferences.announcementsEmailEnabled;
 
   /// `ChangePassword` as the API answers it: the current password has to be
-  /// the member's, the new one has to differ and be of a length the API
-  /// accepts, and the token the request came with is replaced by the one
-  /// handed back.
+  /// the member's, the new one has to differ and be one the API accepts, and
+  /// the token the request came with is replaced by the one handed back.
   Future<void> _writeChangePassword(
     HttpRequest request,
     pb.ChangePasswordRequest body,
@@ -5183,6 +5188,7 @@ class ConnectFixtureServer {
       request,
       body.newPassword,
       'new_password',
+      email: memberEmail,
     )) {
       return;
     }
@@ -5593,17 +5599,24 @@ class ConnectFixtureServer {
       );
 
   /// Refuses [password], sent on [field] to be set as an account's, as the
-  /// API's `CheckNewPassword` does: fewer than 8 characters or more than 72
-  /// bytes. Answers whether it went on to be accepted.
+  /// API's `CheckNewPassword` does: fewer than 8 characters, more than 72
+  /// bytes, or [commonPassword] or the account's own [email]. Answers whether
+  /// it went on to be accepted.
   Future<bool> _writeUnlessPasswordAccepted(
     HttpRequest request,
     String password,
-    String field,
-  ) async {
+    String field, {
+    required String email,
+  }) async {
     final reason = password.runes.length < 8
         ? 'PASSWORD_TOO_SHORT'
         : utf8.encode(password).length > 72
         ? 'PASSWORD_TOO_LONG'
+        : {
+            commonPassword,
+            email.trim().toLowerCase(),
+          }.contains(password.toLowerCase())
+        ? 'PASSWORD_TOO_COMMON'
         : null;
     if (reason == null) {
       return true;
@@ -5612,7 +5625,7 @@ class ConnectFixtureServer {
       request,
       HttpStatus.badRequest,
       'invalid_argument',
-      'password refused for its length',
+      'password refused',
       details: [badRequestDetail(field, reason: reason)],
     );
     return false;

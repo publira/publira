@@ -54,27 +54,36 @@ void main() {
     });
 
     test('says why the API refused a password while the field holds it', () {
-      final refused = passwordLengthRefusal(
-        AuthFailureKind.passwordTooShort,
-        'accepted-here',
-      );
+      for (final (kind, message) in [
+        (
+          AuthFailureKind.passwordTooShort,
+          messages.authValidationPasswordTooShort(min: 8),
+        ),
+        (
+          AuthFailureKind.passwordTooLong,
+          messages.authValidationPasswordTooLong(max: 72),
+        ),
+        (
+          AuthFailureKind.passwordTooCommon,
+          messages.authValidationPasswordTooCommon,
+        ),
+      ]) {
+        final refused = passwordRefusal(kind, 'accepted-here');
 
-      expect(
-        validateNewPassword(messages, 'accepted-here', refused: refused),
-        messages.authValidationPasswordTooShort(min: 8),
-      );
-      expect(
-        validateNewPassword(messages, 'another-password', refused: refused),
-        isNull,
-      );
+        expect(
+          validateNewPassword(messages, 'accepted-here', refused: refused),
+          message,
+        );
+        expect(
+          validateNewPassword(messages, 'another-password', refused: refused),
+          isNull,
+        );
+      }
     });
 
     test('a refusal for anything else is not the password\'s', () {
-      expect(
-        passwordLengthRefusal(AuthFailureKind.network, 'accepted-here'),
-        isNull,
-      );
-      expect(passwordLengthRefusal(null, 'accepted-here'), isNull);
+      expect(passwordRefusal(AuthFailureKind.network, 'accepted-here'), isNull);
+      expect(passwordRefusal(null, 'accepted-here'), isNull);
     });
   });
 }

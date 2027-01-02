@@ -38,9 +38,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   var _submitting = false;
   AuthFailureKind? _failure;
 
-  /// The new password the API last refused for its length, which the new
-  /// password field says is refused for as long as it holds it.
-  PasswordLengthRefusal? _refusedPassword;
+  /// The new password the API last refused, which the new password field says
+  /// is refused for as long as it holds it.
+  PasswordRefusal? _refusedPassword;
 
   /// Whether the account has a password, `null` until it has been read.
   _Password? _password;
@@ -131,8 +131,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       leaveAccountSettings(context);
       return;
     }
-    // A refusal for the new password's length is said on its field.
-    final refused = passwordLengthRefusal(failure, newPassword);
+    // A refusal of the new password itself is said on its field.
+    final refused = passwordRefusal(failure, newPassword);
     setState(() {
       _submitting = false;
       _failure = refused == null ? failure : null;

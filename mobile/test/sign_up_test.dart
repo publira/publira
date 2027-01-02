@@ -60,6 +60,7 @@ void main() {
   Future<void> fillSignUpForm(
     WidgetTester tester, {
     String name = 'New Reader',
+    String email = email,
     String password = password,
     String? confirmPassword,
   }) async {
@@ -548,6 +549,49 @@ void main() {
       expect(repository.lastSignUp?.password, password);
       expect(find.byKey(const ValueKey('sign-up-error')), findsNothing);
     });
+  });
+
+  testWidgets('a password the API refused as too common is said on its field', (
+    tester,
+  ) async {
+    repository.signUpFailure = const AuthFailure(
+      AuthFailureKind.passwordTooCommon,
+    );
+    await pumpApp(tester);
+
+    await fillSignUpForm(tester, password: 'password');
+    await pumpUntilFound(
+      tester,
+      find.descendant(
+        of: find.byKey(const ValueKey('sign-up-password')),
+        matching: find.text(
+          'This password is too common to use, or is your email address. '
+          'Enter a different one.',
+        ),
+      ),
+    );
+
+    expect(repository.lastSignUp?.password, 'password');
+    expect(find.byKey(const ValueKey('sign-up-error')), findsNothing);
+  });
+
+  testWidgets('a password refused beside one address is sent again beside '
+      'another', (tester) async {
+    repository.signUpFailure = const AuthFailure(
+      AuthFailureKind.passwordTooCommon,
+    );
+    await pumpApp(tester);
+
+    const other = 'other@example.com';
+    await fillSignUpForm(tester, email: other, password: other);
+    await pumpUntilFound(
+      tester,
+      find.textContaining('This password is too common to use'),
+    );
+
+    repository.signUpFailure = null;
+    await fillSignUpForm(tester, password: other);
+    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-up-pending')));
   });
 
   testWidgets('a refused sign-up keeps the form and says why', (tester) async {

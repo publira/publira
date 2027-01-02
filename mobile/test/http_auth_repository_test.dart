@@ -1108,7 +1108,7 @@ void main() {
     expect(server.memberCurrentPassword, 'replaced-password');
   });
 
-  group('a new password the API refuses for its length', () {
+  group('a new password the API refuses', () {
     // 25 characters, but 75 bytes: past the 72 bcrypt hashes.
     final tooLong = 'パスワード' * 5;
 
@@ -1129,6 +1129,19 @@ void main() {
         ),
         failsWith(AuthFailureKind.passwordTooLong),
       );
+      for (final tooCommon in [
+        ConnectFixtureServer.commonPassword,
+        'new@example.com',
+      ]) {
+        await expectLater(
+          auth.signUp(
+            name: 'New Reader',
+            email: 'new@example.com',
+            password: tooCommon,
+          ),
+          failsWith(AuthFailureKind.passwordTooCommon),
+        );
+      }
     });
 
     test('is told apart on a reset, which leaves the link unspent', () async {
@@ -1145,6 +1158,13 @@ void main() {
           newPassword: tooLong,
         ),
         failsWith(AuthFailureKind.passwordTooLong),
+      );
+      await expectLater(
+        () => auth.confirmPasswordReset(
+          token: ConnectFixtureServer.passwordResetToken,
+          newPassword: ConnectFixtureServer.commonPassword,
+        ),
+        failsWith(AuthFailureKind.passwordTooCommon),
       );
       expect(server.memberCurrentPassword, ConnectFixtureServer.memberPassword);
     });
@@ -1165,6 +1185,14 @@ void main() {
           newPassword: tooLong,
         ),
         failsWith(AuthFailureKind.passwordTooLong),
+      );
+      await expectLater(
+        () => auth.changePassword(
+          stored,
+          currentPassword: ConnectFixtureServer.memberPassword,
+          newPassword: ConnectFixtureServer.commonPassword,
+        ),
+        failsWith(AuthFailureKind.passwordTooCommon),
       );
       expect(server.memberCurrentPassword, ConnectFixtureServer.memberPassword);
     });
