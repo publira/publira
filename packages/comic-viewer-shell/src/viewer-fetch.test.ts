@@ -2,8 +2,9 @@ import type { ViewerPage } from "@publira/comic-viewer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import contract from "../../../crates/image-codec/fixtures/puzzle/contract.json" with { type: "json" };
+import encryption from "../../../server/internal/imageserver/testdata/page-encryption.json" with { type: "json" };
 import { parsePagePuzzle } from "./page-puzzle";
-import { createPageFetcher, decryptImageBuffer } from "./viewer-fetch";
+import { createPageFetcher } from "./viewer-fetch";
 import type { FetchedPage, FetchPage, RenewPageUrl } from "./viewer-fetch";
 
 const hex = (value: string): Uint8Array<ArrayBuffer> =>
@@ -71,15 +72,33 @@ const page = (search = `?t=${entitled.token}`): ViewerPage => ({
 const encryptedResponse = (
   ciphertext: Uint8Array<ArrayBuffer>,
   keyID: string,
-  contentType = "image/avif"
+  algorithm = "xor-hmac-sha256-v1"
 ): Response =>
   new Response(ciphertext, {
     headers: {
-      "X-Publira-Image-Content-Type": contentType,
-      "X-Publira-Image-Encryption": "xor-hmac-sha256-v1",
+      "X-Publira-Image-Content-Type": "image/avif",
+      "X-Publira-Image-Encryption": algorithm,
       "X-Publira-Image-Key-Id": keyID,
     },
   });
+
+/** The fixture's page, as image-server answers a request with `aes=1`. */
+const aesResponse = (
+  puzzle?: string,
+  keyID: string = encryption.keyId
+): Response => {
+  const response = encryptedResponse(
+    hex(encryption.encryptedBody),
+    keyID,
+    encryption.algorithm
+  );
+
+  if (puzzle !== undefined) {
+    response.headers.set("X-Publira-Image-Puzzle", puzzle);
+  }
+
+  return response;
+};
 
 /** An atlas with the layout its header gives, whatever its bytes are. */
 const encryptedAtlas = (header: string, keyID: string): Response => {
@@ -108,30 +127,6 @@ afterEach(() => {
 
 // The buffers below are compared with `toStrictEqual`: `toEqual` finds any two
 // ArrayBuffers equal, whatever bytes they hold.
-describe("decryptImageBuffer", () => {
-  it("decrypts the same xor-hmac-sha256-v1 vector as image-server", async () => {
-    await expect(
-      decryptImageBuffer(
-        entitled.ciphertext.buffer,
-        entitled.keyID,
-        entitled.subject,
-        entitled.token
-      )
-    ).resolves.toStrictEqual(entitled.plaintext.buffer);
-  });
-
-  it("decrypts a free body keyed by its rotating per-episode media token", async () => {
-    await expect(
-      decryptImageBuffer(
-        free.ciphertext.buffer,
-        free.keyID,
-        free.subject,
-        free.token
-      )
-    ).resolves.toStrictEqual(free.plaintext.buffer);
-  });
-});
-
 describe("createPageFetcher", () => {
   it("decrypts an encrypted response and answers the type it is after that", async () => {
     const fetchMock = vi
@@ -151,7 +146,7 @@ describe("createPageFetcher", () => {
       puzzle: undefined,
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      viewerPage.src,
+      `${viewerPage.src}&aes=1`,
       expect.objectContaining({
         headers: { Accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
       })
@@ -171,6 +166,58 @@ describe("createPageFetcher", () => {
       puzzle: undefined,
     });
   });
+
+  it("decrypts a whole page encrypted with the algorithm it asks for", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(aesResponse()));
+
+    await expect(
+      fetchOnce(page(`?t=${encryption.token}`))
+    ).resolves.toStrictEqual({
+      body: hex(encryption.body).buffer,
+      contentType: "image/avif",
+      puzzle: undefined,
+    });
+  });
+
+  it("decrypts an atlas and how it goes together with the algorithm it asks for", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(aesResponse(encryption.encryptedPuzzle))
+    );
+
+    await expect(
+      fetchOnce(page(`?t=${encryption.token}`))
+    ).resolves.toStrictEqual({
+      body: hex(encryption.body).buffer,
+      contentType: "image/avif",
+      puzzle: parsePagePuzzle(encryption.puzzle),
+    });
+  });
+
+  it.each([
+    { header: encryption.puzzle, name: "is not encrypted" },
+    {
+      header: encryption.encryptedPuzzle,
+      keyID: "another-rendition-key",
+      name: "is that of another rendition",
+    },
+    {
+      header: encryption.encryptedPuzzle.slice(0, -8),
+      name: "is cut off",
+    },
+  ])(
+    "fails a page encrypted with the algorithm it asks for whose layout $name",
+    async ({ header, keyID }) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(aesResponse(header, keyID))
+      );
+
+      await expect(fetchOnce(page(`?t=${encryption.token}`))).rejects.toThrow(
+        "image puzzle"
+      );
+    }
+  );
 
   it("passes an unencrypted public image through as it is", async () => {
     const imageBuffer = Uint8Array.from([1, 2, 3]).buffer;
@@ -385,7 +432,7 @@ describe("createPageFetcher with a renewal", () => {
     expect(body).toStrictEqual(imageBuffer);
     expect(renewPageUrl).toHaveBeenCalledWith(viewerPage);
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/images/episodes/page-1?t=fresh",
+      "/images/episodes/page-1?t=fresh&aes=1",
       expect.anything()
     );
     // The viewer keys the page's load by its own URL.
@@ -395,7 +442,7 @@ describe("createPageFetcher with a renewal", () => {
     await fetchWith(fetchPage, viewerPage);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/images/episodes/page-1?t=fresh",
+      "/images/episodes/page-1?t=fresh&aes=1",
       expect.anything()
     );
     expect(renewPageUrl).toHaveBeenCalledTimes(1);
@@ -447,7 +494,7 @@ describe("createPageFetcher with a renewal", () => {
 
     expect(body).toStrictEqual(imageBuffer);
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/images/episodes/page-1?t=fresh&w=720&fit=scale-down",
+      "/images/episodes/page-1?t=fresh&w=720&fit=scale-down&aes=1",
       expect.anything()
     );
   });
@@ -482,7 +529,7 @@ describe("createPageFetcher with a renewal", () => {
     );
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/images/episodes/page-1?t=fresh&w=1440&fit=scale-down",
+      "/images/episodes/page-1?t=fresh&w=1440&fit=scale-down&aes=1",
       expect.anything()
     );
     expect(fetchMock).toHaveBeenCalledTimes(3);

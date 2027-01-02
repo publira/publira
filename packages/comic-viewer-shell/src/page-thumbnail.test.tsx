@@ -95,6 +95,11 @@ describe("PageThumbnail", () => {
       expect(tilesOf(thumbnail)).toEqual(["blob:1", "blob:1"]);
     });
     expect(thumbnail.getAttribute("aria-busy")).toBeNull();
+
+    const [[url]] = fetchPage.mock.calls;
+    expect(
+      new URL(String(url), "http://localhost").searchParams.get("aes")
+    ).toBe("1");
   });
 
   it("keeps the page it shows when its URL comes with a new media token", async () => {

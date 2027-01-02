@@ -1,5 +1,6 @@
 import type { ViewerPage } from "@publira/comic-viewer";
 import { decodeBase64Url } from "@publira/utils";
+import { aesImageUrl } from "@publira/utils/image-loader";
 
 import { parsePagePuzzle } from "./page-puzzle";
 import type { PagePuzzle } from "./page-puzzle";
@@ -13,34 +14,17 @@ import { atRenditionWidth, renditionWidthOf } from "./page-renditions";
  */
 const IMAGE_ACCEPT = "image/avif,image/webp,image/*,*/*;q=0.8";
 
-const IMAGE_ENCRYPTION_ALGORITHM = "xor-hmac-sha256-v1";
 const IMAGE_ENCRYPTION_HEADER = "X-Publira-Image-Encryption";
 const IMAGE_CONTENT_TYPE_HEADER = "X-Publira-Image-Content-Type";
 const IMAGE_KEY_ID_HEADER = "X-Publira-Image-Key-Id";
 const IMAGE_PUZZLE_HEADER = "X-Publira-Image-Puzzle";
-const IMAGE_ENCRYPTION_DOMAIN = "publira:image:xor-hmac-sha256:v1\0";
-const PUZZLE_ENCRYPTION_DOMAIN = "publira:image-puzzle:xor-hmac-sha256:v1\0";
 export const MEDIA_TOKEN_QUERY_PARAM = "t";
 const STREAM_BLOCK_BYTES = 32;
 const STREAM_BATCH_SIZE = 128;
+const AES_BLOCK_BYTES = 16;
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
-
-const concatBytes = (
-  ...parts: Uint8Array<ArrayBuffer>[]
-): Uint8Array<ArrayBuffer> => {
-  const length = parts.reduce((sum, part) => sum + part.byteLength, 0);
-  const output = new Uint8Array(length);
-  let offset = 0;
-
-  for (const part of parts) {
-    output.set(part, offset);
-    offset += part.byteLength;
-  }
-
-  return output;
-};
 
 /** Claims that carry the `sub` a media token names its viewer by. */
 const hasSubject = (claims: unknown): claims is { sub: string } =>
@@ -161,33 +145,8 @@ interface KeyMaterial {
   token: string;
 }
 
-const decryptWithin = async (
-  domain: string,
-  input: Uint8Array<ArrayBuffer>,
-  { keyID, subject, token }: KeyMaterial
-): Promise<Uint8Array<ArrayBuffer>> => {
-  const tokenKey = await importHmacKey(textEncoder.encode(token));
-
-  const key = await signHmacSha256(
-    tokenKey,
-    concatBytes(
-      textEncoder.encode(domain),
-      textEncoder.encode(subject),
-      textEncoder.encode("\0"),
-      textEncoder.encode(keyID)
-    )
-  );
-
-  const plaintext = new Uint8Array(input.byteLength);
-  await decryptStreamBlocks(input, await importHmacKey(key), plaintext);
-
-  return plaintext;
-};
-
 /**
- * Reverses image-server's `xor-hmac-sha256-v1` stream. This is delivery-layer
- * obfuscation, not DRM: the reader necessarily has the media token and can
- * reproduce the image this function answers.
+ * The bytes both algorithms take their keys from, 32 of them for each `domain`.
  *
  * `token` and `subject` are whatever the page's own URL carried, and nothing
  * here tells the two kinds apart. An entitled body's token names the reader it
@@ -197,20 +156,83 @@ const decryptWithin = async (
  * and are keyed identically, which is why a reader with no session at all is
  * served by the code an entitled reader already uses.
  */
-export const decryptImageBuffer = async (
-  ciphertext: ArrayBuffer,
-  keyID: string,
-  subject: string,
-  token: string
-): Promise<ArrayBuffer> => {
-  const plaintext = await decryptWithin(
-    IMAGE_ENCRYPTION_DOMAIN,
-    new Uint8Array(ciphertext),
-    { keyID, subject, token }
+const deriveBytes = async (
+  domain: string,
+  { keyID, subject, token }: KeyMaterial
+): Promise<Uint8Array<ArrayBuffer>> =>
+  signHmacSha256(
+    await importHmacKey(textEncoder.encode(token)),
+    textEncoder.encode(`${domain}\0${subject}\0${keyID}`)
   );
 
-  return plaintext.buffer;
-};
+type Decrypt = (
+  input: Uint8Array<ArrayBuffer>,
+  material: KeyMaterial
+) => Promise<Uint8Array<ArrayBuffer>>;
+
+const xorHmacSha256 =
+  (domain: string): Decrypt =>
+  async (input, material) => {
+    const key = await deriveBytes(domain, material);
+    const plaintext = new Uint8Array(input.byteLength);
+    await decryptStreamBlocks(input, await importHmacKey(key), plaintext);
+
+    return plaintext;
+  };
+
+const aes256Ctr =
+  (keyDomain: string, counterDomain: string): Decrypt =>
+  async (input, material) => {
+    const [key, counter] = await Promise.all([
+      deriveBytes(keyDomain, material),
+      deriveBytes(counterDomain, material),
+    ]);
+
+    return new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          counter: counter.subarray(0, AES_BLOCK_BYTES),
+          length: AES_BLOCK_BYTES * 8,
+          name: "AES-CTR",
+        },
+        await crypto.subtle.importKey("raw", key, "AES-CTR", false, [
+          "decrypt",
+        ]),
+        input
+      )
+    );
+  };
+
+/**
+ * What undoes each algorithm `X-Publira-Image-Encryption` names, for the body
+ * and for the puzzle. This is delivery-layer obfuscation, not DRM: the reader
+ * necessarily has the media token and can reproduce the image.
+ *
+ * `xor-hmac-sha256-v1` is what a server of the release before, which does not
+ * know {@link aesImageUrl}'s parameter, still answers with.
+ */
+const PAGE_CIPHERS = new Map<string, { body: Decrypt; puzzle: Decrypt }>([
+  [
+    "aes-256-ctr-v1",
+    {
+      body: aes256Ctr(
+        "publira:image:aes-256-ctr:v1",
+        "publira:image-counter:aes-256-ctr:v1"
+      ),
+      puzzle: aes256Ctr(
+        "publira:image-puzzle:aes-256-ctr:v1",
+        "publira:image-puzzle-counter:aes-256-ctr:v1"
+      ),
+    },
+  ],
+  [
+    "xor-hmac-sha256-v1",
+    {
+      body: xorHmacSha256("publira:image:xor-hmac-sha256:v1"),
+      puzzle: xorHmacSha256("publira:image-puzzle:xor-hmac-sha256:v1"),
+    },
+  ],
+]);
 
 /**
  * Reads the puzzle of an encrypted atlas. One that does not decrypt into a
@@ -218,6 +240,7 @@ export const decryptImageBuffer = async (
  */
 const decryptPagePuzzle = async (
   header: string,
+  decrypt: Decrypt,
   material: KeyMaterial
 ): Promise<PagePuzzle> => {
   const ciphertext = decodeBase64Url(header);
@@ -227,13 +250,7 @@ const decryptPagePuzzle = async (
   }
 
   return parsePagePuzzle(
-    textDecoder.decode(
-      await decryptWithin(
-        PUZZLE_ENCRYPTION_DOMAIN,
-        new Uint8Array(ciphertext),
-        material
-      )
-    )
+    textDecoder.decode(await decrypt(new Uint8Array(ciphertext), material))
   );
 };
 
@@ -260,7 +277,9 @@ const decryptImageResponse = async (
     };
   }
 
-  if (algorithm !== IMAGE_ENCRYPTION_ALGORITHM) {
+  const cipher = PAGE_CIPHERS.get(algorithm);
+
+  if (!cipher) {
     throw new Error(`unsupported image encryption algorithm: ${algorithm}`);
   }
 
@@ -277,17 +296,19 @@ const decryptImageResponse = async (
     throw new Error("encrypted image response is missing decryption metadata");
   }
 
+  const material: KeyMaterial = { keyID, subject, token };
+
+  const body = await cipher.body(
+    new Uint8Array(await response.arrayBuffer()),
+    material
+  );
+
   return {
     puzzle:
       puzzle === null
         ? undefined
-        : await decryptPagePuzzle(puzzle, { keyID, subject, token }),
-    body: await decryptImageBuffer(
-      await response.arrayBuffer(),
-      keyID,
-      subject,
-      token
-    ),
+        : await decryptPagePuzzle(puzzle, cipher.puzzle, material),
+    body: body.buffer,
     contentType,
   };
 };
@@ -315,11 +336,15 @@ export type FetchPage = (request: PageRequest) => Promise<FetchedPage>;
  */
 const RENEWABLE_STATUSES = new Set([401, 403]);
 
+/**
+ * `aes=1` is added here rather than to the page's own URLs, which a page's load
+ * is keyed by.
+ */
 const requestPage = (
   url: string,
   { priority, signal }: PageRequest
 ): Promise<Response> =>
-  fetch(url, {
+  fetch(aesImageUrl(url), {
     headers: { Accept: IMAGE_ACCEPT },
     priority,
     signal,

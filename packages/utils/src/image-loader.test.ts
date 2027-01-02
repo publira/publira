@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hdrImageUrl, imageServerLoader } from "./image-loader";
+import { aesImageUrl, hdrImageUrl, imageServerLoader } from "./image-loader";
 
 describe("imageServerLoader", () => {
   it("asks the image routes for the requested width", () => {
@@ -111,5 +111,25 @@ describe("hdrImageUrl", () => {
     "/logo.svg",
   ])("returns %s untouched", (src) => {
     expect(hdrImageUrl(src)).toBe(src);
+  });
+});
+
+describe("aesImageUrl", () => {
+  it.each([
+    ["/images/episodes/page-1?t=token", "?t=token&aes=1"],
+    [
+      "https://images.example.test/images/episodes/page-1?t=token&w=720",
+      "?t=token&w=720&aes=1",
+    ],
+  ])("asks the image routes for %s encrypted with AES", (src, query) => {
+    expect(aesImageUrl(src)).toBe(`${src.split("?")[0]}${query}`);
+  });
+
+  it.each([
+    "blob:https://example.test/2f1b1e6a-1c5f-4a34-9f2f-2b3a0a4a0d1e",
+    "https://cdn.example.test/cover.png",
+    "/logo.svg",
+  ])("returns %s untouched", (src) => {
+    expect(aesImageUrl(src)).toBe(src);
   });
 });
