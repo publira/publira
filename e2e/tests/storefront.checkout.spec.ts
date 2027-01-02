@@ -593,6 +593,22 @@ test.describe("web-storefront checkout", () => {
     await expect(
       volume.getByRole("button", { name: "Buy volume" })
     ).toHaveCount(0);
+    // The list stops quoting a price for what the volume held, and goes on
+    // quoting one for the rest.
+    const secondRow = episodeRow(page, second.title);
+    const thirdRow = episodeRow(page, third.title);
+
+    await expect(
+      secondRow.getByText("Purchased", { exact: true })
+    ).toBeVisible();
+    await expect(secondRow.getByText("¥200", { exact: true })).toHaveCount(0);
+    await expect(
+      thirdRow.getByText("Purchased", { exact: true })
+    ).toBeVisible();
+    await expect(thirdRow.getByText("¥200", { exact: true })).toHaveCount(0);
+    await expect(
+      episodeRow(page, fourth.title).getByText("¥150", { exact: true })
+    ).toBeVisible();
     // The rest of the series no longer counts the two episodes the volume
     // holds: 300 yen for the first and the 150 episode 4 sells for under its
     // campaign, less 10%.

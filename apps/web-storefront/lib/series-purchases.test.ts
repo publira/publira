@@ -1,5 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { EpisodeAccess } from "@publira/api-client/public/catalog";
+import {
+  EpisodeAccess,
+  EpisodeEntitlementSource,
+} from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,22 +38,25 @@ describe("getMySeriesPurchaseState", () => {
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
-  it("names the episodes the reader owns, and not the ones they only rent, and quotes the rest of the series", async () => {
+  it("names the episodes the reader owns and what opens the others to them, and quotes the rest of the series", async () => {
     mockGetSeriesEpisodeAccess.mockResolvedValueOnce({
       episodes: [
         {
           access: EpisodeAccess.ENTITLED,
+          entitlementSource: EpisodeEntitlementSource.PURCHASE,
           episodeId: "EPISODE_ID_1",
           owned: true,
         },
         { access: EpisodeAccess.FREE, episodeId: "EPISODE_ID_2", owned: false },
         {
           access: EpisodeAccess.ENTITLED,
+          entitlementSource: EpisodeEntitlementSource.SUBSCRIPTION,
           episodeId: "EPISODE_ID_3",
           owned: false,
         },
         {
-          access: EpisodeAccess.ENTITLED,
+          access: EpisodeAccess.FREE,
+          entitlementSource: EpisodeEntitlementSource.UNSPECIFIED,
           episodeId: "EPISODE_ID_4",
           owned: true,
         },
@@ -74,6 +80,10 @@ describe("getMySeriesPurchaseState", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(result).toEqual({
+      entitlementSources: new Map([
+        ["EPISODE_ID_1", "purchase"],
+        ["EPISODE_ID_3", "subscription"],
+      ]),
       ok: true,
       ownedEpisodeIds: new Set(["EPISODE_ID_1", "EPISODE_ID_4"]),
       remainder: {
@@ -127,6 +137,7 @@ describe("getMySeriesPurchaseState", () => {
     await expect(
       getMySeriesPurchaseState(TENANT_ID, SERIES_ID, "en")
     ).resolves.toEqual({
+      entitlementSources: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: null,

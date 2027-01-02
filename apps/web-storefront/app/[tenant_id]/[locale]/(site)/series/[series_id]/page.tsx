@@ -1,3 +1,4 @@
+import type { Locale } from "@publira/i18n";
 import { Badge } from "@publira/ui-components/badge";
 import type { BadgeTone } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
@@ -44,8 +45,13 @@ import { ShareControl } from "#components/share-control";
 import { ShareMenuSkeleton } from "#components/share-menu";
 import { adultContentMetadata } from "#lib/age-rating";
 import type { RestrictedAgeRating } from "#lib/age-rating";
+import type { TenantSales } from "#lib/app-payments";
 import { getSeriesDetail } from "#lib/catalog";
-import type { SeriesDetail, SeriesSerializationStatus } from "#lib/catalog";
+import type {
+  EpisodeItem,
+  SeriesDetail,
+  SeriesSerializationStatus,
+} from "#lib/catalog";
 import { episodePath } from "#lib/episode-path";
 import { breadcrumbJsonLd, jsonLdSiteIn, seriesJsonLd } from "#lib/json-ld";
 import { getLocale } from "#lib/locale";
@@ -74,7 +80,8 @@ import {
   EpisodeReadMarkPlaceholder,
   EpisodeReadMarker,
 } from "./_components/episode-read-state";
-import { EpisodeReadStateErrorCatch } from "./_components/episode-read-state-error-catch";
+import { EpisodeRowErrorCatch } from "./_components/episode-row-error-catch";
+import { ReaderEpisodePrice } from "./_components/reader-episode-price";
 import { SeriesCheckoutNotice } from "./_components/series-checkout-notice";
 import { SeriesRating, MySeriesRating } from "./_components/series-rating";
 import {
@@ -337,6 +344,53 @@ const SeriesFallbackNotice = ({ language }: { language: string | null }) =>
       </Suspense>
     </p>
   ) : null;
+
+/**
+ * The price on one row of the episode list. Every reader's shared render quotes
+ * it, and what the reader already holds takes its place once that is read.
+ */
+const EpisodeRowPrice = ({
+  episode,
+  locale,
+  sales,
+  seriesId,
+  tenantId,
+  timeZone,
+}: {
+  episode: EpisodeItem;
+  locale: Locale;
+  sales: TenantSales;
+  seriesId: string;
+  tenantId: string;
+  timeZone: string;
+}) => {
+  const price = (
+    <EpisodePrice
+      campaign={episode.campaign}
+      freeUntil={episode.freeUntil}
+      locale={locale}
+      price={episode.price}
+      purchaseSurface={episode.purchaseSurface}
+      sales={sales}
+      timeZone={timeZone}
+    />
+  );
+
+  return (
+    <EpisodeRowErrorCatch fallback={price}>
+      <Suspense fallback={price}>
+        <ReaderEpisodePrice
+          episodeId={episode.id}
+          isFreePeriodOpen={Boolean(episode.freeUntil)}
+          seriesId={seriesId}
+          tenantId={tenantId}
+        >
+          {price}
+        </ReaderEpisodePrice>
+      </Suspense>
+    </EpisodeRowErrorCatch>
+  );
+};
 
 const SeriesDetailContent = async (
   props: PageProps<"/[tenant_id]/[locale]/series/[series_id]">
@@ -709,7 +763,7 @@ const SeriesDetailContent = async (
                       className="group flex items-center gap-3 py-3 has-data-finished:text-muted-foreground"
                       href={episodePath(series.publicId, episode.publicId)}
                     >
-                      <EpisodeReadStateErrorCatch
+                      <EpisodeRowErrorCatch
                         fallback={<EpisodeReadMarkPlaceholder />}
                       >
                         <Suspense fallback={<EpisodeReadMarkPlaceholder />}>
@@ -720,7 +774,7 @@ const SeriesDetailContent = async (
                             tenantId={tenantId}
                           />
                         </Suspense>
-                      </EpisodeReadStateErrorCatch>
+                      </EpisodeRowErrorCatch>
                       {/* An episode without artwork of its own shows the work's,
                         so no row is left with a gap where its picture would
                         be. */}
@@ -773,18 +827,17 @@ const SeriesDetailContent = async (
                         </span>
                         <span className="mt-1 flex items-baseline justify-between gap-3 text-sm text-muted-foreground sm:mt-0 sm:w-56 sm:shrink-0">
                           <span className="flex items-baseline gap-3">
-                            <span className="tabular-nums">
-                              <EpisodePrice
-                                campaign={episode.campaign}
-                                sales={sales}
-                                freeUntil={episode.freeUntil}
+                            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+                              <EpisodeRowPrice
+                                episode={episode}
                                 locale={locale}
-                                price={episode.price}
-                                purchaseSurface={episode.purchaseSurface}
+                                sales={sales}
+                                seriesId={series.id}
+                                tenantId={tenantId}
                                 timeZone={timeZone}
                               />
                             </span>
-                            <EpisodeReadStateErrorCatch fallback={null}>
+                            <EpisodeRowErrorCatch fallback={null}>
                               <Suspense fallback={null}>
                                 <EpisodeReadMarker
                                   episodePublicId={episode.publicId}
@@ -792,7 +845,7 @@ const SeriesDetailContent = async (
                                   tenantId={tenantId}
                                 />
                               </Suspense>
-                            </EpisodeReadStateErrorCatch>
+                            </EpisodeRowErrorCatch>
                           </span>
                           <span className="shrink-0 tabular-nums">
                             {formatDate(episode.publishedAt, {

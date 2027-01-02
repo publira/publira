@@ -49,6 +49,24 @@ test.describe("web-storefront creator's own episode", () => {
     await expect(page.getByRole("button", { name: /^Buy\b/u })).toHaveCount(0);
   });
 
+  test("the series page marks the author's own paid episode, and quotes them no price for it", async ({
+    page,
+  }) => {
+    await signInAsMember(
+      page,
+      CREATOR_READER,
+      `/series/${SEED_TENANT.series.publicId}`,
+      WEB_STOREFRONT_BASE_URL
+    );
+
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: SEED_TENANT.series.paidEpisodeTitle });
+
+    await expect(row.getByText(CREATOR_ACCESS)).toBeVisible();
+    await expect(row.getByText(/^¥/u)).toHaveCount(0);
+  });
+
   test("a reader holding a ticket is not told they are its author", async ({
     page,
   }) => {

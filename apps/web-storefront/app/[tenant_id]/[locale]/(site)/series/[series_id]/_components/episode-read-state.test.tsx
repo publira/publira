@@ -15,7 +15,7 @@ import {
   EpisodeReadMarkPlaceholder,
   EpisodeReadMarker,
 } from "./episode-read-state";
-import { EpisodeReadStateErrorCatch } from "./episode-read-state-error-catch";
+import { EpisodeRowErrorCatch } from "./episode-row-error-catch";
 
 const { mockGetMySeriesProgress } = vi.hoisted(() => ({
   mockGetMySeriesProgress: vi.fn(),
@@ -130,9 +130,9 @@ describe("an episode row whose read mark throws", () => {
     const { container } = render(
       <ol>
         <li>
-          <EpisodeReadStateErrorCatch fallback={<EpisodeReadMarkPlaceholder />}>
+          <EpisodeRowErrorCatch fallback={<EpisodeReadMarkPlaceholder />}>
             <Throwing />
-          </EpisodeReadStateErrorCatch>
+          </EpisodeRowErrorCatch>
           <span>Episode 1</span>
         </li>
       </ol>
