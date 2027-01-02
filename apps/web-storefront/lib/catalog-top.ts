@@ -19,6 +19,7 @@ import {
 } from "./catalog";
 import type {
   CreatorCredit,
+  EpisodeItem,
   EyeCatchImageVariant,
   LabelListItem,
   RankedSeriesItem,
@@ -64,12 +65,16 @@ export interface CatalogTopFeaturedWork {
   credits: CreatorCredit[];
   eyeCatchImageVariants?: EyeCatchImageVariant[];
   /** Absent while the series has no published episode: then there is nothing to read yet. */
-  latestEpisode?: {
-    episodeId: string;
-    orderIndex: number;
-    publishedAt: string;
-    title: string;
-  };
+  latestEpisode?: { episodeId: string } & Pick<
+    EpisodeItem,
+    | "campaign"
+    | "freeUntil"
+    | "orderIndex"
+    | "price"
+    | "publishedAt"
+    | "purchaseSurface"
+    | "title"
+  >;
   seriesId: string;
   seriesTitle: string;
 }
@@ -109,19 +114,24 @@ interface CatalogTopDataOptions {
 type CatalogTopScheduleOptions = CatalogTopDataOptions & { timeZone: string };
 
 /**
- * Newest first by absolute time. `Date.parse` would fall back to the host zone
- * for zone-less values; unparseable timestamps sort last instead of silently
- * becoming the epoch.
+ * A series' episodes, newest first by absolute time. `Date.parse` would fall
+ * back to the host zone for zone-less values; unparseable timestamps sort last
+ * instead of silently becoming the epoch.
+ *
+ * Episodes that went out together carry the same time, and the later one in
+ * the series is the newer: without that, the first of them would be named as
+ * the latest while "Recently updated" names the last.
  */
-const byNewestDateDesc = (
-  left: { publishedAt: string },
-  right: { publishedAt: string }
+const byNewestEpisode = (
+  left: Pick<EpisodeItem, "orderIndex" | "publishedAt">,
+  right: Pick<EpisodeItem, "orderIndex" | "publishedAt">
 ): number => {
   const leftAt = parseInstant(left.publishedAt);
   const rightAt = parseInstant(right.publishedAt);
+  const byOrder = right.orderIndex - left.orderIndex;
 
   if (!(leftAt || rightAt)) {
-    return 0;
+    return byOrder;
   }
 
   if (!leftAt) {
@@ -132,7 +142,7 @@ const byNewestDateDesc = (
     return -1;
   }
 
-  return Temporal.Instant.compare(rightAt, leftAt);
+  return Temporal.Instant.compare(rightAt, leftAt) || byOrder;
 };
 
 /**
@@ -424,16 +434,20 @@ export const getCatalogTopFeaturedWork = async (
 
   const [latestEpisode] = (detail.value?.episodes ?? [])
     .filter((episode) => episode.publishedAt.trim().length > 0)
-    .toSorted(byNewestDateDesc);
+    .toSorted(byNewestEpisode);
 
   const work: CatalogTopFeaturedWork = {
     credits: series.credits,
     eyeCatchImageVariants: series.eyeCatchImageVariants,
     latestEpisode: latestEpisode
       ? {
+          campaign: latestEpisode.campaign,
           episodeId: latestEpisode.publicId,
+          freeUntil: latestEpisode.freeUntil,
           orderIndex: latestEpisode.orderIndex,
+          price: latestEpisode.price,
           publishedAt: latestEpisode.publishedAt,
+          purchaseSurface: latestEpisode.purchaseSurface,
           title: latestEpisode.title,
         }
       : undefined,

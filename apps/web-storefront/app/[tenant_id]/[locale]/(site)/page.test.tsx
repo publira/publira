@@ -33,7 +33,15 @@ vi.mock("#lib/locale", () => ({
 
 vi.mock("#lib/tenant", () => ({
   getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
+  getTenantSiteInfo: () => Promise.resolve(null),
   getTenantSiteLabel: () => Promise.resolve("Aoto Press"),
+  tenantSales: () => ({
+    app: false,
+    currency: "JPY",
+    paymentProviders: [],
+    taxIncluded: false,
+    web: true,
+  }),
 }));
 
 vi.mock("#lib/tenant-locale-path", () => ({
@@ -148,16 +156,42 @@ const callSections = (node: ReactNode): ReactNode => {
   return isSection(node.type) ? node.type() : node;
 };
 
-const headings = async () => {
+const renderPage = async () => {
   render(
     <AgeRatingConfirmationProvider cookieName={COOKIE_NAME}>
       {await resolveServerTree(callSections(Page()))}
     </AgeRatingConfirmationProvider>
   );
+};
+
+const headings = async () => {
+  await renderPage();
 
   return screen
     .getAllByRole("heading", { level: 1 })
     .map((heading) => heading.textContent);
+};
+
+const latestEpisode = {
+  episodeId: "SeedEPSDAAA3",
+  orderIndex: 3,
+  price: 120,
+  publishedAt: "2026-03-15T00:00:00Z",
+  purchaseSurface: "all",
+  title: "The Lamp Room",
+} satisfies CatalogTopFeaturedWork["latestEpisode"];
+
+/** The line beside the reading button, as a reader sees it. */
+const latestUpdate = async (
+  episode: CatalogTopFeaturedWork["latestEpisode"]
+) => {
+  mockGetCatalogTopFeaturedWork.mockResolvedValue({
+    ok: true,
+    value: { ...work(), latestEpisode: episode },
+  });
+  await renderPage();
+
+  return screen.getByText("The Lamp Room").closest("p")?.textContent;
 };
 
 beforeEach(() => {
@@ -211,5 +245,38 @@ describe("the home page's <h1>", () => {
     });
 
     expect(await headings()).toEqual(["The Lighthouse"]);
+  });
+});
+
+describe("the featured work's latest episode", () => {
+  it("quotes the price of a priced episode", async () => {
+    expect(await latestUpdate(latestEpisode)).toMatch(/Mar 15, 2026¥120$/u);
+  });
+
+  it("says a free episode is free", async () => {
+    expect(await latestUpdate({ ...latestEpisode, price: 0 })).toMatch(
+      /Mar 15, 2026Free$/u
+    );
+  });
+
+  it("says until when a priced episode is free", async () => {
+    const line = await latestUpdate({
+      ...latestEpisode,
+      freeUntil: "2026-03-20T12:00:00Z",
+    });
+
+    expect(line).toContain("Free until Fri, Mar 20");
+    expect(line).not.toContain("¥");
+  });
+
+  it("quotes the campaign price beside the regular one", async () => {
+    const line = await latestUpdate({
+      ...latestEpisode,
+      campaign: { endsAt: "2026-03-20T12:00:00Z", price: 80 },
+    });
+
+    expect(line).toContain("¥80");
+    expect(line).toContain("¥120");
+    expect(line).toContain("Sale until Fri, Mar 20");
   });
 });
