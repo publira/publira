@@ -98,6 +98,12 @@ sqlc emits one `<file>.sql.go` per source and one shared `Querier` interface for
 
 No lint can tell a domain name from a generic one, so this rule is enforced by review.
 
+### A query of a series or an episode page has a previewed copy
+
+`series_preview.sql` answers a preview grant. It holds a copy of each query the series page and the episode page are read with, which reads `series_surfaces`, `episode_surfaces`, `previewed_free_episodes`, and `previewed_episode_campaign_prices` where the original reads the published or open view. A change to one of those queries is made to its copy in the same change. The copies are separate so that the published queries, which every reader's page load runs, plan as if previews did not exist: a condition for the previewed series inside them, in a view, or in a function they join makes Postgres test every episode of the tenant on a database it has gathered no statistics for.
+
+`TestPreviewedQueriesAreThePublishedOnes` fails when a copy differs from its original in anything but those names.
+
 ## SQL that stays in Go
 
 A statement the server runs is a query in `query/`, where `pnpm generate` fails on one that names a column a migration dropped. Only a statement sqlc cannot compile stays in Go: one put together at run time, one on a relation the migrations do not create, or one that is a session's own and touches no table. A migration that renames, drops, or changes what one of these statements reads is not caught by `sqlc diff`, so whoever writes or reviews it reads these files under `server/internal/` as well:

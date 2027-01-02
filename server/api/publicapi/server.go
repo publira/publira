@@ -460,9 +460,10 @@ func registerPublicRoutes(mux *http.ServeMux, server *apiServer) {
 // tenantScopedQuerierInterceptor binds every tenant-scoped request to its
 // tenant on one connection for the whole request, on the read replica when
 // [answeredOnReplica] admits the request and the replica has caught up, and on
-// the primary otherwise. The tenant is looked up on that same connection, so a
-// request answered on the replica does not reach the primary for its tenant
-// either.
+// the primary otherwise. A preview is read on the primary too, since staff open
+// one to check what they have just saved. The tenant is looked up on that same
+// connection, so a request answered on the replica does not reach the primary
+// for its tenant either.
 func (s *apiServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
 	return rpcmiddleware.NewUnaryRequestInterceptor(func(ctx context.Context, spec connect.Spec, req proto.Message, next func(context.Context) error) error {
 		if s.db == nil {
@@ -479,7 +480,7 @@ func (s *apiServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
 			return err
 		}
 
-		conn, release, err := s.acquireTenantConn(ctx, tenantID, answeredOnReplica(spec.Procedure, rpcmiddleware.RequestHeader(ctx)))
+		conn, release, err := s.acquireTenantConn(ctx, tenantID, answeredOnReplica(spec.Procedure, rpcmiddleware.RequestHeader(ctx)) && !carriesPreviewGrant(req))
 		if err != nil {
 			return s.internalDBError(ctx, "failed to acquire tenant connection", err, "tenant_id", tenantID.String())
 		}

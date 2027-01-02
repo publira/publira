@@ -610,6 +610,7 @@
         "series_unpublished": "Series unpublished",
         "series_deleted": "Series deleted",
         "series_translation_deleted": "Series translation deleted",
+        "series_preview_grant_issued": "Series preview issued",
         "episode_created": "Episode created",
         "creator_created": "Author created",
         "creator_updated": "Author updated",

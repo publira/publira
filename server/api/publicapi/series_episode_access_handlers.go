@@ -14,8 +14,8 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// GetSeriesEpisodeAccess answers, for every published episode of one series,
-// the access state GetEpisodeDetail answers for that episode alone.
+// GetSeriesEpisodeAccess answers, for every episode GetSeriesDetail lists of one
+// series, the access state GetEpisodeDetail answers for that episode alone.
 func (s *apiServer) GetSeriesEpisodeAccess(
 	ctx context.Context,
 	req *publirav1.GetSeriesEpisodeAccessRequest,
@@ -32,7 +32,12 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 	if err != nil {
 		return nil, err
 	}
-	series, err := s.queriesFor(ctx).GetPublishedSeriesAgeRating(ctx, dbmodels.GetPublishedSeriesAgeRatingParams{
+	queries := s.queriesFor(ctx)
+	reads := catalogReads(queries)
+	if previewed := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant); previewed.Valid && previewed.UUID == seriesID {
+		reads = previewedReads{queries}
+	}
+	series, err := reads.GetPublishedSeriesAgeRating(ctx, dbmodels.GetPublishedSeriesAgeRatingParams{
 		TenantID: tenant.ID,
 		Surface:  surface,
 		ID:       seriesID,
@@ -74,7 +79,7 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 		return nil, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
 
-	rows, err := s.queriesFor(ctx).ListPublishedEpisodeAccessInSeries(ctx, dbmodels.ListPublishedEpisodeAccessInSeriesParams{
+	rows, err := reads.ListPublishedEpisodeAccessInSeries(ctx, dbmodels.ListPublishedEpisodeAccessInSeriesParams{
 		Surface:  surface,
 		UserID:   userID,
 		TenantID: tenant.ID,
@@ -103,7 +108,7 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 			EntitlementSource: entitlementSource,
 		})
 	}
-	res.Remainder, err = s.seriesRemainderOffer(ctx, tenant.ID, series.ID, surface, userID)
+	res.Remainder, err = seriesRemainderOffer(ctx, reads, tenant.ID, series.ID, surface, userID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to quote the rest of a series", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}

@@ -39,10 +39,10 @@ type localeRequest interface {
 // locale of the reader its access token signs in, whichever RPC it is. Many
 // public reads accept a token without authenticating it, because the token
 // changes nothing they answer, so the record cannot wait for a handler to
-// resolve the session.
+// resolve the session. A request carrying a preview grant records nothing.
 func (s *apiServer) readerLocaleInterceptor() connect.ServerInterceptor {
 	return rpcmiddleware.NewUnaryRequestInterceptor(func(ctx context.Context, _ connect.Spec, req proto.Message, next func(context.Context) error) error {
-		if localed, ok := req.(localeRequest); ok {
+		if localed, ok := req.(localeRequest); ok && !carriesPreviewGrant(req) {
 			s.recordLastLocale(ctx, localed.GetLocale())
 		}
 		return next(ctx)

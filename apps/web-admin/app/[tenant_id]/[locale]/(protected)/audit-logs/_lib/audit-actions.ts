@@ -11,6 +11,7 @@ export const auditActions = [
   "series_wait_free_settings_updated",
   "series_free_after_settings_updated",
   "series_translation_deleted",
+  "series_preview_grant_issued",
   "episode_created",
   "episode_updated",
   "episode_published",

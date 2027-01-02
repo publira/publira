@@ -1319,7 +1319,13 @@ type GetSeriesDetailRequest struct {
 	// The reader's locale. Every series and episode title and synopsis in the
 	// answer is that of the translation in this locale, else the tenant's default
 	// locale's, else the oldest one. Empty means the tenant's default locale.
-	Locale        string `protobuf:"bytes,4,opt,name=locale,proto3" json:"locale,omitempty"`
+	Locale string `protobuf:"bytes,4,opt,name=locale,proto3" json:"locale,omitempty"`
+	// A grant AdminSeriesService.IssueSeriesPreviewGrant issued for this series.
+	// With a valid one the series and its episodes are answered whatever their
+	// publication state, and nothing is recorded for the request. One that is
+	// expired, malformed, or for another series or tenant is ignored, and the
+	// answer is the one given without it.
+	PreviewGrant  string `protobuf:"bytes,5,opt,name=preview_grant,json=previewGrant,proto3" json:"preview_grant,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1378,6 +1384,13 @@ func (x *GetSeriesDetailRequest) GetSurface() v1.ClientSurface {
 func (x *GetSeriesDetailRequest) GetLocale() string {
 	if x != nil {
 		return x.Locale
+	}
+	return ""
+}
+
+func (x *GetSeriesDetailRequest) GetPreviewGrant() string {
+	if x != nil {
+		return x.PreviewGrant
 	}
 	return ""
 }
@@ -1494,7 +1507,11 @@ type GetSeriesDetailResponse struct {
 	// since buying the volume is buying each of them. Like the rest of this response it says nothing about
 	// the reader: whether the reader already owns one is told by the episodes it
 	// holds, which GetSeriesEpisodeAccess reports as entitled.
-	Volumes       []*v1.Volume `protobuf:"bytes,7,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	Volumes []*v1.Volume `protobuf:"bytes,7,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	// Whether the request's preview_grant was accepted, so that a client knows to
+	// mark the page as a preview and keep it to itself. It is true on a series
+	// that is public too.
+	Previewed     bool `protobuf:"varint,9,opt,name=previewed,proto3" json:"previewed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1578,12 +1595,21 @@ func (x *GetSeriesDetailResponse) GetVolumes() []*v1.Volume {
 	return nil
 }
 
+func (x *GetSeriesDetailResponse) GetPreviewed() bool {
+	if x != nil {
+		return x.Previewed
+	}
+	return false
+}
+
 type GetSeriesEpisodeAccessRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The client making the read. Unspecified is answered as the web storefront.
-	Surface       v1.ClientSurface `protobuf:"varint,3,opt,name=surface,proto3,enum=publira.types.v1.ClientSurface" json:"surface,omitempty"`
-	SeriesId      string           `protobuf:"bytes,4,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	Surface  v1.ClientSurface `protobuf:"varint,3,opt,name=surface,proto3,enum=publira.types.v1.ClientSurface" json:"surface,omitempty"`
+	SeriesId string           `protobuf:"bytes,4,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	// As GetSeriesDetailRequest.preview_grant.
+	PreviewGrant  string `protobuf:"bytes,5,opt,name=preview_grant,json=previewGrant,proto3" json:"preview_grant,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1635,6 +1661,13 @@ func (x *GetSeriesEpisodeAccessRequest) GetSurface() v1.ClientSurface {
 func (x *GetSeriesEpisodeAccessRequest) GetSeriesId() string {
 	if x != nil {
 		return x.SeriesId
+	}
+	return ""
+}
+
+func (x *GetSeriesEpisodeAccessRequest) GetPreviewGrant() string {
+	if x != nil {
+		return x.PreviewGrant
 	}
 	return ""
 }
@@ -1728,8 +1761,7 @@ func (x *SeriesEpisodeAccess) GetEntitlementSource() EpisodeEntitlementSource {
 
 type GetSeriesEpisodeAccessResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Every published episode of the series, in the order GetSeriesDetail lists
-	// them.
+	// Every episode of the series GetSeriesDetail lists, in its order.
 	Episodes []*SeriesEpisodeAccess `protobuf:"bytes,1,rep,name=episodes,proto3" json:"episodes,omitempty"`
 	// The rest of the series as StartSeriesRemainderCheckout would sell it to the
 	// caller from this surface now, a guest as a reader who holds nothing.
@@ -1872,7 +1904,11 @@ type GetEpisodeDetailRequest struct {
 	// The reader's locale. Every series and episode title and synopsis in the
 	// answer is that of the translation in this locale, else the tenant's default
 	// locale's, else the oldest one. Empty means the tenant's default locale.
-	Locale        string `protobuf:"bytes,4,opt,name=locale,proto3" json:"locale,omitempty"`
+	Locale string `protobuf:"bytes,4,opt,name=locale,proto3" json:"locale,omitempty"`
+	// As GetSeriesDetailRequest.preview_grant, for the series the episode
+	// belongs to. The image URLs of an answer given under a grant carry a media
+	// token of their own, preview_images included, and work for minutes.
+	PreviewGrant  string `protobuf:"bytes,5,opt,name=preview_grant,json=previewGrant,proto3" json:"preview_grant,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1931,6 +1967,13 @@ func (x *GetEpisodeDetailRequest) GetSurface() v1.ClientSurface {
 func (x *GetEpisodeDetailRequest) GetLocale() string {
 	if x != nil {
 		return x.Locale
+	}
+	return ""
+}
+
+func (x *GetEpisodeDetailRequest) GetPreviewGrant() string {
+	if x != nil {
+		return x.PreviewGrant
 	}
 	return ""
 }
@@ -2097,8 +2140,9 @@ type GetEpisodeDetailResponse struct {
 	// The published episodes either side of this one in the same series, by
 	// order_index and then id, which is the order the series detail lists them
 	// in. Unset at the ends of the series, and both unset when the series has
-	// this episode alone. A draft or scheduled episode is never one of them, so
-	// the pair moves as episodes are published, reordered, or taken down.
+	// this episode alone. A draft or scheduled episode is never one of them
+	// without a preview_grant, so the pair moves as episodes are published,
+	// reordered, or taken down.
 	PreviousEpisode *EpisodeNeighbor `protobuf:"bytes,6,opt,name=previous_episode,json=previousEpisode,proto3" json:"previous_episode,omitempty"`
 	NextEpisode     *EpisodeNeighbor `protobuf:"bytes,7,opt,name=next_episode,json=nextEpisode,proto3" json:"next_episode,omitempty"`
 	// Set only when access is EPISODE_ACCESS_ENTITLED, and unspecified
@@ -2111,11 +2155,11 @@ type GetEpisodeDetailResponse struct {
 	//
 	// The blur is the server's, applied before the image leaves it, so what a
 	// client holds is the rendition and never the page: a client draws it as it
-	// comes and adds no blur of its own. Each image_url needs no token and is
-	// the same for every reader. width and height are the rendition's own,
-	// which keeps the page's aspect ratio and is far smaller than the page;
-	// file_size_bytes is 0, since the rendition is rendered on request and its
-	// size is not known until then.
+	// comes and adds no blur of its own. Without a preview_grant each image_url
+	// needs no token and is the same for every reader. width and height are the
+	// rendition's own, which keeps the page's aspect ratio and is far smaller
+	// than the page; file_size_bytes is 0, since the rendition is rendered on
+	// request and its size is not known until then.
 	PreviewImages []*v1.EpisodeImage `protobuf:"bytes,9,rep,name=preview_images,json=previewImages,proto3" json:"preview_images,omitempty"`
 	// The first published episode after this one in the same series, in the
 	// order previous_episode and next_episode follow, whose body is public at
@@ -2172,7 +2216,9 @@ type GetEpisodeDetailResponse struct {
 	// Set only when access is EPISODE_ACCESS_LOCKED. An excerpt is readable,
 	// which preview_images are not, so a reader the tenant's age rule stops is
 	// answered none of it.
-	PreviewText   *v1.EpisodeText `protobuf:"bytes,16,opt,name=preview_text,json=previewText,proto3" json:"preview_text,omitempty"`
+	PreviewText *v1.EpisodeText `protobuf:"bytes,16,opt,name=preview_text,json=previewText,proto3" json:"preview_text,omitempty"`
+	// As GetSeriesDetailResponse.previewed.
+	Previewed     bool `protobuf:"varint,17,opt,name=previewed,proto3" json:"previewed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2317,6 +2363,13 @@ func (x *GetEpisodeDetailResponse) GetPreviewText() *v1.EpisodeText {
 		return x.PreviewText
 	}
 	return nil
+}
+
+func (x *GetEpisodeDetailResponse) GetPreviewed() bool {
+	if x != nil {
+		return x.Previewed
+	}
+	return false
 }
 
 // A creator that currently has at least one published series.
@@ -10692,17 +10745,18 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\bepisodes\x18\x01 \x03(\v2\x1c.publira.v1.PublishedEpisodeR\bepisodes\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +
 	"\n" +
-	"next_token\x18\x03 \x01(\tR\tnextToken\"\xc1\x01\n" +
+	"next_token\x18\x03 \x01(\tR\tnextToken\"\xe6\x01\n" +
 	"\x16GetSeriesDetailRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1b\n" +
 	"\tpublic_id\x18\x02 \x01(\tR\bpublicId\x129\n" +
 	"\asurface\x18\x03 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\x12\x16\n" +
-	"\x06locale\x18\x04 \x01(\tR\x06locale\"\xbe\x01\n" +
+	"\x06locale\x18\x04 \x01(\tR\x06locale\x12#\n" +
+	"\rpreview_grant\x18\x05 \x01(\tR\fpreviewGrant\"\xbe\x01\n" +
 	"\fWaitFreeRule\x12%\n" +
 	"\x0erecharge_hours\x18\x01 \x01(\x05R\rrechargeHours\x12!\n" +
 	"\faccess_hours\x18\x02 \x01(\x05R\vaccessHours\x122\n" +
 	"\x15excluded_latest_count\x18\x03 \x01(\x05R\x13excludedLatestCount\x120\n" +
-	"\x14excluded_episode_ids\x18\x04 \x03(\tR\x12excludedEpisodeIds\"\x8e\x03\n" +
+	"\x14excluded_episode_ids\x18\x04 \x03(\tR\x12excludedEpisodeIds\"\xac\x03\n" +
 	"\x17GetSeriesDetailResponse\x120\n" +
 	"\x06series\x18\x01 \x01(\v2\x18.publira.types.v1.SeriesR\x06series\x125\n" +
 	"\bepisodes\x18\x02 \x03(\v2\x19.publira.types.v1.EpisodeR\bepisodes\x120\n" +
@@ -10710,11 +10764,13 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\fcomment_mode\x18\x04 \x01(\x0e2\x1d.publira.types.v1.CommentModeR\vcommentMode\x125\n" +
 	"\twait_free\x18\x05 \x01(\v2\x18.publira.v1.WaitFreeRuleR\bwaitFree\x12+\n" +
 	"\x11published_locales\x18\x06 \x03(\tR\x10publishedLocales\x122\n" +
-	"\avolumes\x18\a \x03(\v2\x18.publira.types.v1.VolumeR\avolumes\"\xc8\x01\n" +
+	"\avolumes\x18\a \x03(\v2\x18.publira.types.v1.VolumeR\avolumes\x12\x1c\n" +
+	"\tpreviewed\x18\t \x01(\bR\tpreviewed\"\xed\x01\n" +
 	"\x1dGetSeriesEpisodeAccessRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x129\n" +
 	"\asurface\x18\x03 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\x12\x1b\n" +
-	"\tseries_id\x18\x04 \x01(\tR\bseriesIdJ\x04\b\x02\x10\x03R\x10series_public_id\"\xfe\x01\n" +
+	"\tseries_id\x18\x04 \x01(\tR\bseriesId\x12#\n" +
+	"\rpreview_grant\x18\x05 \x01(\tR\fpreviewGrantJ\x04\b\x02\x10\x03R\x10series_public_id\"\xfe\x01\n" +
 	"\x13SeriesEpisodeAccess\x12*\n" +
 	"\x11episode_public_id\x18\x01 \x01(\tR\x0fepisodePublicId\x121\n" +
 	"\x06access\x18\x02 \x01(\x0e2\x19.publira.v1.EpisodeAccessR\x06access\x12\x1d\n" +
@@ -10730,12 +10786,13 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"list_price\x18\x02 \x01(\x05R\tlistPrice\x12)\n" +
 	"\x10discount_percent\x18\x03 \x01(\x05R\x0fdiscountPercent\x12\x14\n" +
-	"\x05price\x18\x04 \x01(\x05R\x05price\"\xc2\x01\n" +
+	"\x05price\x18\x04 \x01(\x05R\x05price\"\xe7\x01\n" +
 	"\x17GetEpisodeDetailRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1b\n" +
 	"\tpublic_id\x18\x02 \x01(\tR\bpublicId\x129\n" +
 	"\asurface\x18\x03 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\x12\x16\n" +
-	"\x06locale\x18\x04 \x01(\tR\x06locale\"\x90\x03\n" +
+	"\x06locale\x18\x04 \x01(\tR\x06locale\x12#\n" +
+	"\rpreview_grant\x18\x05 \x01(\tR\fpreviewGrant\"\x90\x03\n" +
 	"\x0fEpisodeNeighbor\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1f\n" +
@@ -10748,7 +10805,7 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x06locale\x18\b \x01(\tR\x06locale\x12%\n" +
 	"\x0ecampaign_price\x18\t \x01(\x05R\rcampaignPrice\x12(\n" +
 	"\x10campaign_ends_at\x18\n" +
-	" \x01(\tR\x0ecampaignEndsAt\"\xb0\a\n" +
+	" \x01(\tR\x0ecampaignEndsAt\"\xce\a\n" +
 	"\x18GetEpisodeDetailResponse\x123\n" +
 	"\aepisode\x18\x01 \x01(\v2\x19.publira.types.v1.EpisodeR\aepisode\x120\n" +
 	"\x06series\x18\x02 \x01(\v2\x18.publira.types.v1.SeriesR\x06series\x126\n" +
@@ -10768,7 +10825,8 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"tipAmounts\x12.\n" +
 	"\x13entitlement_ends_at\x18\x0e \x01(\tR\x11entitlementEndsAt\x121\n" +
 	"\x04text\x18\x0f \x01(\v2\x1d.publira.types.v1.EpisodeTextR\x04text\x12@\n" +
-	"\fpreview_text\x18\x10 \x01(\v2\x1d.publira.types.v1.EpisodeTextR\vpreviewText\"\xc1\x02\n" +
+	"\fpreview_text\x18\x10 \x01(\v2\x1d.publira.types.v1.EpisodeTextR\vpreviewText\x12\x1c\n" +
+	"\tpreviewed\x18\x11 \x01(\bR\tpreviewed\"\xc1\x02\n" +
 	"\x10PublishedCreator\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +

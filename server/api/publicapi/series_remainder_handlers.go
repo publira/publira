@@ -98,9 +98,8 @@ func newSeriesRemainderSale(rows []dbmodels.ListSeriesRemainderEpisodesRow, disc
 
 // seriesRemainderOffer is the quote GetSeriesEpisodeAccess gives of the rest
 // of a series, and nil when that rest is no sale.
-func (s *apiServer) seriesRemainderOffer(ctx context.Context, tenantID, seriesID uuid.UUID, surface string, userID uuid.NullUUID) (*publirav1.SeriesRemainderOffer, error) {
-	queries := s.queriesFor(ctx)
-	series, err := queries.GetSeriesForRemainderSale(ctx, dbmodels.GetSeriesForRemainderSaleParams{
+func seriesRemainderOffer(ctx context.Context, reads catalogReads, tenantID, seriesID uuid.UUID, surface string, userID uuid.NullUUID) (*publirav1.SeriesRemainderOffer, error) {
+	series, err := reads.GetSeriesForRemainderSale(ctx, dbmodels.GetSeriesForRemainderSaleParams{
 		TenantID: tenantID,
 		ID:       seriesID,
 		Surface:  surface,
@@ -112,7 +111,7 @@ func (s *apiServer) seriesRemainderOffer(ctx context.Context, tenantID, seriesID
 	if err != nil {
 		return nil, fmt.Errorf("get series for remainder sale: %w", err)
 	}
-	rows, err := queries.ListSeriesRemainderEpisodes(ctx, dbmodels.ListSeriesRemainderEpisodesParams{
+	rows, err := reads.ListSeriesRemainderEpisodes(ctx, dbmodels.ListSeriesRemainderEpisodesParams{
 		UserID:   userID,
 		TenantID: tenantID,
 		SeriesID: series.ID,

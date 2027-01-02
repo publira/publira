@@ -93,7 +93,7 @@ func TestPreviewRenderersDoNotAnswerFromEachOthersCache(t *testing.T) {
 
 func servePreviewPage(ctx context.Context, h *Handler) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	h.servePreview(rec, httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/episodes/x/preview", nil), false, previewPageKey)
+	h.servePreview(rec, httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/episodes/x/preview", nil), false, previewPageKey, publicImageCacheControl)
 	return rec
 }
 

@@ -22,7 +22,7 @@ The comment over an RPC ends with one line that says what it asks of its caller,
 | `publira.platform.v1` | `Minimum role: <role>.` | The weakest operator role the RPC admits: `platform_auditor`, `platform_operator`, or `platform_super_admin`. `none` when it can be called without an operator's session |
 | `publira.v1` | `Authentication: <value>.` | `required`: a request without a valid reader session is `unauthenticated`. `optional`: a guest is answered, a session changes the answer or what is recorded, and one that does not verify does not fail the call. `none`: the RPC verifies no session |
 
-An RPC that says `none` may still ask for another credential, such as a webhook's signature, a token from a mail, or the platform service token; its comment, or the comment on the field that carries the credential, says which.
+An RPC that says `none` may still ask for another credential, such as a webhook's signature, a token from a mail, or the platform service token; its comment, or the comment on the field that carries the credential, says which. An `optional` RPC may take one beside the session in the same way, as the catalog reads take a `preview_grant`.
 
 `TestEveryAdminRPCRequiresItsLevel`, `TestEveryPlatformRPCNamesItsMinimumRole`, and `TestEveryPublicRPCNamesItsAuthentication` in `server/api/` hold the line to what the server does, so a new RPC without one fails them.
 

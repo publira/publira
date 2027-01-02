@@ -610,6 +610,7 @@
         "series_unpublished": "シリーズ公開取り下げ",
         "series_deleted": "シリーズ削除",
         "series_translation_deleted": "シリーズの翻訳の削除",
+        "series_preview_grant_issued": "シリーズのプレビューの発行",
         "episode_created": "エピソード作成",
         "creator_created": "著者作成",
         "creator_updated": "著者更新",

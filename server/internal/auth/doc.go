@@ -18,7 +18,7 @@
 // image URL carries its credential in the [MediaTokenQueryParam] query
 // instead. Such a token says who is asking and nothing more: the image routes
 // decide what it opens on every request, and the eid claim limits it to the
-// one episode it was issued for. Three kinds are issued:
+// one episode it was issued for. Four kinds are issued:
 //
 //   - A reader's media token, which GetEpisodeDetail puts on the body image
 //     URLs of an episode the reader may view. It lives [MediaTokenTTL], and
@@ -41,4 +41,18 @@
 //     unlocks nothing on a tenant site, and does not pass to the admin API. On
 //     a console host the image routes check the tenant membership and the
 //     admin role each time, and never the publication state or the price.
+//   - The previewed media token, which an answer given under a preview grant
+//     carries on every episode image URL, the blurred previews included. It
+//     lives [MediaTokenTTL] and names the signed-in reader or
+//     [FreeEpisodeMediaSubject]. The image routes decide what it opens by the
+//     rules of the first two kinds, reading its episode as it will be once it
+//     is public, and no shared cache may keep what they answer.
+//
+// # Preview grants
+//
+// A series-preview token is the grant AdminSeriesService.IssueSeriesPreviewGrant
+// hands a member of staff: it names a tenant and one series, and the public
+// catalog reads that take it answer that series before it is public. It lives
+// [SeriesPreviewGrantTTL] and nothing revokes it. It opens no image by itself;
+// the answers it is presented for carry the previewed media token.
 package auth

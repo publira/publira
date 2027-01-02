@@ -821,7 +821,8 @@ func (s *apiServer) GetSeriesDetail(
 	if err != nil {
 		return nil, err
 	}
-	row, err := s.queriesFor(ctx).GetSeriesDetail(ctx, dbmodels.GetSeriesDetailParams{PublicID: req.PublicId, TenantID: tenant.ID, Surface: surface, Locale: readerLocale})
+	previewedSeriesID := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant)
+	row, previewed, err := s.readSeriesDetail(ctx, dbmodels.GetSeriesDetailParams{PublicID: req.PublicId, TenantID: tenant.ID, Surface: surface, Locale: readerLocale}, previewedSeriesID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "series not found")
@@ -950,6 +951,10 @@ func (s *apiServer) GetSeriesDetail(
 			setEpisodeStoreProduct(episode)
 		}
 	}
+	if previewed {
+		res.Previewed = true
+		markNoStorePrivate(ctx)
+	}
 
 	return res, nil
 }
@@ -987,7 +992,8 @@ func (s *apiServer) GetEpisodeDetail(
 	if err != nil {
 		return nil, err
 	}
-	row, err := s.queriesFor(ctx).GetPublishedEpisodeForTenant(ctx, dbmodels.GetPublishedEpisodeForTenantParams{TenantID: tenant.ID, PublicID: publicIDKey(req.PublicId), Surface: surface, Locale: readerLocale})
+	previewedSeriesID := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant)
+	row, reads, previewed, err := s.readEpisode(ctx, dbmodels.GetPublishedEpisodeForTenantParams{TenantID: tenant.ID, PublicID: publicIDKey(req.PublicId), Surface: surface, Locale: readerLocale}, previewedSeriesID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "episode not found")
@@ -1041,6 +1047,15 @@ func (s *apiServer) GetEpisodeDetail(
 	if err != nil {
 		return nil, err
 	}
+	// Under a preview grant one token takes the place of each of those the
+	// access would pick, since none of them opens an unpublished episode.
+	previewedToken := ""
+	if previewed {
+		previewedToken, err = s.previewedMediaToken(tenant.ID, row.ID, signedIn)
+		if err != nil {
+			return nil, s.internalError(ctx, "failed to issue previewed episode media token", err, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
+		}
+	}
 	switch access {
 	case publirav1.EpisodeAccess_EPISODE_ACCESS_FREE:
 		includeImages = true
@@ -1088,6 +1103,9 @@ func (s *apiServer) GetEpisodeDetail(
 		// A body the age rule stops is withheld the way a locked body is: no
 		// images, and no token to fetch them with.
 	}
+	if previewed {
+		mediaToken = previewedToken
+	}
 
 	series, err := protomapper.SeriesFromGetPublishedEpisodeForTenantRow(row)
 	if err != nil {
@@ -1100,11 +1118,11 @@ func (s *apiServer) GetEpisodeDetail(
 		}
 		series.EyeCatchImageVariants = variants[row.SeriesEyeCatchImageID.UUID]
 	}
-	neighborRows, err := s.publishedEpisodeNeighborRows(ctx, tenant.ID, surface, readerLocale, row)
+	neighborRows, err := s.publishedEpisodeNeighborRows(ctx, reads, tenant.ID, surface, readerLocale, row)
 	if err != nil {
 		return nil, err
 	}
-	nextFreeRow, hasNextFree, err := s.nextPublishedFreeEpisodeRow(ctx, tenant.ID, surface, readerLocale, row)
+	nextFreeRow, hasNextFree, err := s.nextPublishedFreeEpisodeRow(ctx, reads, tenant.ID, surface, readerLocale, row)
 	if err != nil {
 		return nil, err
 	}
@@ -1200,7 +1218,9 @@ func (s *apiServer) GetEpisodeDetail(
 		}
 		res.PreviewImages = make([]*publiratypesv1.EpisodeImage, 0, len(previews))
 		for _, preview := range previews {
-			res.PreviewImages = append(res.PreviewImages, protomapper.EpisodePreviewImageFromRow(images, preview))
+			mapped := protomapper.EpisodePreviewImageFromRow(images, preview)
+			mapped.ImageUrl = auth.WithMediaTokenQuery(mapped.ImageUrl, previewedToken)
+			res.PreviewImages = append(res.PreviewImages, mapped)
 		}
 	}
 	// The pages a locked episode opens as a preview are served the way a free
@@ -1216,6 +1236,9 @@ func (s *apiServer) GetEpisodeDetail(
 			token, tokenErr := s.freeBodyMediaToken(tenant, row.ID, bodyRule.minimumAge, reader)
 			if tokenErr != nil {
 				return nil, s.internalError(ctx, "failed to issue episode preview media token", tokenErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
+			}
+			if previewed {
+				token = previewedToken
 			}
 			puzzle, puzzleErr := s.deliversPagesAsPuzzles(ctx, tenant.ID)
 			if puzzleErr != nil {
@@ -1249,6 +1272,10 @@ func (s *apiServer) GetEpisodeDetail(
 		return nil, err
 	}
 	res.TipAmounts = tipAmounts
+	if previewed {
+		res.Previewed = true
+		markNoStorePrivate(ctx)
+	}
 
 	return res, nil
 }
@@ -1312,12 +1339,13 @@ func episodeEntitlementSourceFromGrantKind(kind string) (publirav1.EpisodeEntitl
 // for.
 func (s *apiServer) publishedEpisodeNeighborRows(
 	ctx context.Context,
+	reads catalogReads,
 	tenantID uuid.UUID,
 	surface string,
 	locale string,
 	row dbmodels.GetPublishedEpisodeForTenantRow,
 ) ([]dbmodels.ListPublishedEpisodeNeighborsForTenantRow, error) {
-	rows, err := s.queriesFor(ctx).ListPublishedEpisodeNeighborsForTenant(ctx, dbmodels.ListPublishedEpisodeNeighborsForTenantParams{
+	rows, err := reads.ListPublishedEpisodeNeighborsForTenant(ctx, dbmodels.ListPublishedEpisodeNeighborsForTenantParams{
 		TenantID:   tenantID,
 		Surface:    surface,
 		Locale:     locale,
@@ -1336,12 +1364,13 @@ func (s *apiServer) publishedEpisodeNeighborRows(
 // false when the rest of the series has none.
 func (s *apiServer) nextPublishedFreeEpisodeRow(
 	ctx context.Context,
+	reads catalogReads,
 	tenantID uuid.UUID,
 	surface string,
 	locale string,
 	row dbmodels.GetPublishedEpisodeForTenantRow,
 ) (dbmodels.GetNextPublishedFreeEpisodeForTenantRow, bool, error) {
-	next, err := s.queriesFor(ctx).GetNextPublishedFreeEpisodeForTenant(ctx, dbmodels.GetNextPublishedFreeEpisodeForTenantParams{
+	next, err := reads.GetNextPublishedFreeEpisodeForTenant(ctx, dbmodels.GetNextPublishedFreeEpisodeForTenantParams{
 		TenantID:   tenantID,
 		SeriesID:   row.SeriesID,
 		OrderIndex: row.OrderIndex,

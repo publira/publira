@@ -338,4 +338,17 @@ func TestDBReplicaReadsSeeWhatThePrimaryCommitted(t *testing.T) {
 		pg.ResumeReplay(t)
 		env.answeredOnStandby(t, seriesDetail(published.PublicID))
 	})
+
+	t.Run("a preview is read on the primary though the replica has caught up", func(t *testing.T) {
+		_, standby, err := env.answered(t, func() error {
+			_, err := client.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: at, PublicId: series.PublicID, Surface: web, PreviewGrant: previewGrant(t, tenant.ID, series.ID, time.Now())})
+			return err
+		})
+		if err != nil {
+			t.Fatalf("GetSeriesDetail: %v", err)
+		}
+		if len(standby) != 0 {
+			t.Fatalf("a previewed GetSeriesDetail ran %v on the replica", standby)
+		}
+	})
 }

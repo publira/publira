@@ -74,6 +74,10 @@ func readerClearsMinimumAge(tenant dbmodels.Tenant, minimumAge int, birthDate sq
 // full hour.
 const publicImageCacheControl = "public, max-age=3600"
 
+// privateImageCacheControl is what a body served on somebody's own credential,
+// or on a previewed media token, is served with: no shared cache may hold it.
+const privateImageCacheControl = "private, max-age=60"
+
 // publicImageMaxAgeSeconds is the ceiling above; freeWindowCacheControl never
 // exceeds it.
 const publicImageMaxAgeSeconds = 3600
@@ -114,6 +118,7 @@ type TenantScopedQuerier interface {
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImageByIDForTenantParams) (dbmodels.GetEpisodeImageByIDForTenantRow, error)
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams) (dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow, error)
 	episodeimagesettings.Querier
+	GetPreviewedEpisodeImageAccess(ctx context.Context, arg dbmodels.GetPreviewedEpisodeImageAccessParams) (dbmodels.GetPreviewedEpisodeImageAccessRow, error)
 	GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodePreviewImageByIDForTenantParams) (dbmodels.GetEpisodePreviewImageByIDForTenantRow, error)
 	GetUserByPublicID(ctx context.Context, arg dbmodels.GetUserByPublicIDParams) (dbmodels.User, error)
 	ListTenantUserRoles(ctx context.Context, arg dbmodels.ListTenantUserRolesParams) ([]string, error)
@@ -162,7 +167,8 @@ type VersionedStore interface {
 // Reads opens the tenant-scoped queries of the routes that read no credential,
 // the images anyone may be shown, and may answer them on a read replica of the
 // same login. The episode body route reads a reader's grant and opens Tenants
-// whatever Reads is. A nil Reads is Tenants.
+// whatever Reads is, and so does the preview route for a request carrying a
+// previewed media token. A nil Reads is Tenants.
 type SiteDB struct {
 	Pool     *sql.DB
 	Resolver ResolverQuerier
@@ -363,16 +369,17 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			MasterY:           access.MasterY,
 			MasterWidth:       access.MasterWidth,
 			MasterHeight:      access.MasterHeight,
-		}, pageCacheControl(r, puzzle, "private, max-age=60"), nil, puzzle)
+		}, pageCacheControl(r, puzzle, privateImageCacheControl), nil, puzzle)
 		return
 	}
 
 	var image storedImage
 	cacheControl := publicImageCacheControl
 	var cipher *imageCipher
+	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
 
 	if credential, ok := h.episodeImageCredential(r, tenant.ID); ok {
-		access, err := h.grantedEpisodeImage(ctx, tenantQueries, tenant, mediaID, credential.claims)
+		access, err := h.grantedEpisodeImage(ctx, tenantQueries, tenant, mediaID, credential.claims, previewedEpisodeID)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				http.Error(w, "image not found", http.StatusNotFound)
@@ -395,7 +402,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 				MasterWidth:       access.MasterWidth,
 				MasterHeight:      access.MasterHeight,
 			}
-			cacheControl = "private, max-age=60"
+			cacheControl = privateImageCacheControl
 			cipher = &imageCipher{rawToken: credential.rawToken, subject: credential.claims.Subject}
 		}
 	}
@@ -411,6 +418,11 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 				return
 			}
 			h.logRequestError(ctx, "failed to evaluate public image access", err, "media_id", mediaID.String())
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		if err := applyPreview(ctx, tenantQueries, tenant.ID, mediaID, publicAccess.EpisodeID, previewedEpisodeID, uuid.NullUUID{}, &publicAccess.IsPublished, &publicAccess.HasPublicAccess); err != nil {
+			h.logRequestError(ctx, "failed to evaluate previewed image access", err, "media_id", mediaID.String())
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -452,6 +464,9 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			// shared cache afterwards is a paid page being read for free, and
 			// the token that came with it still decrypts what is cached.
 			cacheControl = freeWindowCacheControl(publicAccess.FreeUntil.Time, time.Now())
+		}
+		if previewedEpisodeID.Valid {
+			cacheControl = privateImageCacheControl
 		}
 		// A free body leaves as ciphertext too, so what a page costs to
 		// extract does not depend on whether its episode is sold.
@@ -544,6 +559,49 @@ func (h *Handler) episodeImageCredential(r *http.Request, tenantID uuid.UUID) (*
 	return &imageCredential{claims: claims, rawToken: rawToken}, true
 }
 
+// previewedEpisodeID is the episode the request's media token opens under a
+// preview grant, and is not valid for a request with no such token. That one
+// episode is read as it will be once it is public, and every other rule still
+// applies to it.
+//
+// It reads the token from the URL alone: the API puts one on every image URL it
+// answers under a grant, and no other credential carries the claim.
+func (h *Handler) previewedEpisodeID(r *http.Request, tenantID uuid.UUID) uuid.NullUUID {
+	rawToken := strings.TrimSpace(r.URL.Query().Get(auth.MediaTokenQueryParam))
+	if rawToken == "" || h.tokens == nil {
+		return uuid.NullUUID{}
+	}
+	claims, err := h.tokens.Verify(rawToken, auth.AudienceMedia)
+	if err != nil || !claims.Previewed || claims.TenantID != tenantID.String() {
+		return uuid.NullUUID{}
+	}
+	episodeID, err := uuid.Parse(claims.EpisodeID)
+	if err != nil {
+		return uuid.NullUUID{}
+	}
+	return uuid.NullUUID{UUID: episodeID, Valid: true}
+}
+
+// applyPreview replaces isPublished and hasAccess, what an image query answered
+// of the page mediaID for this moment, with what the page opens to userID once
+// its episode is public, when that episode is the one the request previews. An
+// invalid userID is a guest.
+func applyPreview(ctx context.Context, tenantQueries TenantScopedQuerier, tenantID, mediaID, episodeID uuid.UUID, previewedEpisodeID, userID uuid.NullUUID, isPublished, hasAccess *bool) error {
+	if !previewedEpisodeID.Valid || previewedEpisodeID.UUID != episodeID {
+		return nil
+	}
+	access, err := tenantQueries.GetPreviewedEpisodeImageAccess(ctx, dbmodels.GetPreviewedEpisodeImageAccessParams{
+		TenantID: tenantID,
+		ImageID:  mediaID,
+		UserID:   userID,
+	})
+	if err != nil {
+		return err
+	}
+	*isPublished, *hasAccess = access.IsShown, access.HasAccess
+	return nil
+}
+
 // grantedEpisodeImage evaluates a verified credential against one image. A nil
 // row with a nil error means the credential unlocks nothing here — an unknown,
 // disabled, or password-rotated user, a session signed out of, an unpublished episode, no grant, or a
@@ -555,6 +613,7 @@ func (h *Handler) grantedEpisodeImage(
 	tenant dbmodels.Tenant,
 	mediaID uuid.UUID,
 	claims *auth.AccessTokenClaims,
+	previewedEpisodeID uuid.NullUUID,
 ) (*dbmodels.GetEpisodeImageAccessByIDForUserRow, error) {
 	user, err := h.activeUserForClaims(ctx, tenantQueries, tenant.ID, claims)
 	if err != nil {
@@ -577,6 +636,9 @@ func (h *Handler) grantedEpisodeImage(
 	// link from covering the reader's whole library until it expires.
 	if claims.EpisodeID != "" && claims.EpisodeID != access.EpisodeID.String() {
 		return nil, nil
+	}
+	if err := applyPreview(ctx, tenantQueries, tenant.ID, mediaID, access.EpisodeID, previewedEpisodeID, uuid.NullUUID{UUID: user.ID, Valid: true}, &access.IsPublished, &access.HasAccess); err != nil {
+		return nil, err
 	}
 	if !access.IsPublished || !access.HasAccess {
 		return nil, nil
@@ -1385,8 +1447,8 @@ func (h *Handler) tenantQueries(ctx context.Context, adminHost bool, tenantID uu
 	return h.site(adminHost).Tenants.ForTenant(ctx, tenantID)
 }
 
-// readQueries is tenantQueries for a route that reads no credential, which may
-// be answered on the site's read replica.
+// readQueries is tenantQueries for a request that carries no credential, which
+// may be answered on the site's read replica.
 func (h *Handler) readQueries(ctx context.Context, adminHost bool, tenantID uuid.UUID) (TenantScopedQuerier, func(), error) {
 	site := h.site(adminHost)
 	if site.Reads == nil {

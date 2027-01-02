@@ -70,6 +70,12 @@ const seriesActionName = (action: string) => {
       );
     }
 
+    case "series_preview_grant_issued": {
+      return (
+        <Message message="admin.audit.actions.series_preview_grant_issued" />
+      );
+    }
+
     default: {
       return null;
     }

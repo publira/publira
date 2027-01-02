@@ -356,6 +356,9 @@ type CatalogServiceClient interface {
 	// reader may open.
 	// Authentication: none.
 	ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error)
+	// Returns only a currently published series, unless the request carries a
+	// preview_grant for it. An unpublished, cross-tenant, or missing series, and
+	// one the calling surface may not show, are all surfaced as not_found.
 	// Authentication: none.
 	GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error)
 	// The access state GetEpisodeDetail would answer for each published episode
@@ -363,13 +366,15 @@ type CatalogServiceClient interface {
 	// read stays the same for every reader. A caller whose bearer this server
 	// cannot verify is answered as a guest. Unpublished, cross-tenant, and
 	// missing series, and a series the calling surface may not show, are all
-	// surfaced as not_found.
+	// surfaced as not_found. A preview_grant answers the series it names before
+	// it is published.
 	// Authentication: optional.
 	GetSeriesEpisodeAccess(context.Context, *v1.GetSeriesEpisodeAccessRequest) (*v1.GetSeriesEpisodeAccessResponse, error)
 	// Returns only currently published episodes in the requested tenant.
 	// Unpublished, cross-tenant, and missing episodes, and an episode the calling
 	// surface may not show, are all surfaced as not_found to prevent content
-	// existence leakage.
+	// existence leakage. A preview_grant answers the episodes of the series it
+	// names before they are published.
 	// Authentication: optional.
 	GetEpisodeDetail(context.Context, *v1.GetEpisodeDetailRequest) (*v1.GetEpisodeDetailResponse, error)
 	// Authentication: none.
@@ -513,6 +518,9 @@ type CatalogServiceHandler interface {
 	// reader may open.
 	// Authentication: none.
 	ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error)
+	// Returns only a currently published series, unless the request carries a
+	// preview_grant for it. An unpublished, cross-tenant, or missing series, and
+	// one the calling surface may not show, are all surfaced as not_found.
 	// Authentication: none.
 	GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error)
 	// The access state GetEpisodeDetail would answer for each published episode
@@ -520,13 +528,15 @@ type CatalogServiceHandler interface {
 	// read stays the same for every reader. A caller whose bearer this server
 	// cannot verify is answered as a guest. Unpublished, cross-tenant, and
 	// missing series, and a series the calling surface may not show, are all
-	// surfaced as not_found.
+	// surfaced as not_found. A preview_grant answers the series it names before
+	// it is published.
 	// Authentication: optional.
 	GetSeriesEpisodeAccess(context.Context, *v1.GetSeriesEpisodeAccessRequest) (*v1.GetSeriesEpisodeAccessResponse, error)
 	// Returns only currently published episodes in the requested tenant.
 	// Unpublished, cross-tenant, and missing episodes, and an episode the calling
 	// surface may not show, are all surfaced as not_found to prevent content
-	// existence leakage.
+	// existence leakage. A preview_grant answers the episodes of the series it
+	// names before they are published.
 	// Authentication: optional.
 	GetEpisodeDetail(context.Context, *v1.GetEpisodeDetailRequest) (*v1.GetEpisodeDetailResponse, error)
 	// Authentication: none.

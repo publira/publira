@@ -842,12 +842,14 @@ class GetSeriesDetailRequest extends $pb.GeneratedMessage {
     $core.String? publicId,
     $0.ClientSurface? surface,
     $core.String? locale,
+    $core.String? previewGrant,
   }) {
     final result = GetSeriesDetailRequest._();
     if (tenant != null) result.tenant = tenant;
     if (publicId != null) result.publicId = publicId;
     if (surface != null) result.surface = surface;
     if (locale != null) result.locale = locale;
+    if (previewGrant != null) result.previewGrant = previewGrant;
     return result;
   }
 
@@ -870,6 +872,7 @@ class GetSeriesDetailRequest extends $pb.GeneratedMessage {
     ..aE<$0.ClientSurface>(3, _omitFieldNames ? '' : 'surface',
         enumValues: $0.ClientSurface.values)
     ..aOS(4, _omitFieldNames ? '' : 'locale')
+    ..aOS(5, _omitFieldNames ? '' : 'previewGrant')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -937,6 +940,20 @@ class GetSeriesDetailRequest extends $pb.GeneratedMessage {
   $core.bool hasLocale() => $_has(3);
   @$pb.TagNumber(4)
   void clearLocale() => $_clearField(4);
+
+  /// A grant AdminSeriesService.IssueSeriesPreviewGrant issued for this series.
+  /// With a valid one the series and its episodes are answered whatever their
+  /// publication state, and nothing is recorded for the request. One that is
+  /// expired, malformed, or for another series or tenant is ignored, and the
+  /// answer is the one given without it.
+  @$pb.TagNumber(5)
+  $core.String get previewGrant => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set previewGrant($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPreviewGrant() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPreviewGrant() => $_clearField(5);
 }
 
 /// A series' wait-for-free rule as a reader is told it: a signed-in reader may
@@ -1045,6 +1062,7 @@ class GetSeriesDetailResponse extends $pb.GeneratedMessage {
     WaitFreeRule? waitFree,
     $core.Iterable<$core.String>? publishedLocales,
     $core.Iterable<$0.Volume>? volumes,
+    $core.bool? previewed,
   }) {
     final result = GetSeriesDetailResponse._();
     if (series != null) result.series = series;
@@ -1056,6 +1074,7 @@ class GetSeriesDetailResponse extends $pb.GeneratedMessage {
     if (publishedLocales != null)
       result.publishedLocales.addAll(publishedLocales);
     if (volumes != null) result.volumes.addAll(volumes);
+    if (previewed != null) result.previewed = previewed;
     return result;
   }
 
@@ -1084,6 +1103,7 @@ class GetSeriesDetailResponse extends $pb.GeneratedMessage {
     ..pPS(6, _omitFieldNames ? '' : 'publishedLocales')
     ..pPM<$0.Volume>(7, _omitFieldNames ? '' : 'volumes',
         subBuilder: $0.Volume.$_createMessage)
+    ..aOB(9, _omitFieldNames ? '' : 'previewed')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1186,6 +1206,18 @@ class GetSeriesDetailResponse extends $pb.GeneratedMessage {
   /// holds, which GetSeriesEpisodeAccess reports as entitled.
   @$pb.TagNumber(7)
   $pb.PbList<$0.Volume> get volumes => $_getList(6);
+
+  /// Whether the request's preview_grant was accepted, so that a client knows to
+  /// mark the page as a preview and keep it to itself. It is true on a series
+  /// that is public too.
+  @$pb.TagNumber(9)
+  $core.bool get previewed => $_getBF(7);
+  @$pb.TagNumber(9)
+  set previewed($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(9)
+  $core.bool hasPreviewed() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearPreviewed() => $_clearField(9);
 }
 
 class GetSeriesEpisodeAccessRequest extends $pb.GeneratedMessage {
@@ -1193,11 +1225,13 @@ class GetSeriesEpisodeAccessRequest extends $pb.GeneratedMessage {
     $0.TenantContext? tenant,
     $0.ClientSurface? surface,
     $core.String? seriesId,
+    $core.String? previewGrant,
   }) {
     final result = GetSeriesEpisodeAccessRequest._();
     if (tenant != null) result.tenant = tenant;
     if (surface != null) result.surface = surface;
     if (seriesId != null) result.seriesId = seriesId;
+    if (previewGrant != null) result.previewGrant = previewGrant;
     return result;
   }
 
@@ -1219,6 +1253,7 @@ class GetSeriesEpisodeAccessRequest extends $pb.GeneratedMessage {
     ..aE<$0.ClientSurface>(3, _omitFieldNames ? '' : 'surface',
         enumValues: $0.ClientSurface.values)
     ..aOS(4, _omitFieldNames ? '' : 'seriesId')
+    ..aOS(5, _omitFieldNames ? '' : 'previewGrant')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1278,6 +1313,16 @@ class GetSeriesEpisodeAccessRequest extends $pb.GeneratedMessage {
   $core.bool hasSeriesId() => $_has(2);
   @$pb.TagNumber(4)
   void clearSeriesId() => $_clearField(4);
+
+  /// As GetSeriesDetailRequest.preview_grant.
+  @$pb.TagNumber(5)
+  $core.String get previewGrant => $_getSZ(3);
+  @$pb.TagNumber(5)
+  set previewGrant($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPreviewGrant() => $_has(3);
+  @$pb.TagNumber(5)
+  void clearPreviewGrant() => $_clearField(5);
 }
 
 /// What the caller may do with one published episode's body.
@@ -1458,8 +1503,7 @@ class GetSeriesEpisodeAccessResponse extends $pb.GeneratedMessage {
           GetSeriesEpisodeAccessResponse.$_createMessage);
   static GetSeriesEpisodeAccessResponse? _defaultInstance;
 
-  /// Every published episode of the series, in the order GetSeriesDetail lists
-  /// them.
+  /// Every episode of the series GetSeriesDetail lists, in its order.
   @$pb.TagNumber(1)
   $pb.PbList<SeriesEpisodeAccess> get episodes => $_getList(0);
 
@@ -1590,12 +1634,14 @@ class GetEpisodeDetailRequest extends $pb.GeneratedMessage {
     $core.String? publicId,
     $0.ClientSurface? surface,
     $core.String? locale,
+    $core.String? previewGrant,
   }) {
     final result = GetEpisodeDetailRequest._();
     if (tenant != null) result.tenant = tenant;
     if (publicId != null) result.publicId = publicId;
     if (surface != null) result.surface = surface;
     if (locale != null) result.locale = locale;
+    if (previewGrant != null) result.previewGrant = previewGrant;
     return result;
   }
 
@@ -1618,6 +1664,7 @@ class GetEpisodeDetailRequest extends $pb.GeneratedMessage {
     ..aE<$0.ClientSurface>(3, _omitFieldNames ? '' : 'surface',
         enumValues: $0.ClientSurface.values)
     ..aOS(4, _omitFieldNames ? '' : 'locale')
+    ..aOS(5, _omitFieldNames ? '' : 'previewGrant')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1685,6 +1732,18 @@ class GetEpisodeDetailRequest extends $pb.GeneratedMessage {
   $core.bool hasLocale() => $_has(3);
   @$pb.TagNumber(4)
   void clearLocale() => $_clearField(4);
+
+  /// As GetSeriesDetailRequest.preview_grant, for the series the episode
+  /// belongs to. The image URLs of an answer given under a grant carry a media
+  /// token of their own, preview_images included, and work for minutes.
+  @$pb.TagNumber(5)
+  $core.String get previewGrant => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set previewGrant($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPreviewGrant() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPreviewGrant() => $_clearField(5);
 }
 
 /// A published episode of the series being read that the episode detail links
@@ -1894,6 +1953,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
     $core.String? entitlementEndsAt,
     $0.EpisodeText? text,
     $0.EpisodeText? previewText,
+    $core.bool? previewed,
   }) {
     final result = GetEpisodeDetailResponse._();
     if (episode != null) result.episode = episode;
@@ -1913,6 +1973,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
     if (entitlementEndsAt != null) result.entitlementEndsAt = entitlementEndsAt;
     if (text != null) result.text = text;
     if (previewText != null) result.previewText = previewText;
+    if (previewed != null) result.previewed = previewed;
     return result;
   }
 
@@ -1958,6 +2019,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
         subBuilder: $0.EpisodeText.$_createMessage)
     ..aOM<$0.EpisodeText>(16, _omitFieldNames ? '' : 'previewText',
         subBuilder: $0.EpisodeText.$_createMessage)
+    ..aOB(17, _omitFieldNames ? '' : 'previewed')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2042,8 +2104,9 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   /// The published episodes either side of this one in the same series, by
   /// order_index and then id, which is the order the series detail lists them
   /// in. Unset at the ends of the series, and both unset when the series has
-  /// this episode alone. A draft or scheduled episode is never one of them, so
-  /// the pair moves as episodes are published, reordered, or taken down.
+  /// this episode alone. A draft or scheduled episode is never one of them
+  /// without a preview_grant, so the pair moves as episodes are published,
+  /// reordered, or taken down.
   @$pb.TagNumber(6)
   EpisodeNeighbor get previousEpisode => $_getN(5);
   @$pb.TagNumber(6)
@@ -2084,11 +2147,11 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   ///
   /// The blur is the server's, applied before the image leaves it, so what a
   /// client holds is the rendition and never the page: a client draws it as it
-  /// comes and adds no blur of its own. Each image_url needs no token and is
-  /// the same for every reader. width and height are the rendition's own,
-  /// which keeps the page's aspect ratio and is far smaller than the page;
-  /// file_size_bytes is 0, since the rendition is rendered on request and its
-  /// size is not known until then.
+  /// comes and adds no blur of its own. Without a preview_grant each image_url
+  /// needs no token and is the same for every reader. width and height are the
+  /// rendition's own, which keeps the page's aspect ratio and is far smaller
+  /// than the page; file_size_bytes is 0, since the rendition is rendered on
+  /// request and its size is not known until then.
   @$pb.TagNumber(9)
   $pb.PbList<$0.EpisodeImage> get previewImages => $_getList(8);
 
@@ -2191,6 +2254,16 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   void clearPreviewText() => $_clearField(16);
   @$pb.TagNumber(16)
   $0.EpisodeText ensurePreviewText() => $_ensure(15);
+
+  /// As GetSeriesDetailResponse.previewed.
+  @$pb.TagNumber(17)
+  $core.bool get previewed => $_getBF(16);
+  @$pb.TagNumber(17)
+  set previewed($core.bool value) => $_setBool(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasPreviewed() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearPreviewed() => $_clearField(17);
 }
 
 /// A creator that currently has at least one published series.
@@ -13763,6 +13836,9 @@ class CatalogServiceApi {
       _client.invoke<ListPublishedEpisodesResponse>(ctx, 'CatalogService',
           'ListPublishedEpisodes', request, ListPublishedEpisodesResponse());
 
+  /// Returns only a currently published series, unless the request carries a
+  /// preview_grant for it. An unpublished, cross-tenant, or missing series, and
+  /// one the calling surface may not show, are all surfaced as not_found.
   /// Authentication: none.
   $async.Future<GetSeriesDetailResponse> getSeriesDetail(
           $pb.ClientContext? ctx, GetSeriesDetailRequest request) =>
@@ -13774,7 +13850,8 @@ class CatalogServiceApi {
   /// read stays the same for every reader. A caller whose bearer this server
   /// cannot verify is answered as a guest. Unpublished, cross-tenant, and
   /// missing series, and a series the calling surface may not show, are all
-  /// surfaced as not_found.
+  /// surfaced as not_found. A preview_grant answers the series it names before
+  /// it is published.
   /// Authentication: optional.
   $async.Future<GetSeriesEpisodeAccessResponse> getSeriesEpisodeAccess(
           $pb.ClientContext? ctx, GetSeriesEpisodeAccessRequest request) =>
@@ -13784,7 +13861,8 @@ class CatalogServiceApi {
   /// Returns only currently published episodes in the requested tenant.
   /// Unpublished, cross-tenant, and missing episodes, and an episode the calling
   /// surface may not show, are all surfaced as not_found to prevent content
-  /// existence leakage.
+  /// existence leakage. A preview_grant answers the episodes of the series it
+  /// names before they are published.
   /// Authentication: optional.
   $async.Future<GetEpisodeDetailResponse> getEpisodeDetail(
           $pb.ClientContext? ctx, GetEpisodeDetailRequest request) =>

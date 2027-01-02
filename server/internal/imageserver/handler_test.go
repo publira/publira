@@ -289,6 +289,10 @@ func (s stubTenantQueries) GetEpisodeImagePublicAccessByIDForTenant(context.Cont
 	return s.public, s.publicErr
 }
 
+func (stubTenantQueries) GetPreviewedEpisodeImageAccess(context.Context, dbmodels.GetPreviewedEpisodeImageAccessParams) (dbmodels.GetPreviewedEpisodeImageAccessRow, error) {
+	return dbmodels.GetPreviewedEpisodeImageAccessRow{}, nil
+}
+
 // GetEpisodePreviewImageByIDForTenant answers for the one page it holds and
 // for no other, which is what the real query does for a page past the opening
 // ones: that page is no row at all.

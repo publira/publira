@@ -26,15 +26,17 @@ const episodePreviewRendition = "episode-preview/v1"
 // opening pages: the blurred, downscaled rendition GetEpisodeDetail offers in
 // place of a body the reader may not open.
 //
-// It reads no credential and applies neither the price nor the tenant's age
-// rule, since the rendition is unreadable by construction: anyone who may see
-// the episode at all may hold it, so it leaves in plaintext under a shared
-// cache entry. What it does keep to is the opening pages — a later page is
-// not found — so the route is not a way through a whole body, however blurred.
+// It applies neither the price nor the tenant's age rule, since the rendition
+// is unreadable by construction: anyone who may see the episode at all may hold
+// it, so it leaves in plaintext under a shared cache entry. The one credential
+// it reads is the previewed media token, which shows the episode before it is
+// public and keeps the response out of shared caches. What it does keep to is
+// the opening pages — a later page is not found — so the route is not a way
+// through a whole body, however blurred.
 //
-// Query parameters are ignored. The rendition is one size, so `w` and `h` have
-// nothing to choose between, and passing them on to a converter would be a way
-// to ask for a larger one.
+// Every other query parameter is ignored. The rendition is one size, so `w` and
+// `h` have nothing to choose between, and passing them on to a converter would
+// be a way to ask for a larger one.
 func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -49,7 +51,14 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
+	// A preview is read on the primary, as the API reads the one its token
+	// came with.
+	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
+	openQueries := h.readQueries
+	if previewedEpisodeID.Valid {
+		openQueries = h.tenantQueries
+	}
+	tenantQueries, cleanup, err := openQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
 		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -71,6 +80,14 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
+	// The rendition is open to whoever may see the episode, so the access to
+	// the page itself is not asked about.
+	var pageAccess bool
+	if err := applyPreview(ctx, tenantQueries, tenant.ID, mediaID, page.EpisodeID, previewedEpisodeID, uuid.NullUUID{}, &page.IsPublished, &pageAccess); err != nil {
+		h.logRequestError(ctx, "failed to evaluate previewed image access", err, "media_id", mediaID.String())
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 	if !page.IsPublished {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
@@ -82,13 +99,17 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.servePreview(w, r, adminHost, page.ObjectKey)
+	cacheControl := publicImageCacheControl
+	if previewedEpisodeID.Valid {
+		cacheControl = privateImageCacheControl
+	}
+	h.servePreview(w, r, adminHost, page.ObjectKey, cacheControl)
 }
 
 // servePreview answers with the preview rendered from objectKey, rendering it
 // on a cache miss, through the image processing service when there is one, and
 // keeping the result in the cache the converted renditions share.
-func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost bool, objectKey string) {
+func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost bool, objectKey, cacheControl string) {
 	ctx := r.Context()
 	objects := h.site(adminHost).Objects
 
@@ -98,11 +119,11 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	}
 	key := imagecachekey.Entry(objectKey, previewCacheKey(h.previewRendition(), storeVersion, objectKey))
 	if entry, ok := h.cache.Get(ctx, key); ok {
-		writeImage(w, entry.ContentType, publicImageCacheControl, "hit", http.StatusOK, entry.Data)
+		writeImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data)
 		return
 	}
 	if h.processor != nil {
-		h.serveProcessedPreview(w, r, objects, objectKey, key)
+		h.serveProcessedPreview(w, r, objects, objectKey, key, cacheControl)
 		return
 	}
 
@@ -140,7 +161,7 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	}
 
 	h.cache.Set(ctx, key, CacheEntry{ContentType: preview.ContentType, Data: preview.Data})
-	writeImage(w, preview.ContentType, publicImageCacheControl, "miss", http.StatusOK, preview.Data)
+	writeImage(w, preview.ContentType, cacheControl, "miss", http.StatusOK, preview.Data)
 }
 
 // previewRendition names what renders the preview; see [previewCacheKey].

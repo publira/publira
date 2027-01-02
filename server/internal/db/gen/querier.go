@@ -1540,6 +1540,8 @@ type Querier interface {
 	GetMySubscription(ctx context.Context, arg GetMySubscriptionParams) (GetMySubscriptionRow, error)
 	// One subscription of the reader's, shaped as GetMySubscription answers it.
 	GetMySubscriptionByID(ctx context.Context, arg GetMySubscriptionByIDParams) (GetMySubscriptionByIDRow, error)
+	// GetNextPublishedFreeEpisodeForTenant, previewed.
+	GetNextPreviewedFreeEpisodeForTenant(ctx context.Context, arg GetNextPreviewedFreeEpisodeForTenantParams) (GetNextPreviewedFreeEpisodeForTenantRow, error)
 	// The first published episode after one episode in its own series whose body
 	// is public at the moment of the read: priced at 0, or inside an open free
 	// window, which is what published_free_episodes answers. It is where a reader
@@ -1631,6 +1633,32 @@ type Querier interface {
 	GetPlatformUserPasswordResetTokenByHash(ctx context.Context, tokenHash string) (PlatformUserPasswordResetToken, error)
 	// Returns no rows until the server has generated a key pair.
 	GetPlatformWebPushConfig(ctx context.Context) (PlatformWebpushConfig, error)
+	// GetPublishedEpisodeForTenant, previewed.
+	GetPreviewedEpisodeForTenant(ctx context.Context, arg GetPreviewedEpisodeForTenantParams) (GetPreviewedEpisodeForTenantRow, error)
+	// What a previewed media token opens of one page, which image-server reads in
+	// place of the publication state and the access the image queries answer for
+	// this moment: whether any surface will show the episode, and whether the page
+	// will be open to the reader, or to a guest with a NULL user_id, once it is
+	// public. A free window open now and closed by then opens nothing.
+	GetPreviewedEpisodeImageAccess(ctx context.Context, arg GetPreviewedEpisodeImageAccessParams) (GetPreviewedEpisodeImageAccessRow, error)
+	// GetPublishedSeriesAgeRating, previewed.
+	GetPreviewedSeriesAgeRating(ctx context.Context, arg GetPreviewedSeriesAgeRatingParams) (GetPreviewedSeriesAgeRatingRow, error)
+	// The reads of the series page and the episode page as a preview grant answers
+	// them. Each is the published query it names with four relations exchanged, so
+	// that a draft or a scheduled episode is answered with the terms it will open
+	// on, and TestPreviewedQueriesAreThePublishedOnes fails when the two differ in
+	// anything else. The comments are on the published query.
+	//
+	// They are queries of their own rather than a branch in the published ones,
+	// which every reader's page load runs: with the branch, Postgres read hundreds
+	// of times more for them on a database whose statistics it had not gathered.
+	//
+	// None of them asks whether anything is published. A caller runs one only for
+	// the series a grant names, and drops a row of any other series.
+	// GetSeriesDetail, previewed.
+	GetPreviewedSeriesDetail(ctx context.Context, arg GetPreviewedSeriesDetailParams) (GetPreviewedSeriesDetailRow, error)
+	// GetSeriesForRemainderSale, previewed.
+	GetPreviewedSeriesForRemainderSale(ctx context.Context, arg GetPreviewedSeriesForRemainderSaleParams) (GetPreviewedSeriesForRemainderSaleRow, error)
 	// The code a reader typed, matched without regard to case among the tenant's
 	// codes that are not deleted, with what it has been redeemed so far: in all,
 	// and by the reader asking. Whether it applies to the episode or the volume
@@ -3450,6 +3478,12 @@ type Querier interface {
 	ListPlatformOperatorsDesc(ctx context.Context, arg ListPlatformOperatorsDescParams) ([]ListPlatformOperatorsDescRow, error)
 	ListPlatformUserIdentities(ctx context.Context, platformUserID uuid.UUID) ([]PlatformUserIdentity, error)
 	ListPlatformUserRoles(ctx context.Context, platformUserID uuid.UUID) ([]string, error)
+	// ListPublishedEpisodeAccessInSeries, previewed.
+	ListPreviewedEpisodeAccessInSeries(ctx context.Context, arg ListPreviewedEpisodeAccessInSeriesParams) ([]ListPreviewedEpisodeAccessInSeriesRow, error)
+	// ListPublishedEpisodeNeighborsForTenant, previewed.
+	ListPreviewedEpisodeNeighborsForTenant(ctx context.Context, arg ListPreviewedEpisodeNeighborsForTenantParams) ([]ListPreviewedEpisodeNeighborsForTenantRow, error)
+	// ListSeriesRemainderEpisodes, previewed.
+	ListPreviewedSeriesRemainderEpisodes(ctx context.Context, arg ListPreviewedSeriesRemainderEpisodesParams) ([]ListPreviewedSeriesRemainderEpisodesRow, error)
 	// ListPromotionCodeIDsDesc read backwards, for the page before a token.
 	ListPromotionCodeIDsAsc(ctx context.Context, arg ListPromotionCodeIDsAscParams) ([]ListPromotionCodeIDsAscRow, error)
 	// The keyset of ListPromotionCodes, newest first, over the codes not deleted.
