@@ -21,7 +21,7 @@ import (
 // stores.
 func platformConfigRowWithHelpLink(mode string, base any, revision int64, now time.Time) *sqlmock.Rows {
 	return sqlmock.NewRows(platformConfigColumns()).
-		AddRow(true, "Europe/Berlin", "ja", now, now, revision, testPlatformCurrency, mode, base)
+		AddRow(true, "Europe/Berlin", "ja", now, now, revision, testPlatformCurrency, mode, base, nil)
 }
 
 func TestGetPlatformSettingsAnswersTheHelpLinkPolicy(t *testing.T) {
@@ -90,7 +90,7 @@ func TestUpdatePlatformSettingsSavesTheHelpLinkPolicy(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRowWithHelpLink("official", nil, 2, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-		WithArgs("Europe/Berlin", "ja", testPlatformCurrency, "custom", "/help").
+		WithArgs("Europe/Berlin", "ja", testPlatformCurrency, "custom", "/help", nil).
 		WillReturnRows(platformConfigRowWithHelpLink("custom", "/help", 3, now))
 	expectDefaultCurrencyLock(mock, false)
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
@@ -133,7 +133,7 @@ func TestUpdatePlatformSettingsKeepsTheStoredHelpLinkPolicy(t *testing.T) {
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 				WillReturnRows(platformConfigRowWithHelpLink("custom", "https://docs.example.com", 2, now))
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-				WithArgs("UTC", "ja", testPlatformCurrency, "custom", "https://docs.example.com").
+				WithArgs("UTC", "ja", testPlatformCurrency, "custom", "https://docs.example.com", nil).
 				WillReturnRows(platformConfigRowWithHelpLink("custom", "https://docs.example.com", 3, now))
 			expectDefaultCurrencyLock(mock, false)
 			expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
@@ -162,7 +162,7 @@ func TestUpdatePlatformSettingsClearsTheBaseOutsideTheCustomMode(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRowWithHelpLink("custom", "/help", 2, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-		WithArgs("Europe/Berlin", "ja", testPlatformCurrency, "disabled", nil).
+		WithArgs("Europe/Berlin", "ja", testPlatformCurrency, "disabled", nil, nil).
 		WillReturnRows(platformConfigRowWithHelpLink("disabled", nil, 3, now))
 	expectDefaultCurrencyLock(mock, false)
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")

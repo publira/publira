@@ -890,6 +890,7 @@ type PlatformConfig struct {
 	DefaultCurrency string         `json:"default_currency"`
 	HelpLinkMode    string         `json:"help_link_mode"`
 	HelpLinkBaseUrl sql.NullString `json:"help_link_base_url"`
+	ConsoleName     sql.NullString `json:"console_name"`
 }
 
 type PlatformMailEventConfig struct {

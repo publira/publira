@@ -126,6 +126,22 @@ func (c *emailComposer) from(brand string) {
 	c.lines = append(c.lines, brand)
 }
 
+// platformConsole is the value the copy of a mail to an operator names the
+// Platform Console with. Empty is no name, and the catalog's own stands.
+func (c *emailComposer) platformConsole() map[string]any {
+	return map[string]any{"console_name": c.value("console_name")}
+}
+
+// fromPlatformConsole is from for a mail to an operator: the console's name,
+// or Publira while it has none.
+func (c *emailComposer) fromPlatformConsole() {
+	if name := c.value("console_name"); name != "" {
+		c.from(name)
+		return
+	}
+	c.from(c.message("email.layout.brand", nil))
+}
+
 // setSubject words the subject line. A title a tenant wrote may span lines,
 // and a header holds one, so each break and the spaces around it become one
 // space; the lines of the mail keep the title as it was written.
@@ -817,11 +833,12 @@ func adminConsolePasswordChangedNoticeCopy(c *emailComposer) {
 }
 
 func platformConsolePasswordResetCopy(c *emailComposer) {
+	console := c.platformConsole()
 	resetURL := c.value("reset_url")
-	c.setSubject("email.platform_console_password_reset.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_password_reset.heading", nil)
-	c.line("email.platform_console_password_reset.intro", nil)
+	c.setSubject("email.platform_console_password_reset.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_password_reset.heading", console)
+	c.line("email.platform_console_password_reset.intro", console)
 	c.line("email.platform_console_password_reset.body", nil)
 	c.linkLine("email.platform_console_password_reset.action", nil, resetURL)
 	c.line("email.platform_console_password_reset.expires", map[string]any{"expires_at": c.instant("expires_at")})
@@ -830,11 +847,12 @@ func platformConsolePasswordResetCopy(c *emailComposer) {
 }
 
 func platformConsoleOperatorAddedCopy(c *emailComposer) {
+	console := c.platformConsole()
 	setPasswordURL := c.value("set_password_url")
-	c.setSubject("email.platform_console_operator_added.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_operator_added.heading", nil)
-	c.line("email.platform_console_operator_added.intro", nil)
+	c.setSubject("email.platform_console_operator_added.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_operator_added.heading", console)
+	c.line("email.platform_console_operator_added.intro", console)
 	c.line("email.platform_console_operator_added.body", nil)
 	c.linkLine("email.platform_console_operator_added.action", nil, setPasswordURL)
 	c.line("email.platform_console_operator_added.expires", map[string]any{"expires_at": c.instant("expires_at")})
@@ -844,23 +862,25 @@ func platformConsoleOperatorAddedCopy(c *emailComposer) {
 }
 
 func platformConsoleOperatorRoleGrantedCopy(c *emailComposer) {
+	console := c.platformConsole()
 	signInURL := c.value("sign_in_url")
-	c.setSubject("email.platform_console_operator_role_granted.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_operator_role_granted.heading", nil)
-	c.line("email.platform_console_operator_role_granted.body", nil)
-	c.linkLine("email.platform_console_operator_role_granted.action", nil, signInURL)
+	c.setSubject("email.platform_console_operator_role_granted.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_operator_role_granted.heading", console)
+	c.line("email.platform_console_operator_role_granted.body", console)
+	c.linkLine("email.platform_console_operator_role_granted.action", console, signInURL)
 	c.line("email.platform_console_operator_role_granted.password_help", nil)
 	c.line("email.platform_console_operator_role_granted.ignore", nil)
 	c.linkLine("email.platform_console_operator_role_granted.fallback_link", nil, signInURL)
 }
 
 func platformConsoleEmailChangeConfirmationCopy(c *emailComposer) {
+	console := c.platformConsole()
 	confirmURL := c.value("confirm_url")
-	c.setSubject("email.platform_console_email_change_confirmation.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_email_change_confirmation.heading", nil)
-	c.line("email.platform_console_email_change_confirmation.intro", nil)
+	c.setSubject("email.platform_console_email_change_confirmation.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_email_change_confirmation.heading", console)
+	c.line("email.platform_console_email_change_confirmation.intro", console)
 	if c.value("recipient_kind") == "current_email" {
 		c.line("email.platform_console_email_change_confirmation.body_current_email", nil)
 	} else {
@@ -875,21 +895,23 @@ func platformConsoleEmailChangeConfirmationCopy(c *emailComposer) {
 }
 
 func platformConsoleEmailChangedNoticeCopy(c *emailComposer) {
-	c.setSubject("email.platform_console_email_changed_notice.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_email_changed_notice.heading", nil)
-	c.line("email.platform_console_email_changed_notice.body", nil)
+	console := c.platformConsole()
+	c.setSubject("email.platform_console_email_changed_notice.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_email_changed_notice.heading", console)
+	c.line("email.platform_console_email_changed_notice.body", console)
 	c.line("email.platform_console_email_changed_notice.previous_email", map[string]any{"previous_email": c.value("previous_email")})
 	c.line("email.platform_console_email_changed_notice.new_email", map[string]any{"new_email": c.value("new_email")})
 	c.line("email.platform_console_email_changed_notice.warning", nil)
 }
 
 func platformConsolePasswordChangedNoticeCopy(c *emailComposer) {
+	console := c.platformConsole()
 	resetURL := c.value("reset_url")
-	c.setSubject("email.platform_console_password_changed_notice.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_password_changed_notice.heading", nil)
-	c.line("email.platform_console_password_changed_notice.body", nil)
+	c.setSubject("email.platform_console_password_changed_notice.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_password_changed_notice.heading", console)
+	c.line("email.platform_console_password_changed_notice.body", console)
 	c.line("email.platform_console_password_changed_notice.email", map[string]any{"email": c.value("email")})
 	c.line("email.platform_console_password_changed_notice.sessions", nil)
 	c.line("email.platform_console_password_changed_notice.warning", nil)
@@ -898,10 +920,11 @@ func platformConsolePasswordChangedNoticeCopy(c *emailComposer) {
 }
 
 func platformConsoleMfaChangedNoticeCopy(c *emailComposer) {
-	c.setSubject("email.platform_console_mfa_changed_notice.subject", nil)
-	c.from(c.message("email.layout.brand", nil))
-	c.line("email.platform_console_mfa_changed_notice.heading", nil)
-	c.line("email.platform_console_mfa_changed_notice.change_"+c.value("change"), nil)
+	console := c.platformConsole()
+	c.setSubject("email.platform_console_mfa_changed_notice.subject", console)
+	c.fromPlatformConsole()
+	c.line("email.platform_console_mfa_changed_notice.heading", console)
+	c.line("email.platform_console_mfa_changed_notice.change_"+c.value("change"), console)
 	c.line("email.platform_console_mfa_changed_notice.changed_at", map[string]any{"changed_at": c.instant("changed_at")})
 	c.line("email.platform_console_mfa_changed_notice.warning", nil)
 }

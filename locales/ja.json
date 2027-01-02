@@ -69,30 +69,30 @@
       "current_email": "現在のメールアドレスは{$current_email}です。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
       "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
-      "heading": "プラットフォーム管理画面メールアドレス変更の確認",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面メールアドレス変更の確認}}\n* {{{$console_name}のメールアドレス変更の確認}}",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
-      "intro": "プラットフォーム管理画面アカウントのメールアドレス変更リクエストを受け付けました。",
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのメールアドレス変更リクエストを受け付けました。}}\n* {{{$console_name}アカウントのメールアドレス変更リクエストを受け付けました。}}",
       "new_email": "新しいメールアドレスは{$new_email}です。",
-      "preview": "プラットフォーム管理画面のメールアドレス変更の確認を完了してください。",
-      "subject": "Publiraプラットフォーム管理画面メールアドレス変更確認"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面のメールアドレス変更の確認を完了してください。}}\n* {{{$console_name}のメールアドレス変更の確認を完了してください。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面メールアドレス変更確認}}\n* {{{$console_name}のメールアドレス変更確認}}"
     },
     "platform_console_email_changed_notice": {
-      "body": "プラットフォーム管理画面アカウントのメールアドレスが変更されました。",
-      "heading": "プラットフォーム管理画面メールアドレス変更の完了",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのメールアドレスが変更されました。}}\n* {{{$console_name}アカウントのメールアドレスが変更されました。}}",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面メールアドレス変更の完了}}\n* {{{$console_name}のメールアドレス変更の完了}}",
       "new_email": "変更後は{$new_email}です。",
-      "preview": "プラットフォーム管理画面アカウントのメールアドレスが変更されました。",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのメールアドレスが変更されました。}}\n* {{{$console_name}アカウントのメールアドレスが変更されました。}}",
       "previous_email": "変更前は{$previous_email}でした。",
-      "subject": "Publiraプラットフォーム管理画面メールアドレス変更完了",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面メールアドレス変更完了}}\n* {{{$console_name}のメールアドレス変更完了}}",
       "warning": "この変更に心当たりがない場合は、すぐにパスワードの変更などの対応を行ってください。"
     },
     "platform_console_mfa_changed_notice": {
-      "change_recovery_codes_regenerated": "プラットフォーム管理画面アカウントのリカバリーコードが再発行されました。以前のコードは使えなくなりました。",
-      "change_totp_disabled": "プラットフォーム管理画面アカウントの認証アプリが解除されました。",
-      "change_totp_enabled": "プラットフォーム管理画面アカウントに認証アプリが設定されました。",
+      "change_recovery_codes_regenerated": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのリカバリーコードが再発行されました。以前のコードは使えなくなりました。}}\n* {{{$console_name}アカウントのリカバリーコードが再発行されました。以前のコードは使えなくなりました。}}",
+      "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントの認証アプリが解除されました。}}\n* {{{$console_name}アカウントの認証アプリが解除されました。}}",
+      "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントに認証アプリが設定されました。}}\n* {{{$console_name}アカウントに認証アプリが設定されました。}}",
       "changed_at": "変更日時は{$changed_at}です。",
-      "heading": "プラットフォーム管理画面2段階認証の変更",
-      "preview": "プラットフォーム管理画面アカウントの2段階認証が変更されました。",
-      "subject": "Publiraプラットフォーム管理画面2段階認証の変更",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面2段階認証の変更}}\n* {{{$console_name}の2段階認証の変更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントの2段階認証が変更されました。}}\n* {{{$console_name}アカウントの2段階認証が変更されました。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面2段階認証の変更}}\n* {{{$console_name}の2段階認証の変更}}",
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを変更し、2段階認証の設定を確認してください。"
     },
     "platform_console_operator_added": {
@@ -101,31 +101,31 @@
       "expired_help": "リンクの有効期限が切れた場合は、リンクを開いて「再設定メールを送信」を選び、新しいリンクを受け取ってください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
       "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
-      "heading": "プラットフォーム管理画面アカウントの設定",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントの設定}}\n* {{{$console_name}のアカウントの設定}}",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
-      "intro": "Publiraプラットフォーム管理画面のアカウントが作成されました。",
-      "preview": "プラットフォーム管理画面の新しいアカウントを設定してください。",
-      "subject": "Publiraプラットフォーム管理画面アカウントのご案内"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面のアカウントが作成されました。}}\n* {{{$console_name}のアカウントが作成されました。}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面の新しいアカウントを設定してください。}}\n* {{{$console_name}の新しいアカウントを設定してください。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面アカウントのご案内}}\n* {{{$console_name}のアカウントのご案内}}"
     },
     "platform_console_operator_role_granted": {
-      "action": "プラットフォーム管理画面を開く",
-      "body": "お使いのアカウントでPubliraプラットフォーム管理画面にログインできるようになりました。このメールの宛先のメールアドレスと、お持ちのパスワードでログインしてください。",
+      "action": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面を開く}}\n* {{{$console_name}を開く}}",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{お使いのアカウントでPubliraプラットフォーム管理画面にログインできるようになりました。このメールの宛先のメールアドレスと、お持ちのパスワードでログインしてください。}}\n* {{お使いのアカウントで{$console_name}にログインできるようになりました。このメールの宛先のメールアドレスと、お持ちのパスワードでログインしてください。}}",
       "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
-      "heading": "プラットフォーム管理画面にログインできるようになりました",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面にログインできるようになりました}}\n* {{{$console_name}にログインできるようになりました}}",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "password_help": "パスワードが分からない場合は、ログイン画面の「パスワードを忘れた場合」から新しいパスワードを設定してください。",
-      "preview": "プラットフォーム管理画面にログインできるようになりました。",
-      "subject": "Publiraプラットフォーム管理画面ログインのご案内"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面にログインできるようになりました。}}\n* {{{$console_name}にログインできるようになりました。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面ログインのご案内}}\n* {{{$console_name}へのログインのご案内}}"
     },
     "platform_console_password_changed_notice": {
       "action": "パスワードを再設定",
-      "body": "プラットフォーム管理画面アカウントのパスワードが変更されました。",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのパスワードが変更されました。}}\n* {{{$console_name}アカウントのパスワードが変更されました。}}",
       "email": "対象のメールアドレスは{$email}です。",
       "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
-      "heading": "プラットフォーム管理画面パスワード変更の完了",
-      "preview": "プラットフォーム管理画面アカウントのパスワードが変更されました。",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面パスワード変更の完了}}\n* {{{$console_name}のパスワード変更の完了}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのパスワードが変更されました。}}\n* {{{$console_name}アカウントのパスワードが変更されました。}}",
       "sessions": "他の端末はログアウトされました。再びログインするには新しいパスワードが必要です。",
-      "subject": "Publiraプラットフォーム管理画面パスワード変更完了",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面パスワード変更完了}}\n* {{{$console_name}のパスワード変更完了}}",
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定してください。"
     },
     "platform_console_password_reset": {
@@ -133,11 +133,11 @@
       "body": "以下のボタンから新しいパスワードを設定してください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
       "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
-      "heading": "プラットフォーム管理画面パスワードの再設定",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面パスワードの再設定}}\n* {{{$console_name}のパスワードの再設定}}",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
-      "intro": "プラットフォーム管理画面アカウントのパスワード再設定リクエストを受け付けました。",
-      "preview": "プラットフォーム管理画面の新しいパスワードを設定してください。",
-      "subject": "Publiraプラットフォーム管理画面パスワード再設定"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのパスワード再設定リクエストを受け付けました。}}\n* {{{$console_name}アカウントのパスワード再設定リクエストを受け付けました。}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面の新しいパスワードを設定してください。}}\n* {{{$console_name}の新しいパスワードを設定してください。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面パスワード再設定}}\n* {{{$console_name}のパスワード再設定}}"
     },
     "purchase_receipt": {
       "action": "購入済み一覧を開く",

@@ -196,23 +196,16 @@ func NewPlatformPasswordResetEmailHandler(cfg HandlerConfig) Handler {
 // reset the operator asked for, or the first password of an account a Super
 // admin added.
 func platformPasswordLinkEmailRequest(delivery platformDelivery, purpose string, expiresAt time.Time, resetURL string) emailrenderer.Request {
-	request := emailrenderer.Request{
-		Template: "platform_console_password_reset",
-		Locale:   delivery.locale,
-		Data: map[string]any{
-			"expires_at": expiresAt.UTC().Format(time.RFC3339Nano),
-			"reset_url":  resetURL,
-		},
-		TimeZone: delivery.timeZone,
-	}
 	if purpose == PlatformPasswordLinkOperatorAdded {
-		request.Template = "platform_console_operator_added"
-		request.Data = map[string]any{
+		return delivery.request("platform_console_operator_added", map[string]any{
 			"expires_at":       expiresAt.UTC().Format(time.RFC3339Nano),
 			"set_password_url": resetURL,
-		}
+		})
 	}
-	return request
+	return delivery.request("platform_console_password_reset", map[string]any{
+		"expires_at": expiresAt.UTC().Format(time.RFC3339Nano),
+		"reset_url":  resetURL,
+	})
 }
 
 // NewPlatformOperatorRoleGrantedEmailHandler tells a platform user who already
@@ -260,14 +253,9 @@ func NewPlatformOperatorRoleGrantedEmailHandler(cfg HandlerConfig) Handler {
 }
 
 func platformOperatorRoleGrantedEmailRequest(delivery platformDelivery, signInURL string) emailrenderer.Request {
-	return emailrenderer.Request{
-		Template: "platform_console_operator_role_granted",
-		Locale:   delivery.locale,
-		Data: map[string]any{
-			"sign_in_url": signInURL,
-		},
-		TimeZone: delivery.timeZone,
-	}
+	return delivery.request("platform_console_operator_role_granted", map[string]any{
+		"sign_in_url": signInURL,
+	})
 }
 
 // NewPlatformEmailChangeConfirmationEmailHandler sends one side of an address
@@ -329,12 +317,7 @@ func NewPlatformEmailChangeConfirmationEmailHandler(cfg HandlerConfig) Handler {
 }
 
 func platformEmailChangeConfirmationEmailRequest(delivery platformDelivery, change emailChangeConfirmation, confirmURL string) emailrenderer.Request {
-	return emailrenderer.Request{
-		Template: "platform_console_email_change_confirmation",
-		Locale:   delivery.locale,
-		Data:     change.data(confirmURL),
-		TimeZone: delivery.timeZone,
-	}
+	return delivery.request("platform_console_email_change_confirmation", change.data(confirmURL))
 }
 
 // NewPlatformEmailChangedNoticeEmailHandler tells the previous address that the
@@ -376,15 +359,10 @@ func NewPlatformEmailChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
 }
 
 func platformEmailChangedNoticeEmailRequest(delivery platformDelivery, previousEmail, newEmail string) emailrenderer.Request {
-	return emailrenderer.Request{
-		Template: "platform_console_email_changed_notice",
-		Locale:   delivery.locale,
-		Data: map[string]any{
-			"new_email":      newEmail,
-			"previous_email": previousEmail,
-		},
-		TimeZone: delivery.timeZone,
-	}
+	return delivery.request("platform_console_email_changed_notice", map[string]any{
+		"new_email":      newEmail,
+		"previous_email": previousEmail,
+	})
 }
 
 // NewPlatformPasswordChangedNoticeEmailHandler tells an operator that the
@@ -433,15 +411,10 @@ func NewPlatformPasswordChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
 }
 
 func platformPasswordChangedNoticeEmailRequest(delivery platformDelivery, email, resetURL string) emailrenderer.Request {
-	return emailrenderer.Request{
-		Template: "platform_console_password_changed_notice",
-		Locale:   delivery.locale,
-		Data: map[string]any{
-			"email":     email,
-			"reset_url": resetURL,
-		},
-		TimeZone: delivery.timeZone,
-	}
+	return delivery.request("platform_console_password_changed_notice", map[string]any{
+		"email":     email,
+		"reset_url": resetURL,
+	})
 }
 
 // platformMfaChanges are the changes an operator is told of. An operator holds
@@ -494,15 +467,10 @@ func NewPlatformMfaChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
 }
 
 func platformMfaChangedNoticeEmailRequest(delivery platformDelivery, change mfaflow.Change, changedAt time.Time) emailrenderer.Request {
-	return emailrenderer.Request{
-		Template: "platform_console_mfa_changed_notice",
-		Locale:   delivery.locale,
-		Data: map[string]any{
-			"change":     string(change),
-			"changed_at": changedAt.UTC().Format(time.RFC3339Nano),
-		},
-		TimeZone: delivery.timeZone,
-	}
+	return delivery.request("platform_console_mfa_changed_notice", map[string]any{
+		"change":     string(change),
+		"changed_at": changedAt.UTC().Format(time.RFC3339Nano),
+	})
 }
 
 func decodePlatformPasswordResetEmailPayload(event dbmodels.OutboxEvent) (PlatformPasswordResetEmailPayload, uuid.UUID, error) {
@@ -586,12 +554,27 @@ func platformAuthEventTokenID(event dbmodels.OutboxEvent, tokenID string) (uuid.
 }
 
 // platformDelivery is what every platform auth mail needs beyond its own row:
-// the language and zone the platform console is configured in, and where to
-// hand the message to.
+// the language, zone, and name the platform console is configured with, and
+// where to hand the message to.
 type platformDelivery struct {
-	locale   string
-	settings emailsettings.SMTPSettings
-	timeZone string
+	// consoleName is what the mail calls the Platform Console, and empty for
+	// the catalogs' own name.
+	consoleName string
+	locale      string
+	settings    emailsettings.SMTPSettings
+	timeZone    string
+}
+
+// request is the mail of template, in the language and zone of d and under the
+// console's name.
+func (d platformDelivery) request(template string, data map[string]any) emailrenderer.Request {
+	data["console_name"] = d.consoleName
+	return emailrenderer.Request{
+		Template: template,
+		Locale:   d.locale,
+		Data:     data,
+		TimeZone: d.timeZone,
+	}
 }
 
 // resolvePlatformDelivery reads the locale before the SMTP settings on purpose.
@@ -602,7 +585,7 @@ func resolvePlatformDelivery(
 	queries *dbmodels.Queries,
 	encryptor secretcrypto.SecretManager,
 ) (platformDelivery, error) {
-	timeZone, platformLocale, err := platformconfig.Defaults(ctx, queries)
+	mail, err := platformconfig.MailSettings(ctx, queries)
 	if err != nil {
 		if errors.Is(err, locale.ErrUnresolved) {
 			return platformDelivery{}, Permanent(fmt.Errorf("resolve platform default locale: %w", err))
@@ -613,7 +596,7 @@ func resolvePlatformDelivery(
 	if err != nil {
 		return platformDelivery{}, fmt.Errorf("resolve platform smtp settings: %w", err)
 	}
-	return platformDelivery{locale: platformLocale, settings: settings, timeZone: timeZone}, nil
+	return platformDelivery{consoleName: mail.ConsoleName, locale: mail.Locale, settings: settings, timeZone: mail.TimeZone}, nil
 }
 
 // resolvePlatformSMTPSettings is the platform-only half of resolveSMTPSettings:

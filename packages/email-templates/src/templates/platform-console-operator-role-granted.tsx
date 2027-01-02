@@ -7,14 +7,16 @@ import { EmailLayout } from "../layout";
 import { emailMessage } from "../messages";
 import type { Messages } from "../messages";
 import { EmailBody, EmailFallbackLink, EmailHeading, EmailMeta } from "../text";
-import { httpUrlField } from "./fields";
+import { consoleNameField, httpUrlField, platformConsoleBrand } from "./fields";
 
 export const platformConsoleOperatorRoleGrantedDataSchema: z.ZodObject<
   {
+    console_name: z.ZodDefault<z.ZodString>;
     sign_in_url: z.ZodString;
   },
   z.core.$strip
 > = z.object({
+  console_name: consoleNameField(),
   sign_in_url: httpUrlField("sign_in_url"),
 });
 
@@ -29,12 +31,13 @@ export interface PlatformConsoleOperatorRoleGrantedEmailProps {
 }
 
 export const platformConsoleOperatorRoleGrantedPreview = (
-  _data: PlatformConsoleOperatorRoleGrantedData,
+  data: PlatformConsoleOperatorRoleGrantedData,
   messages: Messages
 ): string =>
   emailMessage(
     messages,
-    "email.platform_console_operator_role_granted.preview"
+    "email.platform_console_operator_role_granted.preview",
+    { console_name: data.console_name }
   );
 
 export const PlatformConsoleOperatorRoleGrantedEmail = ({
@@ -43,7 +46,7 @@ export const PlatformConsoleOperatorRoleGrantedEmail = ({
   messages,
 }: PlatformConsoleOperatorRoleGrantedEmailProps): JSX.Element => (
   <EmailLayout
-    brand={emailMessage(messages, "email.layout.brand")}
+    brand={platformConsoleBrand(data, messages)}
     locale={locale}
     messages={messages}
     preview={platformConsoleOperatorRoleGrantedPreview(data, messages)}
@@ -51,19 +54,22 @@ export const PlatformConsoleOperatorRoleGrantedEmail = ({
     <EmailHeading>
       {emailMessage(
         messages,
-        "email.platform_console_operator_role_granted.heading"
+        "email.platform_console_operator_role_granted.heading",
+        { console_name: data.console_name }
       )}
     </EmailHeading>
     <EmailBody>
       {emailMessage(
         messages,
-        "email.platform_console_operator_role_granted.body"
+        "email.platform_console_operator_role_granted.body",
+        { console_name: data.console_name }
       )}
     </EmailBody>
     <EmailButton href={data.sign_in_url}>
       {emailMessage(
         messages,
-        "email.platform_console_operator_role_granted.action"
+        "email.platform_console_operator_role_granted.action",
+        { console_name: data.console_name }
       )}
     </EmailButton>
     <EmailMeta>

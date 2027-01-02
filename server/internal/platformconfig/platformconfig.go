@@ -57,11 +57,17 @@ type Querier interface {
 // that cannot be read or names no supported locale, so callers report the
 // failure instead of rendering in a language nobody chose.
 func Defaults(ctx context.Context, q Querier) (timezone, defaultLocale string, err error) {
-	timezone = tenanttz.Default
 	config, err := q.GetPlatformConfig(ctx)
 	if err != nil {
-		return timezone, "", fmt.Errorf("read platform config: %w", err)
+		return tenanttz.Default, "", fmt.Errorf("read platform config: %w", err)
 	}
+	return defaultsOf(config)
+}
+
+// defaultsOf answers the default time zone and locale config stores, as
+// [Defaults] does.
+func defaultsOf(config dbmodels.PlatformConfig) (timezone, defaultLocale string, err error) {
+	timezone = tenanttz.Default
 	if trimmed := strings.TrimSpace(config.DefaultTimezone); trimmed != "" {
 		timezone = trimmed
 	}
@@ -70,6 +76,30 @@ func Defaults(ctx context.Context, q Querier) (timezone, defaultLocale string, e
 		return timezone, "", err
 	}
 	return timezone, defaultLocale, nil
+}
+
+// Mail is what the mail to the platform's operators takes from the settings
+// row.
+type Mail struct {
+	Locale   string
+	TimeZone string
+	// ConsoleName is the name the mail calls the Platform Console by, and
+	// empty while none is saved.
+	ConsoleName string
+}
+
+// MailSettings reads [Mail] in one read of the settings row, failing where
+// [Defaults] does.
+func MailSettings(ctx context.Context, q Querier) (Mail, error) {
+	config, err := q.GetPlatformConfig(ctx)
+	if err != nil {
+		return Mail{}, fmt.Errorf("read platform config: %w", err)
+	}
+	timezone, defaultLocale, err := defaultsOf(config)
+	if err != nil {
+		return Mail{}, err
+	}
+	return Mail{Locale: defaultLocale, TimeZone: timezone, ConsoleName: config.ConsoleName.String}, nil
 }
 
 // DefaultTimeZone returns the platform-wide default IANA time zone. The

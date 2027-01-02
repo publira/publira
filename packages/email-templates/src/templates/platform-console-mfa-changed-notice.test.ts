@@ -5,6 +5,7 @@ import { renderEmail } from "../render";
 import { platformConsoleMfaChangedNoticeDataSchema } from "./platform-console-mfa-changed-notice";
 
 const data = {
+  console_name: "",
   change: "totp_disabled",
   changed_at: "2030-01-15T12:00:00Z",
 };

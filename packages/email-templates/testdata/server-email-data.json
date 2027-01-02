@@ -133,6 +133,7 @@
     "time_zone": "UTC",
     "data": {
       "confirm_url": "https://platform.example.test/confirm-email?token=t",
+      "console_name": "",
       "current_email": "old@example.com",
       "expires_at": "2030-01-15T12:00:00Z",
       "new_email": "new@example.com",
@@ -146,6 +147,7 @@
     "time_zone": "UTC",
     "data": {
       "confirm_url": "https://platform.example.test/confirm-email?token=t",
+      "console_name": "",
       "current_email": "old@example.com",
       "expires_at": "2030-01-15T12:00:00Z",
       "new_email": "new@example.com",
@@ -158,6 +160,7 @@
     "locale": "en",
     "time_zone": "UTC",
     "data": {
+      "console_name": "",
       "new_email": "new@example.com",
       "previous_email": "old@example.com"
     }
@@ -169,7 +172,8 @@
     "time_zone": "UTC",
     "data": {
       "change": "recovery_codes_regenerated",
-      "changed_at": "2030-01-15T12:00:00Z"
+      "changed_at": "2030-01-15T12:00:00Z",
+      "console_name": ""
     }
   },
   {
@@ -179,7 +183,8 @@
     "time_zone": "UTC",
     "data": {
       "change": "totp_disabled",
-      "changed_at": "2030-01-15T12:00:00Z"
+      "changed_at": "2030-01-15T12:00:00Z",
+      "console_name": ""
     }
   },
   {
@@ -189,7 +194,8 @@
     "time_zone": "UTC",
     "data": {
       "change": "totp_enabled",
-      "changed_at": "2030-01-15T12:00:00Z"
+      "changed_at": "2030-01-15T12:00:00Z",
+      "console_name": ""
     }
   },
   {
@@ -198,6 +204,7 @@
     "locale": "en",
     "time_zone": "UTC",
     "data": {
+      "console_name": "",
       "expires_at": "2030-01-15T12:00:00Z",
       "set_password_url": "https://platform.example.test/confirm-password?token=t"
     }
@@ -208,6 +215,7 @@
     "locale": "en",
     "time_zone": "UTC",
     "data": {
+      "console_name": "",
       "sign_in_url": "https://platform.example.test/login"
     }
   },
@@ -217,6 +225,7 @@
     "locale": "en",
     "time_zone": "UTC",
     "data": {
+      "console_name": "",
       "email": "operator@example.com",
       "reset_url": "https://platform.example.test/reset-password"
     }
@@ -227,6 +236,18 @@
     "locale": "en",
     "time_zone": "UTC",
     "data": {
+      "console_name": "",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "reset_url": "https://platform.example.test/confirm-password?token=t"
+    }
+  },
+  {
+    "name": "platform_console_password_reset under the longest name",
+    "template": "platform_console_password_reset",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "console_name": "📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚",
       "expires_at": "2030-01-15T12:00:00Z",
       "reset_url": "https://platform.example.test/confirm-password?token=t"
     }

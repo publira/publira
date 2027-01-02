@@ -32,6 +32,7 @@ func platformSettingsFromConfig(config dbmodels.PlatformConfig, currencyLocked b
 		DefaultCurrency:       config.DefaultCurrency,
 		DefaultCurrencyLocked: currencyLocked,
 		HelpLinkPolicy:        helpLinkPolicyToProto(helpLink),
+		ConsoleName:           config.ConsoleName.String,
 	}, nil
 }
 
@@ -124,6 +125,7 @@ func (s *platformServer) UpdatePlatformSettings(
 		DefaultLocale:    req.GetDefaultLocale(),
 		DefaultCurrency:  req.GetDefaultCurrency(),
 		HelpLink:         helpLinkPolicyFromProto(req.GetHelpLinkPolicy()),
+		ConsoleName:      req.ConsoleName,
 		ExpectedRevision: &expectedRevision,
 	}
 	if _, err := params.Validate(); err != nil {

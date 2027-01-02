@@ -26,6 +26,10 @@ message CheckSetupStatusResponse {
   // as default_locale: the console then has no saved choice to apply, which
   // is not the same as a platform that saved HELP_LINK_MODE_OFFICIAL.
   HelpLinkPolicy help_link_policy = 3;
+  // The Platform Console's name, for the same screens, as
+  // PlatformSettings.console_name answers it for the rest. Empty while none is
+  // saved, which is also the state before the platform is set up.
+  string console_name = 4;
 }
 
 message CreateInitialUserRequest {

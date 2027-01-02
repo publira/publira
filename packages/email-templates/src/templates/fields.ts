@@ -2,6 +2,8 @@ import { parseInstant } from "@publira/utils";
 import { z } from "zod";
 
 import { isHttpUrl } from "../http-url";
+import { emailMessage } from "../messages";
+import type { Messages } from "../messages";
 import { hasNoLineBreaks } from "../single-line";
 
 /**
@@ -84,6 +86,26 @@ export const displayNameField = (name: string): z.ZodString =>
     .refine(hasNoLineBreaks, {
       error: `${name} must not contain CR or LF`,
     });
+
+/**
+ * What a mail to an operator calls the Platform Console. It is the empty string
+ * while the platform has given it no name, and the catalogs' own name stands;
+ * the previous release's worker sends no such field, which reads the same.
+ */
+export const consoleNameField = (): z.ZodDefault<z.ZodString> =>
+  z
+    .string()
+    .trim()
+    .refine(hasNoLineBreaks, {
+      error: "console_name must not contain CR or LF",
+    })
+    .default("");
+
+/** Who a mail to an operator is from: the console's name, or Publira without one. */
+export const platformConsoleBrand = (
+  data: { console_name: string },
+  messages: Messages
+): string => data.console_name || emailMessage(messages, "email.layout.brand");
 
 /**
  * Which side of an address change a confirmation mail is addressed to. Both

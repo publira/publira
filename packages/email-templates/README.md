@@ -30,13 +30,13 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its two-step verification | `tenant_name`, `change`, `changed_at` |
 | `admin_console_password_changed_notice` | admin console, when the account's password is changed | `tenant_name`, `email`, `reset_url` |
 | `admin_console_password_reset` | admin console password reset | `tenant_name`, `reset_url`, `expires_at` |
-| `platform_console_email_change_confirmation` | platform console address change | `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
-| `platform_console_email_changed_notice` | platform console, to the previous address | `previous_email`, `new_email` |
-| `platform_console_mfa_changed_notice` | platform console, when the account's authenticator app is turned on or off or its recovery codes are regenerated | `change`, `changed_at` |
-| `platform_console_operator_added` | to an operator a Super admin added, with the link that sets the new account's first password | `set_password_url`, `expires_at` |
-| `platform_console_operator_role_granted` | to an existing platform account a Super admin gave a role, with no password link | `sign_in_url` |
-| `platform_console_password_changed_notice` | platform console, when the account's password is changed | `email`, `reset_url` |
-| `platform_console_password_reset` | platform console password reset | `reset_url`, `expires_at` |
+| `platform_console_email_change_confirmation` | platform console address change | `console_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
+| `platform_console_email_changed_notice` | platform console, to the previous address | `console_name`, `previous_email`, `new_email` |
+| `platform_console_mfa_changed_notice` | platform console, when the account's authenticator app is turned on or off or its recovery codes are regenerated | `console_name`, `change`, `changed_at` |
+| `platform_console_operator_added` | to an operator a Super admin added, with the link that sets the new account's first password | `console_name`, `set_password_url`, `expires_at` |
+| `platform_console_operator_role_granted` | to an existing platform account a Super admin gave a role, with no password link | `console_name`, `sign_in_url` |
+| `platform_console_password_changed_notice` | platform console, when the account's password is changed | `console_name`, `email`, `reset_url` |
+| `platform_console_password_reset` | platform console password reset | `console_name`, `reset_url`, `expires_at` |
 | `staff_contact_message_notice` | to the tenant's staff, when a reader sends a message through the contact form | `tenant_name`, `sender_name`, `reply_to_email`, `subject`, `body`, `received_at` |
 | `staff_contact_reply` | to a reader, with the answer a member of staff wrote in the console | `tenant_name`, `body`, `original_subject`, `original_body`, `original_received_at`, `reference` |
 | `staff_episode_review_returned` | to the member of staff who submitted an episode for review, when a Tenant admin returns it | `tenant_name`, `series_title`, `episode_title`, `comment`, `episode_url` |
@@ -53,7 +53,9 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 
 Template IDs and variable names are snake_case. The copy lives under `email.*` in the repo-root `locales/*.json`, and rendering takes the catalog, the locale, and the time zone as arguments — the package embeds no copy of its own and reads no environment. `timeZone` is an IANA name, and every `expires_at` (RFC3339) is displayed in that zone.
 
-`tenant_name` is who the mail is from. `EmailLayout` shows it as the sender above the card and repeats it in the footer: a reader signed up on the tenant's site and never met the platform, so a mail a tenant owns is branded with the tenant throughout. The platform console's mails take no `tenant_name` because they belong to no tenant, and are the only ones that say Publira.
+`tenant_name` is who the mail is from. `EmailLayout` shows it as the sender above the card and repeats it in the footer: a reader signed up on the tenant's site and never met the platform, so a mail a tenant owns is branded with the tenant throughout. The platform console's mails take no `tenant_name` because they belong to no tenant.
+
+`console_name` is the name the platform's settings give the Platform Console. A mail to an operator calls the console by it throughout, and is branded with it as a tenant's mail is with the tenant. It is empty while the platform has saved none, and may be left out, which reads the same: those mails then use each catalog's own name for the console, and are the only ones that say Publira.
 
 `role` is the console role the invitation grants — `tenant_admin`, `tenant_editor`, or `tenant_auditor` — and the copy names it.
 

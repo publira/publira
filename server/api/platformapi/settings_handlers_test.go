@@ -135,7 +135,7 @@ func expectPlatformSettingsWrite(
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRow("Europe/Berlin", "ja", storedRevision, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-		WithArgs(timezone, defaultLocale, testPlatformCurrency, "official", nil).
+		WithArgs(timezone, defaultLocale, testPlatformCurrency, "official", nil, nil).
 		WillReturnRows(platformConfigRow(timezone, defaultLocale, storedRevision+1, now))
 	expectDefaultCurrencyLock(mock, false)
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
@@ -181,8 +181,8 @@ func TestUpdatePlatformSettingsPersistsTheDefaultCurrency(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantIDsInDefaultCurrencyAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-		WithArgs("UTC", "en", "EUR", "official", nil).
-		WillReturnRows(sqlmock.NewRows(platformConfigColumns()).AddRow(true, "UTC", "en", now, now, int64(3), "EUR", "official", nil))
+		WithArgs("UTC", "en", "EUR", "official", nil, nil).
+		WillReturnRows(sqlmock.NewRows(platformConfigColumns()).AddRow(true, "UTC", "en", now, now, int64(3), "EUR", "official", nil, nil))
 	expectDefaultCurrencyLock(mock, false)
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
@@ -393,7 +393,7 @@ func TestUpdatePlatformSettingsCommitsNothingWhenTheLockCannotBeRead(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRow("Europe/Berlin", "ja", 1, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-		WithArgs("America/Los_Angeles", "ja", testPlatformCurrency, "official", nil).
+		WithArgs("America/Los_Angeles", "ja", testPlatformCurrency, "official", nil, nil).
 		WillReturnRows(platformConfigRow("America/Los_Angeles", "ja", 2, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSalesAcrossTenants)).
 		WillReturnError(errors.New("connection reset by peer"))
@@ -417,7 +417,7 @@ func TestUpdatePlatformSettingsWritesTimezoneAndLocaleAtomically(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRow("Europe/Berlin", "ja", 1, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
-		WithArgs("America/Los_Angeles", "en", testPlatformCurrency, "official", nil).
+		WithArgs("America/Los_Angeles", "en", testPlatformCurrency, "official", nil, nil).
 		WillReturnError(errors.New(`pq: could not serialize access`))
 	mock.ExpectRollback()
 
@@ -466,7 +466,7 @@ func TestUpdatePlatformSettingsCreatesTheRowForRevisionZero(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertPlatformSettings)).
-		WithArgs("America/Los_Angeles", "en", platformconfig.DefaultCurrency, "official", nil).
+		WithArgs("America/Los_Angeles", "en", platformconfig.DefaultCurrency, "official", nil, nil).
 		WillReturnRows(platformConfigRow("America/Los_Angeles", "en", 1, now))
 	expectDefaultCurrencyLock(mock, false)
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
@@ -514,7 +514,7 @@ func TestUpdatePlatformSettingsReportsALostInsertRaceAsAConflict(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertPlatformSettings)).
-		WithArgs("America/Los_Angeles", "en", platformconfig.DefaultCurrency, "official", nil).
+		WithArgs("America/Los_Angeles", "en", platformconfig.DefaultCurrency, "official", nil, nil).
 		WillReturnError(&pgconn.PgError{Code: "23505", ConstraintName: "platform_config_pkey"})
 	mock.ExpectRollback()
 

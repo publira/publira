@@ -14,15 +14,22 @@ import {
   EmailIntro,
   EmailMeta,
 } from "../text";
-import { httpUrlField, instantField } from "./fields";
+import {
+  consoleNameField,
+  httpUrlField,
+  instantField,
+  platformConsoleBrand,
+} from "./fields";
 
 export const platformConsoleOperatorAddedDataSchema: z.ZodObject<
   {
+    console_name: z.ZodDefault<z.ZodString>;
     expires_at: z.ZodString;
     set_password_url: z.ZodString;
   },
   z.core.$strip
 > = z.object({
+  console_name: consoleNameField(),
   expires_at: instantField("expires_at"),
   set_password_url: httpUrlField("set_password_url"),
 });
@@ -39,10 +46,12 @@ export interface PlatformConsoleOperatorAddedEmailProps {
 }
 
 export const platformConsoleOperatorAddedPreview = (
-  _data: PlatformConsoleOperatorAddedData,
+  data: PlatformConsoleOperatorAddedData,
   messages: Messages
 ): string =>
-  emailMessage(messages, "email.platform_console_operator_added.preview");
+  emailMessage(messages, "email.platform_console_operator_added.preview", {
+    console_name: data.console_name,
+  });
 
 export const PlatformConsoleOperatorAddedEmail = ({
   data,
@@ -51,16 +60,20 @@ export const PlatformConsoleOperatorAddedEmail = ({
   timeZone,
 }: PlatformConsoleOperatorAddedEmailProps): JSX.Element => (
   <EmailLayout
-    brand={emailMessage(messages, "email.layout.brand")}
+    brand={platformConsoleBrand(data, messages)}
     locale={locale}
     messages={messages}
     preview={platformConsoleOperatorAddedPreview(data, messages)}
   >
     <EmailHeading>
-      {emailMessage(messages, "email.platform_console_operator_added.heading")}
+      {emailMessage(messages, "email.platform_console_operator_added.heading", {
+        console_name: data.console_name,
+      })}
     </EmailHeading>
     <EmailIntro>
-      {emailMessage(messages, "email.platform_console_operator_added.intro")}
+      {emailMessage(messages, "email.platform_console_operator_added.intro", {
+        console_name: data.console_name,
+      })}
     </EmailIntro>
     <EmailBody>
       {emailMessage(messages, "email.platform_console_operator_added.body")}

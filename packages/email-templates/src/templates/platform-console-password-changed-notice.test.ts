@@ -5,6 +5,7 @@ import { renderEmail } from "../render";
 import { platformConsolePasswordChangedNoticeDataSchema } from "./platform-console-password-changed-notice";
 
 const data = {
+  console_name: "",
   email: "operator@example.test",
   reset_url: "https://platform.example.test/reset-password",
 };

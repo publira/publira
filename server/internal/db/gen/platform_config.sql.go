@@ -13,7 +13,7 @@ import (
 )
 
 const GetPlatformConfig = `-- name: GetPlatformConfig :one
-SELECT singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url
+SELECT singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url, console_name
 FROM platform_config
 WHERE singleton = TRUE
 LIMIT 1
@@ -32,6 +32,7 @@ func (q *Queries) GetPlatformConfig(ctx context.Context) (PlatformConfig, error)
 		&i.DefaultCurrency,
 		&i.HelpLinkMode,
 		&i.HelpLinkBaseUrl,
+		&i.ConsoleName,
 	)
 	return i, err
 }
@@ -61,6 +62,7 @@ INSERT INTO platform_config (
         default_currency,
         help_link_mode,
         help_link_base_url,
+        console_name,
         updated_at
     )
 VALUES (
@@ -70,9 +72,10 @@ VALUES (
         $3,
         $4,
         $5,
+        $6,
         NOW()
     )
-RETURNING singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url
+RETURNING singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url, console_name
 `
 
 type InsertPlatformSettingsParams struct {
@@ -81,10 +84,11 @@ type InsertPlatformSettingsParams struct {
 	DefaultCurrency string         `json:"default_currency"`
 	HelpLinkMode    string         `json:"help_link_mode"`
 	HelpLinkBaseUrl sql.NullString `json:"help_link_base_url"`
+	ConsoleName     sql.NullString `json:"console_name"`
 }
 
 // Creates the settings row with the platform default time zone, locale, and
-// currency, and the Help link policy.
+// currency, the Help link policy, and the Platform Console's name.
 // No ON CONFLICT clause: LockPlatformConfig has nothing to lock when the row is
 // absent, so a losing racer must fail on the primary key rather than overwrite
 // the row the winner just created.
@@ -95,6 +99,7 @@ func (q *Queries) InsertPlatformSettings(ctx context.Context, arg InsertPlatform
 		arg.DefaultCurrency,
 		arg.HelpLinkMode,
 		arg.HelpLinkBaseUrl,
+		arg.ConsoleName,
 	)
 	var i PlatformConfig
 	err := row.Scan(
@@ -107,6 +112,7 @@ func (q *Queries) InsertPlatformSettings(ctx context.Context, arg InsertPlatform
 		&i.DefaultCurrency,
 		&i.HelpLinkMode,
 		&i.HelpLinkBaseUrl,
+		&i.ConsoleName,
 	)
 	return i, err
 }
@@ -149,7 +155,7 @@ func (q *Queries) ListTenantIDsInDefaultCurrencyAcrossTenants(ctx context.Contex
 }
 
 const LockPlatformConfig = `-- name: LockPlatformConfig :one
-SELECT singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url
+SELECT singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url, console_name
 FROM platform_config
 WHERE singleton = TRUE
 FOR UPDATE
@@ -171,6 +177,7 @@ func (q *Queries) LockPlatformConfig(ctx context.Context) (PlatformConfig, error
 		&i.DefaultCurrency,
 		&i.HelpLinkMode,
 		&i.HelpLinkBaseUrl,
+		&i.ConsoleName,
 	)
 	return i, err
 }
@@ -205,10 +212,11 @@ SET default_timezone = $1,
     default_currency = $3,
     help_link_mode = $4,
     help_link_base_url = $5,
+    console_name = $6,
     revision = revision + 1,
     updated_at = NOW()
 WHERE singleton = TRUE
-RETURNING singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url
+RETURNING singleton, default_timezone, default_locale, created_at, updated_at, revision, default_currency, help_link_mode, help_link_base_url, console_name
 `
 
 type UpdatePlatformSettingsParams struct {
@@ -217,11 +225,13 @@ type UpdatePlatformSettingsParams struct {
 	DefaultCurrency string         `json:"default_currency"`
 	HelpLinkMode    string         `json:"help_link_mode"`
 	HelpLinkBaseUrl sql.NullString `json:"help_link_base_url"`
+	ConsoleName     sql.NullString `json:"console_name"`
 }
 
-// Writes the platform default time zone, locale, and currency, and the Help
-// link policy, over the existing row. The revision moves with every write,
-// which is what makes a save based on an earlier read detectable.
+// Writes the platform default time zone, locale, and currency, the Help link
+// policy, and the Platform Console's name, over the existing row. The revision
+// moves with every write, which is what makes a save based on an earlier read
+// detectable.
 func (q *Queries) UpdatePlatformSettings(ctx context.Context, arg UpdatePlatformSettingsParams) (PlatformConfig, error) {
 	row := q.db.QueryRowContext(ctx, UpdatePlatformSettings,
 		arg.DefaultTimezone,
@@ -229,6 +239,7 @@ func (q *Queries) UpdatePlatformSettings(ctx context.Context, arg UpdatePlatform
 		arg.DefaultCurrency,
 		arg.HelpLinkMode,
 		arg.HelpLinkBaseUrl,
+		arg.ConsoleName,
 	)
 	var i PlatformConfig
 	err := row.Scan(
@@ -241,6 +252,7 @@ func (q *Queries) UpdatePlatformSettings(ctx context.Context, arg UpdatePlatform
 		&i.DefaultCurrency,
 		&i.HelpLinkMode,
 		&i.HelpLinkBaseUrl,
+		&i.ConsoleName,
 	)
 	return i, err
 }
