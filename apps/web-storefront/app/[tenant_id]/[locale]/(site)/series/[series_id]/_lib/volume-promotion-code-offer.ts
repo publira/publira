@@ -7,6 +7,8 @@ import {
 import type { PromotionCodeState } from "#lib/promotion-code";
 import { quoteVolumePromotionCode } from "#lib/promotion-code-quote";
 
+import { ownsVolume } from "./volume-ownership";
+
 /**
  * The volumes a code is quoted against: those on sale to the reader, up to the
  * most one lookup quotes. A volume past that keeps its price.
@@ -16,11 +18,7 @@ export const quotableVolumeIds = (
   ownedEpisodeIds: ReadonlySet<string>
 ): string[] =>
   volumes
-    .filter(
-      ({ episodeIds }) =>
-        episodeIds.length === 0 ||
-        !episodeIds.every((id) => ownedEpisodeIds.has(id))
-    )
+    .filter((volume) => !ownsVolume(volume, ownedEpisodeIds))
     .slice(0, PROMOTION_CODE_MAX_SALES)
     .map(({ id }) => id);
 

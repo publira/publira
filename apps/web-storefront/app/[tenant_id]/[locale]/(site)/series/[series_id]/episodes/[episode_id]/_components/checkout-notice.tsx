@@ -1,15 +1,70 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { PaidPrice } from "#components/paid-price";
 import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
+import { ReturnStateErrorCatch } from "#components/return-state-error-catch";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { getEpisodeViewer } from "#lib/catalog";
 import { getLocale } from "#lib/locale";
 import { findMyEpisodePurchase } from "#lib/purchases";
+import { resolveAccessToken } from "#lib/session";
 
 import type { PurchaseSearchParams } from "../_lib/purchase-search-params";
+
+interface EpisodeCheckout {
+  /** The provider's checkout the return URL names, or empty. */
+  checkoutSessionId: string;
+  episodePublicId: string;
+  seriesPublicId: string;
+  tenantId: string;
+}
+
+/**
+ * Whether the reader holds the episode's purchase now. The purchases list
+ * answers nothing when it cannot be read, so the read the body is opened from
+ * is asked as well.
+ */
+const isEpisodePurchaseRecorded = async ({
+  checkoutSessionId,
+  episodePublicId,
+  seriesPublicId,
+  tenantId,
+}: EpisodeCheckout): Promise<boolean> => {
+  const [locale, accessToken] = await Promise.all([
+    getLocale(),
+    resolveAccessToken(),
+  ]);
+
+  if (await findMyEpisodePurchase(tenantId, episodePublicId, locale)) {
+    return true;
+  }
+
+  const viewer = await getEpisodeViewer(
+    tenantId,
+    seriesPublicId,
+    episodePublicId,
+    accessToken,
+    locale,
+    checkoutSessionId
+  );
+
+  return viewer.ok && viewer.value?.entitlementSource === "purchase";
+};
+
+/** Says the purchase is complete once it is recorded, and `children` until then. */
+const EpisodePurchaseState = async ({
+  children,
+  ...checkout
+}: EpisodeCheckout & { children: ReactNode }) =>
+  (await isEpisodePurchaseRecorded(checkout)) ? (
+    <Message message="storefront.episode.checkout_complete" />
+  ) : (
+    children
+  );
 
 /**
  * What the reader paid for the episode, once the provider's notification has
@@ -54,14 +109,12 @@ const CheckoutPaid = async ({
   );
 };
 
-interface CheckoutNoticeProps {
+interface CheckoutNoticeProps extends EpisodeCheckout {
   checkout: PurchaseSearchParams["checkout"];
   /** The tenant's word for its coins in the reader's locale. */
   coinName: string;
   /** The public id of the pack the reader comes back from buying, or empty. */
   coinPack: PurchaseSearchParams["coin_pack"];
-  episodePublicId: string;
-  tenantId: string;
 }
 
 /**
@@ -70,9 +123,9 @@ interface CheckoutNoticeProps {
  * rather than as three conditions on the page; a reader who arrived any other
  * way sees nothing.
  *
- * A success is worded as a payment still being applied: the purchase is
- * recorded by the webhook, so the body may still be locked on this very
- * request.
+ * A success is worded by what is recorded: the webhook records the purchase,
+ * usually before the reader is back. Until it does, the body is still locked,
+ * and the notice says the payment is being confirmed.
  *
  * It also says that the reader paid what the payment page showed. The checkout
  * prices the episode when it starts, so a campaign that ended after this page
@@ -86,9 +139,11 @@ interface CheckoutNoticeProps {
  */
 const CheckoutOutcome = ({
   checkout,
+  checkoutSessionId,
   coinName,
   coinPack,
   episodePublicId,
+  seriesPublicId,
   tenantId,
 }: CheckoutNoticeProps) => {
   if (coinPack && checkout === "success") {
@@ -115,12 +170,27 @@ const CheckoutOutcome = ({
   }
 
   if (checkout === "success") {
+    const confirming = (
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.episode.checkout_success" />
+      </Suspense>
+    );
+
     return (
       <output className="grid gap-1 rounded-control border border-success px-4 py-3 text-sm text-success">
         <span>
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <Message message="storefront.episode.checkout_success" />
-          </Suspense>
+          <ReturnStateErrorCatch fallback={confirming}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <EpisodePurchaseState
+                checkoutSessionId={checkoutSessionId}
+                episodePublicId={episodePublicId}
+                seriesPublicId={seriesPublicId}
+                tenantId={tenantId}
+              >
+                {confirming}
+              </EpisodePurchaseState>
+            </Suspense>
+          </ReturnStateErrorCatch>
         </span>
         <SectionErrorBoundary
           title={

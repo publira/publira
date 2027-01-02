@@ -409,7 +409,13 @@ const SeriesDetailContent = async (
             language={fallbackLanguage(locale, series.locale)}
           />
           <Suspense fallback={null}>
-            <SeriesCheckoutNotice searchParams={props.searchParams} />
+            <SeriesCheckoutNotice
+              locale={locale}
+              searchParams={props.searchParams}
+              seriesId={series.id}
+              tenantId={tenantId}
+              volumes={volumes}
+            />
           </Suspense>
 
           <div className="grid gap-6 sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-start sm:gap-8">

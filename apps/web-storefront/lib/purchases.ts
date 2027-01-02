@@ -14,6 +14,7 @@ import type { MyPurchase } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
+import { cache } from "react";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { applyOutsideChangeCacheLife } from "./cached-read";
@@ -451,44 +452,49 @@ export const listAllMyPurchases = async (
  *
  * Uncached, unlike the library's read: it is asked for on the return from a
  * payment, which is the moment the purchase is recorded.
+ *
+ * Memoized with React's request cache because the notice reads it twice, for
+ * what it says of the payment and for the amount.
  */
-export const findMyEpisodePurchase = async (
-  tenantId: string,
-  episodePublicId: string,
-  locale: Locale
-): Promise<PurchaseItem | null> => {
-  const accessToken = await resolveAccessToken();
+export const findMyEpisodePurchase = cache(
+  async (
+    tenantId: string,
+    episodePublicId: string,
+    locale: Locale
+  ): Promise<PurchaseItem | null> => {
+    const accessToken = await resolveAccessToken();
 
-  if (!accessToken) {
-    return null;
-  }
-
-  try {
-    const response = await apiClient.purchase.listMyPurchases(
-      {
-        locale,
-        limit: defaultPurchasePageSize,
-        surface: ClientSurface.WEB,
-        tenant: { tenantId },
-      },
-      buildSessionHeaders(accessToken)
-    );
-
-    return (
-      (response.purchases ?? [])
-        .map(mapPurchase)
-        .find(
-          ({ isActive, item }) =>
-            isActive &&
-            item.kind === "episode" &&
-            item.publicId === episodePublicId
-        ) ?? null
-    );
-  } catch (error) {
-    if (rpcErrorDisposition(error) === "unexpected") {
-      throw error;
+    if (!accessToken) {
+      return null;
     }
 
-    return null;
+    try {
+      const response = await apiClient.purchase.listMyPurchases(
+        {
+          locale,
+          limit: defaultPurchasePageSize,
+          surface: ClientSurface.WEB,
+          tenant: { tenantId },
+        },
+        buildSessionHeaders(accessToken)
+      );
+
+      return (
+        (response.purchases ?? [])
+          .map(mapPurchase)
+          .find(
+            ({ isActive, item }) =>
+              isActive &&
+              item.kind === "episode" &&
+              item.publicId === episodePublicId
+          ) ?? null
+      );
+    } catch (error) {
+      if (rpcErrorDisposition(error) === "unexpected") {
+        throw error;
+      }
+
+      return null;
+    }
   }
-};
+);

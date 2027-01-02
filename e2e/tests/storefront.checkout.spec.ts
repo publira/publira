@@ -158,9 +158,12 @@ const expectPlainSignIn = async (page: Page, buy: Locator) => {
   await expect(page.getByText("Your session has expired")).toHaveCount(0);
 };
 
-/** What the series page says to a reader the provider has just sent back. */
-const PAYMENT_CONFIRMING =
-  "We are confirming your payment. The episodes open once the purchase is applied.";
+/**
+ * What the series page says to a reader the provider has just sent back. The
+ * stand-in delivers the webhook first, so the purchase is recorded by then.
+ */
+const PURCHASE_COMPLETE =
+  "Your purchase is complete. The episodes are ready to read.";
 
 /**
  * Find the notice a return from the payment page is worded in, and find it
@@ -583,7 +586,7 @@ test.describe("web-storefront checkout", () => {
       "¥350",
       episodeRentalsSeriesPath
     );
-    await expect(page.getByText(PAYMENT_CONFIRMING)).toBeVisible();
+    await expect(page.getByText(PURCHASE_COMPLETE)).toBeVisible();
     await expect(
       volume.getByText("You own every episode in this volume")
     ).toBeVisible();
@@ -660,7 +663,7 @@ test.describe("web-storefront checkout", () => {
       .click();
 
     await pay(page, "4 items", "¥637", episodeRentalsSeriesPath);
-    await expectNoticeOnce(page, PAYMENT_CONFIRMING, episodeRentalsSeriesPath);
+    await expectNoticeOnce(page, PURCHASE_COMPLETE, episodeRentalsSeriesPath);
     await expect(
       page.getByRole("button", { name: /^Buy remaining episodes/u })
     ).toHaveCount(0);
@@ -768,6 +771,9 @@ test.describe("web-storefront checkout", () => {
         const notice = paidNotice(page);
         await expect(notice).toBeVisible();
         await expect(
+          notice.getByText("Your purchase is complete.", { exact: true })
+        ).toBeVisible();
+        await expect(
           notice.getByText(`Code ${code}`, { exact: true })
         ).toBeVisible();
 
@@ -839,7 +845,7 @@ test.describe("web-storefront checkout", () => {
         "¥175",
         episodeRentalsSeriesPath
       );
-      await expect(page.getByText(PAYMENT_CONFIRMING)).toBeVisible();
+      await expect(page.getByText(PURCHASE_COMPLETE)).toBeVisible();
       await expect(
         volume.getByText("You own every episode in this volume")
       ).toBeVisible();

@@ -416,9 +416,11 @@ const EpisodeContent = async (
           <EpisodeColumn>
             <CheckoutNotice
               checkout={purchaseSearchParams.checkout}
+              checkoutSessionId={checkoutSessionId}
               coinName={episode.coinName}
               coinPack={purchaseSearchParams.coin_pack}
               episodePublicId={episode.publicId}
+              seriesPublicId={series.publicId}
               tenantId={tenantId}
             />
             <CoinsNotice

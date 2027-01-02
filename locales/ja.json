@@ -6856,6 +6856,7 @@
       "body_label": "エピソード本文",
       "checkout_cancelled": "購入手続きをキャンセルしました。料金は発生していません。",
       "checkout_charged": "お支払いは決済ページに表示された金額です。購入を始めた時点でキャンペーンが終わっていた場合は通常価格になります。",
+      "checkout_complete": "購入が完了しました。",
       "checkout_error": "購入手続きを開始できませんでした。時間をおいて再試行してください。",
       "checkout_success": "決済を確認しています。購入が反映されると本文を表示します。",
       "checkout_view_purchases": "支払った金額を見る",
@@ -7175,6 +7176,7 @@
       "manage_in_google_play": "Google Playで管理",
       "billed_through_app_store": "App Store経由で請求されています。",
       "billed_through_google_play": "Google Play経由で請求されています。",
+      "subscription_complete": "ご購読ありがとうございます。プランの利用が始まりました。",
       "subscription_success": "ご購読ありがとうございます。支払いが確認されると、ここにプランが表示されます。",
       "errors": {
         "billing_unavailable": "現在このサイトでは支払いの管理を利用できません。"
@@ -7482,6 +7484,7 @@
       "wait_free_excluded_note": "下の一覧で印の付いた最新のエピソードは、無料チケットでは読めません。",
       "wait_free_excluded": "無料チケット対象外",
       "checkout_cancelled": "購入手続きをキャンセルしました。料金は発生していません。",
+      "checkout_complete": "購入が完了しました。エピソードを読めます。",
       "checkout_error": "購入手続きを開始できませんでした。時間をおいて再試行してください。",
       "checkout_success": "決済を確認しています。購入が反映されるとエピソードを読めるようになります。",
       "purchase_state_failed": "購入済みのエピソードを確認できませんでした。時間をおいて再試行してください。",

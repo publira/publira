@@ -1,20 +1,52 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
+import { ReturnStateErrorCatch } from "#components/return-state-error-catch";
+import { getLocale } from "#lib/locale";
+import { getMySubscription, holdsSubscription } from "#lib/subscriptions";
+import { getTenantId } from "#lib/tenant-id";
 
 import { parseMyNoticeSearchParams } from "../_lib/notice-search-params";
 import type { MyNoticeSearchParams } from "../_lib/notice-search-params";
 import type { MyPageSearchParams } from "../_lib/search-params";
 
+/**
+ * Says the plan has started once the subscription is recorded, and `children`
+ * until then. A checkout is refused to a reader who holds a subscription, so
+ * one they hold now is the one they just paid for, and one that is over is an
+ * earlier one.
+ */
+const SubscriptionState = async ({ children }: { children: ReactNode }) => {
+  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
+  const result = await getMySubscription(tenantId, locale);
+
+  return result.ok &&
+    result.subscription &&
+    holdsSubscription(result.subscription) ? (
+    <Message message="storefront.my.subscription_complete" />
+  ) : (
+    children
+  );
+};
+
 const MyOutcome = ({ billing, subscription }: MyNoticeSearchParams) => {
   if (subscription === "success") {
+    const confirming = (
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.my.subscription_success" />
+      </Suspense>
+    );
+
     return (
       <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
-        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="storefront.my.subscription_success" />
-        </Suspense>
+        <ReturnStateErrorCatch fallback={confirming}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <SubscriptionState>{confirming}</SubscriptionState>
+          </Suspense>
+        </ReturnStateErrorCatch>
       </output>
     );
   }
@@ -55,9 +87,10 @@ const RETURN_PARAMS = ["billing", "session_id", "subscription"] as const;
  * from a billing portal that could not be opened. A reader who arrived any
  * other way sees nothing.
  *
- * A paid checkout is worded as a payment still being confirmed: the
- * subscription is recorded by Stripe's notification, so the plan section may
- * not show it on this very request.
+ * A paid checkout is worded by the subscription the reader holds: Stripe's
+ * notification records it, usually before the reader is back. Until it does, the
+ * plan section shows no plan, and the notice says the payment is being
+ * confirmed.
  */
 export const MyNotice = async ({
   searchParams,
