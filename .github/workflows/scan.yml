@@ -53,10 +53,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # scripts/check-go-vulns.sh pins govulncheck and reads its findings
       # against server/govulncheck-ignore.json, so this runs exactly what a
@@ -101,7 +101,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # scripts/check-dependency-vulns.sh reads osv-scanner's findings against
       # osv-scanner.toml, so this runs exactly what a local run of the script

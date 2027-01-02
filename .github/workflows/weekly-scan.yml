@@ -25,7 +25,7 @@ jobs:
     name: Scan
     permissions:
       contents: read
-    uses: ./.github/workflows/scan.yml
+    uses: $/.github/workflows/scan.yml
     with:
       report: true
 
