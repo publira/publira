@@ -525,7 +525,6 @@ const TenantDetailContent = async ({
                       <AdminDomainPreview
                         adminDomain={tenant.adminDomain}
                         domain={tenant.domain}
-                        showCurrentDomain
                       />
                     </Field.Root>
                     <Field.Root>

@@ -10016,7 +10016,7 @@
       "add_member_success": "成员已添加。",
       "admin_domain": "管理域名",
       "admin_domain_preview_current": "未设置管理域名时，将使用{$domain}。",
-      "admin_domain_preview_prefix": "未设置管理域名时，管理控制台将在公开域名前加上{$domain}。",
+      "admin_domain_preview_prefix": "未设置管理域名时，管理控制台将使用在公开域名前加上“admin.”的域名。",
       "admin_domain_preview_set": "管理控制台将使用{$domain}。",
       "errors": {
         "admin_domain_taken": "该管理域名已被使用。",

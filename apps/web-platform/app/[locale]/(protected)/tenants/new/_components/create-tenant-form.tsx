@@ -8,13 +8,13 @@ import {
 } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
-import { AdminDomainPreview } from "#components/admin-domain-preview";
 import { ImageDomainPreview } from "#components/image-domain-preview";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import { TenantDomainCautions } from "#components/tenant-domain-cautions";
 
 import { createTenantAction } from "../_lib/actions";
+import { TenantDomainFields } from "./tenant-domain-fields";
 import { TenantLocalesFields } from "./tenant-locales-fields";
 
 /**
@@ -41,42 +41,11 @@ export const CreateTenantForm = () => (
       </Field.Content>
     </Field.Root>
 
-    <Field.Root>
-      <Field.Label required>
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-          <Message message="platform.tenants.domain" />
-        </Suspense>
-      </Field.Label>
-      <Field.Content>
-        <Input
-          name="tenant_domain"
-          placeholder="tenant-example.example.com"
-          required
-          type="text"
-        />
-      </Field.Content>
+    <TenantDomainFields>
       <Suspense fallback={<Skeleton className="h-24 bg-muted/70" />}>
         <TenantDomainCautions />
       </Suspense>
-    </Field.Root>
-
-    <Field.Root>
-      <Field.Label>
-        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-          <Message message="platform.tenants.admin_domain" />
-        </Suspense>
-      </Field.Label>
-      <Field.Content>
-        <Input
-          name="tenant_admin_domain"
-          placeholder="admin.tenant-example.example.com"
-          type="text"
-        />
-      </Field.Content>
-      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-        <AdminDomainPreview showCurrentDomain={false} />
-      </Suspense>
-    </Field.Root>
+    </TenantDomainFields>
 
     <Field.Root>
       <Field.Label>
