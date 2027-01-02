@@ -242,7 +242,7 @@ func TestDBOperatorMfaRefusesAnAdminChallenge(t *testing.T) {
 	env := newOperatorMfaEnv(t)
 	env.enroll(t)
 
-	adminChallenge, _, err := testutil.TokenManager().IssueMFAChallengeToken(env.operator.PublicID, auth.AudienceAdminMFAVerify, "tenant", env.operator.CredentialsVersion, time.Now())
+	adminChallenge, _, err := testutil.TokenManager().IssueMFAChallengeToken(env.operator.PublicID, auth.AudienceAdminMFAVerify, "tenant", "", env.operator.CredentialsVersion, time.Now())
 	if err != nil {
 		t.Fatalf("IssueMFAChallengeToken: %v", err)
 	}

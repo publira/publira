@@ -1,10 +1,11 @@
 // Package consolesignin resolves how a tenant's staff sign in to the tenant
-// console, the Google and Microsoft clients and whether a password is taken, and
-// saves the console-only clients. Those are optional: without one for a
-// provider, the console signs in with the client the tenant's readers do.
+// console, the Google and Microsoft clients, whether a password is taken, and
+// whether a provider's own second factor is, and saves the console-only
+// clients. Those are optional: without one for a provider, the console signs in
+// with the client the tenant's readers do.
 //
 // A save is refused with a [*fielderr.Invalid] naming the field at fault, with
-// [ErrConflict], with [ErrClientRequired], or with
+// [ErrConflict], with [ErrClientRequired], with [ErrOwnClientRequired], or with
 // [secretcrypto.ErrUnavailable] on a server started without the secret
 // encryption keys. Any other error of a save is the database's or the
 // encryptor's.
@@ -26,12 +27,16 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 )
 
-// The audit actions of a save: a change to the console-only clients, and the
-// password sign-in turned off and on.
+// The audit actions of a save: a change to the console-only clients, the
+// password sign-in turned off and on, and the provider's own second factor
+// accepted in place of the console's and no longer.
 const (
 	ActionSettingsUpdated  = "tenant_console_sign_in_settings_updated"
 	ActionPasswordDisabled = "tenant_console_password_sign_in_disabled"
 	ActionPasswordEnabled  = "tenant_console_password_sign_in_enabled"
+
+	ActionProviderMfaAccepted    = "tenant_console_provider_mfa_accepted"
+	ActionProviderMfaNotAccepted = "tenant_console_provider_mfa_not_accepted"
 )
 
 var (
@@ -41,16 +46,20 @@ var (
 	// ErrClientRequired refuses a save that would leave the password sign-in
 	// off with no client to sign in to the console through.
 	ErrClientRequired = errors.New("the console's password sign-in can be off only while it has a Google or Microsoft client")
+	// ErrOwnClientRequired refuses a save that would leave the provider's own
+	// second factor accepted with no console-only client for it to apply to.
+	ErrOwnClientRequired = errors.New("a provider's own second factor can be accepted only while the console has a client of its own")
 
 	errNegativeRevision = errors.New("expected_revision must not be negative")
-	errNothingGiven     = errors.New("google, microsoft, or password_sign_in_disabled is required")
+	errNothingGiven     = errors.New("google, microsoft, password_sign_in_disabled, or provider_mfa_accepted is required")
 )
 
 // providers are the ones the console offers, in the order it offers them.
 var providers = []string{signin.ProviderGoogle, signin.ProviderMicrosoft}
 
 // Get reads the tenant's saved settings, answering the zero row, which has no
-// console-only client and the password sign-in on, when nothing is saved.
+// console-only client, the password sign-in on, and no provider's second factor
+// accepted, when nothing is saved.
 func Get(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID) (dbmodels.TenantConsoleSignInConfig, error) {
 	config, err := q.GetTenantConsoleSignInConfig(ctx, tenantID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -70,6 +79,11 @@ func Clients(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID) ([]sig
 	if err != nil {
 		return nil, err
 	}
+	return clientsWith(ctx, q, tenantID, config)
+}
+
+// clientsWith is [Clients] over config, the tenant's saved settings.
+func clientsWith(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID, config dbmodels.TenantConsoleSignInConfig) ([]signin.ConsoleClient, error) {
 	site, err := signin.NewSettings(q, nil).Get(ctx, tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("get tenant sign-in settings: %w", err)
@@ -107,18 +121,31 @@ func siteClient(site signin.Config, provider string) (signin.ConsoleClient, bool
 
 // Verify checks that rawToken is one provider issued to the client the console
 // signs staff in with for the sign-in nonce stands for. It refuses with
-// [signin.ErrNoClient] when the console has none.
-func Verify(ctx context.Context, q dbmodels.Querier, v signin.TokenVerifier, tenantID uuid.UUID, provider, rawToken, nonce string) (signin.Claims, error) {
-	clients, err := Clients(ctx, q, tenantID)
+// [signin.ErrNoClient] when the console has none. mfaAccepted reports whether
+// the sign-in counts as having answered a second factor at the provider, which
+// one through the client readers sign in with never does: that admits any
+// account of the provider, so no organization enforces a factor on it.
+func Verify(ctx context.Context, q dbmodels.Querier, v signin.TokenVerifier, tenantID uuid.UUID, provider, rawToken, nonce string) (claims signin.Claims, mfaAccepted bool, err error) {
+	config, err := Get(ctx, q, tenantID)
 	if err != nil {
-		return signin.Claims{}, err
+		return signin.Claims{}, false, err
+	}
+	clients, err := clientsWith(ctx, q, tenantID, config)
+	if err != nil {
+		return signin.Claims{}, false, err
 	}
 	for _, client := range clients {
-		if client.Provider == provider {
-			return client.Verify(ctx, v, rawToken, nonce)
+		if client.Provider != provider {
+			continue
 		}
+		claims, err := client.Verify(ctx, v, rawToken, nonce)
+		if err != nil {
+			return signin.Claims{}, false, err
+		}
+		_, own := clientsOf(config).Registered(provider)
+		return claims, own && config.ProviderMfaAccepted, nil
 	}
-	return signin.Claims{}, signin.ErrNoClient
+	return signin.Claims{}, false, signin.ErrNoClient
 }
 
 // Lock serializes, for the rest of the transaction q is on, the writes that
@@ -183,6 +210,9 @@ type SaveParams struct {
 	Microsoft *signin.ConsoleMicrosoftClient
 	// PasswordDisabled turns the password sign-in off, or on again.
 	PasswordDisabled *bool
+	// ProviderMfaAccepted accepts the provider's own second factor in place of
+	// the console's, or asks for the console's again.
+	ProviderMfaAccepted *bool
 	// ExpectedRevision is the revision the save was derived from, 0 when
 	// nothing was saved.
 	ExpectedRevision int64
@@ -205,7 +235,7 @@ func Save(ctx context.Context, q dbmodels.Querier, secrets secretcrypto.SecretMa
 	if p.ExpectedRevision < 0 {
 		return fail(&fielderr.Invalid{Field: "expected_revision", Err: errNegativeRevision})
 	}
-	if p.Google == nil && p.Microsoft == nil && p.PasswordDisabled == nil {
+	if p.Google == nil && p.Microsoft == nil && p.PasswordDisabled == nil && p.ProviderMfaAccepted == nil {
 		return fail(&fielderr.Invalid{Field: "google", Err: errNothingGiven})
 	}
 	update, err := signin.ConsoleClientsUpdate{Google: p.Google, Microsoft: p.Microsoft}.Normalized()
@@ -236,7 +266,16 @@ func Save(ctx context.Context, q dbmodels.Querier, secrets secretcrypto.SecretMa
 	if p.PasswordDisabled != nil {
 		passwordDisabled = *p.PasswordDisabled
 	}
-	if next == previous && passwordDisabled == current.PasswordSignInDisabled {
+	mfaAccepted := current.ProviderMfaAccepted
+	if p.ProviderMfaAccepted != nil {
+		mfaAccepted = *p.ProviderMfaAccepted
+	}
+	// The release before removes the last client without looking at the
+	// setting, and a save of the password sign-in alone is not refused for it.
+	if mfaAccepted && !next.Any() && (p.Google != nil || p.Microsoft != nil || p.ProviderMfaAccepted != nil) {
+		return fail(ErrOwnClientRequired)
+	}
+	if next == previous && passwordDisabled == current.PasswordSignInDisabled && mfaAccepted == current.ProviderMfaAccepted {
 		return current, nil, nil
 	}
 	params := dbmodels.UpdateTenantConsoleSignInConfigParams{
@@ -249,6 +288,7 @@ func Save(ctx context.Context, q dbmodels.Querier, secrets secretcrypto.SecretMa
 		MicrosoftClientSecretEncrypted: next.MicrosoftClientSecret.Encrypted,
 		MicrosoftClientSecretHint:      next.MicrosoftClientSecret.Hint,
 		PasswordSignInDisabled:         passwordDisabled,
+		ProviderMfaAccepted:            mfaAccepted,
 	}
 	var saved dbmodels.TenantConsoleSignInConfig
 	if found {
@@ -275,6 +315,13 @@ func Save(ctx context.Context, q dbmodels.Querier, secrets secretcrypto.SecretMa
 		action := ActionPasswordEnabled
 		if passwordDisabled {
 			action = ActionPasswordDisabled
+		}
+		changes = append(changes, Change{Action: action})
+	}
+	if mfaAccepted != current.ProviderMfaAccepted {
+		action := ActionProviderMfaNotAccepted
+		if mfaAccepted {
+			action = ActionProviderMfaAccepted
 		}
 		changes = append(changes, Change{Action: action})
 	}

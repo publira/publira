@@ -1,8 +1,8 @@
 // Package mfaflow is the second-factor flow the tenant consoles, the site,
-// and the Platform Console share: deciding what a correct password still leaves owed,
+// and the Platform Console share: deciding what a sign-in still owes,
 // enrolling and confirming an authenticator, settling a sign-in with a code or
 // a recovery code, counting failures toward the lock, spending the challenge a
-// password earned, taking the factor off, and replacing the recovery codes.
+// sign-in earned, taking the factor off, and replacing the recovery codes.
 //
 // The flow is written once over [Account], which each API implements for its
 // own principal: tenant staff over users and audit_logs, readers on the site
@@ -19,13 +19,13 @@
 //
 // # The challenge that stands in for half a session
 //
-// A correct password does not earn a session while [OwedAfterPassword] says
-// something is owed. The login answers a challenge token instead, under an
-// audience of its own: verify for an account that holds a confirmed
-// authenticator or a passkey, naming them in methods, and enroll for one that
-// holds neither where the factor is required of it. A challenge lives
-// [auth.MFAChallengeTTL] and carries the credentials version, so a password
-// change ends a pending one.
+// A correct password, or a provider's sign-in in place of one, does not earn a
+// session while [OwedAfterPassword] says something is owed. The login answers a
+// challenge token instead, under an audience of its own: verify for an account
+// that holds a confirmed authenticator or a passkey, naming them in methods,
+// and enroll for one that holds neither where the factor is required of it. A
+// challenge lives [auth.MFAChallengeTTL] and carries the credentials version,
+// so a password change ends a pending one.
 //
 // A challenge buys one session, claimed by its jti in the used-challenges
 // table of its side; mfachallenges deletes those rows once their token has

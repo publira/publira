@@ -56,8 +56,9 @@ type PlatformSignInSettingsServiceClient interface {
 	// Minimum role: platform_auditor.
 	GetPlatformSignInSettings(context.Context, *v1.GetPlatformSignInSettingsRequest) (*v1.GetPlatformSignInSettingsResponse, error)
 	// Takes the strongest role, because whoever holds the client an operator
-	// signs in through is handed ID tokens that sign in as them, and turning the
-	// password sign-in off decides who can sign in at all.
+	// signs in through is handed ID tokens that sign in as them, turning the
+	// password sign-in off decides who can sign in at all, and accepting the
+	// provider's second factor turns the console's off for who signs in there.
 	// Requires a recent re-authentication.
 	// Minimum role: platform_super_admin.
 	UpdatePlatformSignInSettings(context.Context, *v1.UpdatePlatformSignInSettingsRequest) (*v1.UpdatePlatformSignInSettingsResponse, error)
@@ -76,8 +77,9 @@ type PlatformSignInSettingsServiceHandler interface {
 	// Minimum role: platform_auditor.
 	GetPlatformSignInSettings(context.Context, *v1.GetPlatformSignInSettingsRequest) (*v1.GetPlatformSignInSettingsResponse, error)
 	// Takes the strongest role, because whoever holds the client an operator
-	// signs in through is handed ID tokens that sign in as them, and turning the
-	// password sign-in off decides who can sign in at all.
+	// signs in through is handed ID tokens that sign in as them, turning the
+	// password sign-in off decides who can sign in at all, and accepting the
+	// provider's second factor turns the console's off for who signs in there.
 	// Requires a recent re-authentication.
 	// Minimum role: platform_super_admin.
 	UpdatePlatformSignInSettings(context.Context, *v1.UpdatePlatformSignInSettingsRequest) (*v1.UpdatePlatformSignInSettingsResponse, error)

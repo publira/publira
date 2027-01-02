@@ -46,6 +46,14 @@ describe("getAuditActionOptions", () => {
       "platform_password_sign_in_enabled",
       "Turned on password sign-in to the Platform Console",
     ],
+    [
+      "platform_provider_mfa_accepted",
+      "Left multi-factor authentication to Google and Microsoft",
+    ],
+    [
+      "platform_provider_mfa_not_accepted",
+      "Stopped leaving multi-factor authentication to Google and Microsoft",
+    ],
     ["operator_mfa_enrolled", "Set up multi-factor authentication"],
     [
       "operator_mfa_verified",

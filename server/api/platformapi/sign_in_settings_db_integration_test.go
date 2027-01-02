@@ -172,6 +172,53 @@ func TestDBPlatformPasswordSignInSwitch(t *testing.T) {
 	}
 }
 
+// A provider's own second factor is accepted only beside a client, whichever of
+// the two a save changes, and each turn of it has an entry of its own.
+func TestDBPlatformProviderMfaAcceptedSwitch(t *testing.T) {
+	t.Parallel()
+
+	env := newStepUpEnv(t)
+	client := publiraplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
+	on, off := new(bool), new(bool)
+	*on = true
+	google, noGoogle := &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID}, &publiraplatformv1.PlatformGoogleSignInClientUpdate{}
+
+	revision := int64(0)
+	for _, step := range []struct {
+		name    string
+		req     *publiraplatformv1.UpdatePlatformSignInSettingsRequest
+		refused bool
+		wantOn  bool
+	}{
+		{name: "turn it on with nothing saved", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{ProviderMfaAccepted: on}, refused: true},
+		{name: "register a client and turn it on at once", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Google: google, ProviderMfaAccepted: on}, wantOn: true},
+		{name: "remove the last client", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle}, refused: true},
+		{name: "turn the password sign-in off", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: on}, wantOn: true},
+		{name: "turn the password sign-in on", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, wantOn: true},
+		{name: "remove the last client and turn it off at once", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle, ProviderMfaAccepted: off}},
+	} {
+		step.req.ExpectedRevision = revision
+		resp, err := client.UpdatePlatformSignInSettings(env.session(), step.req)
+		if step.refused {
+			assertReason(t, step.name, err, rpcerrors.ReasonProviderMfaClientRequired)
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		if resp.Settings.ProviderMfaAccepted != step.wantOn {
+			t.Fatalf("%s: provider_mfa_accepted = %t, want %t", step.name, resp.Settings.ProviderMfaAccepted, step.wantOn)
+		}
+		revision = resp.Settings.Revision
+	}
+
+	for _, action := range []string{platformsignin.ActionProviderMfaAccepted, platformsignin.ActionProviderMfaNotAccepted} {
+		if got := countRows(t, env.pg, "SELECT count(*) FROM platform_audit_logs WHERE action = $1 AND actor_platform_user_id = $2", action, env.operator.ID); got != 1 {
+			t.Errorf("%s entries = %d, want 1", action, got)
+		}
+	}
+}
+
 // The clients decide whose tokens sign operators in, so a session alone does
 // not change them.
 func TestDBUpdatePlatformSignInSettingsAsksForAReauthentication(t *testing.T) {

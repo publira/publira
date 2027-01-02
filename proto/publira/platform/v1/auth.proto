@@ -27,8 +27,9 @@ message PlatformAuthServiceLoginResponse {
   publira.types.v1.LoginDevice device = 4;
 }
 
-// The half-finished session a password alone earns. The token is signed and
-// short-lived, and no RPC other than the MFA ones accepts it.
+// The half-finished session a password, or a provider's sign-in in place of
+// one, earns alone. The token is signed and short-lived, and no RPC other than
+// the MFA ones accepts it.
 message PlatformAuthServiceMfaChallenge {
   string token = 1;
   string expires_at = 2;
@@ -57,10 +58,10 @@ message PlatformAuthServiceGetMfaStatusResponse {
   bool enabled = 1;
   string enabled_at = 2;
   int32 remaining_recovery_codes = 3;
-  // The platform policy requires MFA of every operator who signs in with a
-  // password. Login holds an operator with enabled false at enrollment, so a
-  // session without a factor is one a provider sign-in began, or one from
-  // before the requirement.
+  // The platform policy requires MFA of every operator at sign-in, which holds
+  // one with enabled false at enrollment. A session without a factor is one
+  // LoginWithIdToken issued without a challenge, or one from before the
+  // requirement.
   bool required = 4;
 }
 
@@ -261,11 +262,23 @@ message PlatformAuthServiceLoginWithIdTokenRequest {
   // failed_precondition for a provider the platform has no client for, and
   // unauthenticated for a token that does not verify or a nonce used before.
   PlatformAuthServiceIdToken identity = 1;
+  // Whether the caller handles mfa_challenge in the response. One that does not
+  // say so, as the console of a release without the field does not, is answered
+  // with a session whatever second factor the operator owes.
+  bool accepts_mfa_challenge = 2;
 }
 
 message PlatformAuthServiceLoginWithIdTokenResponse {
+  // Empty while mfa_challenge is set, as in PlatformAuthServiceLoginResponse.
   publira.types.v1.User user = 1;
   publira.types.v1.AccessToken access_token = 2;
+  // Set, for a request with accepts_mfa_challenge, where Login would set it: a
+  // verify challenge for an operator who holds a second factor, and an enroll
+  // challenge for one who holds none while the platform policy requires it. Not
+  // set while the console accepts the provider's own second factor, as
+  // PlatformSignInSettings.provider_mfa_accepted describes. The nonce is spent
+  // whether or not the challenge is then settled.
+  PlatformAuthServiceMfaChallenge mfa_challenge = 3;
 }
 
 message PlatformAuthServiceSetUpSignInWithIdTokenRequest {
@@ -343,7 +356,8 @@ service PlatformAuthService {
   // Signs in with a password. While a Super admin has the password sign-in
   // turned off it is failed_precondition with the ErrorInfo reason
   // PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
-  // so is each MFA RPC given the challenge of a sign-in begun before that.
+  // so is each MFA RPC given the challenge of a password sign-in begun before
+  // that.
   // Minimum role: none.
   rpc Login(PlatformAuthServiceLoginRequest) returns (PlatformAuthServiceLoginResponse) {}
   // Ends the session the request's access token holds: that token is refused
@@ -394,12 +408,12 @@ service PlatformAuthService {
   // What the sign-in screen offers.
   // Minimum role: none.
   rpc ListSignInProviders(PlatformAuthServiceListSignInProvidersRequest) returns (PlatformAuthServiceListSignInProvidersResponse) {}
-  // Signs in the operator a provider account is linked to. It asks for no
-  // second factor of the console's own, whatever the operator holds and the
-  // platform policy requires: the provider's own sign-in is where the
-  // organization asks for one. It creates no account and links none, so a
-  // provider account no active operator with a role has linked is
-  // failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+  // Signs in the operator a provider account is linked to. The provider's
+  // sign-in stands in for the password, not for the second factor, which
+  // mfa_challenge asks for as Login's does. Unlinking the provider account ends
+  // a pending challenge. It creates no account and links none, so a provider
+  // account no active operator with a role has linked is failed_precondition
+  // with the ErrorInfo reason IDENTITY_NOT_LINKED.
   // Minimum role: none.
   rpc LoginWithIdToken(PlatformAuthServiceLoginWithIdTokenRequest) returns (PlatformAuthServiceLoginWithIdTokenResponse) {}
   // Links a provider account to an operator who has just been added, in place

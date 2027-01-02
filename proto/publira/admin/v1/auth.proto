@@ -38,8 +38,9 @@ enum MfaMethod {
   MFA_METHOD_PASSKEY = 2;
 }
 
-// The half-finished session a password alone earns. The token is signed and
-// short-lived, and no RPC other than the MFA ones accepts it.
+// The half-finished session a password, or a provider's sign-in in place of
+// one, earns alone. The token is signed and short-lived, and no RPC other than
+// the MFA ones accepts it.
 message AdminAuthServiceMfaChallenge {
   string token = 1;
   string expires_at = 2;
@@ -80,9 +81,10 @@ message AdminAuthServiceGetMfaStatusResponse {
   // What is left of the batch handed out with the account's first factor,
   // whichever factor that was.
   int32 remaining_recovery_codes = 3;
-  // The tenant requires MFA of this account's role at the password sign-in,
-  // which with methods empty stops at an enrollment. A session LoginWithIdToken
-  // issued owes no enrollment.
+  // The platform policy requires MFA of this account's role at sign-in, which
+  // with methods empty stops at an enrollment. A session without a factor is one
+  // LoginWithIdToken issued without a challenge, or one from before the
+  // requirement.
   bool required = 4;
   repeated MfaMethod methods = 5;
 }
@@ -571,11 +573,23 @@ message AdminAuthServiceLoginWithIdTokenRequest {
   // failed_precondition for a provider the console has no client for, and
   // unauthenticated for a token that does not verify or a nonce used before.
   AdminAuthServiceIdToken identity = 2;
+  // Whether the caller handles mfa_challenge in the response. One that does not
+  // say so, as the console of a release without the field does not, is answered
+  // with a session whatever second factor the account owes.
+  bool accepts_mfa_challenge = 3;
 }
 
 message AdminAuthServiceLoginWithIdTokenResponse {
+  // Empty while mfa_challenge is set, as in AdminAuthServiceLoginResponse.
   publira.types.v1.User user = 1;
   publira.types.v1.AccessToken access_token = 2;
+  // Set, for a request with accepts_mfa_challenge, where Login would set it: a
+  // verify challenge for an account that holds a second factor, and an enroll
+  // challenge for one that holds none while the platform policy requires it of
+  // the account's role. Not set for a sign-in whose own second factor the
+  // console accepts, as TenantConsoleSignInSettings.provider_mfa_accepted
+  // describes. The nonce is spent whether or not the challenge is then settled.
+  AdminAuthServiceMfaChallenge mfa_challenge = 3;
 }
 
 // A provider account linked to the signed-in member of staff.
@@ -629,18 +643,19 @@ service AdminAuthService {
   // Signs in with a password. While a Tenant admin has the password sign-in to
   // the console turned off it is failed_precondition with the ErrorInfo reason
   // PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
-  // so is each MFA RPC given the challenge of a sign-in begun before that.
+  // so is each MFA RPC given the challenge of a password sign-in begun before
+  // that.
   rpc Login(AdminAuthServiceLoginRequest) returns (AdminAuthServiceLoginResponse) {}
   // What the sign-in and invitation screens offer.
   rpc ListSignInProviders(AdminAuthServiceListSignInProvidersRequest) returns (AdminAuthServiceListSignInProvidersResponse) {}
   // Signs in the member of staff a provider account is linked to for the
   // console, by LinkIdentity or by accepting an invitation with it. One linked
   // on the site alone does not sign in here: a session is all the site asks for
-  // to link one, which is less than the console's sign-in does. It asks for
-  // no second factor of the console's own, whatever the account holds and the
-  // platform policy requires: the provider's own sign-in is where the
-  // organization asks for one. It creates no account and links none, so a
-  // provider account no active account with a console role has linked for it is
+  // to link one, which is less than the console's sign-in does. The provider's
+  // sign-in stands in for the password, not for the second factor, which
+  // mfa_challenge asks for as Login's does. Unlinking the provider account ends
+  // a pending challenge. It creates no account and links none, so a provider
+  // account no active account with a console role has linked for it is
   // failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
   rpc LoginWithIdToken(AdminAuthServiceLoginWithIdTokenRequest) returns (AdminAuthServiceLoginWithIdTokenResponse) {}
   rpc ListMyIdentities(AdminAuthServiceListMyIdentitiesRequest) returns (AdminAuthServiceListMyIdentitiesResponse) {}

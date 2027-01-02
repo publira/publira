@@ -172,8 +172,14 @@ type PlatformSignInSettings struct {
 	// Whether PlatformAuthService.Login is turned off, which leaves the clients
 	// above as the only ways in.
 	PasswordSignInDisabled bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Whether a sign-in through the clients above is taken to have asked for a
+	// second factor already, so that PlatformAuthService.LoginWithIdToken asks for
+	// none, whatever the operator holds and the platform policy requires. A token
+	// does not say whether the provider asked: this relies on the organization
+	// enforcing it there, for every account the clients admit.
+	ProviderMfaAccepted bool `protobuf:"varint,5,opt,name=provider_mfa_accepted,json=providerMfaAccepted,proto3" json:"provider_mfa_accepted,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PlatformSignInSettings) Reset() {
@@ -230,6 +236,13 @@ func (x *PlatformSignInSettings) GetRevision() int64 {
 func (x *PlatformSignInSettings) GetPasswordSignInDisabled() bool {
 	if x != nil {
 		return x.PasswordSignInDisabled
+	}
+	return false
+}
+
+func (x *PlatformSignInSettings) GetProviderMfaAccepted() bool {
+	if x != nil {
+		return x.ProviderMfaAccepted
 	}
 	return false
 }
@@ -461,7 +474,8 @@ type UpdatePlatformSignInSettingsRequest struct {
 	// registered again; until then an operator without a password sets one
 	// through PlatformAuthService.RequestPasswordReset. Removing the last one
 	// while the password sign-in is turned off is refused, as
-	// password_sign_in_disabled describes.
+	// password_sign_in_disabled describes, and so is removing it while
+	// provider_mfa_accepted is on.
 	Google    *PlatformGoogleSignInClientUpdate    `protobuf:"bytes,1,opt,name=google,proto3" json:"google,omitempty"`
 	Microsoft *PlatformMicrosoftSignInClientUpdate `protobuf:"bytes,2,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// Required: the revision the request was derived from, as read from
@@ -477,8 +491,14 @@ type UpdatePlatformSignInSettingsRequest struct {
 	// install whose provider signs no one in any more turns it on with
 	// `publiractl operator enable-password-sign-in`.
 	PasswordSignInDisabled *bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3,oneof" json:"password_sign_in_disabled,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// True accepts the provider's own second factor in place of the console's and
+	// false asks for the console's again; absent keeps it as it is stored. A save
+	// that would leave it on with neither client registered is refused with
+	// failed_precondition and the ErrorInfo reason PROVIDER_MFA_CLIENT_REQUIRED.
+	// It changes no session and no challenge already issued.
+	ProviderMfaAccepted *bool `protobuf:"varint,5,opt,name=provider_mfa_accepted,json=providerMfaAccepted,proto3,oneof" json:"provider_mfa_accepted,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *UpdatePlatformSignInSettingsRequest) Reset() {
@@ -535,6 +555,13 @@ func (x *UpdatePlatformSignInSettingsRequest) GetExpectedRevision() int64 {
 func (x *UpdatePlatformSignInSettingsRequest) GetPasswordSignInDisabled() bool {
 	if x != nil && x.PasswordSignInDisabled != nil {
 		return *x.PasswordSignInDisabled
+	}
+	return false
+}
+
+func (x *UpdatePlatformSignInSettingsRequest) GetProviderMfaAccepted() bool {
+	if x != nil && x.ProviderMfaAccepted != nil {
+		return *x.ProviderMfaAccepted
 	}
 	return false
 }
@@ -596,12 +623,13 @@ const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12*\n" +
 	"\x11has_client_secret\x18\x03 \x01(\bR\x0fhasClientSecret\x12,\n" +
-	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\x8a\x02\n" +
+	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\xbe\x02\n" +
 	"\x16PlatformSignInSettings\x12G\n" +
 	"\x06google\x18\x01 \x01(\v2/.publira.platform.v1.PlatformGoogleSignInClientR\x06google\x12P\n" +
 	"\tmicrosoft\x18\x02 \x01(\v22.publira.platform.v1.PlatformMicrosoftSignInClientR\tmicrosoft\x12\x1a\n" +
 	"\brevision\x18\x03 \x01(\x03R\brevision\x129\n" +
-	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\"\"\n" +
+	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\x122\n" +
+	"\x15provider_mfa_accepted\x18\x05 \x01(\bR\x13providerMfaAccepted\"\"\n" +
 	" GetPlatformSignInSettingsRequest\"l\n" +
 	"!GetPlatformSignInSettingsResponse\x12G\n" +
 	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings\"\xc3\x01\n" +
@@ -613,13 +641,15 @@ const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12]\n" +
 	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
-	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xd7\x02\n" +
+	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xaa\x03\n" +
 	"#UpdatePlatformSignInSettingsRequest\x12M\n" +
 	"\x06google\x18\x01 \x01(\v25.publira.platform.v1.PlatformGoogleSignInClientUpdateR\x06google\x12V\n" +
 	"\tmicrosoft\x18\x02 \x01(\v28.publira.platform.v1.PlatformMicrosoftSignInClientUpdateR\tmicrosoft\x12+\n" +
 	"\x11expected_revision\x18\x03 \x01(\x03R\x10expectedRevision\x12>\n" +
-	"\x19password_sign_in_disabled\x18\x04 \x01(\bH\x00R\x16passwordSignInDisabled\x88\x01\x01B\x1c\n" +
-	"\x1a_password_sign_in_disabled\"o\n" +
+	"\x19password_sign_in_disabled\x18\x04 \x01(\bH\x00R\x16passwordSignInDisabled\x88\x01\x01\x127\n" +
+	"\x15provider_mfa_accepted\x18\x05 \x01(\bH\x01R\x13providerMfaAccepted\x88\x01\x01B\x1c\n" +
+	"\x1a_password_sign_in_disabledB\x18\n" +
+	"\x16_provider_mfa_accepted\"o\n" +
 	"$UpdatePlatformSignInSettingsResponse\x12G\n" +
 	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings2\xc6\x02\n" +
 	"\x1dPlatformSignInSettingsService\x12\x8c\x01\n" +

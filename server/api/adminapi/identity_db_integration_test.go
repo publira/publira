@@ -189,8 +189,7 @@ func TestDBConsoleSignInProvidersFallBackToTheSiteClients(t *testing.T) {
 }
 
 // A member signs in through the client in use, with an identity linked through
-// either client, and is not asked for the console's own second factor although
-// the account holds one.
+// either client.
 func TestDBMemberSignsInWithALinkedIdentity(t *testing.T) {
 	t.Parallel()
 

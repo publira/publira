@@ -703,6 +703,18 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "tenant_console_password_sign_in_enabled",
             },
             {
+              label: t(
+                "admin.audit.actions.tenant_console_provider_mfa_accepted"
+              ),
+              value: "tenant_console_provider_mfa_accepted",
+            },
+            {
+              label: t(
+                "admin.audit.actions.tenant_console_provider_mfa_not_accepted"
+              ),
+              value: "tenant_console_provider_mfa_not_accepted",
+            },
+            {
               label: t("admin.audit.actions.api_key_created"),
               value: "api_key_created",
             },

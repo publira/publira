@@ -34,6 +34,7 @@ INSERT INTO tenant_console_sign_in_config (
         microsoft_client_secret_encrypted,
         microsoft_client_secret_hint,
         password_sign_in_disabled,
+        provider_mfa_accepted,
         tenant_id
     )
 VALUES (
@@ -45,6 +46,7 @@ VALUES (
         sqlc.narg('microsoft_client_secret_encrypted'),
         sqlc.narg('microsoft_client_secret_hint'),
         sqlc.arg('password_sign_in_disabled'),
+        sqlc.arg('provider_mfa_accepted'),
         sqlc.arg('tenant_id')
     )
 RETURNING *;
@@ -61,6 +63,7 @@ SET google_client_id = sqlc.narg('google_client_id'),
     microsoft_client_secret_encrypted = sqlc.narg('microsoft_client_secret_encrypted'),
     microsoft_client_secret_hint = sqlc.narg('microsoft_client_secret_hint'),
     password_sign_in_disabled = sqlc.arg('password_sign_in_disabled'),
+    provider_mfa_accepted = sqlc.arg('provider_mfa_accepted'),
     revision = revision + 1,
     updated_at = NOW()
 WHERE tenant_id = sqlc.arg('tenant_id')

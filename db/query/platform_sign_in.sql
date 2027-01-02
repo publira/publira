@@ -24,7 +24,8 @@ INSERT INTO platform_sign_in_config (
         microsoft_directory_id,
         microsoft_client_secret_encrypted,
         microsoft_client_secret_hint,
-        password_sign_in_disabled
+        password_sign_in_disabled,
+        provider_mfa_accepted
     )
 VALUES (
         sqlc.narg('google_client_id'),
@@ -34,7 +35,8 @@ VALUES (
         sqlc.narg('microsoft_directory_id'),
         sqlc.narg('microsoft_client_secret_encrypted'),
         sqlc.narg('microsoft_client_secret_hint'),
-        sqlc.arg('password_sign_in_disabled')
+        sqlc.arg('password_sign_in_disabled'),
+        sqlc.arg('provider_mfa_accepted')
     )
 RETURNING *;
 
@@ -50,6 +52,7 @@ SET google_client_id = sqlc.narg('google_client_id'),
     microsoft_client_secret_encrypted = sqlc.narg('microsoft_client_secret_encrypted'),
     microsoft_client_secret_hint = sqlc.narg('microsoft_client_secret_hint'),
     password_sign_in_disabled = sqlc.arg('password_sign_in_disabled'),
+    provider_mfa_accepted = sqlc.arg('provider_mfa_accepted'),
     revision = revision + 1,
     updated_at = NOW()
 WHERE singleton = TRUE

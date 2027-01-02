@@ -250,8 +250,9 @@ func (x *CommunityLimitDefaults) GetNotificationSettings() *MinuteDayLimit {
 type PlatformPolicy struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether a tenant admin that has not enrolled a TOTP authenticator is
-	// refused a session on a password alone. Editors and auditors are never
-	// held back.
+	// refused a session on a password alone, or on a Google or Microsoft account
+	// whose own second factor the console does not accept. Editors and auditors
+	// are never held back.
 	MfaRequiredForTenantAdmin bool `protobuf:"varint,1,opt,name=mfa_required_for_tenant_admin,json=mfaRequiredForTenantAdmin,proto3" json:"mfa_required_for_tenant_admin,omitempty"`
 	// How often one account's password may be verified by the RPCs that ask for
 	// it on top of the session, and the site's multi-factor authentication RPCs may
@@ -303,10 +304,11 @@ type PlatformPolicy struct {
 	// when a request leaves it unset.
 	LoginAttemptsPerSource *HourDayLimit `protobuf:"bytes,10,opt,name=login_attempts_per_source,json=loginAttemptsPerSource,proto3" json:"login_attempts_per_source,omitempty"`
 	// Whether an operator that has not enrolled a TOTP authenticator is refused
-	// a session on a password alone and held at enrollment instead. A server
-	// without a secret manager cannot seal an authenticator secret, so no
-	// operator could enroll there, and switching it on there is refused with
-	// failed_precondition naming this field.
+	// a session on a password alone, or on a Google or Microsoft account whose
+	// own second factor the console does not accept, and held at enrollment
+	// instead. A server without a secret manager cannot seal an authenticator
+	// secret, so no operator could enroll there, and switching it on there is
+	// refused with failed_precondition naming this field.
 	//
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.

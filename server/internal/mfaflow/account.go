@@ -83,9 +83,9 @@ type Account interface {
 	ReleaseRecoveryCodes(ctx context.Context, q dbmodels.Querier) error
 
 	// FromChallenge reports whether the account was identified by the
-	// challenge a password alone earned, rather than by a session. Only then
-	// does finishing an enrollment also finish the sign-in, and only then is
-	// there a challenge to claim.
+	// challenge a sign-in's first step earned, rather than by a session. Only
+	// then does finishing an enrollment also finish the sign-in, and only then
+	// is there a challenge to claim.
 	FromChallenge() bool
 	// ClaimChallenge records the challenge as spent, and reports false when
 	// it already was.

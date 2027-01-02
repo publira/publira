@@ -153,6 +153,18 @@ const platformActionName = (action: string) => {
       );
     }
 
+    case "platform_provider_mfa_accepted": {
+      return (
+        <Message message="platform.audit.actions.platform_provider_mfa_accepted" />
+      );
+    }
+
+    case "platform_provider_mfa_not_accepted": {
+      return (
+        <Message message="platform.audit.actions.platform_provider_mfa_not_accepted" />
+      );
+    }
+
     case "platform_retention_defaults_updated": {
       return (
         <Message message="platform.audit.actions.platform_retention_defaults_updated" />

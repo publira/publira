@@ -342,7 +342,7 @@ func (s *apiServer) mfaChallengeAfterSignIn(ctx context.Context, q dbmodels.Quer
 	acct.q = q
 	// The site never requires the factor of anyone, so nothing is owed but an
 	// answer from one the account holds.
-	owed, _, err := mfaflow.OwedAfterPassword(ctx, acct, func(context.Context) (bool, error) { return false, nil })
+	owed, _, err := mfaflow.OwedAfterPassword(ctx, acct, acct.Queries(ctx), func(context.Context) (bool, error) { return false, nil })
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +352,7 @@ func (s *apiServer) mfaChallengeAfterSignIn(ctx context.Context, q dbmodels.Quer
 	if s.tokens == nil {
 		return nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
-	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, auth.AudiencePublicMFAVerify, tenant.ID.String(), user.CredentialsVersion, time.Now())
+	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, auth.AudiencePublicMFAVerify, tenant.ID.String(), "", user.CredentialsVersion, time.Now())
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue an MFA challenge token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}

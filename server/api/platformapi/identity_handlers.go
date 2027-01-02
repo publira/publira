@@ -94,6 +94,9 @@ type providerAccount struct {
 	// field is the request field the token was read from, and empty for a
 	// request that carries no session.
 	field string
+	// mfaAccepted says the console accepts the second factor the provider asked
+	// for in place of its own.
+	mfaAccepted bool
 }
 
 // verifyProviderAccount checks token against the platform's client for its
@@ -125,7 +128,7 @@ func (s *platformServer) verifyProviderAccount(ctx context.Context, token *publi
 	case err != nil:
 		return providerAccount{}, refused("invalid_token", connect.NewError(connect.CodeUnauthenticated, "invalid ID token"))
 	}
-	account := providerAccount{provider: provider, claims: claims}
+	account := providerAccount{provider: provider, claims: claims, mfaAccepted: config.ProviderMfaAccepted}
 	if hasSession {
 		account.field = field
 	}
@@ -343,6 +346,29 @@ func (s *platformServer) LoginWithIdToken(
 	}
 	if err := s.spendProviderNonce(ctx, txq, account); err != nil {
 		return fail(err)
+	}
+	owed := publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED
+	if !account.mfaAccepted {
+		if owed, err = s.operatorMfaChallengeKindFor(ctx, txq, operator); err != nil {
+			return fail(err)
+		}
+	}
+	if owed != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
+		if req.GetAcceptsMfaChallenge() {
+			challenge, err := s.operatorMfaChallengeFor(ctx, operator, owed, account.provider)
+			if err != nil {
+				return fail(err)
+			}
+			if err := tx.Commit(); err != nil {
+				return fail(s.internalDBError(ctx, "failed to commit id token sign-in", err, "platform_user_id", operator.ID.String()))
+			}
+			auth.AuditEvent(ctx, action, "success", "", operatorID, "mfa_challenge_issued")
+			return &publiraplatformv1.PlatformAuthServiceLoginWithIdTokenResponse{MfaChallenge: challenge}, nil
+		}
+		// The console of the release before reads an answer without a session as
+		// a failure, so it is still let in.
+		s.logger.WarnContext(ctx, "signed in to the Platform Console without the second factor the operator owes, because web-platform is of a release that cannot ask for it after a provider sign-in",
+			"platform_user_id", operator.ID.String(), "provider", account.provider)
 	}
 	acct := s.operatorMfaAccount(operatorMfaActor{User: operator, Role: role})
 	if err := acct.AuditChange(ctx, txq, auditActionIdentitySignedIn, account.provider); err != nil {

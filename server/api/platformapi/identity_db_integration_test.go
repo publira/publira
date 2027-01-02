@@ -193,8 +193,7 @@ func TestDBListSignInProvidersNamesTheRegisteredClients(t *testing.T) {
 	}
 }
 
-// An operator signs in through either provider they linked, and is not asked
-// for the console's own second factor although the policy requires it.
+// An operator signs in through either provider they linked.
 func TestDBLinkedOperatorSignsInWithEitherProvider(t *testing.T) {
 	t.Parallel()
 

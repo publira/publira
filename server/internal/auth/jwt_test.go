@@ -473,14 +473,14 @@ func TestIssueMFAChallengeToken(t *testing.T) {
 	// challenges must never share one — including two minted for the same
 	// account in the same instant.
 	t.Run("gives every challenge an identifier of its own", func(t *testing.T) {
-		first, expiresAt, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", 3, now)
+		first, expiresAt, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", "", 3, now)
 		if err != nil {
 			t.Fatalf("IssueMFAChallengeToken() error = %v", err)
 		}
 		if want := now.Add(MFAChallengeTTL); !expiresAt.Equal(want) {
 			t.Errorf("expiresAt = %v, want %v", expiresAt, want)
 		}
-		second, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", 3, now)
+		second, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", "", 3, now)
 		if err != nil {
 			t.Fatalf("IssueMFAChallengeToken() error = %v", err)
 		}
@@ -508,8 +508,24 @@ func TestIssueMFAChallengeToken(t *testing.T) {
 		}
 	})
 
+	t.Run("names the provider whose sign-in earned it", func(t *testing.T) {
+		for _, provider := range []string{"", "google"} {
+			token, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", provider, 3, now)
+			if err != nil {
+				t.Fatalf("IssueMFAChallengeToken() error = %v", err)
+			}
+			claims, err := manager.Verify(token, AudienceAdminMFAVerify)
+			if err != nil {
+				t.Fatalf("Verify() error = %v", err)
+			}
+			if claims.SignInProvider != provider {
+				t.Errorf("sign-in provider = %q, want %q", claims.SignInProvider, provider)
+			}
+		}
+	})
+
 	t.Run("refuses an audience that is not a challenge", func(t *testing.T) {
-		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdmin, "tenant-id", 0, now); err == nil {
+		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdmin, "tenant-id", "", 0, now); err == nil {
 			t.Fatal("IssueMFAChallengeToken() error = nil, want an audience error")
 		}
 	})
@@ -517,13 +533,13 @@ func TestIssueMFAChallengeToken(t *testing.T) {
 	// An operator belongs to no tenant, and an admin account to exactly one,
 	// so a challenge that names the wrong one of those is a caller's mistake.
 	t.Run("an admin challenge names a tenant and a platform one none", func(t *testing.T) {
-		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "", 0, now); err == nil {
+		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "", "", 0, now); err == nil {
 			t.Error("admin challenge without a tenant: error = nil, want one")
 		}
-		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudiencePlatformMFAVerify, "tenant-id", 0, now); err == nil {
+		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudiencePlatformMFAVerify, "tenant-id", "", 0, now); err == nil {
 			t.Error("platform challenge with a tenant: error = nil, want one")
 		}
-		token, _, err := manager.IssueMFAChallengeToken("operator-public-id", AudiencePlatformMFAEnroll, "", 2, now)
+		token, _, err := manager.IssueMFAChallengeToken("operator-public-id", AudiencePlatformMFAEnroll, "", "", 2, now)
 		if err != nil {
 			t.Fatalf("IssueMFAChallengeToken() error = %v", err)
 		}
@@ -542,10 +558,10 @@ func TestIssueMFAChallengeToken(t *testing.T) {
 	// A reader's challenge is the site's alone, so neither console accepts it
 	// and it is no session either.
 	t.Run("a site challenge names a tenant and is the site's alone", func(t *testing.T) {
-		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudiencePublicMFAVerify, "", 0, now); err == nil {
+		if _, _, err := manager.IssueMFAChallengeToken("user-public-id", AudiencePublicMFAVerify, "", "", 0, now); err == nil {
 			t.Error("site challenge without a tenant: error = nil, want one")
 		}
-		token, _, err := manager.IssueMFAChallengeToken("user-public-id", AudiencePublicMFAVerify, "tenant-id", 1, now)
+		token, _, err := manager.IssueMFAChallengeToken("user-public-id", AudiencePublicMFAVerify, "tenant-id", "", 1, now)
 		if err != nil {
 			t.Fatalf("IssueMFAChallengeToken() error = %v", err)
 		}

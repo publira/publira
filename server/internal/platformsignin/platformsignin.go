@@ -1,9 +1,10 @@
 // Package platformsignin saves how operators sign in to the Platform Console,
-// the Google and Microsoft clients and whether a password is taken, and checks
-// the ID tokens issued to the clients.
+// the Google and Microsoft clients, whether a password is taken, and whether a
+// provider's own second factor is, and checks the ID tokens issued to the
+// clients.
 //
 // A save is refused with a [*fielderr.Invalid] naming the field at fault, with
-// [ErrConflict], with [ErrClientRequired], or with
+// [ErrConflict], with [ErrClientRequired], with [ErrMfaClientRequired], or with
 // [secretcrypto.ErrUnavailable] on a server started without the secret
 // encryption keys. Any other error of a save is the
 // database's or the encryptor's.
@@ -24,12 +25,16 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 )
 
-// The audit actions of a save: a change to the clients, and the password
-// sign-in turned off and on.
+// The audit actions of a save: a change to the clients, the password sign-in
+// turned off and on, and the provider's own second factor accepted in place of
+// the console's and no longer.
 const (
 	ActionSettingsUpdated  = "platform_sign_in_settings_updated"
 	ActionPasswordDisabled = "platform_password_sign_in_disabled"
 	ActionPasswordEnabled  = "platform_password_sign_in_enabled"
+
+	ActionProviderMfaAccepted    = "platform_provider_mfa_accepted"
+	ActionProviderMfaNotAccepted = "platform_provider_mfa_not_accepted"
 )
 
 var (
@@ -39,9 +44,12 @@ var (
 	// ErrClientRequired refuses a save that would leave the password sign-in
 	// off with no client to sign in through.
 	ErrClientRequired = errors.New("the password sign-in can be off only while a Google or Microsoft client is registered")
+	// ErrMfaClientRequired refuses a save that would leave the provider's own
+	// second factor accepted with no client for it to apply to.
+	ErrMfaClientRequired = errors.New("a provider's own second factor can be accepted only while a Google or Microsoft client is registered")
 
 	errNegativeRevision = errors.New("expected_revision must not be negative")
-	errNothingGiven     = errors.New("google, microsoft, or password_sign_in_disabled is required")
+	errNothingGiven     = errors.New("google, microsoft, password_sign_in_disabled, or provider_mfa_accepted is required")
 )
 
 var secretBindings = signin.ConsoleSecretBindings{
@@ -54,8 +62,9 @@ type Querier interface {
 	GetPlatformSignInConfig(ctx context.Context) (dbmodels.PlatformSignInConfig, error)
 }
 
-// Get reads the saved settings, answering the zero row, which has no client and
-// the password sign-in on, when nothing is saved.
+// Get reads the saved settings, answering the zero row, which has no client, the
+// password sign-in on, and no provider's second factor accepted, when nothing is
+// saved.
 func Get(ctx context.Context, q Querier) (dbmodels.PlatformSignInConfig, error) {
 	config, err := q.GetPlatformSignInConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -84,6 +93,9 @@ type SaveParams struct {
 	Microsoft *signin.ConsoleMicrosoftClient
 	// PasswordDisabled turns the password sign-in off, or on again.
 	PasswordDisabled *bool
+	// ProviderMfaAccepted accepts the provider's own second factor in place of
+	// the console's, or asks for the console's again.
+	ProviderMfaAccepted *bool
 	// ExpectedRevision is the revision the save was derived from, 0 when
 	// nothing was saved.
 	ExpectedRevision int64
@@ -94,7 +106,7 @@ func (p *SaveParams) Validate() error {
 	if p.ExpectedRevision < 0 {
 		return &fielderr.Invalid{Field: "expected_revision", Err: errNegativeRevision}
 	}
-	if p.Google == nil && p.Microsoft == nil && p.PasswordDisabled == nil {
+	if p.Google == nil && p.Microsoft == nil && p.PasswordDisabled == nil && p.ProviderMfaAccepted == nil {
 		return &fielderr.Invalid{Field: "google", Err: errNothingGiven}
 	}
 	clients, err := signin.ConsoleClientsUpdate{Google: p.Google, Microsoft: p.Microsoft}.Normalized()
@@ -142,6 +154,12 @@ func Save(
 	if next.PasswordSignInDisabled && !next.GoogleClientID.Valid && !next.MicrosoftClientID.Valid {
 		return dbmodels.PlatformSignInConfig{}, ErrClientRequired
 	}
+	// The release before removes the last client without looking at the
+	// setting, and a save of the password sign-in alone is not refused for it.
+	if next.ProviderMfaAccepted && !next.GoogleClientID.Valid && !next.MicrosoftClientID.Valid &&
+		(p.Google != nil || p.Microsoft != nil || p.ProviderMfaAccepted != nil) {
+		return dbmodels.PlatformSignInConfig{}, ErrMfaClientRequired
+	}
 	previous := storedParams(current)
 	if next == previous {
 		return current, nil
@@ -186,6 +204,15 @@ func Save(
 			return dbmodels.PlatformSignInConfig{}, err
 		}
 	}
+	if next.ProviderMfaAccepted != previous.ProviderMfaAccepted {
+		action := ActionProviderMfaNotAccepted
+		if next.ProviderMfaAccepted {
+			action = ActionProviderMfaAccepted
+		}
+		if err := audit(action, ""); err != nil {
+			return dbmodels.PlatformSignInConfig{}, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return dbmodels.PlatformSignInConfig{}, fmt.Errorf("commit: %w", err)
 	}
@@ -202,6 +229,7 @@ func storedParams(config dbmodels.PlatformSignInConfig) dbmodels.UpdatePlatformS
 		MicrosoftClientSecretEncrypted: config.MicrosoftClientSecretEncrypted,
 		MicrosoftClientSecretHint:      config.MicrosoftClientSecretHint,
 		PasswordSignInDisabled:         config.PasswordSignInDisabled,
+		ProviderMfaAccepted:            config.ProviderMfaAccepted,
 	}
 }
 
@@ -219,9 +247,13 @@ func configParams(p SaveParams, current dbmodels.PlatformSignInConfig, secrets s
 		MicrosoftClientSecretEncrypted: clients.MicrosoftClientSecret.Encrypted,
 		MicrosoftClientSecretHint:      clients.MicrosoftClientSecret.Hint,
 		PasswordSignInDisabled:         current.PasswordSignInDisabled,
+		ProviderMfaAccepted:            current.ProviderMfaAccepted,
 	}
 	if p.PasswordDisabled != nil {
 		params.PasswordSignInDisabled = *p.PasswordDisabled
+	}
+	if p.ProviderMfaAccepted != nil {
+		params.ProviderMfaAccepted = *p.ProviderMfaAccepted
 	}
 	return params, nil
 }

@@ -49,10 +49,12 @@ var mfaAuditActions = mfaflow.Actions{
 const mfaOTPAuthIssuer = "Publira"
 
 // mfaActor is the account an MFA RPC acts for, together with how it proved
-// who it is. FromChallenge marks the token a password alone earned, which is
-// the only case where finishing an enrollment also finishes the login.
-// ChallengeID and ChallengeExpiresAt name that token, so an exchange can
-// record it as spent; both are zero for an actor identified by a session.
+// who it is. FromChallenge marks the token a password or a provider's sign-in
+// alone earned, which is the only case where finishing an enrollment also
+// finishes the login. ChallengeID and ChallengeExpiresAt name that token, so an
+// exchange can record it as spent, and SignInProvider is the provider whose
+// sign-in earned it, empty for a password's; all three are zero for an actor
+// identified by a session.
 type mfaActor struct {
 	Tenant             dbmodels.Tenant
 	User               dbmodels.User
@@ -60,6 +62,7 @@ type mfaActor struct {
 	FromChallenge      bool
 	ChallengeID        uuid.UUID
 	ChallengeExpiresAt time.Time
+	SignInProvider     string
 }
 
 // mfaAccount is a tenant member's second factor, as mfaflow reaches it: over
@@ -276,6 +279,10 @@ func (a mfaAccount) IssueSession(ctx context.Context) (*publiratypesv1.User, *pu
 	if err != nil {
 		return nil, nil, a.s.internalError(ctx, "failed to issue admin access token", err, "user_id", actor.User.ID.String())
 	}
+	// A provider's sign-in that stopped at a challenge finishes here.
+	if actor.SignInProvider != "" {
+		a.s.recordMfaAudit(ctx, actor, auditActionIdentitySignedIn, auditlog.OutcomeSuccess, actor.SignInProvider)
+	}
 	return &publiratypesv1.User{PublicId: actor.User.PublicID, Name: actor.User.Name, Role: actor.Role},
 		&publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
 		nil
@@ -378,17 +385,18 @@ func (s *adminServer) adminRPID(ctx context.Context, tenant dbmodels.Tenant) (st
 	return rpID, nil
 }
 
-// mfaChallengeKindFor decides what a correct password still leaves owed. An
-// enrollment is owed only where the deployment requires the factor of the
-// account's role.
+// mfaChallengeKindFor decides, reading on q, what a correct password or a
+// provider's sign-in still leaves owed. An enrollment is owed only where the
+// deployment requires the factor of the account's role.
 func (s *adminServer) mfaChallengeKindFor(
 	ctx context.Context,
+	q dbmodels.Querier,
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	role string,
 ) (publiratypesv1.MfaChallengeKind, []publiraadminv1.MfaMethod, error) {
 	acct := s.mfaAccount(mfaActor{Tenant: tenant, User: user, Role: role})
-	owed, factors, err := mfaflow.OwedAfterPassword(ctx, acct, func(ctx context.Context) (bool, error) {
+	owed, factors, err := mfaflow.OwedAfterPassword(ctx, acct, q, func(ctx context.Context) (bool, error) {
 		return s.mfaRequiredForRole(ctx, role)
 	})
 	if err != nil {
@@ -404,13 +412,15 @@ func (s *adminServer) mfaChallengeKindFor(
 	}
 }
 
-// mfaChallengeFor mints the half-finished session a correct password earns.
+// mfaChallengeFor mints the half-finished session a correct password earns, or
+// the sign-in of signInProvider where that is given.
 func (s *adminServer) mfaChallengeFor(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	kind publiratypesv1.MfaChallengeKind,
 	methods []publiraadminv1.MfaMethod,
+	signInProvider string,
 ) (*publiraadminv1.AdminAuthServiceMfaChallenge, error) {
 	audience := auth.AudienceAdminMFAVerify
 	if kind == publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
@@ -419,7 +429,7 @@ func (s *adminServer) mfaChallengeFor(
 	if s.tokens == nil {
 		return nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
-	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, tenant.ID.String(), user.CredentialsVersion, time.Now())
+	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, tenant.ID.String(), signInProvider, user.CredentialsVersion, time.Now())
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue an MFA challenge token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -434,9 +444,10 @@ func (s *adminServer) mfaChallengeFor(
 // actorFromChallenge resolves the account a challenge token names. It repeats
 // every check a session does apart from the audience: the token has to name
 // this tenant, and the account still has to be active, hold a tenant role,
-// and hold the credentials version the token was signed with. Turning the
-// console's password sign-in off ends a pending challenge too, since a
-// challenge is a password sign-in that has not finished.
+// and hold the credentials version the token was signed with. A challenge is a
+// sign-in that has not finished, so turning the console's password sign-in off
+// ends one a password earned, and unlinking the provider account ends one a
+// provider's sign-in did.
 func (s *adminServer) actorFromChallenge(
 	ctx context.Context,
 	tenantCtx *publiratypesv1.TenantContext,
@@ -451,8 +462,10 @@ func (s *adminServer) actorFromChallenge(
 	if !ok || challenge.TenantID != tenant.ID.String() {
 		return mfaActor{}, invalidSessionError()
 	}
-	if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
-		return mfaActor{}, refusalAnswer(err)
+	if challenge.SignInProvider == "" {
+		if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
+			return mfaActor{}, refusalAnswer(err)
+		}
 	}
 	user, err := s.queriesFor(ctx).GetUserByPublicID(ctx, dbmodels.GetUserByPublicIDParams{TenantID: tenant.ID, PublicID: challenge.Subject})
 	if err != nil {
@@ -463,6 +476,19 @@ func (s *adminServer) actorFromChallenge(
 	}
 	if user.Status != "active" || !tenantmembers.AddressConfirmed(user) || user.CredentialsVersion != challenge.CredentialsVersion {
 		return mfaActor{}, invalidSessionError()
+	}
+	if challenge.SignInProvider != "" {
+		link, err := s.queriesFor(ctx).GetUserIdentityForUser(ctx, dbmodels.GetUserIdentityForUserParams{
+			TenantID: tenant.ID,
+			UserID:   user.ID,
+			Provider: challenge.SignInProvider,
+		})
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return mfaActor{}, s.internalDBError(ctx, "failed to read the member's link", err, "user_id", user.ID.String())
+		}
+		if err != nil || !link.ConsoleLinkedAt.Valid {
+			return mfaActor{}, invalidSessionError()
+		}
 	}
 	role, err := s.tenantRole(ctx, s.queriesFor(ctx), tenant.ID, user.ID)
 	if err != nil {
@@ -478,6 +504,7 @@ func (s *adminServer) actorFromChallenge(
 		FromChallenge:      true,
 		ChallengeID:        challenge.ID,
 		ChallengeExpiresAt: challenge.ExpiresAt,
+		SignInProvider:     challenge.SignInProvider,
 	}, nil
 }
 

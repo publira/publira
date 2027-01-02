@@ -1057,6 +1057,7 @@ type PlatformSignInConfig struct {
 	CreatedAt                      time.Time      `json:"created_at"`
 	UpdatedAt                      time.Time      `json:"updated_at"`
 	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
+	ProviderMfaAccepted            bool           `json:"provider_mfa_accepted"`
 }
 
 type PlatformSignInNonce struct {
@@ -2019,6 +2020,7 @@ type TenantConsoleSignInConfig struct {
 	CreatedAt                      time.Time      `json:"created_at"`
 	UpdatedAt                      time.Time      `json:"updated_at"`
 	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
+	ProviderMfaAccepted            bool           `json:"provider_mfa_accepted"`
 }
 
 type TenantCrawlerSetting struct {

@@ -215,6 +215,11 @@ const (
 	// reader, an invited member, or an operator who has an account of that
 	// provider linked already.
 	ReasonProviderAlreadyLinked = "PROVIDER_ALREADY_LINKED"
+	// ReasonProviderMfaClientRequired refuses accepting a provider's own second
+	// factor in place of the Platform Console's or a tenant's console's without
+	// a client of the console's own, and removing the last one while it is
+	// accepted.
+	ReasonProviderMfaClientRequired = "PROVIDER_MFA_CLIENT_REQUIRED"
 	// ReasonReaderIconNotAllowed refuses a reader's icon change the tenant's
 	// reader icon policy does not allow: an upload under any policy but
 	// upload, and a preset under any but preset.

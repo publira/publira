@@ -63,6 +63,11 @@ func (c ConsoleClients) Registered(provider string) (ConsoleClient, bool) {
 	}
 }
 
+// Any reports whether a client is registered at all.
+func (c ConsoleClients) Any() bool {
+	return c.GoogleClientID.Valid || c.MicrosoftClientID.Valid
+}
+
 // TokenVerifier checks an ID token. [*Verifier] is one.
 type TokenVerifier interface {
 	Verify(ctx context.Context, provider, rawToken string, audiences []string, nonce string) (Claims, error)
