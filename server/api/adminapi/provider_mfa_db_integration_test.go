@@ -162,11 +162,13 @@ func TestDBProviderSignInChallengeEndsWithTheLink(t *testing.T) {
 	t.Parallel()
 
 	for name, query := range map[string]string{
-		"unlinked":                     "DELETE FROM user_identities",
-		"linked on the site alone":     "UPDATE user_identities SET console_linked_at = NULL",
-		"credentials changed":          "UPDATE users SET credentials_version = credentials_version + 1",
-		"linked to another member":     "UPDATE user_identities SET user_id = (SELECT id FROM users WHERE public_id = 'TAOTHER1')",
-		"another provider's is linked": "UPDATE user_identities SET provider = 'microsoft'",
+		"unlinked":                 "DELETE FROM user_identities",
+		"linked on the site alone": "UPDATE user_identities SET console_linked_at = NULL",
+		"credentials changed":      "UPDATE users SET credentials_version = credentials_version + 1",
+		"linked to another member": "UPDATE user_identities SET user_id = (SELECT id FROM users WHERE public_id = 'TAOTHER1')",
+		// A link is a row of its own, so another account linked in place of the
+		// one that earned the challenge has another ID.
+		"another account is linked": "UPDATE user_identities SET id = gen_random_uuid(), subject = 'google-other'",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

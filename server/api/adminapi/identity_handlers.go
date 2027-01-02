@@ -304,7 +304,7 @@ func (s *adminServer) LoginWithIdToken(
 	}
 	if owed != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
 		if req.GetAcceptsMfaChallenge() {
-			challenge, err := s.mfaChallengeFor(ctx, tenant, user, owed, methods, account.provider)
+			challenge, err := s.mfaChallengeFor(ctx, tenant, user, owed, methods, current.ID.String())
 			if err != nil {
 				return fail(err)
 			}

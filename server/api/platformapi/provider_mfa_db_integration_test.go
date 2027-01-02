@@ -142,7 +142,8 @@ func TestDBProviderSignInFromAConsoleThatCannotAskIsLetIn(t *testing.T) {
 	signIn("owing a code")
 }
 
-// A pending challenge ends with the link that earned it.
+// A pending challenge ends with the link that earned it, and another account of
+// the provider linked in its place does not bring it back.
 func TestDBProviderSignInChallengeEndsWithTheLink(t *testing.T) {
 	t.Parallel()
 
@@ -154,10 +155,21 @@ func TestDBProviderSignInChallengeEndsWithTheLink(t *testing.T) {
 	if _, err := env.auth.UnlinkIdentity(env.session(), &publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: googleIdentity, Password: testutil.SeededPassword}); err != nil {
 		t.Fatalf("UnlinkIdentity: %v", err)
 	}
-	_, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
-		ChallengeToken: challenge.GetToken(), Code: operatorMfaCode(t, secret, 1),
-	})
-	assertCode(t, "VerifyMfa", err, connect.CodeUnauthenticated)
+	verify := func(what string) {
+		t.Helper()
+		_, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
+			ChallengeToken: challenge.GetToken(), Code: operatorMfaCode(t, secret, 1),
+		})
+		assertCode(t, "VerifyMfa "+what, err, connect.CodeUnauthenticated)
+	}
+	verify("once the account is unlinked")
+	if _, err := env.auth.LinkIdentity(env.session(), &publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
+		Identity: env.googleToken(t, consoleGoogleClientID, "google-other", "link another"),
+		Password: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("LinkIdentity: %v", err)
+	}
+	verify("once another account is linked in its place")
 }
 
 // With the setting on, neither a factor the operator holds nor one the policy

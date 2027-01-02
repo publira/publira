@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -413,14 +414,15 @@ func (s *adminServer) mfaChallengeKindFor(
 }
 
 // mfaChallengeFor mints the half-finished session a correct password earns, or
-// the sign-in of signInProvider where that is given.
+// the sign-in with the provider account linkedIdentityID links where that is
+// given.
 func (s *adminServer) mfaChallengeFor(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	kind publiratypesv1.MfaChallengeKind,
 	methods []publiraadminv1.MfaMethod,
-	signInProvider string,
+	linkedIdentityID string,
 ) (*publiraadminv1.AdminAuthServiceMfaChallenge, error) {
 	audience := auth.AudienceAdminMFAVerify
 	if kind == publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
@@ -429,7 +431,7 @@ func (s *adminServer) mfaChallengeFor(
 	if s.tokens == nil {
 		return nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
-	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, tenant.ID.String(), signInProvider, user.CredentialsVersion, time.Now())
+	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, tenant.ID.String(), linkedIdentityID, user.CredentialsVersion, time.Now())
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue an MFA challenge token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -462,7 +464,7 @@ func (s *adminServer) actorFromChallenge(
 	if !ok || challenge.TenantID != tenant.ID.String() {
 		return mfaActor{}, invalidSessionError()
 	}
-	if challenge.SignInProvider == "" {
+	if challenge.LinkedIdentityID == "" {
 		if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
 			return mfaActor{}, refusalAnswer(err)
 		}
@@ -477,18 +479,19 @@ func (s *adminServer) actorFromChallenge(
 	if user.Status != "active" || !tenantmembers.AddressConfirmed(user) || user.CredentialsVersion != challenge.CredentialsVersion {
 		return mfaActor{}, invalidSessionError()
 	}
-	if challenge.SignInProvider != "" {
-		link, err := s.queriesFor(ctx).GetUserIdentityForUser(ctx, dbmodels.GetUserIdentityForUserParams{
-			TenantID: tenant.ID,
-			UserID:   user.ID,
-			Provider: challenge.SignInProvider,
-		})
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return mfaActor{}, s.internalDBError(ctx, "failed to read the member's link", err, "user_id", user.ID.String())
+	signInProvider := ""
+	if challenge.LinkedIdentityID != "" {
+		identities, err := s.queriesFor(ctx).ListUserIdentitiesForUser(ctx, dbmodels.ListUserIdentitiesForUserParams{TenantID: tenant.ID, UserID: user.ID})
+		if err != nil {
+			return mfaActor{}, s.internalDBError(ctx, "failed to list linked identities", err, "user_id", user.ID.String())
 		}
-		if err != nil || !link.ConsoleLinkedAt.Valid {
+		i := slices.IndexFunc(identities, func(identity dbmodels.UserIdentity) bool {
+			return identity.ID.String() == challenge.LinkedIdentityID && identity.ConsoleLinkedAt.Valid
+		})
+		if i < 0 {
 			return mfaActor{}, invalidSessionError()
 		}
+		signInProvider = identities[i].Provider
 	}
 	role, err := s.tenantRole(ctx, s.queriesFor(ctx), tenant.ID, user.ID)
 	if err != nil {
@@ -504,7 +507,7 @@ func (s *adminServer) actorFromChallenge(
 		FromChallenge:      true,
 		ChallengeID:        challenge.ID,
 		ChallengeExpiresAt: challenge.ExpiresAt,
-		SignInProvider:     challenge.SignInProvider,
+		SignInProvider:     signInProvider,
 	}, nil
 }
 

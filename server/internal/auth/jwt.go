@@ -150,10 +150,10 @@ type AccessTokenClaims struct {
 	// notification category whose email cell it turns off. Every other token
 	// leaves it empty.
 	EmailCategory string `json:"cat,omitempty"`
-	// SignInProvider names, on the MFA challenge of a console, the provider
-	// whose sign-in earned it. One a password earned leaves it empty, and so
-	// does every other token.
-	SignInProvider string `json:"idp,omitempty"`
+	// LinkedIdentityID names, on the MFA challenge of a console, the link to
+	// the provider account whose sign-in earned it. One a password earned
+	// leaves it empty, and so does every other token.
+	LinkedIdentityID string `json:"lid,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -296,9 +296,11 @@ func (m *TokenManager) IssueFreeEpisodeMediaToken(
 // to the site. An admin or a site challenge names its tenant and a platform
 // one names none, because an operator belongs to no tenant. It carries no role,
 // so nothing that authorizes on one can act on it, and it carries the
-// credentials version, so a password change ends it. signInProvider is the
-// provider whose sign-in a console's challenge continues, and empty for one a
-// password earned.
+// credentials version, so a password change ends it. linkedIdentityID is the
+// link to the provider account whose sign-in a console's challenge continues,
+// and empty for one a password earned. It is the link's rather than the
+// provider's name, so another account of the provider linked in its place does
+// not take the challenge over.
 //
 // Every challenge gets a `jti`. Nothing about a signed token changes when it
 // is exchanged, so a single-use challenge needs a name the server can record
@@ -307,7 +309,7 @@ func (m *TokenManager) IssueMFAChallengeToken(
 	subjectPublicID string,
 	audience string,
 	tenantID string,
-	signInProvider string,
+	linkedIdentityID string,
 	credentialsVersion int32,
 	now time.Time,
 ) (token string, expiresAt time.Time, err error) {
@@ -335,7 +337,7 @@ func (m *TokenManager) IssueMFAChallengeToken(
 	return m.sign(AccessTokenClaims{
 		TenantID:           tenantID,
 		CredentialsVersion: credentialsVersion,
-		SignInProvider:     signInProvider,
+		LinkedIdentityID:   linkedIdentityID,
 	}, subjectPublicID, strings.TrimSpace(audience), tokenID.String(), MFAChallengeTTL, now)
 }
 

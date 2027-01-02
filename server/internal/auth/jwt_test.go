@@ -508,9 +508,9 @@ func TestIssueMFAChallengeToken(t *testing.T) {
 		}
 	})
 
-	t.Run("names the provider whose sign-in earned it", func(t *testing.T) {
-		for _, provider := range []string{"", "google"} {
-			token, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", provider, 3, now)
+	t.Run("names the link whose sign-in earned it", func(t *testing.T) {
+		for _, link := range []string{"", "01a2d571-d26b-7cb5-94c8-e456d001dd17"} {
+			token, _, err := manager.IssueMFAChallengeToken("user-public-id", AudienceAdminMFAVerify, "tenant-id", link, 3, now)
 			if err != nil {
 				t.Fatalf("IssueMFAChallengeToken() error = %v", err)
 			}
@@ -518,8 +518,8 @@ func TestIssueMFAChallengeToken(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Verify() error = %v", err)
 			}
-			if claims.SignInProvider != provider {
-				t.Errorf("sign-in provider = %q, want %q", claims.SignInProvider, provider)
+			if claims.LinkedIdentityID != link {
+				t.Errorf("linked identity = %q, want %q", claims.LinkedIdentityID, link)
 			}
 		}
 	})

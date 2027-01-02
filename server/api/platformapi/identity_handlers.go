@@ -355,7 +355,7 @@ func (s *platformServer) LoginWithIdToken(
 	}
 	if owed != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
 		if req.GetAcceptsMfaChallenge() {
-			challenge, err := s.operatorMfaChallengeFor(ctx, operator, owed, account.provider)
+			challenge, err := s.operatorMfaChallengeFor(ctx, operator, owed, identity.ID.String())
 			if err != nil {
 				return fail(err)
 			}

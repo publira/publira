@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -375,12 +376,13 @@ func (s *platformServer) operatorMfaChallengeKindFor(
 }
 
 // operatorMfaChallengeFor mints the half-finished session a correct password
-// earns, or the sign-in of signInProvider where that is given.
+// earns, or the sign-in with the provider account linkedIdentityID links where
+// that is given.
 func (s *platformServer) operatorMfaChallengeFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
 	kind publiratypesv1.MfaChallengeKind,
-	signInProvider string,
+	linkedIdentityID string,
 ) (*publiraplatformv1.PlatformAuthServiceMfaChallenge, error) {
 	audience := auth.AudiencePlatformMFAVerify
 	if kind == publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
@@ -389,7 +391,7 @@ func (s *platformServer) operatorMfaChallengeFor(
 	if s.tokens == nil {
 		return nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
-	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, "", signInProvider, user.CredentialsVersion, time.Now())
+	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, "", linkedIdentityID, user.CredentialsVersion, time.Now())
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue an operator MFA challenge token", err, "platform_user_id", user.ID.String())
 	}
@@ -416,7 +418,7 @@ func (s *platformServer) operatorFromChallenge(
 	if !ok {
 		return operatorMfaActor{}, invalidSessionError()
 	}
-	if challenge.SignInProvider == "" {
+	if challenge.LinkedIdentityID == "" {
 		if err := s.refusePasswordSignIn(ctx); err != nil {
 			return operatorMfaActor{}, refusalAnswer(err)
 		}
@@ -431,14 +433,19 @@ func (s *platformServer) operatorFromChallenge(
 	if user.Status != "active" || user.CredentialsVersion != challenge.CredentialsVersion {
 		return operatorMfaActor{}, invalidSessionError()
 	}
-	if challenge.SignInProvider != "" {
+	signInProvider := ""
+	if challenge.LinkedIdentityID != "" {
 		identities, err := s.queriesFor(ctx).ListPlatformUserIdentities(ctx, user.ID)
 		if err != nil {
 			return operatorMfaActor{}, s.internalDBError(ctx, "failed to list linked identities", err, "platform_user_id", user.ID.String())
 		}
-		if identityOf(identities, challenge.SignInProvider) == nil {
+		i := slices.IndexFunc(identities, func(identity dbmodels.PlatformUserIdentity) bool {
+			return identity.ID.String() == challenge.LinkedIdentityID
+		})
+		if i < 0 {
 			return operatorMfaActor{}, invalidSessionError()
 		}
+		signInProvider = identities[i].Provider
 	}
 	roles, err := s.platformRoles(ctx, s.queriesFor(ctx), user.ID)
 	if err != nil {
@@ -454,7 +461,7 @@ func (s *platformServer) operatorFromChallenge(
 		FromChallenge:      true,
 		ChallengeID:        challenge.ID,
 		ChallengeExpiresAt: challenge.ExpiresAt,
-		SignInProvider:     challenge.SignInProvider,
+		SignInProvider:     signInProvider,
 	}, nil
 }
 

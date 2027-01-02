@@ -12,12 +12,13 @@ import (
 )
 
 // Challenge is what a challenge token names. ID and ExpiresAt are what a single
-// exchange of it is recorded under, and SignInProvider is the provider whose
-// sign-in earned it at a console, empty for one a password earned.
+// exchange of it is recorded under, and LinkedIdentityID is the link to the
+// provider account whose sign-in earned it at a console, empty for one a
+// password earned.
 type Challenge struct {
 	Subject            string
 	TenantID           string
-	SignInProvider     string
+	LinkedIdentityID   string
 	CredentialsVersion int32
 	ID                 uuid.UUID
 	ExpiresAt          time.Time
@@ -49,7 +50,7 @@ func ParseChallenge(tokens *auth.TokenManager, token, audience string) (challeng
 	return Challenge{
 		Subject:            claims.Subject,
 		TenantID:           claims.TenantID,
-		SignInProvider:     claims.SignInProvider,
+		LinkedIdentityID:   claims.LinkedIdentityID,
 		CredentialsVersion: claims.CredentialsVersion,
 		ID:                 id,
 		ExpiresAt:          claims.ExpiresAt.Time,
