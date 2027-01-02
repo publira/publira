@@ -52,6 +52,25 @@ class PurchaseTax {
   final int rateBps;
 }
 
+/// One of the episodes a purchase of the rest of a series covered.
+class PurchasedEpisode {
+  const PurchasedEpisode({
+    required this.id,
+    required this.title,
+    required this.orderIndex,
+    this.locale = '',
+  });
+
+  final String id;
+  final String title;
+  final int orderIndex;
+
+  /// The locale [title] was answered in, named the way `SeriesItem.locale` is.
+  final String locale;
+
+  Locale? get textLocale => supportedLocaleForCode(locale);
+}
+
 /// One purchase belonging to the signed-in reader, as `publira.v1.MyPurchase`
 /// describes it.
 class MyPurchase {
@@ -67,6 +86,7 @@ class MyPurchase {
     this.orderIndex = 0,
     this.volumeTitle = '',
     this.remainingEpisodeCount = 0,
+    this.remainingEpisodes = const [],
     this.coins = 0,
     this.bonusCoins = 0,
     this.coinsSpent = 0,
@@ -100,8 +120,8 @@ class MyPurchase {
 
   /// What the purchase bought. The episode fields are set on a purchase of an
   /// episode alone and on a tip, [volumeTitle] on one of a volume,
-  /// [remainingEpisodeCount] on one of the rest of the series, and the coin
-  /// fields on one of a pack.
+  /// [remainingEpisodeCount] and [remainingEpisodes] on one of the rest of the
+  /// series, and the coin fields on one of a pack.
   final PurchasedItem item;
 
   final String episodeId;
@@ -123,6 +143,12 @@ class MyPurchase {
 
   /// How many episodes buying the rest of the series opened.
   final int remainingEpisodeCount;
+
+  /// The episodes buying the rest of the series opened, in the order the
+  /// series listed them then. Fewer than [remainingEpisodeCount] when the API
+  /// leaves out one the app may not show, and empty from a server of v0.11.0 or
+  /// earlier, which names none.
+  final List<PurchasedEpisode> remainingEpisodes;
 
   /// The coins and the bonus coins of a pack as the reader was shown them when
   /// they bought it, however the pack has changed since.

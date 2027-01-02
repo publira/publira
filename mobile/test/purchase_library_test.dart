@@ -721,6 +721,113 @@ void main() {
       },
     );
 
+    /// A purchase of the rest of the series that covered [count] episodes,
+    /// from episode 2 on.
+    MyPurchase rest({required int count, bool named = true}) => MyPurchase(
+      id: 'purchase-rest',
+      seriesId: series.id,
+      seriesTitle: series.title,
+      item: PurchasedItem.remainingEpisodes,
+      remainingEpisodeCount: count,
+      remainingEpisodes: [
+        if (named)
+          for (var number = 2; number < count + 2; number++)
+            PurchasedEpisode(
+              id: '${series.id}-ep-$number',
+              title: 'Title $number',
+              orderIndex: number,
+              locale: 'ja',
+            ),
+      ],
+      price: 810,
+      currency: 'JPY',
+      isActive: true,
+    );
+
+    final listed = find.byKey(
+      const ValueKey('purchase-episodes-purchase-rest'),
+    );
+    final showAll = find.byKey(
+      const ValueKey('purchase-episodes-show-all-purchase-rest'),
+    );
+
+    testWidgets(
+      'lists the episodes the rest of a series covered, each opening its own',
+      (tester) async {
+        purchases.pages = [
+          [rest(count: 2), purchase('purchase-episode')],
+        ];
+        await openPurchases(tester);
+        await pumpUntilFound(tester, listed);
+
+        expect(find.text('Remaining episodes (2)'), findsOne);
+        final titles = find.descendant(
+          of: listed,
+          matching: find.byType(AutospacedText),
+        );
+        expect(
+          tester
+              .widgetList<AutospacedText>(titles)
+              .map((title) => (title.data, title.locale)),
+          const [('#2 Title 2', Locale('ja')), ('#3 Title 3', Locale('ja'))],
+        );
+        expect(
+          find.byKey(const ValueKey('purchase-episodes-purchase-episode')),
+          findsNothing,
+        );
+
+        await tester.tap(find.text('#2 Title 2'));
+        await pumpUntilRouteSettled(
+          tester,
+          find.byKey(const ValueKey('episode-page-view')),
+        );
+
+        expect(
+          router.state.uri.path,
+          AppTab.account.locate(
+            AppRoutes.episodeViewerPath(series.id, '${series.id}-ep-2'),
+          ),
+        );
+      },
+    );
+
+    testWidgets('lists a long rest of a series in full once asked to', (
+      tester,
+    ) async {
+      purchases.pages = [
+        [rest(count: 8)],
+      ];
+      await openPurchases(tester);
+      await pumpUntilFound(tester, listed);
+
+      expect(find.text('#6 Title 6'), findsOne);
+      expect(find.text('#7 Title 7'), findsNothing);
+
+      await tester.tap(
+        find.descendant(
+          of: showAll,
+          matching: find.text('Show all 8 episodes'),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('#9 Title 9'), findsOne);
+      expect(showAll, findsNothing);
+    });
+
+    testWidgets(
+      'counts the episodes of the rest of a series the API does not name',
+      (tester) async {
+        purchases.pages = [
+          [rest(count: 4, named: false)],
+        ];
+        await openPurchases(tester);
+        await pumpUntilFound(tester, find.text('Remaining episodes (4)'));
+
+        expect(listed, findsNothing);
+      },
+    );
+
     testWidgets('names a pack by its coins under the tenant\'s word for them', (
       tester,
     ) async {
