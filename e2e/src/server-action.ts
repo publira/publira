@@ -32,3 +32,18 @@ export const serverActionAnswered = (page: Page): Promise<Response> =>
       response.request().method() === "POST" &&
       SERVER_ACTION_HEADER in response.request().headers()
   );
+
+/** The ID of every Server Action `page` posts from now on, in order. */
+export const recordServerActions = (page: Page): string[] => {
+  const actionIds: string[] = [];
+
+  page.on("request", (request) => {
+    const actionId = request.headers()[SERVER_ACTION_HEADER];
+
+    if (actionId) {
+      actionIds.push(actionId);
+    }
+  });
+
+  return actionIds;
+};

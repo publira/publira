@@ -79,3 +79,21 @@ export const withoutPasskeyAutofill = async (page: Page): Promise<void> => {
       Promise.resolve(false);
   });
 };
+
+/**
+ * Hold back the browser's answer on whether it lists passkeys in the autofill
+ * of a form field until a form of the page has been submitted, as a slow
+ * browser does for a reader whose password manager fills the form at once.
+ * Every later question is answered at once. Call it before the page loads.
+ */
+export const holdPasskeyAutofillUntilSubmit = async (
+  page: Page
+): Promise<void> => {
+  await page.addInitScript(() => {
+    const { promise, resolve } = Promise.withResolvers<boolean>();
+
+    // In a task of its own, so that every listener for the submission has run.
+    addEventListener("submit", () => setTimeout(() => resolve(true), 0));
+    PublicKeyCredential.isConditionalMediationAvailable = () => promise;
+  });
+};

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import * as ActionForm from "@publira/ui-components/action-form";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
@@ -235,6 +241,30 @@ describe("PasskeySignIn in the autofill", () => {
     expect(startAuthentication).toHaveBeenCalledWith({
       optionsJSON: REQUEST_OPTIONS,
     });
+  });
+
+  it("starts no autofill request once another form of the page was submitted", async () => {
+    const { promise: autofillSupported, resolve: reportAutofill } =
+      Promise.withResolvers<boolean>();
+
+    browserSupportsWebAuthnAutofill.mockReturnValue(autofillSupported);
+
+    await renderWithClientMessages(
+      <>
+        <form aria-label="Password" />
+        <PasskeySignIn>
+          <ActionForm.Submit>Sign in with a passkey</ActionForm.Submit>
+        </PasskeySignIn>
+      </>
+    );
+    fireEvent.submit(screen.getByRole("form", { name: "Password" }));
+
+    await act(async () => {
+      reportAutofill(true);
+      await autofillSupported;
+    });
+
+    expect(beginPasskeyLogin).not.toHaveBeenCalled();
   });
 
   it("leaves the form untouched when the autofill request is stopped", async () => {
