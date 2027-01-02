@@ -179,6 +179,7 @@ type Querier interface {
 	// The episodes RedateEpisodesForSeriesPublication answered, once their
 	// announcements are queued: the outbox owns them from there.
 	ClearEpisodeAnnouncementsOwed(ctx context.Context, arg ClearEpisodeAnnouncementsOwedParams) error
+	ClearMyReadingHistory(ctx context.Context, arg ClearMyReadingHistoryParams) error
 	// Leaves every account that shows the preset with no icon, answering the
 	// accounts it changed so the caller can name the comment lists that showed it.
 	// The foreign key would clear them on the delete too, but without saying which.
@@ -908,6 +909,18 @@ type Querier interface {
 	// to the label by a foreign key, so it would otherwise stay behind naming
 	// nothing.
 	DeleteLabelPromotionCodes(ctx context.Context, arg DeleteLabelPromotionCodesParams) error
+	// What a reader takes out of their own reading history. An entry is two rows,
+	// the finished read and the saved position, and one statement deletes both so
+	// that neither is left naming the episode.
+	//
+	// Neither query checks publication or body access: an entry for an episode
+	// the site has taken down, or whose rental has expired, is still the reader's
+	// to remove.
+	//
+	// A reader with a subscription leaves the time they finished an episode in
+	// removed_episode_reads, which the share of their payments is counted from. A
+	// row already there is an earlier finish, and stays.
+	DeleteMyReadingHistoryEntry(ctx context.Context, arg DeleteMyReadingHistoryEntryParams) error
 	// Deletes at most chunk_size of the deliveries sent before the cutoff, across
 	// every tenant, oldest first. SKIP LOCKED leaves one a report is being applied
 	// to for the next run.
@@ -3972,6 +3985,9 @@ type Querier interface {
 	// scan is bounded by one tenant's published series, each scored by three
 	// lookups on primary-key-ordered join tables.
 	ListRelatedSeriesIDsDesc(ctx context.Context, arg ListRelatedSeriesIDsDescParams) ([]ListRelatedSeriesIDsDescRow, error)
+	// The episodes a subscriber finished and removed from their reading history,
+	// which the install keeps to share their payments among the Authors.
+	ListRemovedEpisodeReadsForDataExport(ctx context.Context, arg ListRemovedEpisodeReadsForDataExportParams) ([]ListRemovedEpisodeReadsForDataExportRow, error)
 	// The console's reader cohorts: of the readers who signed up over a period of
 	// the tenant's days, how many kept reading and how many bought.
 	//
@@ -5282,6 +5298,11 @@ type Querier interface {
 	// notification returns the same episode_reads row, so the projection lands on
 	// the same source key and the unique index turns the second attempt into a
 	// no-op. Nothing here depends on knowing whether the read row was new.
+	//
+	// A reader who removed the episode from their history and finished it again has
+	// a new read row, under a new source key. Each member counts once for each
+	// episode they finish, so that read files nothing while the event of the first
+	// one is kept.
 	ProjectEpisodeCompleteEvent(ctx context.Context, arg ProjectEpisodeCompleteEventParams) (ContentEvent, error)
 	// Reconciles episode_reads rows whose projection never landed, across every
 	// tenant. The request path writes the event outside the transaction that
@@ -5309,6 +5330,9 @@ type Querier interface {
 	// re-file the whole history past the retention period. The purge records the
 	// cutoff before it deletes anything, so no run sees a read whose event is
 	// already gone as pending.
+	//
+	// A read of an episode its reader had finished before and then removed from
+	// their history is left alone too, as ProjectEpisodeCompleteEvent leaves it.
 	//
 	// id is uuidv7() rather than a value passed in because the statement inserts a
 	// whole batch; content_events ids are UUIDv7 so that events sharing an

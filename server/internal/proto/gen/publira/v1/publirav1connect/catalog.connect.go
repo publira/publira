@@ -117,6 +117,12 @@ const (
 	// EpisodeReadServiceListMyEpisodeReadsProcedure is the procedure name of the EpisodeReadService's
 	// ListMyEpisodeReads RPC.
 	EpisodeReadServiceListMyEpisodeReadsProcedure = "/publira.v1.EpisodeReadService/ListMyEpisodeReads"
+	// EpisodeReadServiceDeleteMyReadingHistoryEntryProcedure is the procedure name of the
+	// EpisodeReadService's DeleteMyReadingHistoryEntry RPC.
+	EpisodeReadServiceDeleteMyReadingHistoryEntryProcedure = "/publira.v1.EpisodeReadService/DeleteMyReadingHistoryEntry"
+	// EpisodeReadServiceClearMyReadingHistoryProcedure is the procedure name of the
+	// EpisodeReadService's ClearMyReadingHistory RPC.
+	EpisodeReadServiceClearMyReadingHistoryProcedure = "/publira.v1.EpisodeReadService/ClearMyReadingHistory"
 	// FollowServiceGetMyFollowStatusProcedure is the procedure name of the FollowService's
 	// GetMyFollowStatus RPC.
 	FollowServiceGetMyFollowStatusProcedure = "/publira.v1.FollowService/GetMyFollowStatus"
@@ -1243,6 +1249,20 @@ var (
 			Procedure:  EpisodeReadServiceListMyEpisodeReadsProcedure,
 		}
 	})
+	episodeReadServiceDeleteMyReadingHistoryEntrySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_catalog_proto.Services().ByName("EpisodeReadService").Methods().ByName("DeleteMyReadingHistoryEntry"),
+			Procedure:  EpisodeReadServiceDeleteMyReadingHistoryEntryProcedure,
+		}
+	})
+	episodeReadServiceClearMyReadingHistorySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_catalog_proto.Services().ByName("EpisodeReadService").Methods().ByName("ClearMyReadingHistory"),
+			Procedure:  EpisodeReadServiceClearMyReadingHistoryProcedure,
+		}
+	})
 )
 
 // EpisodeReadServiceClient is a client for the publira.v1.EpisodeReadService service.
@@ -1251,7 +1271,8 @@ type EpisodeReadServiceClient interface {
 	// published episode they may read. Unpublished, foreign, missing, and
 	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
-	// which SaveReadingPosition spends as well.
+	// which SaveReadingPosition, DeleteMyReadingHistoryEntry and
+	// ClearMyReadingHistory spend as well.
 	// Authentication: required.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
@@ -1286,6 +1307,22 @@ type EpisodeReadServiceClient interface {
 	// read the episode, and an expired rental is still part of what they read.
 	// Authentication: required.
 	ListMyEpisodeReads(context.Context, *v1.ListMyEpisodeReadsRequest) (*v1.ListMyEpisodeReadsResponse, error)
+	// Takes one episode out of the authenticated member's reading history: their
+	// finished read of it and their saved position in it are deleted, and every
+	// RPC of this service answers as if they had never opened it. Reading it
+	// again records it again. Purchases, access, reactions, and comments stay.
+	//
+	// It succeeds whether or not there was anything to delete, and whether or
+	// not the episode exists or is still published. The member's completion
+	// stays in the tenant's statistics, and that of a member with a subscription
+	// is kept for the share of their payments and listed in their data export.
+	// resource_exhausted once the reader has spent the allowance
+	// MarkEpisodeAsRead spends.
+	// Authentication: required.
+	DeleteMyReadingHistoryEntry(context.Context, *v1.DeleteMyReadingHistoryEntryRequest) (*v1.DeleteMyReadingHistoryEntryResponse, error)
+	// Does what DeleteMyReadingHistoryEntry does, for every episode at once.
+	// Authentication: required.
+	ClearMyReadingHistory(context.Context, *v1.ClearMyReadingHistoryRequest) (*v1.ClearMyReadingHistoryResponse, error)
 }
 
 // NewEpisodeReadServiceClient constructs a client for the publira.v1.EpisodeReadService service.
@@ -1300,7 +1337,8 @@ type EpisodeReadServiceHandler interface {
 	// published episode they may read. Unpublished, foreign, missing, and
 	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
-	// which SaveReadingPosition spends as well.
+	// which SaveReadingPosition, DeleteMyReadingHistoryEntry and
+	// ClearMyReadingHistory spend as well.
 	// Authentication: required.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
@@ -1335,6 +1373,22 @@ type EpisodeReadServiceHandler interface {
 	// read the episode, and an expired rental is still part of what they read.
 	// Authentication: required.
 	ListMyEpisodeReads(context.Context, *v1.ListMyEpisodeReadsRequest) (*v1.ListMyEpisodeReadsResponse, error)
+	// Takes one episode out of the authenticated member's reading history: their
+	// finished read of it and their saved position in it are deleted, and every
+	// RPC of this service answers as if they had never opened it. Reading it
+	// again records it again. Purchases, access, reactions, and comments stay.
+	//
+	// It succeeds whether or not there was anything to delete, and whether or
+	// not the episode exists or is still published. The member's completion
+	// stays in the tenant's statistics, and that of a member with a subscription
+	// is kept for the share of their payments and listed in their data export.
+	// resource_exhausted once the reader has spent the allowance
+	// MarkEpisodeAsRead spends.
+	// Authentication: required.
+	DeleteMyReadingHistoryEntry(context.Context, *v1.DeleteMyReadingHistoryEntryRequest) (*v1.DeleteMyReadingHistoryEntryResponse, error)
+	// Does what DeleteMyReadingHistoryEntry does, for every episode at once.
+	// Authentication: required.
+	ClearMyReadingHistory(context.Context, *v1.ClearMyReadingHistoryRequest) (*v1.ClearMyReadingHistoryResponse, error)
 }
 
 // RegisterEpisodeReadServiceHandler registers svc as the publira.v1.EpisodeReadService
@@ -1348,6 +1402,8 @@ func RegisterEpisodeReadServiceHandler(server *connect.Server, svc EpisodeReadSe
 		connect.Method{Spec: episodeReadServiceGetMySeriesProgressSpec(), Handler: adapter.getMySeriesProgress},
 		connect.Method{Spec: episodeReadServiceListMyRecentSeriesSpec(), Handler: adapter.listMyRecentSeries},
 		connect.Method{Spec: episodeReadServiceListMyEpisodeReadsSpec(), Handler: adapter.listMyEpisodeReads},
+		connect.Method{Spec: episodeReadServiceDeleteMyReadingHistoryEntrySpec(), Handler: adapter.deleteMyReadingHistoryEntry},
+		connect.Method{Spec: episodeReadServiceClearMyReadingHistorySpec(), Handler: adapter.clearMyReadingHistory},
 	)
 }
 
@@ -1376,6 +1432,14 @@ func (UnimplementedEpisodeReadServiceHandler) ListMyRecentSeries(context.Context
 
 func (UnimplementedEpisodeReadServiceHandler) ListMyEpisodeReads(context.Context, *v1.ListMyEpisodeReadsRequest) (*v1.ListMyEpisodeReadsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.EpisodeReadService.ListMyEpisodeReads is not implemented")
+}
+
+func (UnimplementedEpisodeReadServiceHandler) DeleteMyReadingHistoryEntry(context.Context, *v1.DeleteMyReadingHistoryEntryRequest) (*v1.DeleteMyReadingHistoryEntryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.EpisodeReadService.DeleteMyReadingHistoryEntry is not implemented")
+}
+
+func (UnimplementedEpisodeReadServiceHandler) ClearMyReadingHistory(context.Context, *v1.ClearMyReadingHistoryRequest) (*v1.ClearMyReadingHistoryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.EpisodeReadService.ClearMyReadingHistory is not implemented")
 }
 
 type episodeReadServiceClient struct {
@@ -1425,6 +1489,22 @@ func (c *episodeReadServiceClient) ListMyRecentSeries(ctx context.Context, req *
 func (c *episodeReadServiceClient) ListMyEpisodeReads(ctx context.Context, req *v1.ListMyEpisodeReadsRequest) (*v1.ListMyEpisodeReadsResponse, error) {
 	var res v1.ListMyEpisodeReadsResponse
 	if err := c.client.CallUnary(ctx, episodeReadServiceListMyEpisodeReadsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *episodeReadServiceClient) DeleteMyReadingHistoryEntry(ctx context.Context, req *v1.DeleteMyReadingHistoryEntryRequest) (*v1.DeleteMyReadingHistoryEntryResponse, error) {
+	var res v1.DeleteMyReadingHistoryEntryResponse
+	if err := c.client.CallUnary(ctx, episodeReadServiceDeleteMyReadingHistoryEntrySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *episodeReadServiceClient) ClearMyReadingHistory(ctx context.Context, req *v1.ClearMyReadingHistoryRequest) (*v1.ClearMyReadingHistoryResponse, error) {
+	var res v1.ClearMyReadingHistoryResponse
+	if err := c.client.CallUnary(ctx, episodeReadServiceClearMyReadingHistorySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1498,6 +1578,30 @@ func (h episodeReadServiceHandler) listMyEpisodeReads(ctx context.Context, _ con
 		return err
 	}
 	res, err := h.svc.ListMyEpisodeReads(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h episodeReadServiceHandler) deleteMyReadingHistoryEntry(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteMyReadingHistoryEntryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteMyReadingHistoryEntry(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h episodeReadServiceHandler) clearMyReadingHistory(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ClearMyReadingHistoryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ClearMyReadingHistory(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -82,7 +82,7 @@ How a subsystem decides or records something is explained in the doc comment of 
 - `internal/httpserver`: how a stopping process drains its requests, stops its job queue, and flushes the audit log, the telemetry, and the database pools on one deadline
 - `internal/contentevents`: what each kind of event in `content_events` records, for whom, and what happens when it cannot be written; the handlers that file them are `RecordContentView` (with the `publira_aid` cookie), `RateEpisode`, and `MarkEpisodeAsRead` in `api/publicapi`
 - `db/query/series_rating.sql`: the series rating derived from its episodes' reactions
-- `ListMyEpisodeReads`, `SaveReadingPosition`, `GetMyReadingPosition`, and `GetMySeriesProgress` in `api/publicapi`, and the queries in `db/query/episode_read.sql` and `db/query/episode_reading_position.sql`: a member's own reading history and reading positions
+- `ListMyEpisodeReads`, `SaveReadingPosition`, `GetMyReadingPosition`, `GetMySeriesProgress`, and `DeleteMyReadingHistoryEntry` in `api/publicapi`, and the queries in `db/query/episode_read.sql`, `db/query/episode_reading_position.sql`, and `db/query/reading_history.sql`: a member's own reading history and reading positions, and what removing them leaves
 - `ListEpisodeReadThrough` in `api/adminapi` and `db/query/episode_read_through.sql`: the read-through rate the console reports
 - `internal/contentstats`: the daily aggregates, the comment count among them
 - `internal/episodetext`: the text body an episode has in place of pages, what one may hold, how it is stored, and how much of it a reader who may not open it is shown

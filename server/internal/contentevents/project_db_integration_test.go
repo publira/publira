@@ -119,6 +119,41 @@ func TestDBProjectorFilesOneEventPerUnprojectedRead(t *testing.T) {
 	}
 }
 
+// A reader who removed an episode from their history and finished it again has
+// a new read row, and is still one completion of the episode.
+func TestDBProjectorFilesNoSecondEventForAnEpisodeFinishedAgain(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+
+	readAt := time.Date(2026, time.August, 30, 12, 0, 0, 0, time.UTC)
+	tenant := pg.SeedTenant(t, "PROJTENANT09", "again.example.com", "Again Tenant")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "PROJSERIES09"})
+	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "PROJEP00091"})
+	member := pg.SeedEndUser(t, tenant.ID, "PROJMEMBER91", "member@again.example.com", "Again Member")
+	projector := NewProjector(pg.OpenContentStatsDB(t))
+
+	first := insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, episode.ID, readAt)
+	if _, err := projector.Run(context.Background(), ProjectionOptions{}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(context.Background(), "DELETE FROM episode_reads WHERE id = $1", first); err != nil {
+		t.Fatalf("remove the read: %v", err)
+	}
+	insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, episode.ID, readAt.Add(48*time.Hour))
+
+	result, err := projector.Run(context.Background(), ProjectionOptions{})
+	if err != nil {
+		t.Fatalf("second Run: %v", err)
+	}
+	if result.RowCount != 0 {
+		t.Fatalf("second result = %+v, want nothing filed", result)
+	}
+	if got := countEvents(t, pg.DB); got != 1 {
+		t.Fatalf("events = %d, want the first completion alone", got)
+	}
+}
+
 func TestDBProjectorLeavesAlreadyProjectedReadsAlone(t *testing.T) {
 	t.Parallel()
 

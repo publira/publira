@@ -158,6 +158,11 @@ RETURNING *;
 -- notification returns the same episode_reads row, so the projection lands on
 -- the same source key and the unique index turns the second attempt into a
 -- no-op. Nothing here depends on knowing whether the read row was new.
+--
+-- A reader who removed the episode from their history and finished it again has
+-- a new read row, under a new source key. Each member counts once for each
+-- episode they finish, so that read files nothing while the event of the first
+-- one is kept.
 -- name: ProjectEpisodeCompleteEvent :one
 INSERT INTO content_events (
     id,
@@ -189,6 +194,14 @@ JOIN episodes e
 WHERE r.tenant_id = sqlc.arg('tenant_id')
     AND r.user_id = sqlc.arg('user_id')
     AND r.episode_id = sqlc.arg('episode_id')
+    AND NOT EXISTS (
+        SELECT 1
+        FROM content_events ce
+        WHERE ce.tenant_id = r.tenant_id
+            AND ce.user_id = r.user_id
+            AND ce.episode_id = r.episode_id
+            AND ce.event_type = 'episode_complete'
+    )
 ON CONFLICT (tenant_id, source_table, source_id)
 WHERE source_id IS NOT NULL
 DO NOTHING
@@ -221,6 +234,9 @@ RETURNING *;
 -- cutoff before it deletes anything, so no run sees a read whose event is
 -- already gone as pending.
 --
+-- A read of an episode its reader had finished before and then removed from
+-- their history is left alone too, as ProjectEpisodeCompleteEvent leaves it.
+--
 -- id is uuidv7() rather than a value passed in because the statement inserts a
 -- whole batch; content_events ids are UUIDv7 so that events sharing an
 -- occurred_at still order by when they were recorded.
@@ -242,6 +258,14 @@ WITH candidates AS (
             WHERE ce.tenant_id = r.tenant_id
                 AND ce.source_table = 'episode_reads'
                 AND ce.source_id = r.id
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM content_events ce
+            WHERE ce.tenant_id = r.tenant_id
+                AND ce.user_id = r.user_id
+                AND ce.episode_id = r.episode_id
+                AND ce.event_type = 'episode_complete'
         )
         AND NOT EXISTS (
             SELECT 1

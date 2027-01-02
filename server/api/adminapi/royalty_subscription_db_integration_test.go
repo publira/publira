@@ -224,6 +224,51 @@ func TestDBAdminRoyaltyStatementSharesASubscriptionPaymentAmongTheEpisodesFinish
 	}
 }
 
+// A subscriber who removes an episode from their reading history before the
+// month is closed takes nothing from its Author, and finishing it again in the
+// next period gives that Author no second part.
+func TestDBAdminRoyaltyStatementSharesAnEpisodeRemovedFromTheReadingHistory(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedRoyaltyFixture(t, "RRH")
+	tenantID := f.admin.Tenant.ID
+	second := env.PG.SeedEpisode(t, tenantID, f.series.ID, testutil.EpisodeSeed{
+		PublicID: "RRHEPISODE2", Title: "Episode 2", Price: 300, Status: testutil.EpisodeStatusPublished,
+	})
+	author := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RRHAUTHOR001", Name: "First Author"})
+	other := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RRHAUTHOR002", Name: "Second Author"})
+	env.creditEpisode(t, tenantID, f.episode.ID, author.ID, "Original Author", "episode", 10000)
+	env.creditEpisode(t, tenantID, second.ID, other.ID, "Original Author", "episode", 10000)
+	plan := env.PG.SeedSubscriptionPlan(t, tenantID, testutil.SubscriptionPlanSeed{Scope: "all"})
+	subscription := env.PG.SeedSubscription(t, tenantID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
+
+	periodStart := inRoyaltyZone(2026, time.June, 15, 12, 0, 0)
+	periodEnd := inRoyaltyZone(2026, time.July, 15, 12, 0, 0)
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{amount: 1000, periodStart: periodStart, periodEnd: periodEnd})
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{amount: 1000, periodStart: periodEnd, periodEnd: inRoyaltyZone(2026, time.August, 15, 12, 0, 0)})
+	env.finishEpisode(t, tenantID, f.reader.ID, f.episode, f.series.ID, inRoyaltyZone(2026, time.June, 20, 12, 0, 0))
+	env.finishEpisode(t, tenantID, f.reader.ID, second, f.series.ID, inRoyaltyZone(2026, time.July, 1, 12, 0, 0))
+
+	if err := dbmodels.New(env.PG.DB).DeleteMyReadingHistoryEntry(context.Background(), dbmodels.DeleteMyReadingHistoryEntryParams{
+		TenantID: tenantID, UserID: f.reader.ID, EpisodeID: f.episode.ID,
+	}); err != nil {
+		t.Fatalf("DeleteMyReadingHistoryEntry: %v", err)
+	}
+	env.finishEpisode(t, tenantID, f.reader.ID, f.episode, f.series.ID, inRoyaltyZone(2026, time.July, 20, 12, 0, 0))
+
+	julyLines := []expectedRoyaltyLine{
+		{credit: [3]string{"First Author", "Original Author", "Episode 1"}, figures: adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 500, shareBps: 10000, payout: 500}}},
+		{credit: [3]string{"Second Author", "Original Author", "Episode 2"}, figures: adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 500, shareBps: 10000, payout: 500}}},
+	}
+	assertRoyaltyLines(t, "July's preview", env.previewRoyalties(t, f.admin, "2026-07").Lines, julyLines)
+	env.closeRoyalties(t, f.admin, "2026-07")
+	assertRoyaltyLines(t, "July", env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-07"}).Lines, julyLines)
+	if lines := env.previewRoyalties(t, f.admin, "2026-08").Lines; len(lines) != 0 {
+		t.Fatalf("August's preview = %+v, want nothing for an episode finished again", lines)
+	}
+}
+
 // A sale and a subscription payment recorded after the month they fall in was
 // closed are counted by the next close, with its own month's: a payment falls
 // at the later of the end of its period and when it was recorded, so one paid

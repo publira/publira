@@ -528,7 +528,9 @@ export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
 
   /**
    * How often one reader may ask EpisodeReadService.MarkEpisodeAsRead or
-   * SaveReadingPosition to record how far they have read, counted together.
+   * SaveReadingPosition to record how far they have read, or
+   * DeleteMyReadingHistoryEntry or ClearMyReadingHistory to remove what was
+   * recorded, counted together.
    * The storefront saves the page a reader rests on as they read, and the app
    * sends what it recorded offline once it is back online, so this is wider
    * than the other per-reader limits.

@@ -1493,12 +1493,27 @@ message ListMyEpisodeReadsResponse {
   string next_token = 3;
 }
 
+message DeleteMyReadingHistoryEntryRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The episode to take out of the history.
+  string episode_id = 2;
+}
+
+message DeleteMyReadingHistoryEntryResponse {}
+
+message ClearMyReadingHistoryRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message ClearMyReadingHistoryResponse {}
+
 service EpisodeReadService {
   // Idempotently records that the authenticated member finished a currently
   // published episode they may read. Unpublished, foreign, missing, and
   // inaccessible episodes are all surfaced as not_found. resource_exhausted once
   // the reader has spent the allowance PlatformPolicy.reading_progress sets,
-  // which SaveReadingPosition spends as well.
+  // which SaveReadingPosition, DeleteMyReadingHistoryEntry and
+  // ClearMyReadingHistory spend as well.
   // Authentication: required.
   rpc MarkEpisodeAsRead(MarkEpisodeAsReadRequest) returns (MarkEpisodeAsReadResponse) {}
   // Stores where the authenticated member stopped in an episode they may read.
@@ -1533,6 +1548,22 @@ service EpisodeReadService {
   // read the episode, and an expired rental is still part of what they read.
   // Authentication: required.
   rpc ListMyEpisodeReads(ListMyEpisodeReadsRequest) returns (ListMyEpisodeReadsResponse) {}
+  // Takes one episode out of the authenticated member's reading history: their
+  // finished read of it and their saved position in it are deleted, and every
+  // RPC of this service answers as if they had never opened it. Reading it
+  // again records it again. Purchases, access, reactions, and comments stay.
+  //
+  // It succeeds whether or not there was anything to delete, and whether or
+  // not the episode exists or is still published. The member's completion
+  // stays in the tenant's statistics, and that of a member with a subscription
+  // is kept for the share of their payments and listed in their data export.
+  // resource_exhausted once the reader has spent the allowance
+  // MarkEpisodeAsRead spends.
+  // Authentication: required.
+  rpc DeleteMyReadingHistoryEntry(DeleteMyReadingHistoryEntryRequest) returns (DeleteMyReadingHistoryEntryResponse) {}
+  // Does what DeleteMyReadingHistoryEntry does, for every episode at once.
+  // Authentication: required.
+  rpc ClearMyReadingHistory(ClearMyReadingHistoryRequest) returns (ClearMyReadingHistoryResponse) {}
 }
 
 // Kinds of public catalog targets a member can follow.

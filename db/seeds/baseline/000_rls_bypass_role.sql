@@ -645,12 +645,14 @@ TO publira_public;
 -- What a reader does in the catalog: follows, ratings, reading positions and
 -- reads, what they have read in their inbox, comments and the reports on them,
 -- messages to the publisher, the wait-free tickets they claim, and the events
--- the statistics are built from.
+-- the statistics are built from. An episode removed from the reading history
+-- loses its position and its read, and a subscriber's read is kept apart for
+-- the share of their payments.
 GRANT INSERT, DELETE ON series_follows, episode_follows, creator_follows TO publira_public;
+GRANT INSERT, UPDATE, DELETE ON episode_reading_positions, episode_reads TO publira_public;
+GRANT INSERT ON removed_episode_reads TO publira_public;
 GRANT INSERT, UPDATE ON
     episode_ratings,
-    episode_reading_positions,
-    episode_reads,
     announcement_reads,
     notification_reads,
     episode_comments,

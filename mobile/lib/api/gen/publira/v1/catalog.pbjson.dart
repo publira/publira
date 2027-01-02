@@ -2599,6 +2599,69 @@ final $typed_data.Uint8List listMyEpisodeReadsResponseDescriptor =
         'EuTXlFcGlzb2RlUmVhZFIFcmVhZHMSJQoOcHJldmlvdXNfdG9rZW4YAiABKAlSDXByZXZpb3Vz'
         'VG9rZW4SHQoKbmV4dF90b2tlbhgDIAEoCVIJbmV4dFRva2Vu');
 
+@$core.Deprecated('Use deleteMyReadingHistoryEntryRequestDescriptor instead')
+const DeleteMyReadingHistoryEntryRequest$json = {
+  '1': 'DeleteMyReadingHistoryEntryRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+    {'1': 'episode_id', '3': 2, '4': 1, '5': 9, '10': 'episodeId'},
+  ],
+};
+
+/// Descriptor for `DeleteMyReadingHistoryEntryRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteMyReadingHistoryEntryRequestDescriptor =
+    $convert.base64Decode(
+        'CiJEZWxldGVNeVJlYWRpbmdIaXN0b3J5RW50cnlSZXF1ZXN0EjcKBnRlbmFudBgBIAEoCzIfLn'
+        'B1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dFIGdGVuYW50Eh0KCmVwaXNvZGVfaWQYAiAB'
+        'KAlSCWVwaXNvZGVJZA==');
+
+@$core.Deprecated('Use deleteMyReadingHistoryEntryResponseDescriptor instead')
+const DeleteMyReadingHistoryEntryResponse$json = {
+  '1': 'DeleteMyReadingHistoryEntryResponse',
+};
+
+/// Descriptor for `DeleteMyReadingHistoryEntryResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteMyReadingHistoryEntryResponseDescriptor =
+    $convert
+        .base64Decode('CiNEZWxldGVNeVJlYWRpbmdIaXN0b3J5RW50cnlSZXNwb25zZQ==');
+
+@$core.Deprecated('Use clearMyReadingHistoryRequestDescriptor instead')
+const ClearMyReadingHistoryRequest$json = {
+  '1': 'ClearMyReadingHistoryRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+  ],
+};
+
+/// Descriptor for `ClearMyReadingHistoryRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List clearMyReadingHistoryRequestDescriptor =
+    $convert.base64Decode(
+        'ChxDbGVhck15UmVhZGluZ0hpc3RvcnlSZXF1ZXN0EjcKBnRlbmFudBgBIAEoCzIfLnB1Ymxpcm'
+        'EudHlwZXMudjEuVGVuYW50Q29udGV4dFIGdGVuYW50');
+
+@$core.Deprecated('Use clearMyReadingHistoryResponseDescriptor instead')
+const ClearMyReadingHistoryResponse$json = {
+  '1': 'ClearMyReadingHistoryResponse',
+};
+
+/// Descriptor for `ClearMyReadingHistoryResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List clearMyReadingHistoryResponseDescriptor =
+    $convert.base64Decode('Ch1DbGVhck15UmVhZGluZ0hpc3RvcnlSZXNwb25zZQ==');
+
 @$core.Deprecated('Use followTargetDescriptor instead')
 const FollowTarget$json = {
   '1': 'FollowTarget',
@@ -4629,6 +4692,16 @@ const $core.Map<$core.String, $core.dynamic> EpisodeReadServiceBase$json = {
       '2': '.publira.v1.ListMyEpisodeReadsRequest',
       '3': '.publira.v1.ListMyEpisodeReadsResponse'
     },
+    {
+      '1': 'DeleteMyReadingHistoryEntry',
+      '2': '.publira.v1.DeleteMyReadingHistoryEntryRequest',
+      '3': '.publira.v1.DeleteMyReadingHistoryEntryResponse'
+    },
+    {
+      '1': 'ClearMyReadingHistory',
+      '2': '.publira.v1.ClearMyReadingHistoryRequest',
+      '3': '.publira.v1.ClearMyReadingHistoryResponse'
+    },
   ],
 };
 
@@ -4662,6 +4735,13 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.publira.v1.ListMyEpisodeReadsRequest': ListMyEpisodeReadsRequest$json,
   '.publira.v1.ListMyEpisodeReadsResponse': ListMyEpisodeReadsResponse$json,
   '.publira.v1.MyEpisodeRead': MyEpisodeRead$json,
+  '.publira.v1.DeleteMyReadingHistoryEntryRequest':
+      DeleteMyReadingHistoryEntryRequest$json,
+  '.publira.v1.DeleteMyReadingHistoryEntryResponse':
+      DeleteMyReadingHistoryEntryResponse$json,
+  '.publira.v1.ClearMyReadingHistoryRequest': ClearMyReadingHistoryRequest$json,
+  '.publira.v1.ClearMyReadingHistoryResponse':
+      ClearMyReadingHistoryResponse$json,
 };
 
 /// Descriptor for `EpisodeReadService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -4677,7 +4757,11 @@ final $typed_data.Uint8List episodeReadServiceDescriptor = $convert.base64Decode
     'ZWNlbnRTZXJpZXMSJS5wdWJsaXJhLnYxLkxpc3RNeVJlY2VudFNlcmllc1JlcXVlc3QaJi5wdW'
     'JsaXJhLnYxLkxpc3RNeVJlY2VudFNlcmllc1Jlc3BvbnNlEmMKEkxpc3RNeUVwaXNvZGVSZWFk'
     'cxIlLnB1YmxpcmEudjEuTGlzdE15RXBpc29kZVJlYWRzUmVxdWVzdBomLnB1YmxpcmEudjEuTG'
-    'lzdE15RXBpc29kZVJlYWRzUmVzcG9uc2U=');
+    'lzdE15RXBpc29kZVJlYWRzUmVzcG9uc2USfgobRGVsZXRlTXlSZWFkaW5nSGlzdG9yeUVudHJ5'
+    'Ei4ucHVibGlyYS52MS5EZWxldGVNeVJlYWRpbmdIaXN0b3J5RW50cnlSZXF1ZXN0Gi8ucHVibG'
+    'lyYS52MS5EZWxldGVNeVJlYWRpbmdIaXN0b3J5RW50cnlSZXNwb25zZRJsChVDbGVhck15UmVh'
+    'ZGluZ0hpc3RvcnkSKC5wdWJsaXJhLnYxLkNsZWFyTXlSZWFkaW5nSGlzdG9yeVJlcXVlc3QaKS'
+    '5wdWJsaXJhLnYxLkNsZWFyTXlSZWFkaW5nSGlzdG9yeVJlc3BvbnNl');
 
 const $core.Map<$core.String, $core.dynamic> FollowServiceBase$json = {
   '1': 'FollowService',

@@ -7998,6 +7998,249 @@ class ListMyEpisodeReadsResponse extends $pb.GeneratedMessage {
   void clearNextToken() => $_clearField(3);
 }
 
+class DeleteMyReadingHistoryEntryRequest extends $pb.GeneratedMessage {
+  factory DeleteMyReadingHistoryEntryRequest({
+    $0.TenantContext? tenant,
+    $core.String? episodeId,
+  }) {
+    final result = DeleteMyReadingHistoryEntryRequest._();
+    if (tenant != null) result.tenant = tenant;
+    if (episodeId != null) result.episodeId = episodeId;
+    return result;
+  }
+
+  DeleteMyReadingHistoryEntryRequest._();
+
+  factory DeleteMyReadingHistoryEntryRequest.fromBuffer(
+          $core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteMyReadingHistoryEntryRequest()..mergeFromBuffer(data, registry);
+  factory DeleteMyReadingHistoryEntryRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteMyReadingHistoryEntryRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteMyReadingHistoryEntryRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: DeleteMyReadingHistoryEntryRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'episodeId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteMyReadingHistoryEntryRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteMyReadingHistoryEntryRequest copyWith(
+          void Function(DeleteMyReadingHistoryEntryRequest) updates) =>
+      super.copyWith((message) =>
+              updates(message as DeleteMyReadingHistoryEntryRequest))
+          as DeleteMyReadingHistoryEntryRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteMyReadingHistoryEntryRequest() / DeleteMyReadingHistoryEntryRequest.new instead')
+  static DeleteMyReadingHistoryEntryRequest create() =>
+      DeleteMyReadingHistoryEntryRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeleteMyReadingHistoryEntryRequest._();
+  @$core.override
+  DeleteMyReadingHistoryEntryRequest createEmptyInstance() =>
+      DeleteMyReadingHistoryEntryRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteMyReadingHistoryEntryRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteMyReadingHistoryEntryRequest>(
+          DeleteMyReadingHistoryEntryRequest.$_createMessage);
+  static DeleteMyReadingHistoryEntryRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+
+  /// The episode to take out of the history.
+  @$pb.TagNumber(2)
+  $core.String get episodeId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set episodeId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEpisodeId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEpisodeId() => $_clearField(2);
+}
+
+class DeleteMyReadingHistoryEntryResponse extends $pb.GeneratedMessage {
+  factory DeleteMyReadingHistoryEntryResponse() =>
+      DeleteMyReadingHistoryEntryResponse._();
+
+  DeleteMyReadingHistoryEntryResponse._();
+
+  factory DeleteMyReadingHistoryEntryResponse.fromBuffer(
+          $core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteMyReadingHistoryEntryResponse()..mergeFromBuffer(data, registry);
+  factory DeleteMyReadingHistoryEntryResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteMyReadingHistoryEntryResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteMyReadingHistoryEntryResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: DeleteMyReadingHistoryEntryResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteMyReadingHistoryEntryResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteMyReadingHistoryEntryResponse copyWith(
+          void Function(DeleteMyReadingHistoryEntryResponse) updates) =>
+      super.copyWith((message) =>
+              updates(message as DeleteMyReadingHistoryEntryResponse))
+          as DeleteMyReadingHistoryEntryResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteMyReadingHistoryEntryResponse() / DeleteMyReadingHistoryEntryResponse.new instead')
+  static DeleteMyReadingHistoryEntryResponse create() =>
+      DeleteMyReadingHistoryEntryResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeleteMyReadingHistoryEntryResponse._();
+  @$core.override
+  DeleteMyReadingHistoryEntryResponse createEmptyInstance() =>
+      DeleteMyReadingHistoryEntryResponse._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteMyReadingHistoryEntryResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<
+              DeleteMyReadingHistoryEntryResponse>(
+          DeleteMyReadingHistoryEntryResponse.$_createMessage);
+  static DeleteMyReadingHistoryEntryResponse? _defaultInstance;
+}
+
+class ClearMyReadingHistoryRequest extends $pb.GeneratedMessage {
+  factory ClearMyReadingHistoryRequest({
+    $0.TenantContext? tenant,
+  }) {
+    final result = ClearMyReadingHistoryRequest._();
+    if (tenant != null) result.tenant = tenant;
+    return result;
+  }
+
+  ClearMyReadingHistoryRequest._();
+
+  factory ClearMyReadingHistoryRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ClearMyReadingHistoryRequest()..mergeFromBuffer(data, registry);
+  factory ClearMyReadingHistoryRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ClearMyReadingHistoryRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ClearMyReadingHistoryRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ClearMyReadingHistoryRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ClearMyReadingHistoryRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ClearMyReadingHistoryRequest copyWith(
+          void Function(ClearMyReadingHistoryRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as ClearMyReadingHistoryRequest))
+          as ClearMyReadingHistoryRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ClearMyReadingHistoryRequest() / ClearMyReadingHistoryRequest.new instead')
+  static ClearMyReadingHistoryRequest create() =>
+      ClearMyReadingHistoryRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ClearMyReadingHistoryRequest._();
+  @$core.override
+  ClearMyReadingHistoryRequest createEmptyInstance() =>
+      ClearMyReadingHistoryRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ClearMyReadingHistoryRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ClearMyReadingHistoryRequest>(
+          ClearMyReadingHistoryRequest.$_createMessage);
+  static ClearMyReadingHistoryRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+}
+
+class ClearMyReadingHistoryResponse extends $pb.GeneratedMessage {
+  factory ClearMyReadingHistoryResponse() => ClearMyReadingHistoryResponse._();
+
+  ClearMyReadingHistoryResponse._();
+
+  factory ClearMyReadingHistoryResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ClearMyReadingHistoryResponse()..mergeFromBuffer(data, registry);
+  factory ClearMyReadingHistoryResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ClearMyReadingHistoryResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ClearMyReadingHistoryResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ClearMyReadingHistoryResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ClearMyReadingHistoryResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ClearMyReadingHistoryResponse copyWith(
+          void Function(ClearMyReadingHistoryResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ClearMyReadingHistoryResponse))
+          as ClearMyReadingHistoryResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ClearMyReadingHistoryResponse() / ClearMyReadingHistoryResponse.new instead')
+  static ClearMyReadingHistoryResponse create() =>
+      ClearMyReadingHistoryResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ClearMyReadingHistoryResponse._();
+  @$core.override
+  ClearMyReadingHistoryResponse createEmptyInstance() =>
+      ClearMyReadingHistoryResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ClearMyReadingHistoryResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ClearMyReadingHistoryResponse>(
+          ClearMyReadingHistoryResponse.$_createMessage);
+  static ClearMyReadingHistoryResponse? _defaultInstance;
+}
+
 /// A public catalog target. The ID is interpreted according to type.
 class FollowTarget extends $pb.GeneratedMessage {
   factory FollowTarget({
@@ -14121,7 +14364,8 @@ class EpisodeReadServiceApi {
   /// published episode they may read. Unpublished, foreign, missing, and
   /// inaccessible episodes are all surfaced as not_found. resource_exhausted once
   /// the reader has spent the allowance PlatformPolicy.reading_progress sets,
-  /// which SaveReadingPosition spends as well.
+  /// which SaveReadingPosition, DeleteMyReadingHistoryEntry and
+  /// ClearMyReadingHistory spend as well.
   /// Authentication: required.
   $async.Future<MarkEpisodeAsReadResponse> markEpisodeAsRead(
           $pb.ClientContext? ctx, MarkEpisodeAsReadRequest request) =>
@@ -14179,6 +14423,35 @@ class EpisodeReadServiceApi {
           $pb.ClientContext? ctx, ListMyEpisodeReadsRequest request) =>
       _client.invoke<ListMyEpisodeReadsResponse>(ctx, 'EpisodeReadService',
           'ListMyEpisodeReads', request, ListMyEpisodeReadsResponse());
+
+  /// Takes one episode out of the authenticated member's reading history: their
+  /// finished read of it and their saved position in it are deleted, and every
+  /// RPC of this service answers as if they had never opened it. Reading it
+  /// again records it again. Purchases, access, reactions, and comments stay.
+  ///
+  /// It succeeds whether or not there was anything to delete, and whether or
+  /// not the episode exists or is still published. The member's completion
+  /// stays in the tenant's statistics, and that of a member with a subscription
+  /// is kept for the share of their payments and listed in their data export.
+  /// resource_exhausted once the reader has spent the allowance
+  /// MarkEpisodeAsRead spends.
+  /// Authentication: required.
+  $async.Future<DeleteMyReadingHistoryEntryResponse>
+      deleteMyReadingHistoryEntry($pb.ClientContext? ctx,
+              DeleteMyReadingHistoryEntryRequest request) =>
+          _client.invoke<DeleteMyReadingHistoryEntryResponse>(
+              ctx,
+              'EpisodeReadService',
+              'DeleteMyReadingHistoryEntry',
+              request,
+              DeleteMyReadingHistoryEntryResponse());
+
+  /// Does what DeleteMyReadingHistoryEntry does, for every episode at once.
+  /// Authentication: required.
+  $async.Future<ClearMyReadingHistoryResponse> clearMyReadingHistory(
+          $pb.ClientContext? ctx, ClearMyReadingHistoryRequest request) =>
+      _client.invoke<ClearMyReadingHistoryResponse>(ctx, 'EpisodeReadService',
+          'ClearMyReadingHistory', request, ClearMyReadingHistoryResponse());
 }
 
 class FollowServiceApi {

@@ -658,7 +658,7 @@ func (x StartEpisodeCheckoutRequest_Client) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use StartEpisodeCheckoutRequest_Client.Descriptor instead.
 func (StartEpisodeCheckoutRequest_Client) EnumDescriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{93, 0}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{97, 0}
 }
 
 // Why the code is not quoted on the sale. Unspecified is a quote.
@@ -731,7 +731,7 @@ func (x PromotionCodeQuote_Refusal) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PromotionCodeQuote_Refusal.Descriptor instead.
 func (PromotionCodeQuote_Refusal) EnumDescriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{113, 0}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{117, 0}
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -6492,6 +6492,175 @@ func (x *ListMyEpisodeReadsResponse) GetNextToken() string {
 	return ""
 }
 
+type DeleteMyReadingHistoryEntryRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// The episode to take out of the history.
+	EpisodeId     string `protobuf:"bytes,2,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMyReadingHistoryEntryRequest) Reset() {
+	*x = DeleteMyReadingHistoryEntryRequest{}
+	mi := &file_publira_v1_catalog_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMyReadingHistoryEntryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMyReadingHistoryEntryRequest) ProtoMessage() {}
+
+func (x *DeleteMyReadingHistoryEntryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_catalog_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMyReadingHistoryEntryRequest.ProtoReflect.Descriptor instead.
+func (*DeleteMyReadingHistoryEntryRequest) Descriptor() ([]byte, []int) {
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *DeleteMyReadingHistoryEntryRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *DeleteMyReadingHistoryEntryRequest) GetEpisodeId() string {
+	if x != nil {
+		return x.EpisodeId
+	}
+	return ""
+}
+
+type DeleteMyReadingHistoryEntryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMyReadingHistoryEntryResponse) Reset() {
+	*x = DeleteMyReadingHistoryEntryResponse{}
+	mi := &file_publira_v1_catalog_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMyReadingHistoryEntryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMyReadingHistoryEntryResponse) ProtoMessage() {}
+
+func (x *DeleteMyReadingHistoryEntryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_catalog_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMyReadingHistoryEntryResponse.ProtoReflect.Descriptor instead.
+func (*DeleteMyReadingHistoryEntryResponse) Descriptor() ([]byte, []int) {
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{72}
+}
+
+type ClearMyReadingHistoryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearMyReadingHistoryRequest) Reset() {
+	*x = ClearMyReadingHistoryRequest{}
+	mi := &file_publira_v1_catalog_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearMyReadingHistoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearMyReadingHistoryRequest) ProtoMessage() {}
+
+func (x *ClearMyReadingHistoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_catalog_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearMyReadingHistoryRequest.ProtoReflect.Descriptor instead.
+func (*ClearMyReadingHistoryRequest) Descriptor() ([]byte, []int) {
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *ClearMyReadingHistoryRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+type ClearMyReadingHistoryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearMyReadingHistoryResponse) Reset() {
+	*x = ClearMyReadingHistoryResponse{}
+	mi := &file_publira_v1_catalog_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearMyReadingHistoryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearMyReadingHistoryResponse) ProtoMessage() {}
+
+func (x *ClearMyReadingHistoryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_catalog_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearMyReadingHistoryResponse.ProtoReflect.Descriptor instead.
+func (*ClearMyReadingHistoryResponse) Descriptor() ([]byte, []int) {
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{74}
+}
+
 // A public catalog target. The ID is interpreted according to type.
 type FollowTarget struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -6503,7 +6672,7 @@ type FollowTarget struct {
 
 func (x *FollowTarget) Reset() {
 	*x = FollowTarget{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[71]
+	mi := &file_publira_v1_catalog_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6515,7 +6684,7 @@ func (x *FollowTarget) String() string {
 func (*FollowTarget) ProtoMessage() {}
 
 func (x *FollowTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[71]
+	mi := &file_publira_v1_catalog_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6528,7 +6697,7 @@ func (x *FollowTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowTarget.ProtoReflect.Descriptor instead.
 func (*FollowTarget) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{71}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *FollowTarget) GetType() FollowTargetType {
@@ -6559,7 +6728,7 @@ type GetMyFollowStatusRequest struct {
 
 func (x *GetMyFollowStatusRequest) Reset() {
 	*x = GetMyFollowStatusRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[72]
+	mi := &file_publira_v1_catalog_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6571,7 +6740,7 @@ func (x *GetMyFollowStatusRequest) String() string {
 func (*GetMyFollowStatusRequest) ProtoMessage() {}
 
 func (x *GetMyFollowStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[72]
+	mi := &file_publira_v1_catalog_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6584,7 +6753,7 @@ func (x *GetMyFollowStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyFollowStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetMyFollowStatusRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{72}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *GetMyFollowStatusRequest) GetTenant() *v1.TenantContext {
@@ -6617,7 +6786,7 @@ type GetMyFollowStatusResponse struct {
 
 func (x *GetMyFollowStatusResponse) Reset() {
 	*x = GetMyFollowStatusResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[73]
+	mi := &file_publira_v1_catalog_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6629,7 +6798,7 @@ func (x *GetMyFollowStatusResponse) String() string {
 func (*GetMyFollowStatusResponse) ProtoMessage() {}
 
 func (x *GetMyFollowStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[73]
+	mi := &file_publira_v1_catalog_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6642,7 +6811,7 @@ func (x *GetMyFollowStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyFollowStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetMyFollowStatusResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{73}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *GetMyFollowStatusResponse) GetIsFollowing() bool {
@@ -6664,7 +6833,7 @@ type FollowRequest struct {
 
 func (x *FollowRequest) Reset() {
 	*x = FollowRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[74]
+	mi := &file_publira_v1_catalog_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6676,7 +6845,7 @@ func (x *FollowRequest) String() string {
 func (*FollowRequest) ProtoMessage() {}
 
 func (x *FollowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[74]
+	mi := &file_publira_v1_catalog_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6689,7 +6858,7 @@ func (x *FollowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowRequest.ProtoReflect.Descriptor instead.
 func (*FollowRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{74}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *FollowRequest) GetTenant() *v1.TenantContext {
@@ -6722,7 +6891,7 @@ type FollowResponse struct {
 
 func (x *FollowResponse) Reset() {
 	*x = FollowResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[75]
+	mi := &file_publira_v1_catalog_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6734,7 +6903,7 @@ func (x *FollowResponse) String() string {
 func (*FollowResponse) ProtoMessage() {}
 
 func (x *FollowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[75]
+	mi := &file_publira_v1_catalog_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6747,7 +6916,7 @@ func (x *FollowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowResponse.ProtoReflect.Descriptor instead.
 func (*FollowResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{75}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *FollowResponse) GetIsFollowing() bool {
@@ -6769,7 +6938,7 @@ type UnfollowRequest struct {
 
 func (x *UnfollowRequest) Reset() {
 	*x = UnfollowRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[76]
+	mi := &file_publira_v1_catalog_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6781,7 +6950,7 @@ func (x *UnfollowRequest) String() string {
 func (*UnfollowRequest) ProtoMessage() {}
 
 func (x *UnfollowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[76]
+	mi := &file_publira_v1_catalog_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6794,7 +6963,7 @@ func (x *UnfollowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnfollowRequest.ProtoReflect.Descriptor instead.
 func (*UnfollowRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{76}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *UnfollowRequest) GetTenant() *v1.TenantContext {
@@ -6827,7 +6996,7 @@ type UnfollowResponse struct {
 
 func (x *UnfollowResponse) Reset() {
 	*x = UnfollowResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[77]
+	mi := &file_publira_v1_catalog_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6839,7 +7008,7 @@ func (x *UnfollowResponse) String() string {
 func (*UnfollowResponse) ProtoMessage() {}
 
 func (x *UnfollowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[77]
+	mi := &file_publira_v1_catalog_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6852,7 +7021,7 @@ func (x *UnfollowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnfollowResponse.ProtoReflect.Descriptor instead.
 func (*UnfollowResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{77}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *UnfollowResponse) GetIsFollowing() bool {
@@ -6884,7 +7053,7 @@ type MyFollow struct {
 
 func (x *MyFollow) Reset() {
 	*x = MyFollow{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[78]
+	mi := &file_publira_v1_catalog_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6896,7 +7065,7 @@ func (x *MyFollow) String() string {
 func (*MyFollow) ProtoMessage() {}
 
 func (x *MyFollow) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[78]
+	mi := &file_publira_v1_catalog_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6909,7 +7078,7 @@ func (x *MyFollow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyFollow.ProtoReflect.Descriptor instead.
 func (*MyFollow) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{78}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *MyFollow) GetTargetType() FollowTargetType {
@@ -6973,7 +7142,7 @@ type ListMyFollowsRequest struct {
 
 func (x *ListMyFollowsRequest) Reset() {
 	*x = ListMyFollowsRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[79]
+	mi := &file_publira_v1_catalog_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6985,7 +7154,7 @@ func (x *ListMyFollowsRequest) String() string {
 func (*ListMyFollowsRequest) ProtoMessage() {}
 
 func (x *ListMyFollowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[79]
+	mi := &file_publira_v1_catalog_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6998,7 +7167,7 @@ func (x *ListMyFollowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyFollowsRequest.ProtoReflect.Descriptor instead.
 func (*ListMyFollowsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{79}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *ListMyFollowsRequest) GetTenant() *v1.TenantContext {
@@ -7049,7 +7218,7 @@ type ListMyFollowsResponse struct {
 
 func (x *ListMyFollowsResponse) Reset() {
 	*x = ListMyFollowsResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[80]
+	mi := &file_publira_v1_catalog_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7061,7 +7230,7 @@ func (x *ListMyFollowsResponse) String() string {
 func (*ListMyFollowsResponse) ProtoMessage() {}
 
 func (x *ListMyFollowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[80]
+	mi := &file_publira_v1_catalog_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7074,7 +7243,7 @@ func (x *ListMyFollowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyFollowsResponse.ProtoReflect.Descriptor instead.
 func (*ListMyFollowsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{80}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ListMyFollowsResponse) GetFollows() []*MyFollow {
@@ -7118,7 +7287,7 @@ type FollowUpdate struct {
 
 func (x *FollowUpdate) Reset() {
 	*x = FollowUpdate{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[81]
+	mi := &file_publira_v1_catalog_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7130,7 +7299,7 @@ func (x *FollowUpdate) String() string {
 func (*FollowUpdate) ProtoMessage() {}
 
 func (x *FollowUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[81]
+	mi := &file_publira_v1_catalog_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7143,7 +7312,7 @@ func (x *FollowUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowUpdate.ProtoReflect.Descriptor instead.
 func (*FollowUpdate) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{81}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *FollowUpdate) GetSeries() *v1.Series {
@@ -7196,7 +7365,7 @@ type ListMyFollowUpdatesRequest struct {
 
 func (x *ListMyFollowUpdatesRequest) Reset() {
 	*x = ListMyFollowUpdatesRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[82]
+	mi := &file_publira_v1_catalog_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7208,7 +7377,7 @@ func (x *ListMyFollowUpdatesRequest) String() string {
 func (*ListMyFollowUpdatesRequest) ProtoMessage() {}
 
 func (x *ListMyFollowUpdatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[82]
+	mi := &file_publira_v1_catalog_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7221,7 +7390,7 @@ func (x *ListMyFollowUpdatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyFollowUpdatesRequest.ProtoReflect.Descriptor instead.
 func (*ListMyFollowUpdatesRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{82}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ListMyFollowUpdatesRequest) GetTenant() *v1.TenantContext {
@@ -7273,7 +7442,7 @@ type ListMyFollowUpdatesResponse struct {
 
 func (x *ListMyFollowUpdatesResponse) Reset() {
 	*x = ListMyFollowUpdatesResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[83]
+	mi := &file_publira_v1_catalog_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7285,7 +7454,7 @@ func (x *ListMyFollowUpdatesResponse) String() string {
 func (*ListMyFollowUpdatesResponse) ProtoMessage() {}
 
 func (x *ListMyFollowUpdatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[83]
+	mi := &file_publira_v1_catalog_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7298,7 +7467,7 @@ func (x *ListMyFollowUpdatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyFollowUpdatesResponse.ProtoReflect.Descriptor instead.
 func (*ListMyFollowUpdatesResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{83}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *ListMyFollowUpdatesResponse) GetUpdates() []*FollowUpdate {
@@ -7342,7 +7511,7 @@ type RateEpisodeRequest struct {
 
 func (x *RateEpisodeRequest) Reset() {
 	*x = RateEpisodeRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[84]
+	mi := &file_publira_v1_catalog_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7354,7 +7523,7 @@ func (x *RateEpisodeRequest) String() string {
 func (*RateEpisodeRequest) ProtoMessage() {}
 
 func (x *RateEpisodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[84]
+	mi := &file_publira_v1_catalog_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7367,7 +7536,7 @@ func (x *RateEpisodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateEpisodeRequest.ProtoReflect.Descriptor instead.
 func (*RateEpisodeRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{84}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *RateEpisodeRequest) GetTenant() *v1.TenantContext {
@@ -7413,7 +7582,7 @@ type RateEpisodeResponse struct {
 
 func (x *RateEpisodeResponse) Reset() {
 	*x = RateEpisodeResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[85]
+	mi := &file_publira_v1_catalog_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7425,7 +7594,7 @@ func (x *RateEpisodeResponse) String() string {
 func (*RateEpisodeResponse) ProtoMessage() {}
 
 func (x *RateEpisodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[85]
+	mi := &file_publira_v1_catalog_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7438,7 +7607,7 @@ func (x *RateEpisodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateEpisodeResponse.ProtoReflect.Descriptor instead.
 func (*RateEpisodeResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{85}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *RateEpisodeResponse) GetScore() int32 {
@@ -7474,7 +7643,7 @@ type GetMyEpisodeRatingRequest struct {
 
 func (x *GetMyEpisodeRatingRequest) Reset() {
 	*x = GetMyEpisodeRatingRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[86]
+	mi := &file_publira_v1_catalog_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7486,7 +7655,7 @@ func (x *GetMyEpisodeRatingRequest) String() string {
 func (*GetMyEpisodeRatingRequest) ProtoMessage() {}
 
 func (x *GetMyEpisodeRatingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[86]
+	mi := &file_publira_v1_catalog_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7499,7 +7668,7 @@ func (x *GetMyEpisodeRatingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyEpisodeRatingRequest.ProtoReflect.Descriptor instead.
 func (*GetMyEpisodeRatingRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{86}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *GetMyEpisodeRatingRequest) GetTenant() *v1.TenantContext {
@@ -7542,7 +7711,7 @@ type GetMyEpisodeRatingResponse struct {
 
 func (x *GetMyEpisodeRatingResponse) Reset() {
 	*x = GetMyEpisodeRatingResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[87]
+	mi := &file_publira_v1_catalog_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7554,7 +7723,7 @@ func (x *GetMyEpisodeRatingResponse) String() string {
 func (*GetMyEpisodeRatingResponse) ProtoMessage() {}
 
 func (x *GetMyEpisodeRatingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[87]
+	mi := &file_publira_v1_catalog_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7567,7 +7736,7 @@ func (x *GetMyEpisodeRatingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyEpisodeRatingResponse.ProtoReflect.Descriptor instead.
 func (*GetMyEpisodeRatingResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{87}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetMyEpisodeRatingResponse) GetScore() int32 {
@@ -7617,7 +7786,7 @@ type GetMySeriesRatingRequest struct {
 
 func (x *GetMySeriesRatingRequest) Reset() {
 	*x = GetMySeriesRatingRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[88]
+	mi := &file_publira_v1_catalog_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7629,7 +7798,7 @@ func (x *GetMySeriesRatingRequest) String() string {
 func (*GetMySeriesRatingRequest) ProtoMessage() {}
 
 func (x *GetMySeriesRatingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[88]
+	mi := &file_publira_v1_catalog_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7642,7 +7811,7 @@ func (x *GetMySeriesRatingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMySeriesRatingRequest.ProtoReflect.Descriptor instead.
 func (*GetMySeriesRatingRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{88}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *GetMySeriesRatingRequest) GetTenant() *v1.TenantContext {
@@ -7683,7 +7852,7 @@ type GetMySeriesRatingResponse struct {
 
 func (x *GetMySeriesRatingResponse) Reset() {
 	*x = GetMySeriesRatingResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[89]
+	mi := &file_publira_v1_catalog_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7695,7 +7864,7 @@ func (x *GetMySeriesRatingResponse) String() string {
 func (*GetMySeriesRatingResponse) ProtoMessage() {}
 
 func (x *GetMySeriesRatingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[89]
+	mi := &file_publira_v1_catalog_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7708,7 +7877,7 @@ func (x *GetMySeriesRatingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMySeriesRatingResponse.ProtoReflect.Descriptor instead.
 func (*GetMySeriesRatingResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{89}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *GetMySeriesRatingResponse) GetRatingAverage() float64 {
@@ -7736,7 +7905,7 @@ type ContentViewTarget struct {
 
 func (x *ContentViewTarget) Reset() {
 	*x = ContentViewTarget{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[90]
+	mi := &file_publira_v1_catalog_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7748,7 +7917,7 @@ func (x *ContentViewTarget) String() string {
 func (*ContentViewTarget) ProtoMessage() {}
 
 func (x *ContentViewTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[90]
+	mi := &file_publira_v1_catalog_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7761,7 +7930,7 @@ func (x *ContentViewTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContentViewTarget.ProtoReflect.Descriptor instead.
 func (*ContentViewTarget) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{90}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *ContentViewTarget) GetType() ContentViewTargetType {
@@ -7791,7 +7960,7 @@ type RecordContentViewRequest struct {
 
 func (x *RecordContentViewRequest) Reset() {
 	*x = RecordContentViewRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[91]
+	mi := &file_publira_v1_catalog_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7803,7 +7972,7 @@ func (x *RecordContentViewRequest) String() string {
 func (*RecordContentViewRequest) ProtoMessage() {}
 
 func (x *RecordContentViewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[91]
+	mi := &file_publira_v1_catalog_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7816,7 +7985,7 @@ func (x *RecordContentViewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordContentViewRequest.ProtoReflect.Descriptor instead.
 func (*RecordContentViewRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{91}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *RecordContentViewRequest) GetTenant() *v1.TenantContext {
@@ -7851,7 +8020,7 @@ type RecordContentViewResponse struct {
 
 func (x *RecordContentViewResponse) Reset() {
 	*x = RecordContentViewResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[92]
+	mi := &file_publira_v1_catalog_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7863,7 +8032,7 @@ func (x *RecordContentViewResponse) String() string {
 func (*RecordContentViewResponse) ProtoMessage() {}
 
 func (x *RecordContentViewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[92]
+	mi := &file_publira_v1_catalog_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7876,7 +8045,7 @@ func (x *RecordContentViewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordContentViewResponse.ProtoReflect.Descriptor instead.
 func (*RecordContentViewResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{92}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{96}
 }
 
 // A one-time paid-episode checkout on the tenant's payment provider, answered
@@ -7947,7 +8116,7 @@ type StartEpisodeCheckoutRequest struct {
 
 func (x *StartEpisodeCheckoutRequest) Reset() {
 	*x = StartEpisodeCheckoutRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[93]
+	mi := &file_publira_v1_catalog_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7959,7 +8128,7 @@ func (x *StartEpisodeCheckoutRequest) String() string {
 func (*StartEpisodeCheckoutRequest) ProtoMessage() {}
 
 func (x *StartEpisodeCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[93]
+	mi := &file_publira_v1_catalog_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7972,7 +8141,7 @@ func (x *StartEpisodeCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartEpisodeCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*StartEpisodeCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{93}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *StartEpisodeCheckoutRequest) GetTenant() *v1.TenantContext {
@@ -8041,7 +8210,7 @@ type StartEpisodeCheckoutResponse struct {
 
 func (x *StartEpisodeCheckoutResponse) Reset() {
 	*x = StartEpisodeCheckoutResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[94]
+	mi := &file_publira_v1_catalog_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8053,7 +8222,7 @@ func (x *StartEpisodeCheckoutResponse) String() string {
 func (*StartEpisodeCheckoutResponse) ProtoMessage() {}
 
 func (x *StartEpisodeCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[94]
+	mi := &file_publira_v1_catalog_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8066,7 +8235,7 @@ func (x *StartEpisodeCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartEpisodeCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*StartEpisodeCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{94}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *StartEpisodeCheckoutResponse) GetCheckoutUrl() string {
@@ -8125,7 +8294,7 @@ type StartVolumeCheckoutRequest struct {
 
 func (x *StartVolumeCheckoutRequest) Reset() {
 	*x = StartVolumeCheckoutRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[95]
+	mi := &file_publira_v1_catalog_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8137,7 +8306,7 @@ func (x *StartVolumeCheckoutRequest) String() string {
 func (*StartVolumeCheckoutRequest) ProtoMessage() {}
 
 func (x *StartVolumeCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[95]
+	mi := &file_publira_v1_catalog_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8150,7 +8319,7 @@ func (x *StartVolumeCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartVolumeCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*StartVolumeCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{95}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *StartVolumeCheckoutRequest) GetTenant() *v1.TenantContext {
@@ -8205,7 +8374,7 @@ type StartVolumeCheckoutResponse struct {
 
 func (x *StartVolumeCheckoutResponse) Reset() {
 	*x = StartVolumeCheckoutResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[96]
+	mi := &file_publira_v1_catalog_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8217,7 +8386,7 @@ func (x *StartVolumeCheckoutResponse) String() string {
 func (*StartVolumeCheckoutResponse) ProtoMessage() {}
 
 func (x *StartVolumeCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[96]
+	mi := &file_publira_v1_catalog_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8230,7 +8399,7 @@ func (x *StartVolumeCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartVolumeCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*StartVolumeCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{96}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *StartVolumeCheckoutResponse) GetCheckoutUrl() string {
@@ -8292,7 +8461,7 @@ type StartSeriesRemainderCheckoutRequest struct {
 
 func (x *StartSeriesRemainderCheckoutRequest) Reset() {
 	*x = StartSeriesRemainderCheckoutRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[97]
+	mi := &file_publira_v1_catalog_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8304,7 +8473,7 @@ func (x *StartSeriesRemainderCheckoutRequest) String() string {
 func (*StartSeriesRemainderCheckoutRequest) ProtoMessage() {}
 
 func (x *StartSeriesRemainderCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[97]
+	mi := &file_publira_v1_catalog_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8317,7 +8486,7 @@ func (x *StartSeriesRemainderCheckoutRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use StartSeriesRemainderCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*StartSeriesRemainderCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{97}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *StartSeriesRemainderCheckoutRequest) GetTenant() *v1.TenantContext {
@@ -8372,7 +8541,7 @@ type StartSeriesRemainderCheckoutResponse struct {
 
 func (x *StartSeriesRemainderCheckoutResponse) Reset() {
 	*x = StartSeriesRemainderCheckoutResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[98]
+	mi := &file_publira_v1_catalog_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8384,7 +8553,7 @@ func (x *StartSeriesRemainderCheckoutResponse) String() string {
 func (*StartSeriesRemainderCheckoutResponse) ProtoMessage() {}
 
 func (x *StartSeriesRemainderCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[98]
+	mi := &file_publira_v1_catalog_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8397,7 +8566,7 @@ func (x *StartSeriesRemainderCheckoutResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use StartSeriesRemainderCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*StartSeriesRemainderCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{98}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *StartSeriesRemainderCheckoutResponse) GetCheckoutUrl() string {
@@ -8522,7 +8691,7 @@ type MyPurchase struct {
 
 func (x *MyPurchase) Reset() {
 	*x = MyPurchase{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[99]
+	mi := &file_publira_v1_catalog_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8534,7 +8703,7 @@ func (x *MyPurchase) String() string {
 func (*MyPurchase) ProtoMessage() {}
 
 func (x *MyPurchase) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[99]
+	mi := &file_publira_v1_catalog_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8547,7 +8716,7 @@ func (x *MyPurchase) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyPurchase.ProtoReflect.Descriptor instead.
 func (*MyPurchase) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{99}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *MyPurchase) GetId() string {
@@ -8739,7 +8908,7 @@ type ListMyPurchasesRequest struct {
 
 func (x *ListMyPurchasesRequest) Reset() {
 	*x = ListMyPurchasesRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[100]
+	mi := &file_publira_v1_catalog_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8751,7 +8920,7 @@ func (x *ListMyPurchasesRequest) String() string {
 func (*ListMyPurchasesRequest) ProtoMessage() {}
 
 func (x *ListMyPurchasesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[100]
+	mi := &file_publira_v1_catalog_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8764,7 +8933,7 @@ func (x *ListMyPurchasesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyPurchasesRequest.ProtoReflect.Descriptor instead.
 func (*ListMyPurchasesRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{100}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *ListMyPurchasesRequest) GetTenant() *v1.TenantContext {
@@ -8815,7 +8984,7 @@ type ListMyPurchasesResponse struct {
 
 func (x *ListMyPurchasesResponse) Reset() {
 	*x = ListMyPurchasesResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[101]
+	mi := &file_publira_v1_catalog_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8827,7 +8996,7 @@ func (x *ListMyPurchasesResponse) String() string {
 func (*ListMyPurchasesResponse) ProtoMessage() {}
 
 func (x *ListMyPurchasesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[101]
+	mi := &file_publira_v1_catalog_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8840,7 +9009,7 @@ func (x *ListMyPurchasesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyPurchasesResponse.ProtoReflect.Descriptor instead.
 func (*ListMyPurchasesResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{101}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *ListMyPurchasesResponse) GetPurchases() []*MyPurchase {
@@ -8885,7 +9054,7 @@ type ProcessPaymentWebhookRequest struct {
 
 func (x *ProcessPaymentWebhookRequest) Reset() {
 	*x = ProcessPaymentWebhookRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[102]
+	mi := &file_publira_v1_catalog_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8897,7 +9066,7 @@ func (x *ProcessPaymentWebhookRequest) String() string {
 func (*ProcessPaymentWebhookRequest) ProtoMessage() {}
 
 func (x *ProcessPaymentWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[102]
+	mi := &file_publira_v1_catalog_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8910,7 +9079,7 @@ func (x *ProcessPaymentWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessPaymentWebhookRequest.ProtoReflect.Descriptor instead.
 func (*ProcessPaymentWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{102}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *ProcessPaymentWebhookRequest) GetTenant() *v1.TenantContext {
@@ -8949,7 +9118,7 @@ type ProcessPaymentWebhookResponse struct {
 
 func (x *ProcessPaymentWebhookResponse) Reset() {
 	*x = ProcessPaymentWebhookResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[103]
+	mi := &file_publira_v1_catalog_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8961,7 +9130,7 @@ func (x *ProcessPaymentWebhookResponse) String() string {
 func (*ProcessPaymentWebhookResponse) ProtoMessage() {}
 
 func (x *ProcessPaymentWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[103]
+	mi := &file_publira_v1_catalog_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8974,7 +9143,7 @@ func (x *ProcessPaymentWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessPaymentWebhookResponse.ProtoReflect.Descriptor instead.
 func (*ProcessPaymentWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{103}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{107}
 }
 
 // Reads what the storefront page of a checkout that runs in the reader's
@@ -9002,7 +9171,7 @@ type GetBrowserCheckoutRequest struct {
 
 func (x *GetBrowserCheckoutRequest) Reset() {
 	*x = GetBrowserCheckoutRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[104]
+	mi := &file_publira_v1_catalog_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9014,7 +9183,7 @@ func (x *GetBrowserCheckoutRequest) String() string {
 func (*GetBrowserCheckoutRequest) ProtoMessage() {}
 
 func (x *GetBrowserCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[104]
+	mi := &file_publira_v1_catalog_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9027,7 +9196,7 @@ func (x *GetBrowserCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBrowserCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*GetBrowserCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{104}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *GetBrowserCheckoutRequest) GetTenant() *v1.TenantContext {
@@ -9070,7 +9239,7 @@ type GetBrowserCheckoutResponse struct {
 
 func (x *GetBrowserCheckoutResponse) Reset() {
 	*x = GetBrowserCheckoutResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[105]
+	mi := &file_publira_v1_catalog_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9082,7 +9251,7 @@ func (x *GetBrowserCheckoutResponse) String() string {
 func (*GetBrowserCheckoutResponse) ProtoMessage() {}
 
 func (x *GetBrowserCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[105]
+	mi := &file_publira_v1_catalog_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9095,7 +9264,7 @@ func (x *GetBrowserCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBrowserCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*GetBrowserCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{105}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *GetBrowserCheckoutResponse) GetCredentials() map[string]string {
@@ -9156,7 +9325,7 @@ type CompleteBrowserCheckoutRequest struct {
 
 func (x *CompleteBrowserCheckoutRequest) Reset() {
 	*x = CompleteBrowserCheckoutRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[106]
+	mi := &file_publira_v1_catalog_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9168,7 +9337,7 @@ func (x *CompleteBrowserCheckoutRequest) String() string {
 func (*CompleteBrowserCheckoutRequest) ProtoMessage() {}
 
 func (x *CompleteBrowserCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[106]
+	mi := &file_publira_v1_catalog_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9181,7 +9350,7 @@ func (x *CompleteBrowserCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteBrowserCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*CompleteBrowserCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{106}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *CompleteBrowserCheckoutRequest) GetTenant() *v1.TenantContext {
@@ -9220,7 +9389,7 @@ type CompleteBrowserCheckoutResponse struct {
 
 func (x *CompleteBrowserCheckoutResponse) Reset() {
 	*x = CompleteBrowserCheckoutResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[107]
+	mi := &file_publira_v1_catalog_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9232,7 +9401,7 @@ func (x *CompleteBrowserCheckoutResponse) String() string {
 func (*CompleteBrowserCheckoutResponse) ProtoMessage() {}
 
 func (x *CompleteBrowserCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[107]
+	mi := &file_publira_v1_catalog_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9245,7 +9414,7 @@ func (x *CompleteBrowserCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteBrowserCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*CompleteBrowserCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{107}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{111}
 }
 
 // Opens a purchase through the App Store's or Google Play's in-app purchase,
@@ -9300,7 +9469,7 @@ type StartStorePurchaseRequest struct {
 
 func (x *StartStorePurchaseRequest) Reset() {
 	*x = StartStorePurchaseRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[108]
+	mi := &file_publira_v1_catalog_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9312,7 +9481,7 @@ func (x *StartStorePurchaseRequest) String() string {
 func (*StartStorePurchaseRequest) ProtoMessage() {}
 
 func (x *StartStorePurchaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[108]
+	mi := &file_publira_v1_catalog_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9325,7 +9494,7 @@ func (x *StartStorePurchaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartStorePurchaseRequest.ProtoReflect.Descriptor instead.
 func (*StartStorePurchaseRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{108}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *StartStorePurchaseRequest) GetTenant() *v1.TenantContext {
@@ -9382,7 +9551,7 @@ type StartStorePurchaseResponse struct {
 
 func (x *StartStorePurchaseResponse) Reset() {
 	*x = StartStorePurchaseResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[109]
+	mi := &file_publira_v1_catalog_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9394,7 +9563,7 @@ func (x *StartStorePurchaseResponse) String() string {
 func (*StartStorePurchaseResponse) ProtoMessage() {}
 
 func (x *StartStorePurchaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[109]
+	mi := &file_publira_v1_catalog_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9407,7 +9576,7 @@ func (x *StartStorePurchaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartStorePurchaseResponse.ProtoReflect.Descriptor instead.
 func (*StartStorePurchaseResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{109}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *StartStorePurchaseResponse) GetIntentId() string {
@@ -9492,7 +9661,7 @@ type PreviewPromotionCodeRequest struct {
 
 func (x *PreviewPromotionCodeRequest) Reset() {
 	*x = PreviewPromotionCodeRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[110]
+	mi := &file_publira_v1_catalog_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9504,7 +9673,7 @@ func (x *PreviewPromotionCodeRequest) String() string {
 func (*PreviewPromotionCodeRequest) ProtoMessage() {}
 
 func (x *PreviewPromotionCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[110]
+	mi := &file_publira_v1_catalog_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9517,7 +9686,7 @@ func (x *PreviewPromotionCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPromotionCodeRequest.ProtoReflect.Descriptor instead.
 func (*PreviewPromotionCodeRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{110}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *PreviewPromotionCodeRequest) GetTenant() *v1.TenantContext {
@@ -9579,7 +9748,7 @@ type PromotionCodeSale struct {
 
 func (x *PromotionCodeSale) Reset() {
 	*x = PromotionCodeSale{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[111]
+	mi := &file_publira_v1_catalog_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9591,7 +9760,7 @@ func (x *PromotionCodeSale) String() string {
 func (*PromotionCodeSale) ProtoMessage() {}
 
 func (x *PromotionCodeSale) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[111]
+	mi := &file_publira_v1_catalog_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9604,7 +9773,7 @@ func (x *PromotionCodeSale) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionCodeSale.ProtoReflect.Descriptor instead.
 func (*PromotionCodeSale) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{111}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *PromotionCodeSale) GetEpisodeId() string {
@@ -9640,7 +9809,7 @@ type PreviewPromotionCodeResponse struct {
 
 func (x *PreviewPromotionCodeResponse) Reset() {
 	*x = PreviewPromotionCodeResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[112]
+	mi := &file_publira_v1_catalog_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9652,7 +9821,7 @@ func (x *PreviewPromotionCodeResponse) String() string {
 func (*PreviewPromotionCodeResponse) ProtoMessage() {}
 
 func (x *PreviewPromotionCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[112]
+	mi := &file_publira_v1_catalog_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9665,7 +9834,7 @@ func (x *PreviewPromotionCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPromotionCodeResponse.ProtoReflect.Descriptor instead.
 func (*PreviewPromotionCodeResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{112}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *PreviewPromotionCodeResponse) GetQuotes() []*PromotionCodeQuote {
@@ -9710,7 +9879,7 @@ type PromotionCodeQuote struct {
 
 func (x *PromotionCodeQuote) Reset() {
 	*x = PromotionCodeQuote{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[113]
+	mi := &file_publira_v1_catalog_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9722,7 +9891,7 @@ func (x *PromotionCodeQuote) String() string {
 func (*PromotionCodeQuote) ProtoMessage() {}
 
 func (x *PromotionCodeQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[113]
+	mi := &file_publira_v1_catalog_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9735,7 +9904,7 @@ func (x *PromotionCodeQuote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionCodeQuote.ProtoReflect.Descriptor instead.
 func (*PromotionCodeQuote) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{113}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *PromotionCodeQuote) GetListPrice() int32 {
@@ -9823,7 +9992,7 @@ type StartTipCheckoutRequest struct {
 
 func (x *StartTipCheckoutRequest) Reset() {
 	*x = StartTipCheckoutRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[114]
+	mi := &file_publira_v1_catalog_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9835,7 +10004,7 @@ func (x *StartTipCheckoutRequest) String() string {
 func (*StartTipCheckoutRequest) ProtoMessage() {}
 
 func (x *StartTipCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[114]
+	mi := &file_publira_v1_catalog_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9848,7 +10017,7 @@ func (x *StartTipCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTipCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*StartTipCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{114}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *StartTipCheckoutRequest) GetTenant() *v1.TenantContext {
@@ -9910,7 +10079,7 @@ type StartTipCheckoutResponse struct {
 
 func (x *StartTipCheckoutResponse) Reset() {
 	*x = StartTipCheckoutResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[115]
+	mi := &file_publira_v1_catalog_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9922,7 +10091,7 @@ func (x *StartTipCheckoutResponse) String() string {
 func (*StartTipCheckoutResponse) ProtoMessage() {}
 
 func (x *StartTipCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[115]
+	mi := &file_publira_v1_catalog_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9935,7 +10104,7 @@ func (x *StartTipCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTipCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*StartTipCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{115}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *StartTipCheckoutResponse) GetCheckoutUrl() string {
@@ -9970,7 +10139,7 @@ type StartStoreTipRequest struct {
 
 func (x *StartStoreTipRequest) Reset() {
 	*x = StartStoreTipRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[116]
+	mi := &file_publira_v1_catalog_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9982,7 +10151,7 @@ func (x *StartStoreTipRequest) String() string {
 func (*StartStoreTipRequest) ProtoMessage() {}
 
 func (x *StartStoreTipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[116]
+	mi := &file_publira_v1_catalog_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9995,7 +10164,7 @@ func (x *StartStoreTipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartStoreTipRequest.ProtoReflect.Descriptor instead.
 func (*StartStoreTipRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{116}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *StartStoreTipRequest) GetTenant() *v1.TenantContext {
@@ -10038,7 +10207,7 @@ type StartStoreTipResponse struct {
 
 func (x *StartStoreTipResponse) Reset() {
 	*x = StartStoreTipResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[117]
+	mi := &file_publira_v1_catalog_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10050,7 +10219,7 @@ func (x *StartStoreTipResponse) String() string {
 func (*StartStoreTipResponse) ProtoMessage() {}
 
 func (x *StartStoreTipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[117]
+	mi := &file_publira_v1_catalog_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10063,7 +10232,7 @@ func (x *StartStoreTipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartStoreTipResponse.ProtoReflect.Descriptor instead.
 func (*StartStoreTipResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{117}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *StartStoreTipResponse) GetIntentId() string {
@@ -10115,7 +10284,7 @@ type ConfirmStorePurchaseRequest struct {
 
 func (x *ConfirmStorePurchaseRequest) Reset() {
 	*x = ConfirmStorePurchaseRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[118]
+	mi := &file_publira_v1_catalog_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10127,7 +10296,7 @@ func (x *ConfirmStorePurchaseRequest) String() string {
 func (*ConfirmStorePurchaseRequest) ProtoMessage() {}
 
 func (x *ConfirmStorePurchaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[118]
+	mi := &file_publira_v1_catalog_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10140,7 +10309,7 @@ func (x *ConfirmStorePurchaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmStorePurchaseRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmStorePurchaseRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{118}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *ConfirmStorePurchaseRequest) GetTenant() *v1.TenantContext {
@@ -10187,7 +10356,7 @@ type ConfirmStorePurchaseResponse struct {
 
 func (x *ConfirmStorePurchaseResponse) Reset() {
 	*x = ConfirmStorePurchaseResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[119]
+	mi := &file_publira_v1_catalog_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10199,7 +10368,7 @@ func (x *ConfirmStorePurchaseResponse) String() string {
 func (*ConfirmStorePurchaseResponse) ProtoMessage() {}
 
 func (x *ConfirmStorePurchaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[119]
+	mi := &file_publira_v1_catalog_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10212,7 +10381,7 @@ func (x *ConfirmStorePurchaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmStorePurchaseResponse.ProtoReflect.Descriptor instead.
 func (*ConfirmStorePurchaseResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{119}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *ConfirmStorePurchaseResponse) GetPurchase() *MyPurchase {
@@ -10250,7 +10419,7 @@ type ProcessAppStoreNotificationRequest struct {
 
 func (x *ProcessAppStoreNotificationRequest) Reset() {
 	*x = ProcessAppStoreNotificationRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[120]
+	mi := &file_publira_v1_catalog_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10262,7 +10431,7 @@ func (x *ProcessAppStoreNotificationRequest) String() string {
 func (*ProcessAppStoreNotificationRequest) ProtoMessage() {}
 
 func (x *ProcessAppStoreNotificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[120]
+	mi := &file_publira_v1_catalog_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10275,7 +10444,7 @@ func (x *ProcessAppStoreNotificationRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ProcessAppStoreNotificationRequest.ProtoReflect.Descriptor instead.
 func (*ProcessAppStoreNotificationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{120}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *ProcessAppStoreNotificationRequest) GetTenant() *v1.TenantContext {
@@ -10300,7 +10469,7 @@ type ProcessAppStoreNotificationResponse struct {
 
 func (x *ProcessAppStoreNotificationResponse) Reset() {
 	*x = ProcessAppStoreNotificationResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[121]
+	mi := &file_publira_v1_catalog_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10312,7 +10481,7 @@ func (x *ProcessAppStoreNotificationResponse) String() string {
 func (*ProcessAppStoreNotificationResponse) ProtoMessage() {}
 
 func (x *ProcessAppStoreNotificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[121]
+	mi := &file_publira_v1_catalog_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10325,7 +10494,7 @@ func (x *ProcessAppStoreNotificationResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ProcessAppStoreNotificationResponse.ProtoReflect.Descriptor instead.
 func (*ProcessAppStoreNotificationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{121}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{125}
 }
 
 // `web-storefront` forwards the raw body and the headers of a Google Play
@@ -10359,7 +10528,7 @@ type ProcessGooglePlayNotificationRequest struct {
 
 func (x *ProcessGooglePlayNotificationRequest) Reset() {
 	*x = ProcessGooglePlayNotificationRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[122]
+	mi := &file_publira_v1_catalog_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10371,7 +10540,7 @@ func (x *ProcessGooglePlayNotificationRequest) String() string {
 func (*ProcessGooglePlayNotificationRequest) ProtoMessage() {}
 
 func (x *ProcessGooglePlayNotificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[122]
+	mi := &file_publira_v1_catalog_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10384,7 +10553,7 @@ func (x *ProcessGooglePlayNotificationRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ProcessGooglePlayNotificationRequest.ProtoReflect.Descriptor instead.
 func (*ProcessGooglePlayNotificationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{122}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *ProcessGooglePlayNotificationRequest) GetTenant() *v1.TenantContext {
@@ -10416,7 +10585,7 @@ type ProcessGooglePlayNotificationResponse struct {
 
 func (x *ProcessGooglePlayNotificationResponse) Reset() {
 	*x = ProcessGooglePlayNotificationResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[123]
+	mi := &file_publira_v1_catalog_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10428,7 +10597,7 @@ func (x *ProcessGooglePlayNotificationResponse) String() string {
 func (*ProcessGooglePlayNotificationResponse) ProtoMessage() {}
 
 func (x *ProcessGooglePlayNotificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[123]
+	mi := &file_publira_v1_catalog_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10441,7 +10610,7 @@ func (x *ProcessGooglePlayNotificationResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use ProcessGooglePlayNotificationResponse.ProtoReflect.Descriptor instead.
 func (*ProcessGooglePlayNotificationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{123}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{127}
 }
 
 type GetMyTicketStateRequest struct {
@@ -10456,7 +10625,7 @@ type GetMyTicketStateRequest struct {
 
 func (x *GetMyTicketStateRequest) Reset() {
 	*x = GetMyTicketStateRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[124]
+	mi := &file_publira_v1_catalog_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10468,7 +10637,7 @@ func (x *GetMyTicketStateRequest) String() string {
 func (*GetMyTicketStateRequest) ProtoMessage() {}
 
 func (x *GetMyTicketStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[124]
+	mi := &file_publira_v1_catalog_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10481,7 +10650,7 @@ func (x *GetMyTicketStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTicketStateRequest.ProtoReflect.Descriptor instead.
 func (*GetMyTicketStateRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{124}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *GetMyTicketStateRequest) GetTenant() *v1.TenantContext {
@@ -10517,7 +10686,7 @@ type WaitFreeTicket struct {
 
 func (x *WaitFreeTicket) Reset() {
 	*x = WaitFreeTicket{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[125]
+	mi := &file_publira_v1_catalog_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10529,7 +10698,7 @@ func (x *WaitFreeTicket) String() string {
 func (*WaitFreeTicket) ProtoMessage() {}
 
 func (x *WaitFreeTicket) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[125]
+	mi := &file_publira_v1_catalog_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10542,7 +10711,7 @@ func (x *WaitFreeTicket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitFreeTicket.ProtoReflect.Descriptor instead.
 func (*WaitFreeTicket) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{125}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *WaitFreeTicket) GetEpisodeId() string {
@@ -10573,7 +10742,7 @@ type GetMyTicketStateResponse struct {
 
 func (x *GetMyTicketStateResponse) Reset() {
 	*x = GetMyTicketStateResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[126]
+	mi := &file_publira_v1_catalog_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10585,7 +10754,7 @@ func (x *GetMyTicketStateResponse) String() string {
 func (*GetMyTicketStateResponse) ProtoMessage() {}
 
 func (x *GetMyTicketStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[126]
+	mi := &file_publira_v1_catalog_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10598,7 +10767,7 @@ func (x *GetMyTicketStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTicketStateResponse.ProtoReflect.Descriptor instead.
 func (*GetMyTicketStateResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{126}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *GetMyTicketStateResponse) GetNextAvailableAt() string {
@@ -10629,7 +10798,7 @@ type UseTicketRequest struct {
 
 func (x *UseTicketRequest) Reset() {
 	*x = UseTicketRequest{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[127]
+	mi := &file_publira_v1_catalog_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10641,7 +10810,7 @@ func (x *UseTicketRequest) String() string {
 func (*UseTicketRequest) ProtoMessage() {}
 
 func (x *UseTicketRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[127]
+	mi := &file_publira_v1_catalog_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10654,7 +10823,7 @@ func (x *UseTicketRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseTicketRequest.ProtoReflect.Descriptor instead.
 func (*UseTicketRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{127}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *UseTicketRequest) GetTenant() *v1.TenantContext {
@@ -10689,7 +10858,7 @@ type UseTicketResponse struct {
 
 func (x *UseTicketResponse) Reset() {
 	*x = UseTicketResponse{}
-	mi := &file_publira_v1_catalog_proto_msgTypes[128]
+	mi := &file_publira_v1_catalog_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10701,7 +10870,7 @@ func (x *UseTicketResponse) String() string {
 func (*UseTicketResponse) ProtoMessage() {}
 
 func (x *UseTicketResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_catalog_proto_msgTypes[128]
+	mi := &file_publira_v1_catalog_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10714,7 +10883,7 @@ func (x *UseTicketResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseTicketResponse.ProtoReflect.Descriptor instead.
 func (*UseTicketResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{128}
+	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *UseTicketResponse) GetTicket() *WaitFreeTicket {
@@ -11168,7 +11337,15 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x05reads\x18\x01 \x03(\v2\x19.publira.v1.MyEpisodeReadR\x05reads\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +
 	"\n" +
-	"next_token\x18\x03 \x01(\tR\tnextToken\"a\n" +
+	"next_token\x18\x03 \x01(\tR\tnextToken\"|\n" +
+	"\"DeleteMyReadingHistoryEntryRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1d\n" +
+	"\n" +
+	"episode_id\x18\x02 \x01(\tR\tepisodeId\"%\n" +
+	"#DeleteMyReadingHistoryEntryResponse\"W\n" +
+	"\x1cClearMyReadingHistoryRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\x1f\n" +
+	"\x1dClearMyReadingHistoryResponse\"a\n" +
 	"\fFollowTarget\x120\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x1c.publira.v1.FollowTargetTypeR\x04type\x12\x0e\n" +
 	"\x02id\x18\x03 \x01(\tR\x02idJ\x04\b\x02\x10\x03R\tpublic_id\"\xc0\x01\n" +
@@ -11566,14 +11743,16 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x11ListRelatedSeries\x12$.publira.v1.ListRelatedSeriesRequest\x1a%.publira.v1.ListRelatedSeriesResponse\"\x00\x12e\n" +
 	"\x12ListSitemapEntries\x12%.publira.v1.ListSitemapEntriesRequest\x1a&.publira.v1.ListSitemapEntriesResponse\"\x00\x12n\n" +
 	"\x15ListSitemapFileStarts\x12(.publira.v1.ListSitemapFileStartsRequest\x1a).publira.v1.ListSitemapFileStartsResponse\"\x00\x12h\n" +
-	"\x13ListCampaignBanners\x12&.publira.v1.ListCampaignBannersRequest\x1a'.publira.v1.ListCampaignBannersResponse\"\x002\x87\x05\n" +
+	"\x13ListCampaignBanners\x12&.publira.v1.ListCampaignBannersRequest\x1a'.publira.v1.ListCampaignBannersResponse\"\x002\xfa\x06\n" +
 	"\x12EpisodeReadService\x12b\n" +
 	"\x11MarkEpisodeAsRead\x12$.publira.v1.MarkEpisodeAsReadRequest\x1a%.publira.v1.MarkEpisodeAsReadResponse\"\x00\x12h\n" +
 	"\x13SaveReadingPosition\x12&.publira.v1.SaveReadingPositionRequest\x1a'.publira.v1.SaveReadingPositionResponse\"\x00\x12k\n" +
 	"\x14GetMyReadingPosition\x12'.publira.v1.GetMyReadingPositionRequest\x1a(.publira.v1.GetMyReadingPositionResponse\"\x00\x12h\n" +
 	"\x13GetMySeriesProgress\x12&.publira.v1.GetMySeriesProgressRequest\x1a'.publira.v1.GetMySeriesProgressResponse\"\x00\x12e\n" +
 	"\x12ListMyRecentSeries\x12%.publira.v1.ListMyRecentSeriesRequest\x1a&.publira.v1.ListMyRecentSeriesResponse\"\x00\x12e\n" +
-	"\x12ListMyEpisodeReads\x12%.publira.v1.ListMyEpisodeReadsRequest\x1a&.publira.v1.ListMyEpisodeReadsResponse\"\x002\xc1\x03\n" +
+	"\x12ListMyEpisodeReads\x12%.publira.v1.ListMyEpisodeReadsRequest\x1a&.publira.v1.ListMyEpisodeReadsResponse\"\x00\x12\x80\x01\n" +
+	"\x1bDeleteMyReadingHistoryEntry\x12..publira.v1.DeleteMyReadingHistoryEntryRequest\x1a/.publira.v1.DeleteMyReadingHistoryEntryResponse\"\x00\x12n\n" +
+	"\x15ClearMyReadingHistory\x12(.publira.v1.ClearMyReadingHistoryRequest\x1a).publira.v1.ClearMyReadingHistoryResponse\"\x002\xc1\x03\n" +
 	"\rFollowService\x12b\n" +
 	"\x11GetMyFollowStatus\x12$.publira.v1.GetMyFollowStatusRequest\x1a%.publira.v1.GetMyFollowStatusResponse\"\x00\x12A\n" +
 	"\x06Follow\x12\x19.publira.v1.FollowRequest\x1a\x1a.publira.v1.FollowResponse\"\x00\x12G\n" +
@@ -11618,7 +11797,7 @@ func file_publira_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
-var file_publira_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 132)
+var file_publira_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 136)
 var file_publira_v1_catalog_proto_goTypes = []any{
 	(SeriesOrder)(0),                              // 0: publira.v1.SeriesOrder
 	(EpisodeAccess)(0),                            // 1: publira.v1.EpisodeAccess
@@ -11703,402 +11882,412 @@ var file_publira_v1_catalog_proto_goTypes = []any{
 	(*MyEpisodeRead)(nil),                         // 80: publira.v1.MyEpisodeRead
 	(*ListMyEpisodeReadsRequest)(nil),             // 81: publira.v1.ListMyEpisodeReadsRequest
 	(*ListMyEpisodeReadsResponse)(nil),            // 82: publira.v1.ListMyEpisodeReadsResponse
-	(*FollowTarget)(nil),                          // 83: publira.v1.FollowTarget
-	(*GetMyFollowStatusRequest)(nil),              // 84: publira.v1.GetMyFollowStatusRequest
-	(*GetMyFollowStatusResponse)(nil),             // 85: publira.v1.GetMyFollowStatusResponse
-	(*FollowRequest)(nil),                         // 86: publira.v1.FollowRequest
-	(*FollowResponse)(nil),                        // 87: publira.v1.FollowResponse
-	(*UnfollowRequest)(nil),                       // 88: publira.v1.UnfollowRequest
-	(*UnfollowResponse)(nil),                      // 89: publira.v1.UnfollowResponse
-	(*MyFollow)(nil),                              // 90: publira.v1.MyFollow
-	(*ListMyFollowsRequest)(nil),                  // 91: publira.v1.ListMyFollowsRequest
-	(*ListMyFollowsResponse)(nil),                 // 92: publira.v1.ListMyFollowsResponse
-	(*FollowUpdate)(nil),                          // 93: publira.v1.FollowUpdate
-	(*ListMyFollowUpdatesRequest)(nil),            // 94: publira.v1.ListMyFollowUpdatesRequest
-	(*ListMyFollowUpdatesResponse)(nil),           // 95: publira.v1.ListMyFollowUpdatesResponse
-	(*RateEpisodeRequest)(nil),                    // 96: publira.v1.RateEpisodeRequest
-	(*RateEpisodeResponse)(nil),                   // 97: publira.v1.RateEpisodeResponse
-	(*GetMyEpisodeRatingRequest)(nil),             // 98: publira.v1.GetMyEpisodeRatingRequest
-	(*GetMyEpisodeRatingResponse)(nil),            // 99: publira.v1.GetMyEpisodeRatingResponse
-	(*GetMySeriesRatingRequest)(nil),              // 100: publira.v1.GetMySeriesRatingRequest
-	(*GetMySeriesRatingResponse)(nil),             // 101: publira.v1.GetMySeriesRatingResponse
-	(*ContentViewTarget)(nil),                     // 102: publira.v1.ContentViewTarget
-	(*RecordContentViewRequest)(nil),              // 103: publira.v1.RecordContentViewRequest
-	(*RecordContentViewResponse)(nil),             // 104: publira.v1.RecordContentViewResponse
-	(*StartEpisodeCheckoutRequest)(nil),           // 105: publira.v1.StartEpisodeCheckoutRequest
-	(*StartEpisodeCheckoutResponse)(nil),          // 106: publira.v1.StartEpisodeCheckoutResponse
-	(*StartVolumeCheckoutRequest)(nil),            // 107: publira.v1.StartVolumeCheckoutRequest
-	(*StartVolumeCheckoutResponse)(nil),           // 108: publira.v1.StartVolumeCheckoutResponse
-	(*StartSeriesRemainderCheckoutRequest)(nil),   // 109: publira.v1.StartSeriesRemainderCheckoutRequest
-	(*StartSeriesRemainderCheckoutResponse)(nil),  // 110: publira.v1.StartSeriesRemainderCheckoutResponse
-	(*MyPurchase)(nil),                            // 111: publira.v1.MyPurchase
-	(*ListMyPurchasesRequest)(nil),                // 112: publira.v1.ListMyPurchasesRequest
-	(*ListMyPurchasesResponse)(nil),               // 113: publira.v1.ListMyPurchasesResponse
-	(*ProcessPaymentWebhookRequest)(nil),          // 114: publira.v1.ProcessPaymentWebhookRequest
-	(*ProcessPaymentWebhookResponse)(nil),         // 115: publira.v1.ProcessPaymentWebhookResponse
-	(*GetBrowserCheckoutRequest)(nil),             // 116: publira.v1.GetBrowserCheckoutRequest
-	(*GetBrowserCheckoutResponse)(nil),            // 117: publira.v1.GetBrowserCheckoutResponse
-	(*CompleteBrowserCheckoutRequest)(nil),        // 118: publira.v1.CompleteBrowserCheckoutRequest
-	(*CompleteBrowserCheckoutResponse)(nil),       // 119: publira.v1.CompleteBrowserCheckoutResponse
-	(*StartStorePurchaseRequest)(nil),             // 120: publira.v1.StartStorePurchaseRequest
-	(*StartStorePurchaseResponse)(nil),            // 121: publira.v1.StartStorePurchaseResponse
-	(*PreviewPromotionCodeRequest)(nil),           // 122: publira.v1.PreviewPromotionCodeRequest
-	(*PromotionCodeSale)(nil),                     // 123: publira.v1.PromotionCodeSale
-	(*PreviewPromotionCodeResponse)(nil),          // 124: publira.v1.PreviewPromotionCodeResponse
-	(*PromotionCodeQuote)(nil),                    // 125: publira.v1.PromotionCodeQuote
-	(*StartTipCheckoutRequest)(nil),               // 126: publira.v1.StartTipCheckoutRequest
-	(*StartTipCheckoutResponse)(nil),              // 127: publira.v1.StartTipCheckoutResponse
-	(*StartStoreTipRequest)(nil),                  // 128: publira.v1.StartStoreTipRequest
-	(*StartStoreTipResponse)(nil),                 // 129: publira.v1.StartStoreTipResponse
-	(*ConfirmStorePurchaseRequest)(nil),           // 130: publira.v1.ConfirmStorePurchaseRequest
-	(*ConfirmStorePurchaseResponse)(nil),          // 131: publira.v1.ConfirmStorePurchaseResponse
-	(*ProcessAppStoreNotificationRequest)(nil),    // 132: publira.v1.ProcessAppStoreNotificationRequest
-	(*ProcessAppStoreNotificationResponse)(nil),   // 133: publira.v1.ProcessAppStoreNotificationResponse
-	(*ProcessGooglePlayNotificationRequest)(nil),  // 134: publira.v1.ProcessGooglePlayNotificationRequest
-	(*ProcessGooglePlayNotificationResponse)(nil), // 135: publira.v1.ProcessGooglePlayNotificationResponse
-	(*GetMyTicketStateRequest)(nil),               // 136: publira.v1.GetMyTicketStateRequest
-	(*WaitFreeTicket)(nil),                        // 137: publira.v1.WaitFreeTicket
-	(*GetMyTicketStateResponse)(nil),              // 138: publira.v1.GetMyTicketStateResponse
-	(*UseTicketRequest)(nil),                      // 139: publira.v1.UseTicketRequest
-	(*UseTicketResponse)(nil),                     // 140: publira.v1.UseTicketResponse
-	nil,                                           // 141: publira.v1.ProcessPaymentWebhookRequest.HeadersEntry
-	nil,                                           // 142: publira.v1.GetBrowserCheckoutResponse.CredentialsEntry
-	nil,                                           // 143: publira.v1.ProcessGooglePlayNotificationRequest.HeadersEntry
-	(*v1.TenantContext)(nil),                      // 144: publira.types.v1.TenantContext
-	(v1.ClientSurface)(0),                         // 145: publira.types.v1.ClientSurface
-	(v1.SeriesStatus)(0),                          // 146: publira.types.v1.SeriesStatus
-	(*v1.Series)(nil),                             // 147: publira.types.v1.Series
-	(*v1.Episode)(nil),                            // 148: publira.types.v1.Episode
-	(v1.CommentMode)(0),                           // 149: publira.types.v1.CommentMode
-	(*v1.Volume)(nil),                             // 150: publira.types.v1.Volume
-	(*v1.Creator)(nil),                            // 151: publira.types.v1.Creator
-	(v1.SurfaceAvailability)(0),                   // 152: publira.types.v1.SurfaceAvailability
-	(*v1.EpisodeImage)(nil),                       // 153: publira.types.v1.EpisodeImage
-	(*v1.EpisodeText)(nil),                        // 154: publira.types.v1.EpisodeText
-	(*v1.SeriesEyeCatchVariant)(nil),              // 155: publira.types.v1.SeriesEyeCatchVariant
-	(v1.SeriesAgeRating)(0),                       // 156: publira.types.v1.SeriesAgeRating
-	(v1.PurchaseKind)(0),                          // 157: publira.types.v1.PurchaseKind
-	(*v1.SeriesBundle)(nil),                       // 158: publira.types.v1.SeriesBundle
-	(*v1.PurchasedCoinPack)(nil),                  // 159: publira.types.v1.PurchasedCoinPack
+	(*DeleteMyReadingHistoryEntryRequest)(nil),    // 83: publira.v1.DeleteMyReadingHistoryEntryRequest
+	(*DeleteMyReadingHistoryEntryResponse)(nil),   // 84: publira.v1.DeleteMyReadingHistoryEntryResponse
+	(*ClearMyReadingHistoryRequest)(nil),          // 85: publira.v1.ClearMyReadingHistoryRequest
+	(*ClearMyReadingHistoryResponse)(nil),         // 86: publira.v1.ClearMyReadingHistoryResponse
+	(*FollowTarget)(nil),                          // 87: publira.v1.FollowTarget
+	(*GetMyFollowStatusRequest)(nil),              // 88: publira.v1.GetMyFollowStatusRequest
+	(*GetMyFollowStatusResponse)(nil),             // 89: publira.v1.GetMyFollowStatusResponse
+	(*FollowRequest)(nil),                         // 90: publira.v1.FollowRequest
+	(*FollowResponse)(nil),                        // 91: publira.v1.FollowResponse
+	(*UnfollowRequest)(nil),                       // 92: publira.v1.UnfollowRequest
+	(*UnfollowResponse)(nil),                      // 93: publira.v1.UnfollowResponse
+	(*MyFollow)(nil),                              // 94: publira.v1.MyFollow
+	(*ListMyFollowsRequest)(nil),                  // 95: publira.v1.ListMyFollowsRequest
+	(*ListMyFollowsResponse)(nil),                 // 96: publira.v1.ListMyFollowsResponse
+	(*FollowUpdate)(nil),                          // 97: publira.v1.FollowUpdate
+	(*ListMyFollowUpdatesRequest)(nil),            // 98: publira.v1.ListMyFollowUpdatesRequest
+	(*ListMyFollowUpdatesResponse)(nil),           // 99: publira.v1.ListMyFollowUpdatesResponse
+	(*RateEpisodeRequest)(nil),                    // 100: publira.v1.RateEpisodeRequest
+	(*RateEpisodeResponse)(nil),                   // 101: publira.v1.RateEpisodeResponse
+	(*GetMyEpisodeRatingRequest)(nil),             // 102: publira.v1.GetMyEpisodeRatingRequest
+	(*GetMyEpisodeRatingResponse)(nil),            // 103: publira.v1.GetMyEpisodeRatingResponse
+	(*GetMySeriesRatingRequest)(nil),              // 104: publira.v1.GetMySeriesRatingRequest
+	(*GetMySeriesRatingResponse)(nil),             // 105: publira.v1.GetMySeriesRatingResponse
+	(*ContentViewTarget)(nil),                     // 106: publira.v1.ContentViewTarget
+	(*RecordContentViewRequest)(nil),              // 107: publira.v1.RecordContentViewRequest
+	(*RecordContentViewResponse)(nil),             // 108: publira.v1.RecordContentViewResponse
+	(*StartEpisodeCheckoutRequest)(nil),           // 109: publira.v1.StartEpisodeCheckoutRequest
+	(*StartEpisodeCheckoutResponse)(nil),          // 110: publira.v1.StartEpisodeCheckoutResponse
+	(*StartVolumeCheckoutRequest)(nil),            // 111: publira.v1.StartVolumeCheckoutRequest
+	(*StartVolumeCheckoutResponse)(nil),           // 112: publira.v1.StartVolumeCheckoutResponse
+	(*StartSeriesRemainderCheckoutRequest)(nil),   // 113: publira.v1.StartSeriesRemainderCheckoutRequest
+	(*StartSeriesRemainderCheckoutResponse)(nil),  // 114: publira.v1.StartSeriesRemainderCheckoutResponse
+	(*MyPurchase)(nil),                            // 115: publira.v1.MyPurchase
+	(*ListMyPurchasesRequest)(nil),                // 116: publira.v1.ListMyPurchasesRequest
+	(*ListMyPurchasesResponse)(nil),               // 117: publira.v1.ListMyPurchasesResponse
+	(*ProcessPaymentWebhookRequest)(nil),          // 118: publira.v1.ProcessPaymentWebhookRequest
+	(*ProcessPaymentWebhookResponse)(nil),         // 119: publira.v1.ProcessPaymentWebhookResponse
+	(*GetBrowserCheckoutRequest)(nil),             // 120: publira.v1.GetBrowserCheckoutRequest
+	(*GetBrowserCheckoutResponse)(nil),            // 121: publira.v1.GetBrowserCheckoutResponse
+	(*CompleteBrowserCheckoutRequest)(nil),        // 122: publira.v1.CompleteBrowserCheckoutRequest
+	(*CompleteBrowserCheckoutResponse)(nil),       // 123: publira.v1.CompleteBrowserCheckoutResponse
+	(*StartStorePurchaseRequest)(nil),             // 124: publira.v1.StartStorePurchaseRequest
+	(*StartStorePurchaseResponse)(nil),            // 125: publira.v1.StartStorePurchaseResponse
+	(*PreviewPromotionCodeRequest)(nil),           // 126: publira.v1.PreviewPromotionCodeRequest
+	(*PromotionCodeSale)(nil),                     // 127: publira.v1.PromotionCodeSale
+	(*PreviewPromotionCodeResponse)(nil),          // 128: publira.v1.PreviewPromotionCodeResponse
+	(*PromotionCodeQuote)(nil),                    // 129: publira.v1.PromotionCodeQuote
+	(*StartTipCheckoutRequest)(nil),               // 130: publira.v1.StartTipCheckoutRequest
+	(*StartTipCheckoutResponse)(nil),              // 131: publira.v1.StartTipCheckoutResponse
+	(*StartStoreTipRequest)(nil),                  // 132: publira.v1.StartStoreTipRequest
+	(*StartStoreTipResponse)(nil),                 // 133: publira.v1.StartStoreTipResponse
+	(*ConfirmStorePurchaseRequest)(nil),           // 134: publira.v1.ConfirmStorePurchaseRequest
+	(*ConfirmStorePurchaseResponse)(nil),          // 135: publira.v1.ConfirmStorePurchaseResponse
+	(*ProcessAppStoreNotificationRequest)(nil),    // 136: publira.v1.ProcessAppStoreNotificationRequest
+	(*ProcessAppStoreNotificationResponse)(nil),   // 137: publira.v1.ProcessAppStoreNotificationResponse
+	(*ProcessGooglePlayNotificationRequest)(nil),  // 138: publira.v1.ProcessGooglePlayNotificationRequest
+	(*ProcessGooglePlayNotificationResponse)(nil), // 139: publira.v1.ProcessGooglePlayNotificationResponse
+	(*GetMyTicketStateRequest)(nil),               // 140: publira.v1.GetMyTicketStateRequest
+	(*WaitFreeTicket)(nil),                        // 141: publira.v1.WaitFreeTicket
+	(*GetMyTicketStateResponse)(nil),              // 142: publira.v1.GetMyTicketStateResponse
+	(*UseTicketRequest)(nil),                      // 143: publira.v1.UseTicketRequest
+	(*UseTicketResponse)(nil),                     // 144: publira.v1.UseTicketResponse
+	nil,                                           // 145: publira.v1.ProcessPaymentWebhookRequest.HeadersEntry
+	nil,                                           // 146: publira.v1.GetBrowserCheckoutResponse.CredentialsEntry
+	nil,                                           // 147: publira.v1.ProcessGooglePlayNotificationRequest.HeadersEntry
+	(*v1.TenantContext)(nil),                      // 148: publira.types.v1.TenantContext
+	(v1.ClientSurface)(0),                         // 149: publira.types.v1.ClientSurface
+	(v1.SeriesStatus)(0),                          // 150: publira.types.v1.SeriesStatus
+	(*v1.Series)(nil),                             // 151: publira.types.v1.Series
+	(*v1.Episode)(nil),                            // 152: publira.types.v1.Episode
+	(v1.CommentMode)(0),                           // 153: publira.types.v1.CommentMode
+	(*v1.Volume)(nil),                             // 154: publira.types.v1.Volume
+	(*v1.Creator)(nil),                            // 155: publira.types.v1.Creator
+	(v1.SurfaceAvailability)(0),                   // 156: publira.types.v1.SurfaceAvailability
+	(*v1.EpisodeImage)(nil),                       // 157: publira.types.v1.EpisodeImage
+	(*v1.EpisodeText)(nil),                        // 158: publira.types.v1.EpisodeText
+	(*v1.SeriesEyeCatchVariant)(nil),              // 159: publira.types.v1.SeriesEyeCatchVariant
+	(v1.SeriesAgeRating)(0),                       // 160: publira.types.v1.SeriesAgeRating
+	(v1.PurchaseKind)(0),                          // 161: publira.types.v1.PurchaseKind
+	(*v1.SeriesBundle)(nil),                       // 162: publira.types.v1.SeriesBundle
+	(*v1.PurchasedCoinPack)(nil),                  // 163: publira.types.v1.PurchasedCoinPack
 }
 var file_publira_v1_catalog_proto_depIdxs = []int32{
-	144, // 0: publira.v1.ListPublishedLabelsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 1: publira.v1.ListPublishedLabelsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 0: publira.v1.ListPublishedLabelsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 1: publira.v1.ListPublishedLabelsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	34,  // 2: publira.v1.ListPublishedLabelsResponse.labels:type_name -> publira.v1.PublishedLabel
-	144, // 3: publira.v1.ListPublishedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	148, // 3: publira.v1.ListPublishedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	0,   // 4: publira.v1.ListPublishedSeriesRequest.order:type_name -> publira.v1.SeriesOrder
-	146, // 5: publira.v1.ListPublishedSeriesRequest.status:type_name -> publira.types.v1.SeriesStatus
-	145, // 6: publira.v1.ListPublishedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	147, // 7: publira.v1.ListPublishedSeriesResponse.series:type_name -> publira.types.v1.Series
-	147, // 8: publira.v1.PublishedEpisode.series:type_name -> publira.types.v1.Series
-	148, // 9: publira.v1.PublishedEpisode.episode:type_name -> publira.types.v1.Episode
-	144, // 10: publira.v1.ListPublishedEpisodesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 11: publira.v1.ListPublishedEpisodesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	150, // 5: publira.v1.ListPublishedSeriesRequest.status:type_name -> publira.types.v1.SeriesStatus
+	149, // 6: publira.v1.ListPublishedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 7: publira.v1.ListPublishedSeriesResponse.series:type_name -> publira.types.v1.Series
+	151, // 8: publira.v1.PublishedEpisode.series:type_name -> publira.types.v1.Series
+	152, // 9: publira.v1.PublishedEpisode.episode:type_name -> publira.types.v1.Episode
+	148, // 10: publira.v1.ListPublishedEpisodesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 11: publira.v1.ListPublishedEpisodesRequest.surface:type_name -> publira.types.v1.ClientSurface
 	16,  // 12: publira.v1.ListPublishedEpisodesResponse.episodes:type_name -> publira.v1.PublishedEpisode
-	144, // 13: publira.v1.GetSeriesDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 14: publira.v1.GetSeriesDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
-	147, // 15: publira.v1.GetSeriesDetailResponse.series:type_name -> publira.types.v1.Series
-	148, // 16: publira.v1.GetSeriesDetailResponse.episodes:type_name -> publira.types.v1.Episode
-	149, // 17: publira.v1.GetSeriesDetailResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	148, // 13: publira.v1.GetSeriesDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 14: publira.v1.GetSeriesDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 15: publira.v1.GetSeriesDetailResponse.series:type_name -> publira.types.v1.Series
+	152, // 16: publira.v1.GetSeriesDetailResponse.episodes:type_name -> publira.types.v1.Episode
+	153, // 17: publira.v1.GetSeriesDetailResponse.comment_mode:type_name -> publira.types.v1.CommentMode
 	20,  // 18: publira.v1.GetSeriesDetailResponse.wait_free:type_name -> publira.v1.WaitFreeRule
-	150, // 19: publira.v1.GetSeriesDetailResponse.volumes:type_name -> publira.types.v1.Volume
-	144, // 20: publira.v1.GetSeriesEpisodeAccessRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 21: publira.v1.GetSeriesEpisodeAccessRequest.surface:type_name -> publira.types.v1.ClientSurface
+	154, // 19: publira.v1.GetSeriesDetailResponse.volumes:type_name -> publira.types.v1.Volume
+	148, // 20: publira.v1.GetSeriesEpisodeAccessRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 21: publira.v1.GetSeriesEpisodeAccessRequest.surface:type_name -> publira.types.v1.ClientSurface
 	1,   // 22: publira.v1.SeriesEpisodeAccess.access:type_name -> publira.v1.EpisodeAccess
 	2,   // 23: publira.v1.SeriesEpisodeAccess.entitlement_source:type_name -> publira.v1.EpisodeEntitlementSource
 	23,  // 24: publira.v1.GetSeriesEpisodeAccessResponse.episodes:type_name -> publira.v1.SeriesEpisodeAccess
 	25,  // 25: publira.v1.GetSeriesEpisodeAccessResponse.remainder:type_name -> publira.v1.SeriesRemainderOffer
-	144, // 26: publira.v1.GetEpisodeDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 27: publira.v1.GetEpisodeDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
-	151, // 28: publira.v1.EpisodeNeighbor.creators:type_name -> publira.types.v1.Creator
-	152, // 29: publira.v1.EpisodeNeighbor.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
-	148, // 30: publira.v1.GetEpisodeDetailResponse.episode:type_name -> publira.types.v1.Episode
-	147, // 31: publira.v1.GetEpisodeDetailResponse.series:type_name -> publira.types.v1.Series
-	153, // 32: publira.v1.GetEpisodeDetailResponse.images:type_name -> publira.types.v1.EpisodeImage
+	148, // 26: publira.v1.GetEpisodeDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 27: publira.v1.GetEpisodeDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
+	155, // 28: publira.v1.EpisodeNeighbor.creators:type_name -> publira.types.v1.Creator
+	156, // 29: publira.v1.EpisodeNeighbor.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
+	152, // 30: publira.v1.GetEpisodeDetailResponse.episode:type_name -> publira.types.v1.Episode
+	151, // 31: publira.v1.GetEpisodeDetailResponse.series:type_name -> publira.types.v1.Series
+	157, // 32: publira.v1.GetEpisodeDetailResponse.images:type_name -> publira.types.v1.EpisodeImage
 	1,   // 33: publira.v1.GetEpisodeDetailResponse.access:type_name -> publira.v1.EpisodeAccess
 	27,  // 34: publira.v1.GetEpisodeDetailResponse.previous_episode:type_name -> publira.v1.EpisodeNeighbor
 	27,  // 35: publira.v1.GetEpisodeDetailResponse.next_episode:type_name -> publira.v1.EpisodeNeighbor
 	2,   // 36: publira.v1.GetEpisodeDetailResponse.entitlement_source:type_name -> publira.v1.EpisodeEntitlementSource
-	153, // 37: publira.v1.GetEpisodeDetailResponse.preview_images:type_name -> publira.types.v1.EpisodeImage
+	157, // 37: publira.v1.GetEpisodeDetailResponse.preview_images:type_name -> publira.types.v1.EpisodeImage
 	27,  // 38: publira.v1.GetEpisodeDetailResponse.next_free_episode:type_name -> publira.v1.EpisodeNeighbor
-	153, // 39: publira.v1.GetEpisodeDetailResponse.preview_pages:type_name -> publira.types.v1.EpisodeImage
-	154, // 40: publira.v1.GetEpisodeDetailResponse.text:type_name -> publira.types.v1.EpisodeText
-	154, // 41: publira.v1.GetEpisodeDetailResponse.preview_text:type_name -> publira.types.v1.EpisodeText
-	144, // 42: publira.v1.ListPublishedCreatorsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 43: publira.v1.ListPublishedCreatorsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	157, // 39: publira.v1.GetEpisodeDetailResponse.preview_pages:type_name -> publira.types.v1.EpisodeImage
+	158, // 40: publira.v1.GetEpisodeDetailResponse.text:type_name -> publira.types.v1.EpisodeText
+	158, // 41: publira.v1.GetEpisodeDetailResponse.preview_text:type_name -> publira.types.v1.EpisodeText
+	148, // 42: publira.v1.ListPublishedCreatorsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 43: publira.v1.ListPublishedCreatorsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	29,  // 44: publira.v1.ListPublishedCreatorsResponse.creators:type_name -> publira.v1.PublishedCreator
-	144, // 45: publira.v1.GetPublishedCreatorDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 46: publira.v1.GetPublishedCreatorDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 45: publira.v1.GetPublishedCreatorDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 46: publira.v1.GetPublishedCreatorDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
 	29,  // 47: publira.v1.GetPublishedCreatorDetailResponse.creator:type_name -> publira.v1.PublishedCreator
-	147, // 48: publira.v1.GetPublishedCreatorDetailResponse.series:type_name -> publira.types.v1.Series
-	155, // 49: publira.v1.PublishedLabel.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	144, // 50: publira.v1.GetPublishedLabelDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 51: publira.v1.GetPublishedLabelDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 48: publira.v1.GetPublishedCreatorDetailResponse.series:type_name -> publira.types.v1.Series
+	159, // 49: publira.v1.PublishedLabel.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	148, // 50: publira.v1.GetPublishedLabelDetailRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 51: publira.v1.GetPublishedLabelDetailRequest.surface:type_name -> publira.types.v1.ClientSurface
 	34,  // 52: publira.v1.GetPublishedLabelDetailResponse.label:type_name -> publira.v1.PublishedLabel
-	147, // 53: publira.v1.GetPublishedLabelDetailResponse.series:type_name -> publira.types.v1.Series
+	151, // 53: publira.v1.GetPublishedLabelDetailResponse.series:type_name -> publira.types.v1.Series
 	38,  // 54: publira.v1.PublishedGenre.featured_series:type_name -> publira.v1.PublishedGenreFeaturedSeries
-	155, // 55: publira.v1.PublishedGenre.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	155, // 56: publira.v1.PublishedGenreFeaturedSeries.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	156, // 57: publira.v1.PublishedGenreFeaturedSeries.age_rating:type_name -> publira.types.v1.SeriesAgeRating
-	144, // 58: publira.v1.ListPublishedGenresRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 59: publira.v1.ListPublishedGenresRequest.surface:type_name -> publira.types.v1.ClientSurface
+	159, // 55: publira.v1.PublishedGenre.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	159, // 56: publira.v1.PublishedGenreFeaturedSeries.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	160, // 57: publira.v1.PublishedGenreFeaturedSeries.age_rating:type_name -> publira.types.v1.SeriesAgeRating
+	148, // 58: publira.v1.ListPublishedGenresRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 59: publira.v1.ListPublishedGenresRequest.surface:type_name -> publira.types.v1.ClientSurface
 	37,  // 60: publira.v1.ListPublishedGenresResponse.genres:type_name -> publira.v1.PublishedGenre
-	144, // 61: publira.v1.ListPublishedTagsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 62: publira.v1.ListPublishedTagsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 61: publira.v1.ListPublishedTagsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 62: publira.v1.ListPublishedTagsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	41,  // 63: publira.v1.ListPublishedTagsResponse.tags:type_name -> publira.v1.PublishedTag
-	144, // 64: publira.v1.SearchPublishedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 65: publira.v1.SearchPublishedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 64: publira.v1.SearchPublishedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 65: publira.v1.SearchPublishedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
 	0,   // 66: publira.v1.SearchPublishedSeriesRequest.order:type_name -> publira.v1.SeriesOrder
-	146, // 67: publira.v1.SearchPublishedSeriesRequest.status:type_name -> publira.types.v1.SeriesStatus
-	147, // 68: publira.v1.SearchPublishedSeriesResponse.series:type_name -> publira.types.v1.Series
-	144, // 69: publira.v1.SearchPublishedCreatorsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 70: publira.v1.SearchPublishedCreatorsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	150, // 67: publira.v1.SearchPublishedSeriesRequest.status:type_name -> publira.types.v1.SeriesStatus
+	151, // 68: publira.v1.SearchPublishedSeriesResponse.series:type_name -> publira.types.v1.Series
+	148, // 69: publira.v1.SearchPublishedCreatorsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 70: publira.v1.SearchPublishedCreatorsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	29,  // 71: publira.v1.SearchPublishedCreatorsResponse.creators:type_name -> publira.v1.PublishedCreator
-	144, // 72: publira.v1.SearchPublishedLabelsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 73: publira.v1.SearchPublishedLabelsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 72: publira.v1.SearchPublishedLabelsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 73: publira.v1.SearchPublishedLabelsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	34,  // 74: publira.v1.SearchPublishedLabelsResponse.labels:type_name -> publira.v1.PublishedLabel
-	144, // 75: publira.v1.ListRecommendedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 76: publira.v1.ListRecommendedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	147, // 77: publira.v1.ListRecommendedSeriesResponse.series:type_name -> publira.types.v1.Series
+	148, // 75: publira.v1.ListRecommendedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 76: publira.v1.ListRecommendedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 77: publira.v1.ListRecommendedSeriesResponse.series:type_name -> publira.types.v1.Series
 	3,   // 78: publira.v1.ListRecommendedSeriesResponse.source:type_name -> publira.v1.RecommendationSource
-	144, // 79: publira.v1.ListMyRecommendedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 80: publira.v1.ListMyRecommendedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	147, // 81: publira.v1.ListMyRecommendedSeriesResponse.series:type_name -> publira.types.v1.Series
+	148, // 79: publira.v1.ListMyRecommendedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 80: publira.v1.ListMyRecommendedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 81: publira.v1.ListMyRecommendedSeriesResponse.series:type_name -> publira.types.v1.Series
 	3,   // 82: publira.v1.ListMyRecommendedSeriesResponse.source:type_name -> publira.v1.RecommendationSource
-	147, // 83: publira.v1.RankedSeries.series:type_name -> publira.types.v1.Series
-	144, // 84: publira.v1.ListRankedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	151, // 83: publira.v1.RankedSeries.series:type_name -> publira.types.v1.Series
+	148, // 84: publira.v1.ListRankedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	4,   // 85: publira.v1.ListRankedSeriesRequest.period:type_name -> publira.v1.RankingPeriod
-	145, // 86: publira.v1.ListRankedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	156, // 87: publira.v1.ListRankedSeriesRequest.age_rating:type_name -> publira.types.v1.SeriesAgeRating
+	149, // 86: publira.v1.ListRankedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	160, // 87: publira.v1.ListRankedSeriesRequest.age_rating:type_name -> publira.types.v1.SeriesAgeRating
 	54,  // 88: publira.v1.ListRankedSeriesResponse.ranked_series:type_name -> publira.v1.RankedSeries
-	144, // 89: publira.v1.ListRelatedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 90: publira.v1.ListRelatedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	147, // 91: publira.v1.ListRelatedSeriesResponse.series:type_name -> publira.types.v1.Series
+	148, // 89: publira.v1.ListRelatedSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 90: publira.v1.ListRelatedSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 91: publira.v1.ListRelatedSeriesResponse.series:type_name -> publira.types.v1.Series
 	5,   // 92: publira.v1.SitemapEntry.kind:type_name -> publira.v1.SitemapEntryKind
-	144, // 93: publira.v1.ListSitemapEntriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	148, // 93: publira.v1.ListSitemapEntriesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	59,  // 94: publira.v1.ListSitemapEntriesResponse.entries:type_name -> publira.v1.SitemapEntry
-	144, // 95: publira.v1.ListSitemapFileStartsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	155, // 96: publira.v1.CampaignBanner.image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	144, // 97: publira.v1.ListCampaignBannersRequest.tenant:type_name -> publira.types.v1.TenantContext
+	148, // 95: publira.v1.ListSitemapFileStartsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	159, // 96: publira.v1.CampaignBanner.image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	148, // 97: publira.v1.ListCampaignBannersRequest.tenant:type_name -> publira.types.v1.TenantContext
 	64,  // 98: publira.v1.ListCampaignBannersResponse.banners:type_name -> publira.v1.CampaignBanner
-	144, // 99: publira.v1.MarkEpisodeAsReadRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 100: publira.v1.MarkEpisodeAsReadRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 101: publira.v1.SaveReadingPositionRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 102: publira.v1.SaveReadingPositionRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 99: publira.v1.MarkEpisodeAsReadRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 100: publira.v1.MarkEpisodeAsReadRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 101: publira.v1.SaveReadingPositionRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 102: publira.v1.SaveReadingPositionRequest.surface:type_name -> publira.types.v1.ClientSurface
 	69,  // 103: publira.v1.SaveReadingPositionResponse.position:type_name -> publira.v1.ReadingPosition
-	144, // 104: publira.v1.GetMyReadingPositionRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 105: publira.v1.GetMyReadingPositionRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 104: publira.v1.GetMyReadingPositionRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 105: publira.v1.GetMyReadingPositionRequest.surface:type_name -> publira.types.v1.ClientSurface
 	69,  // 106: publira.v1.GetMyReadingPositionResponse.position:type_name -> publira.v1.ReadingPosition
-	144, // 107: publira.v1.GetMySeriesProgressRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 108: publira.v1.GetMySeriesProgressRequest.surface:type_name -> publira.types.v1.ClientSurface
-	148, // 109: publira.v1.SeriesProgress.episode:type_name -> publira.types.v1.Episode
+	148, // 107: publira.v1.GetMySeriesProgressRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 108: publira.v1.GetMySeriesProgressRequest.surface:type_name -> publira.types.v1.ClientSurface
+	152, // 109: publira.v1.SeriesProgress.episode:type_name -> publira.types.v1.Episode
 	69,  // 110: publira.v1.SeriesProgress.position:type_name -> publira.v1.ReadingPosition
 	75,  // 111: publira.v1.GetMySeriesProgressResponse.progress:type_name -> publira.v1.SeriesProgress
-	147, // 112: publira.v1.RecentSeries.series:type_name -> publira.types.v1.Series
-	148, // 113: publira.v1.RecentSeries.episode:type_name -> publira.types.v1.Episode
+	151, // 112: publira.v1.RecentSeries.series:type_name -> publira.types.v1.Series
+	152, // 113: publira.v1.RecentSeries.episode:type_name -> publira.types.v1.Episode
 	69,  // 114: publira.v1.RecentSeries.position:type_name -> publira.v1.ReadingPosition
 	1,   // 115: publira.v1.RecentSeries.access:type_name -> publira.v1.EpisodeAccess
-	144, // 116: publira.v1.ListMyRecentSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 117: publira.v1.ListMyRecentSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 116: publira.v1.ListMyRecentSeriesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 117: publira.v1.ListMyRecentSeriesRequest.surface:type_name -> publira.types.v1.ClientSurface
 	77,  // 118: publira.v1.ListMyRecentSeriesResponse.series:type_name -> publira.v1.RecentSeries
-	147, // 119: publira.v1.MyEpisodeRead.series:type_name -> publira.types.v1.Series
-	148, // 120: publira.v1.MyEpisodeRead.episode:type_name -> publira.types.v1.Episode
-	144, // 121: publira.v1.ListMyEpisodeReadsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 122: publira.v1.ListMyEpisodeReadsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	151, // 119: publira.v1.MyEpisodeRead.series:type_name -> publira.types.v1.Series
+	152, // 120: publira.v1.MyEpisodeRead.episode:type_name -> publira.types.v1.Episode
+	148, // 121: publira.v1.ListMyEpisodeReadsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 122: publira.v1.ListMyEpisodeReadsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	80,  // 123: publira.v1.ListMyEpisodeReadsResponse.reads:type_name -> publira.v1.MyEpisodeRead
-	6,   // 124: publira.v1.FollowTarget.type:type_name -> publira.v1.FollowTargetType
-	144, // 125: publira.v1.GetMyFollowStatusRequest.tenant:type_name -> publira.types.v1.TenantContext
-	83,  // 126: publira.v1.GetMyFollowStatusRequest.target:type_name -> publira.v1.FollowTarget
-	145, // 127: publira.v1.GetMyFollowStatusRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 128: publira.v1.FollowRequest.tenant:type_name -> publira.types.v1.TenantContext
-	83,  // 129: publira.v1.FollowRequest.target:type_name -> publira.v1.FollowTarget
-	145, // 130: publira.v1.FollowRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 131: publira.v1.UnfollowRequest.tenant:type_name -> publira.types.v1.TenantContext
-	83,  // 132: publira.v1.UnfollowRequest.target:type_name -> publira.v1.FollowTarget
-	145, // 133: publira.v1.UnfollowRequest.surface:type_name -> publira.types.v1.ClientSurface
-	6,   // 134: publira.v1.MyFollow.target_type:type_name -> publira.v1.FollowTargetType
-	144, // 135: publira.v1.ListMyFollowsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 136: publira.v1.ListMyFollowsRequest.surface:type_name -> publira.types.v1.ClientSurface
-	90,  // 137: publira.v1.ListMyFollowsResponse.follows:type_name -> publira.v1.MyFollow
-	147, // 138: publira.v1.FollowUpdate.series:type_name -> publira.types.v1.Series
-	148, // 139: publira.v1.FollowUpdate.episode:type_name -> publira.types.v1.Episode
-	1,   // 140: publira.v1.FollowUpdate.access:type_name -> publira.v1.EpisodeAccess
-	144, // 141: publira.v1.ListMyFollowUpdatesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 142: publira.v1.ListMyFollowUpdatesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	93,  // 143: publira.v1.ListMyFollowUpdatesResponse.updates:type_name -> publira.v1.FollowUpdate
-	144, // 144: publira.v1.RateEpisodeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 145: publira.v1.RateEpisodeRequest.surface:type_name -> publira.types.v1.ClientSurface
-	7,   // 146: publira.v1.RateEpisodeResponse.mode:type_name -> publira.v1.EpisodeRatingMode
-	144, // 147: publira.v1.GetMyEpisodeRatingRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 148: publira.v1.GetMyEpisodeRatingRequest.surface:type_name -> publira.types.v1.ClientSurface
-	7,   // 149: publira.v1.GetMyEpisodeRatingResponse.mode:type_name -> publira.v1.EpisodeRatingMode
-	144, // 150: publira.v1.GetMySeriesRatingRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 151: publira.v1.GetMySeriesRatingRequest.surface:type_name -> publira.types.v1.ClientSurface
-	8,   // 152: publira.v1.ContentViewTarget.type:type_name -> publira.v1.ContentViewTargetType
-	144, // 153: publira.v1.RecordContentViewRequest.tenant:type_name -> publira.types.v1.TenantContext
-	102, // 154: publira.v1.RecordContentViewRequest.target:type_name -> publira.v1.ContentViewTarget
-	145, // 155: publira.v1.RecordContentViewRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 156: publira.v1.StartEpisodeCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 157: publira.v1.StartEpisodeCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	157, // 158: publira.v1.StartEpisodeCheckoutRequest.kind:type_name -> publira.types.v1.PurchaseKind
-	145, // 159: publira.v1.StartEpisodeCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 160: publira.v1.StartVolumeCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 161: publira.v1.StartVolumeCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	145, // 162: publira.v1.StartVolumeCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 163: publira.v1.StartSeriesRemainderCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 164: publira.v1.StartSeriesRemainderCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	145, // 165: publira.v1.StartSeriesRemainderCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
-	148, // 166: publira.v1.MyPurchase.episode:type_name -> publira.types.v1.Episode
-	147, // 167: publira.v1.MyPurchase.series:type_name -> publira.types.v1.Series
-	157, // 168: publira.v1.MyPurchase.kind:type_name -> publira.types.v1.PurchaseKind
-	150, // 169: publira.v1.MyPurchase.volume:type_name -> publira.types.v1.Volume
-	158, // 170: publira.v1.MyPurchase.series_bundle:type_name -> publira.types.v1.SeriesBundle
-	159, // 171: publira.v1.MyPurchase.coin_pack:type_name -> publira.types.v1.PurchasedCoinPack
-	9,   // 172: publira.v1.MyPurchase.in_app_purchase_store:type_name -> publira.v1.InAppPurchaseStore
-	144, // 173: publira.v1.ListMyPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 174: publira.v1.ListMyPurchasesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	111, // 175: publira.v1.ListMyPurchasesResponse.purchases:type_name -> publira.v1.MyPurchase
-	144, // 176: publira.v1.ProcessPaymentWebhookRequest.tenant:type_name -> publira.types.v1.TenantContext
-	141, // 177: publira.v1.ProcessPaymentWebhookRequest.headers:type_name -> publira.v1.ProcessPaymentWebhookRequest.HeadersEntry
-	144, // 178: publira.v1.GetBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	142, // 179: publira.v1.GetBrowserCheckoutResponse.credentials:type_name -> publira.v1.GetBrowserCheckoutResponse.CredentialsEntry
-	144, // 180: publira.v1.CompleteBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	144, // 181: publira.v1.StartStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
-	9,   // 182: publira.v1.StartStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
-	111, // 183: publira.v1.StartStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
-	144, // 184: publira.v1.PreviewPromotionCodeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	123, // 185: publira.v1.PreviewPromotionCodeRequest.sales:type_name -> publira.v1.PromotionCodeSale
-	10,  // 186: publira.v1.PreviewPromotionCodeRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	145, // 187: publira.v1.PreviewPromotionCodeRequest.surface:type_name -> publira.types.v1.ClientSurface
-	157, // 188: publira.v1.PromotionCodeSale.kind:type_name -> publira.types.v1.PurchaseKind
-	125, // 189: publira.v1.PreviewPromotionCodeResponse.quotes:type_name -> publira.v1.PromotionCodeQuote
-	11,  // 190: publira.v1.PromotionCodeQuote.refusal:type_name -> publira.v1.PromotionCodeQuote.Refusal
-	144, // 191: publira.v1.StartTipCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 192: publira.v1.StartTipCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	145, // 193: publira.v1.StartTipCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
-	144, // 194: publira.v1.StartStoreTipRequest.tenant:type_name -> publira.types.v1.TenantContext
-	9,   // 195: publira.v1.StartStoreTipRequest.store:type_name -> publira.v1.InAppPurchaseStore
-	144, // 196: publira.v1.ConfirmStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
-	9,   // 197: publira.v1.ConfirmStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
-	111, // 198: publira.v1.ConfirmStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
-	144, // 199: publira.v1.ProcessAppStoreNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	144, // 200: publira.v1.ProcessGooglePlayNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	143, // 201: publira.v1.ProcessGooglePlayNotificationRequest.headers:type_name -> publira.v1.ProcessGooglePlayNotificationRequest.HeadersEntry
-	144, // 202: publira.v1.GetMyTicketStateRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 203: publira.v1.GetMyTicketStateRequest.surface:type_name -> publira.types.v1.ClientSurface
-	137, // 204: publira.v1.GetMyTicketStateResponse.open_tickets:type_name -> publira.v1.WaitFreeTicket
-	144, // 205: publira.v1.UseTicketRequest.tenant:type_name -> publira.types.v1.TenantContext
-	145, // 206: publira.v1.UseTicketRequest.surface:type_name -> publira.types.v1.ClientSurface
-	137, // 207: publira.v1.UseTicketResponse.ticket:type_name -> publira.v1.WaitFreeTicket
-	12,  // 208: publira.v1.CatalogService.ListPublishedLabels:input_type -> publira.v1.ListPublishedLabelsRequest
-	14,  // 209: publira.v1.CatalogService.ListPublishedSeries:input_type -> publira.v1.ListPublishedSeriesRequest
-	17,  // 210: publira.v1.CatalogService.ListPublishedEpisodes:input_type -> publira.v1.ListPublishedEpisodesRequest
-	19,  // 211: publira.v1.CatalogService.GetSeriesDetail:input_type -> publira.v1.GetSeriesDetailRequest
-	22,  // 212: publira.v1.CatalogService.GetSeriesEpisodeAccess:input_type -> publira.v1.GetSeriesEpisodeAccessRequest
-	26,  // 213: publira.v1.CatalogService.GetEpisodeDetail:input_type -> publira.v1.GetEpisodeDetailRequest
-	30,  // 214: publira.v1.CatalogService.ListPublishedCreators:input_type -> publira.v1.ListPublishedCreatorsRequest
-	32,  // 215: publira.v1.CatalogService.GetPublishedCreatorDetail:input_type -> publira.v1.GetPublishedCreatorDetailRequest
-	35,  // 216: publira.v1.CatalogService.GetPublishedLabelDetail:input_type -> publira.v1.GetPublishedLabelDetailRequest
-	39,  // 217: publira.v1.CatalogService.ListPublishedGenres:input_type -> publira.v1.ListPublishedGenresRequest
-	42,  // 218: publira.v1.CatalogService.ListPublishedTags:input_type -> publira.v1.ListPublishedTagsRequest
-	44,  // 219: publira.v1.CatalogService.SearchPublishedSeries:input_type -> publira.v1.SearchPublishedSeriesRequest
-	46,  // 220: publira.v1.CatalogService.SearchPublishedCreators:input_type -> publira.v1.SearchPublishedCreatorsRequest
-	48,  // 221: publira.v1.CatalogService.SearchPublishedLabels:input_type -> publira.v1.SearchPublishedLabelsRequest
-	50,  // 222: publira.v1.CatalogService.ListRecommendedSeries:input_type -> publira.v1.ListRecommendedSeriesRequest
-	52,  // 223: publira.v1.CatalogService.ListMyRecommendedSeries:input_type -> publira.v1.ListMyRecommendedSeriesRequest
-	55,  // 224: publira.v1.CatalogService.ListRankedSeries:input_type -> publira.v1.ListRankedSeriesRequest
-	57,  // 225: publira.v1.CatalogService.ListRelatedSeries:input_type -> publira.v1.ListRelatedSeriesRequest
-	60,  // 226: publira.v1.CatalogService.ListSitemapEntries:input_type -> publira.v1.ListSitemapEntriesRequest
-	62,  // 227: publira.v1.CatalogService.ListSitemapFileStarts:input_type -> publira.v1.ListSitemapFileStartsRequest
-	65,  // 228: publira.v1.CatalogService.ListCampaignBanners:input_type -> publira.v1.ListCampaignBannersRequest
-	67,  // 229: publira.v1.EpisodeReadService.MarkEpisodeAsRead:input_type -> publira.v1.MarkEpisodeAsReadRequest
-	70,  // 230: publira.v1.EpisodeReadService.SaveReadingPosition:input_type -> publira.v1.SaveReadingPositionRequest
-	72,  // 231: publira.v1.EpisodeReadService.GetMyReadingPosition:input_type -> publira.v1.GetMyReadingPositionRequest
-	74,  // 232: publira.v1.EpisodeReadService.GetMySeriesProgress:input_type -> publira.v1.GetMySeriesProgressRequest
-	78,  // 233: publira.v1.EpisodeReadService.ListMyRecentSeries:input_type -> publira.v1.ListMyRecentSeriesRequest
-	81,  // 234: publira.v1.EpisodeReadService.ListMyEpisodeReads:input_type -> publira.v1.ListMyEpisodeReadsRequest
-	84,  // 235: publira.v1.FollowService.GetMyFollowStatus:input_type -> publira.v1.GetMyFollowStatusRequest
-	86,  // 236: publira.v1.FollowService.Follow:input_type -> publira.v1.FollowRequest
-	88,  // 237: publira.v1.FollowService.Unfollow:input_type -> publira.v1.UnfollowRequest
-	91,  // 238: publira.v1.FollowService.ListMyFollows:input_type -> publira.v1.ListMyFollowsRequest
-	94,  // 239: publira.v1.FollowService.ListMyFollowUpdates:input_type -> publira.v1.ListMyFollowUpdatesRequest
-	96,  // 240: publira.v1.RatingService.RateEpisode:input_type -> publira.v1.RateEpisodeRequest
-	98,  // 241: publira.v1.RatingService.GetMyEpisodeRating:input_type -> publira.v1.GetMyEpisodeRatingRequest
-	100, // 242: publira.v1.RatingService.GetMySeriesRating:input_type -> publira.v1.GetMySeriesRatingRequest
-	103, // 243: publira.v1.ContentViewService.RecordContentView:input_type -> publira.v1.RecordContentViewRequest
-	105, // 244: publira.v1.PurchaseService.StartEpisodeCheckout:input_type -> publira.v1.StartEpisodeCheckoutRequest
-	107, // 245: publira.v1.PurchaseService.StartVolumeCheckout:input_type -> publira.v1.StartVolumeCheckoutRequest
-	109, // 246: publira.v1.PurchaseService.StartSeriesRemainderCheckout:input_type -> publira.v1.StartSeriesRemainderCheckoutRequest
-	112, // 247: publira.v1.PurchaseService.ListMyPurchases:input_type -> publira.v1.ListMyPurchasesRequest
-	114, // 248: publira.v1.PurchaseService.ProcessPaymentWebhook:input_type -> publira.v1.ProcessPaymentWebhookRequest
-	116, // 249: publira.v1.PurchaseService.GetBrowserCheckout:input_type -> publira.v1.GetBrowserCheckoutRequest
-	118, // 250: publira.v1.PurchaseService.CompleteBrowserCheckout:input_type -> publira.v1.CompleteBrowserCheckoutRequest
-	120, // 251: publira.v1.PurchaseService.StartStorePurchase:input_type -> publira.v1.StartStorePurchaseRequest
-	122, // 252: publira.v1.PurchaseService.PreviewPromotionCode:input_type -> publira.v1.PreviewPromotionCodeRequest
-	130, // 253: publira.v1.PurchaseService.ConfirmStorePurchase:input_type -> publira.v1.ConfirmStorePurchaseRequest
-	132, // 254: publira.v1.PurchaseService.ProcessAppStoreNotification:input_type -> publira.v1.ProcessAppStoreNotificationRequest
-	134, // 255: publira.v1.PurchaseService.ProcessGooglePlayNotification:input_type -> publira.v1.ProcessGooglePlayNotificationRequest
-	126, // 256: publira.v1.PurchaseService.StartTipCheckout:input_type -> publira.v1.StartTipCheckoutRequest
-	128, // 257: publira.v1.PurchaseService.StartStoreTip:input_type -> publira.v1.StartStoreTipRequest
-	136, // 258: publira.v1.WaitFreeService.GetMyTicketState:input_type -> publira.v1.GetMyTicketStateRequest
-	139, // 259: publira.v1.WaitFreeService.UseTicket:input_type -> publira.v1.UseTicketRequest
-	13,  // 260: publira.v1.CatalogService.ListPublishedLabels:output_type -> publira.v1.ListPublishedLabelsResponse
-	15,  // 261: publira.v1.CatalogService.ListPublishedSeries:output_type -> publira.v1.ListPublishedSeriesResponse
-	18,  // 262: publira.v1.CatalogService.ListPublishedEpisodes:output_type -> publira.v1.ListPublishedEpisodesResponse
-	21,  // 263: publira.v1.CatalogService.GetSeriesDetail:output_type -> publira.v1.GetSeriesDetailResponse
-	24,  // 264: publira.v1.CatalogService.GetSeriesEpisodeAccess:output_type -> publira.v1.GetSeriesEpisodeAccessResponse
-	28,  // 265: publira.v1.CatalogService.GetEpisodeDetail:output_type -> publira.v1.GetEpisodeDetailResponse
-	31,  // 266: publira.v1.CatalogService.ListPublishedCreators:output_type -> publira.v1.ListPublishedCreatorsResponse
-	33,  // 267: publira.v1.CatalogService.GetPublishedCreatorDetail:output_type -> publira.v1.GetPublishedCreatorDetailResponse
-	36,  // 268: publira.v1.CatalogService.GetPublishedLabelDetail:output_type -> publira.v1.GetPublishedLabelDetailResponse
-	40,  // 269: publira.v1.CatalogService.ListPublishedGenres:output_type -> publira.v1.ListPublishedGenresResponse
-	43,  // 270: publira.v1.CatalogService.ListPublishedTags:output_type -> publira.v1.ListPublishedTagsResponse
-	45,  // 271: publira.v1.CatalogService.SearchPublishedSeries:output_type -> publira.v1.SearchPublishedSeriesResponse
-	47,  // 272: publira.v1.CatalogService.SearchPublishedCreators:output_type -> publira.v1.SearchPublishedCreatorsResponse
-	49,  // 273: publira.v1.CatalogService.SearchPublishedLabels:output_type -> publira.v1.SearchPublishedLabelsResponse
-	51,  // 274: publira.v1.CatalogService.ListRecommendedSeries:output_type -> publira.v1.ListRecommendedSeriesResponse
-	53,  // 275: publira.v1.CatalogService.ListMyRecommendedSeries:output_type -> publira.v1.ListMyRecommendedSeriesResponse
-	56,  // 276: publira.v1.CatalogService.ListRankedSeries:output_type -> publira.v1.ListRankedSeriesResponse
-	58,  // 277: publira.v1.CatalogService.ListRelatedSeries:output_type -> publira.v1.ListRelatedSeriesResponse
-	61,  // 278: publira.v1.CatalogService.ListSitemapEntries:output_type -> publira.v1.ListSitemapEntriesResponse
-	63,  // 279: publira.v1.CatalogService.ListSitemapFileStarts:output_type -> publira.v1.ListSitemapFileStartsResponse
-	66,  // 280: publira.v1.CatalogService.ListCampaignBanners:output_type -> publira.v1.ListCampaignBannersResponse
-	68,  // 281: publira.v1.EpisodeReadService.MarkEpisodeAsRead:output_type -> publira.v1.MarkEpisodeAsReadResponse
-	71,  // 282: publira.v1.EpisodeReadService.SaveReadingPosition:output_type -> publira.v1.SaveReadingPositionResponse
-	73,  // 283: publira.v1.EpisodeReadService.GetMyReadingPosition:output_type -> publira.v1.GetMyReadingPositionResponse
-	76,  // 284: publira.v1.EpisodeReadService.GetMySeriesProgress:output_type -> publira.v1.GetMySeriesProgressResponse
-	79,  // 285: publira.v1.EpisodeReadService.ListMyRecentSeries:output_type -> publira.v1.ListMyRecentSeriesResponse
-	82,  // 286: publira.v1.EpisodeReadService.ListMyEpisodeReads:output_type -> publira.v1.ListMyEpisodeReadsResponse
-	85,  // 287: publira.v1.FollowService.GetMyFollowStatus:output_type -> publira.v1.GetMyFollowStatusResponse
-	87,  // 288: publira.v1.FollowService.Follow:output_type -> publira.v1.FollowResponse
-	89,  // 289: publira.v1.FollowService.Unfollow:output_type -> publira.v1.UnfollowResponse
-	92,  // 290: publira.v1.FollowService.ListMyFollows:output_type -> publira.v1.ListMyFollowsResponse
-	95,  // 291: publira.v1.FollowService.ListMyFollowUpdates:output_type -> publira.v1.ListMyFollowUpdatesResponse
-	97,  // 292: publira.v1.RatingService.RateEpisode:output_type -> publira.v1.RateEpisodeResponse
-	99,  // 293: publira.v1.RatingService.GetMyEpisodeRating:output_type -> publira.v1.GetMyEpisodeRatingResponse
-	101, // 294: publira.v1.RatingService.GetMySeriesRating:output_type -> publira.v1.GetMySeriesRatingResponse
-	104, // 295: publira.v1.ContentViewService.RecordContentView:output_type -> publira.v1.RecordContentViewResponse
-	106, // 296: publira.v1.PurchaseService.StartEpisodeCheckout:output_type -> publira.v1.StartEpisodeCheckoutResponse
-	108, // 297: publira.v1.PurchaseService.StartVolumeCheckout:output_type -> publira.v1.StartVolumeCheckoutResponse
-	110, // 298: publira.v1.PurchaseService.StartSeriesRemainderCheckout:output_type -> publira.v1.StartSeriesRemainderCheckoutResponse
-	113, // 299: publira.v1.PurchaseService.ListMyPurchases:output_type -> publira.v1.ListMyPurchasesResponse
-	115, // 300: publira.v1.PurchaseService.ProcessPaymentWebhook:output_type -> publira.v1.ProcessPaymentWebhookResponse
-	117, // 301: publira.v1.PurchaseService.GetBrowserCheckout:output_type -> publira.v1.GetBrowserCheckoutResponse
-	119, // 302: publira.v1.PurchaseService.CompleteBrowserCheckout:output_type -> publira.v1.CompleteBrowserCheckoutResponse
-	121, // 303: publira.v1.PurchaseService.StartStorePurchase:output_type -> publira.v1.StartStorePurchaseResponse
-	124, // 304: publira.v1.PurchaseService.PreviewPromotionCode:output_type -> publira.v1.PreviewPromotionCodeResponse
-	131, // 305: publira.v1.PurchaseService.ConfirmStorePurchase:output_type -> publira.v1.ConfirmStorePurchaseResponse
-	133, // 306: publira.v1.PurchaseService.ProcessAppStoreNotification:output_type -> publira.v1.ProcessAppStoreNotificationResponse
-	135, // 307: publira.v1.PurchaseService.ProcessGooglePlayNotification:output_type -> publira.v1.ProcessGooglePlayNotificationResponse
-	127, // 308: publira.v1.PurchaseService.StartTipCheckout:output_type -> publira.v1.StartTipCheckoutResponse
-	129, // 309: publira.v1.PurchaseService.StartStoreTip:output_type -> publira.v1.StartStoreTipResponse
-	138, // 310: publira.v1.WaitFreeService.GetMyTicketState:output_type -> publira.v1.GetMyTicketStateResponse
-	140, // 311: publira.v1.WaitFreeService.UseTicket:output_type -> publira.v1.UseTicketResponse
-	260, // [260:312] is the sub-list for method output_type
-	208, // [208:260] is the sub-list for method input_type
-	208, // [208:208] is the sub-list for extension type_name
-	208, // [208:208] is the sub-list for extension extendee
-	0,   // [0:208] is the sub-list for field type_name
+	148, // 124: publira.v1.DeleteMyReadingHistoryEntryRequest.tenant:type_name -> publira.types.v1.TenantContext
+	148, // 125: publira.v1.ClearMyReadingHistoryRequest.tenant:type_name -> publira.types.v1.TenantContext
+	6,   // 126: publira.v1.FollowTarget.type:type_name -> publira.v1.FollowTargetType
+	148, // 127: publira.v1.GetMyFollowStatusRequest.tenant:type_name -> publira.types.v1.TenantContext
+	87,  // 128: publira.v1.GetMyFollowStatusRequest.target:type_name -> publira.v1.FollowTarget
+	149, // 129: publira.v1.GetMyFollowStatusRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 130: publira.v1.FollowRequest.tenant:type_name -> publira.types.v1.TenantContext
+	87,  // 131: publira.v1.FollowRequest.target:type_name -> publira.v1.FollowTarget
+	149, // 132: publira.v1.FollowRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 133: publira.v1.UnfollowRequest.tenant:type_name -> publira.types.v1.TenantContext
+	87,  // 134: publira.v1.UnfollowRequest.target:type_name -> publira.v1.FollowTarget
+	149, // 135: publira.v1.UnfollowRequest.surface:type_name -> publira.types.v1.ClientSurface
+	6,   // 136: publira.v1.MyFollow.target_type:type_name -> publira.v1.FollowTargetType
+	148, // 137: publira.v1.ListMyFollowsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 138: publira.v1.ListMyFollowsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	94,  // 139: publira.v1.ListMyFollowsResponse.follows:type_name -> publira.v1.MyFollow
+	151, // 140: publira.v1.FollowUpdate.series:type_name -> publira.types.v1.Series
+	152, // 141: publira.v1.FollowUpdate.episode:type_name -> publira.types.v1.Episode
+	1,   // 142: publira.v1.FollowUpdate.access:type_name -> publira.v1.EpisodeAccess
+	148, // 143: publira.v1.ListMyFollowUpdatesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 144: publira.v1.ListMyFollowUpdatesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	97,  // 145: publira.v1.ListMyFollowUpdatesResponse.updates:type_name -> publira.v1.FollowUpdate
+	148, // 146: publira.v1.RateEpisodeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 147: publira.v1.RateEpisodeRequest.surface:type_name -> publira.types.v1.ClientSurface
+	7,   // 148: publira.v1.RateEpisodeResponse.mode:type_name -> publira.v1.EpisodeRatingMode
+	148, // 149: publira.v1.GetMyEpisodeRatingRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 150: publira.v1.GetMyEpisodeRatingRequest.surface:type_name -> publira.types.v1.ClientSurface
+	7,   // 151: publira.v1.GetMyEpisodeRatingResponse.mode:type_name -> publira.v1.EpisodeRatingMode
+	148, // 152: publira.v1.GetMySeriesRatingRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 153: publira.v1.GetMySeriesRatingRequest.surface:type_name -> publira.types.v1.ClientSurface
+	8,   // 154: publira.v1.ContentViewTarget.type:type_name -> publira.v1.ContentViewTargetType
+	148, // 155: publira.v1.RecordContentViewRequest.tenant:type_name -> publira.types.v1.TenantContext
+	106, // 156: publira.v1.RecordContentViewRequest.target:type_name -> publira.v1.ContentViewTarget
+	149, // 157: publira.v1.RecordContentViewRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 158: publira.v1.StartEpisodeCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	10,  // 159: publira.v1.StartEpisodeCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	161, // 160: publira.v1.StartEpisodeCheckoutRequest.kind:type_name -> publira.types.v1.PurchaseKind
+	149, // 161: publira.v1.StartEpisodeCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 162: publira.v1.StartVolumeCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	10,  // 163: publira.v1.StartVolumeCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	149, // 164: publira.v1.StartVolumeCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 165: publira.v1.StartSeriesRemainderCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	10,  // 166: publira.v1.StartSeriesRemainderCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	149, // 167: publira.v1.StartSeriesRemainderCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
+	152, // 168: publira.v1.MyPurchase.episode:type_name -> publira.types.v1.Episode
+	151, // 169: publira.v1.MyPurchase.series:type_name -> publira.types.v1.Series
+	161, // 170: publira.v1.MyPurchase.kind:type_name -> publira.types.v1.PurchaseKind
+	154, // 171: publira.v1.MyPurchase.volume:type_name -> publira.types.v1.Volume
+	162, // 172: publira.v1.MyPurchase.series_bundle:type_name -> publira.types.v1.SeriesBundle
+	163, // 173: publira.v1.MyPurchase.coin_pack:type_name -> publira.types.v1.PurchasedCoinPack
+	9,   // 174: publira.v1.MyPurchase.in_app_purchase_store:type_name -> publira.v1.InAppPurchaseStore
+	148, // 175: publira.v1.ListMyPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 176: publira.v1.ListMyPurchasesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	115, // 177: publira.v1.ListMyPurchasesResponse.purchases:type_name -> publira.v1.MyPurchase
+	148, // 178: publira.v1.ProcessPaymentWebhookRequest.tenant:type_name -> publira.types.v1.TenantContext
+	145, // 179: publira.v1.ProcessPaymentWebhookRequest.headers:type_name -> publira.v1.ProcessPaymentWebhookRequest.HeadersEntry
+	148, // 180: publira.v1.GetBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	146, // 181: publira.v1.GetBrowserCheckoutResponse.credentials:type_name -> publira.v1.GetBrowserCheckoutResponse.CredentialsEntry
+	148, // 182: publira.v1.CompleteBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	148, // 183: publira.v1.StartStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,   // 184: publira.v1.StartStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
+	115, // 185: publira.v1.StartStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
+	148, // 186: publira.v1.PreviewPromotionCodeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	127, // 187: publira.v1.PreviewPromotionCodeRequest.sales:type_name -> publira.v1.PromotionCodeSale
+	10,  // 188: publira.v1.PreviewPromotionCodeRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	149, // 189: publira.v1.PreviewPromotionCodeRequest.surface:type_name -> publira.types.v1.ClientSurface
+	161, // 190: publira.v1.PromotionCodeSale.kind:type_name -> publira.types.v1.PurchaseKind
+	129, // 191: publira.v1.PreviewPromotionCodeResponse.quotes:type_name -> publira.v1.PromotionCodeQuote
+	11,  // 192: publira.v1.PromotionCodeQuote.refusal:type_name -> publira.v1.PromotionCodeQuote.Refusal
+	148, // 193: publira.v1.StartTipCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	10,  // 194: publira.v1.StartTipCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	149, // 195: publira.v1.StartTipCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
+	148, // 196: publira.v1.StartStoreTipRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,   // 197: publira.v1.StartStoreTipRequest.store:type_name -> publira.v1.InAppPurchaseStore
+	148, // 198: publira.v1.ConfirmStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,   // 199: publira.v1.ConfirmStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
+	115, // 200: publira.v1.ConfirmStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
+	148, // 201: publira.v1.ProcessAppStoreNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	148, // 202: publira.v1.ProcessGooglePlayNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	147, // 203: publira.v1.ProcessGooglePlayNotificationRequest.headers:type_name -> publira.v1.ProcessGooglePlayNotificationRequest.HeadersEntry
+	148, // 204: publira.v1.GetMyTicketStateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 205: publira.v1.GetMyTicketStateRequest.surface:type_name -> publira.types.v1.ClientSurface
+	141, // 206: publira.v1.GetMyTicketStateResponse.open_tickets:type_name -> publira.v1.WaitFreeTicket
+	148, // 207: publira.v1.UseTicketRequest.tenant:type_name -> publira.types.v1.TenantContext
+	149, // 208: publira.v1.UseTicketRequest.surface:type_name -> publira.types.v1.ClientSurface
+	141, // 209: publira.v1.UseTicketResponse.ticket:type_name -> publira.v1.WaitFreeTicket
+	12,  // 210: publira.v1.CatalogService.ListPublishedLabels:input_type -> publira.v1.ListPublishedLabelsRequest
+	14,  // 211: publira.v1.CatalogService.ListPublishedSeries:input_type -> publira.v1.ListPublishedSeriesRequest
+	17,  // 212: publira.v1.CatalogService.ListPublishedEpisodes:input_type -> publira.v1.ListPublishedEpisodesRequest
+	19,  // 213: publira.v1.CatalogService.GetSeriesDetail:input_type -> publira.v1.GetSeriesDetailRequest
+	22,  // 214: publira.v1.CatalogService.GetSeriesEpisodeAccess:input_type -> publira.v1.GetSeriesEpisodeAccessRequest
+	26,  // 215: publira.v1.CatalogService.GetEpisodeDetail:input_type -> publira.v1.GetEpisodeDetailRequest
+	30,  // 216: publira.v1.CatalogService.ListPublishedCreators:input_type -> publira.v1.ListPublishedCreatorsRequest
+	32,  // 217: publira.v1.CatalogService.GetPublishedCreatorDetail:input_type -> publira.v1.GetPublishedCreatorDetailRequest
+	35,  // 218: publira.v1.CatalogService.GetPublishedLabelDetail:input_type -> publira.v1.GetPublishedLabelDetailRequest
+	39,  // 219: publira.v1.CatalogService.ListPublishedGenres:input_type -> publira.v1.ListPublishedGenresRequest
+	42,  // 220: publira.v1.CatalogService.ListPublishedTags:input_type -> publira.v1.ListPublishedTagsRequest
+	44,  // 221: publira.v1.CatalogService.SearchPublishedSeries:input_type -> publira.v1.SearchPublishedSeriesRequest
+	46,  // 222: publira.v1.CatalogService.SearchPublishedCreators:input_type -> publira.v1.SearchPublishedCreatorsRequest
+	48,  // 223: publira.v1.CatalogService.SearchPublishedLabels:input_type -> publira.v1.SearchPublishedLabelsRequest
+	50,  // 224: publira.v1.CatalogService.ListRecommendedSeries:input_type -> publira.v1.ListRecommendedSeriesRequest
+	52,  // 225: publira.v1.CatalogService.ListMyRecommendedSeries:input_type -> publira.v1.ListMyRecommendedSeriesRequest
+	55,  // 226: publira.v1.CatalogService.ListRankedSeries:input_type -> publira.v1.ListRankedSeriesRequest
+	57,  // 227: publira.v1.CatalogService.ListRelatedSeries:input_type -> publira.v1.ListRelatedSeriesRequest
+	60,  // 228: publira.v1.CatalogService.ListSitemapEntries:input_type -> publira.v1.ListSitemapEntriesRequest
+	62,  // 229: publira.v1.CatalogService.ListSitemapFileStarts:input_type -> publira.v1.ListSitemapFileStartsRequest
+	65,  // 230: publira.v1.CatalogService.ListCampaignBanners:input_type -> publira.v1.ListCampaignBannersRequest
+	67,  // 231: publira.v1.EpisodeReadService.MarkEpisodeAsRead:input_type -> publira.v1.MarkEpisodeAsReadRequest
+	70,  // 232: publira.v1.EpisodeReadService.SaveReadingPosition:input_type -> publira.v1.SaveReadingPositionRequest
+	72,  // 233: publira.v1.EpisodeReadService.GetMyReadingPosition:input_type -> publira.v1.GetMyReadingPositionRequest
+	74,  // 234: publira.v1.EpisodeReadService.GetMySeriesProgress:input_type -> publira.v1.GetMySeriesProgressRequest
+	78,  // 235: publira.v1.EpisodeReadService.ListMyRecentSeries:input_type -> publira.v1.ListMyRecentSeriesRequest
+	81,  // 236: publira.v1.EpisodeReadService.ListMyEpisodeReads:input_type -> publira.v1.ListMyEpisodeReadsRequest
+	83,  // 237: publira.v1.EpisodeReadService.DeleteMyReadingHistoryEntry:input_type -> publira.v1.DeleteMyReadingHistoryEntryRequest
+	85,  // 238: publira.v1.EpisodeReadService.ClearMyReadingHistory:input_type -> publira.v1.ClearMyReadingHistoryRequest
+	88,  // 239: publira.v1.FollowService.GetMyFollowStatus:input_type -> publira.v1.GetMyFollowStatusRequest
+	90,  // 240: publira.v1.FollowService.Follow:input_type -> publira.v1.FollowRequest
+	92,  // 241: publira.v1.FollowService.Unfollow:input_type -> publira.v1.UnfollowRequest
+	95,  // 242: publira.v1.FollowService.ListMyFollows:input_type -> publira.v1.ListMyFollowsRequest
+	98,  // 243: publira.v1.FollowService.ListMyFollowUpdates:input_type -> publira.v1.ListMyFollowUpdatesRequest
+	100, // 244: publira.v1.RatingService.RateEpisode:input_type -> publira.v1.RateEpisodeRequest
+	102, // 245: publira.v1.RatingService.GetMyEpisodeRating:input_type -> publira.v1.GetMyEpisodeRatingRequest
+	104, // 246: publira.v1.RatingService.GetMySeriesRating:input_type -> publira.v1.GetMySeriesRatingRequest
+	107, // 247: publira.v1.ContentViewService.RecordContentView:input_type -> publira.v1.RecordContentViewRequest
+	109, // 248: publira.v1.PurchaseService.StartEpisodeCheckout:input_type -> publira.v1.StartEpisodeCheckoutRequest
+	111, // 249: publira.v1.PurchaseService.StartVolumeCheckout:input_type -> publira.v1.StartVolumeCheckoutRequest
+	113, // 250: publira.v1.PurchaseService.StartSeriesRemainderCheckout:input_type -> publira.v1.StartSeriesRemainderCheckoutRequest
+	116, // 251: publira.v1.PurchaseService.ListMyPurchases:input_type -> publira.v1.ListMyPurchasesRequest
+	118, // 252: publira.v1.PurchaseService.ProcessPaymentWebhook:input_type -> publira.v1.ProcessPaymentWebhookRequest
+	120, // 253: publira.v1.PurchaseService.GetBrowserCheckout:input_type -> publira.v1.GetBrowserCheckoutRequest
+	122, // 254: publira.v1.PurchaseService.CompleteBrowserCheckout:input_type -> publira.v1.CompleteBrowserCheckoutRequest
+	124, // 255: publira.v1.PurchaseService.StartStorePurchase:input_type -> publira.v1.StartStorePurchaseRequest
+	126, // 256: publira.v1.PurchaseService.PreviewPromotionCode:input_type -> publira.v1.PreviewPromotionCodeRequest
+	134, // 257: publira.v1.PurchaseService.ConfirmStorePurchase:input_type -> publira.v1.ConfirmStorePurchaseRequest
+	136, // 258: publira.v1.PurchaseService.ProcessAppStoreNotification:input_type -> publira.v1.ProcessAppStoreNotificationRequest
+	138, // 259: publira.v1.PurchaseService.ProcessGooglePlayNotification:input_type -> publira.v1.ProcessGooglePlayNotificationRequest
+	130, // 260: publira.v1.PurchaseService.StartTipCheckout:input_type -> publira.v1.StartTipCheckoutRequest
+	132, // 261: publira.v1.PurchaseService.StartStoreTip:input_type -> publira.v1.StartStoreTipRequest
+	140, // 262: publira.v1.WaitFreeService.GetMyTicketState:input_type -> publira.v1.GetMyTicketStateRequest
+	143, // 263: publira.v1.WaitFreeService.UseTicket:input_type -> publira.v1.UseTicketRequest
+	13,  // 264: publira.v1.CatalogService.ListPublishedLabels:output_type -> publira.v1.ListPublishedLabelsResponse
+	15,  // 265: publira.v1.CatalogService.ListPublishedSeries:output_type -> publira.v1.ListPublishedSeriesResponse
+	18,  // 266: publira.v1.CatalogService.ListPublishedEpisodes:output_type -> publira.v1.ListPublishedEpisodesResponse
+	21,  // 267: publira.v1.CatalogService.GetSeriesDetail:output_type -> publira.v1.GetSeriesDetailResponse
+	24,  // 268: publira.v1.CatalogService.GetSeriesEpisodeAccess:output_type -> publira.v1.GetSeriesEpisodeAccessResponse
+	28,  // 269: publira.v1.CatalogService.GetEpisodeDetail:output_type -> publira.v1.GetEpisodeDetailResponse
+	31,  // 270: publira.v1.CatalogService.ListPublishedCreators:output_type -> publira.v1.ListPublishedCreatorsResponse
+	33,  // 271: publira.v1.CatalogService.GetPublishedCreatorDetail:output_type -> publira.v1.GetPublishedCreatorDetailResponse
+	36,  // 272: publira.v1.CatalogService.GetPublishedLabelDetail:output_type -> publira.v1.GetPublishedLabelDetailResponse
+	40,  // 273: publira.v1.CatalogService.ListPublishedGenres:output_type -> publira.v1.ListPublishedGenresResponse
+	43,  // 274: publira.v1.CatalogService.ListPublishedTags:output_type -> publira.v1.ListPublishedTagsResponse
+	45,  // 275: publira.v1.CatalogService.SearchPublishedSeries:output_type -> publira.v1.SearchPublishedSeriesResponse
+	47,  // 276: publira.v1.CatalogService.SearchPublishedCreators:output_type -> publira.v1.SearchPublishedCreatorsResponse
+	49,  // 277: publira.v1.CatalogService.SearchPublishedLabels:output_type -> publira.v1.SearchPublishedLabelsResponse
+	51,  // 278: publira.v1.CatalogService.ListRecommendedSeries:output_type -> publira.v1.ListRecommendedSeriesResponse
+	53,  // 279: publira.v1.CatalogService.ListMyRecommendedSeries:output_type -> publira.v1.ListMyRecommendedSeriesResponse
+	56,  // 280: publira.v1.CatalogService.ListRankedSeries:output_type -> publira.v1.ListRankedSeriesResponse
+	58,  // 281: publira.v1.CatalogService.ListRelatedSeries:output_type -> publira.v1.ListRelatedSeriesResponse
+	61,  // 282: publira.v1.CatalogService.ListSitemapEntries:output_type -> publira.v1.ListSitemapEntriesResponse
+	63,  // 283: publira.v1.CatalogService.ListSitemapFileStarts:output_type -> publira.v1.ListSitemapFileStartsResponse
+	66,  // 284: publira.v1.CatalogService.ListCampaignBanners:output_type -> publira.v1.ListCampaignBannersResponse
+	68,  // 285: publira.v1.EpisodeReadService.MarkEpisodeAsRead:output_type -> publira.v1.MarkEpisodeAsReadResponse
+	71,  // 286: publira.v1.EpisodeReadService.SaveReadingPosition:output_type -> publira.v1.SaveReadingPositionResponse
+	73,  // 287: publira.v1.EpisodeReadService.GetMyReadingPosition:output_type -> publira.v1.GetMyReadingPositionResponse
+	76,  // 288: publira.v1.EpisodeReadService.GetMySeriesProgress:output_type -> publira.v1.GetMySeriesProgressResponse
+	79,  // 289: publira.v1.EpisodeReadService.ListMyRecentSeries:output_type -> publira.v1.ListMyRecentSeriesResponse
+	82,  // 290: publira.v1.EpisodeReadService.ListMyEpisodeReads:output_type -> publira.v1.ListMyEpisodeReadsResponse
+	84,  // 291: publira.v1.EpisodeReadService.DeleteMyReadingHistoryEntry:output_type -> publira.v1.DeleteMyReadingHistoryEntryResponse
+	86,  // 292: publira.v1.EpisodeReadService.ClearMyReadingHistory:output_type -> publira.v1.ClearMyReadingHistoryResponse
+	89,  // 293: publira.v1.FollowService.GetMyFollowStatus:output_type -> publira.v1.GetMyFollowStatusResponse
+	91,  // 294: publira.v1.FollowService.Follow:output_type -> publira.v1.FollowResponse
+	93,  // 295: publira.v1.FollowService.Unfollow:output_type -> publira.v1.UnfollowResponse
+	96,  // 296: publira.v1.FollowService.ListMyFollows:output_type -> publira.v1.ListMyFollowsResponse
+	99,  // 297: publira.v1.FollowService.ListMyFollowUpdates:output_type -> publira.v1.ListMyFollowUpdatesResponse
+	101, // 298: publira.v1.RatingService.RateEpisode:output_type -> publira.v1.RateEpisodeResponse
+	103, // 299: publira.v1.RatingService.GetMyEpisodeRating:output_type -> publira.v1.GetMyEpisodeRatingResponse
+	105, // 300: publira.v1.RatingService.GetMySeriesRating:output_type -> publira.v1.GetMySeriesRatingResponse
+	108, // 301: publira.v1.ContentViewService.RecordContentView:output_type -> publira.v1.RecordContentViewResponse
+	110, // 302: publira.v1.PurchaseService.StartEpisodeCheckout:output_type -> publira.v1.StartEpisodeCheckoutResponse
+	112, // 303: publira.v1.PurchaseService.StartVolumeCheckout:output_type -> publira.v1.StartVolumeCheckoutResponse
+	114, // 304: publira.v1.PurchaseService.StartSeriesRemainderCheckout:output_type -> publira.v1.StartSeriesRemainderCheckoutResponse
+	117, // 305: publira.v1.PurchaseService.ListMyPurchases:output_type -> publira.v1.ListMyPurchasesResponse
+	119, // 306: publira.v1.PurchaseService.ProcessPaymentWebhook:output_type -> publira.v1.ProcessPaymentWebhookResponse
+	121, // 307: publira.v1.PurchaseService.GetBrowserCheckout:output_type -> publira.v1.GetBrowserCheckoutResponse
+	123, // 308: publira.v1.PurchaseService.CompleteBrowserCheckout:output_type -> publira.v1.CompleteBrowserCheckoutResponse
+	125, // 309: publira.v1.PurchaseService.StartStorePurchase:output_type -> publira.v1.StartStorePurchaseResponse
+	128, // 310: publira.v1.PurchaseService.PreviewPromotionCode:output_type -> publira.v1.PreviewPromotionCodeResponse
+	135, // 311: publira.v1.PurchaseService.ConfirmStorePurchase:output_type -> publira.v1.ConfirmStorePurchaseResponse
+	137, // 312: publira.v1.PurchaseService.ProcessAppStoreNotification:output_type -> publira.v1.ProcessAppStoreNotificationResponse
+	139, // 313: publira.v1.PurchaseService.ProcessGooglePlayNotification:output_type -> publira.v1.ProcessGooglePlayNotificationResponse
+	131, // 314: publira.v1.PurchaseService.StartTipCheckout:output_type -> publira.v1.StartTipCheckoutResponse
+	133, // 315: publira.v1.PurchaseService.StartStoreTip:output_type -> publira.v1.StartStoreTipResponse
+	142, // 316: publira.v1.WaitFreeService.GetMyTicketState:output_type -> publira.v1.GetMyTicketStateResponse
+	144, // 317: publira.v1.WaitFreeService.UseTicket:output_type -> publira.v1.UseTicketResponse
+	264, // [264:318] is the sub-list for method output_type
+	210, // [210:264] is the sub-list for method input_type
+	210, // [210:210] is the sub-list for extension type_name
+	210, // [210:210] is the sub-list for extension extendee
+	0,   // [0:210] is the sub-list for field type_name
 }
 
 func init() { file_publira_v1_catalog_proto_init() }
@@ -12109,19 +12298,19 @@ func file_publira_v1_catalog_proto_init() {
 	file_publira_v1_catalog_proto_msgTypes[2].OneofWrappers = []any{}
 	file_publira_v1_catalog_proto_msgTypes[32].OneofWrappers = []any{}
 	file_publira_v1_catalog_proto_msgTypes[42].OneofWrappers = []any{}
-	file_publira_v1_catalog_proto_msgTypes[93].OneofWrappers = []any{}
-	file_publira_v1_catalog_proto_msgTypes[95].OneofWrappers = []any{}
 	file_publira_v1_catalog_proto_msgTypes[97].OneofWrappers = []any{}
 	file_publira_v1_catalog_proto_msgTypes[99].OneofWrappers = []any{}
-	file_publira_v1_catalog_proto_msgTypes[110].OneofWrappers = []any{}
+	file_publira_v1_catalog_proto_msgTypes[101].OneofWrappers = []any{}
+	file_publira_v1_catalog_proto_msgTypes[103].OneofWrappers = []any{}
 	file_publira_v1_catalog_proto_msgTypes[114].OneofWrappers = []any{}
+	file_publira_v1_catalog_proto_msgTypes[118].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_v1_catalog_proto_rawDesc), len(file_publira_v1_catalog_proto_rawDesc)),
 			NumEnums:      12,
-			NumMessages:   132,
+			NumMessages:   136,
 			NumExtensions: 0,
 			NumServices:   7,
 		},

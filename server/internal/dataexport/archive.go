@@ -32,6 +32,7 @@ const (
 	FileFollows           = "follows.json"
 	FileReadingPositions  = "reading_positions.json"
 	FileReadingHistory    = "reading_history.json"
+	FileRemovedReads      = "removed_reads.json"
 	FileWaitFreeTickets   = "wait_free_tickets.json"
 	FileActivity          = "activity.json"
 	FileActiveDays        = "active_days.json"
@@ -243,6 +244,27 @@ func collect(ctx context.Context, q dbmodels.Querier, objects storage.Opener, te
 		})
 	}
 	if err := add(FileReadingHistory, readRecords); err != nil {
+		return nil, err
+	}
+
+	removed, err := q.ListRemovedEpisodeReadsForDataExport(ctx, dbmodels.ListRemovedEpisodeReadsForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the reads removed from the reading history: %w", err)
+	}
+	removedRecords := make([]episodeReadRecord, 0, len(removed))
+	for _, read := range removed {
+		removedRecords = append(removedRecords, episodeReadRecord{
+			episodeRef: episodeRef{
+				SeriesID:      read.SeriesPublicID,
+				SeriesTitle:   read.SeriesTitle,
+				EpisodeID:     read.EpisodePublicID,
+				EpisodeTitle:  read.EpisodeTitle,
+				EpisodeNumber: read.EpisodeOrderIndex,
+			},
+			ReadAt: instant(read.ReadAt),
+		})
+	}
+	if err := add(FileRemovedReads, removedRecords); err != nil {
 		return nil, err
 	}
 
