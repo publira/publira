@@ -45,6 +45,12 @@ export type PurchaseKindValue = "purchase" | "rental" | "tip";
 /** Why a purchase stopped opening what it bought, or `""` while it still does. */
 export type PurchaseRevocationReasonValue = "" | "dispute" | "refund" | "staff";
 
+/** An episode a purchase of the rest of a series covered. */
+export interface PurchasedEpisode {
+  publicId: string;
+  title: string;
+}
+
 /**
  * What a purchase bought. The API leaves the fields of the other kinds empty,
  * so each kind carries only its own.
@@ -52,8 +58,17 @@ export type PurchaseRevocationReasonValue = "" | "dispute" | "refund" | "staff";
 export type PurchasedItem =
   | { kind: "episode"; publicId: string; title: string }
   | { kind: "volume"; publicId: string; title: string }
-  /** The rest of the series, bought in one checkout. */
-  | { episodeCount: number; kind: "series_bundle" }
+  /**
+   * The rest of the series, bought in one checkout, with the episodes it
+   * covered in the series' order. A server of the release before
+   * `SeriesBundle.episodes` answers the count alone, so `episodes` can be
+   * empty.
+   */
+  | {
+      episodeCount: number;
+      episodes: PurchasedEpisode[];
+      kind: "series_bundle";
+    }
   /**
    * A pack of the tenant's coins: the coins and bonus coins it granted, and
    * the tenant's word for them in its default locale. It is of no series.
@@ -213,6 +228,10 @@ const mapPurchasedItem = (item: RawPurchase): PurchasedItem => {
   if (item.seriesBundle) {
     return {
       episodeCount: item.seriesBundle.episodeCount,
+      episodes: item.seriesBundle.episodes.map(({ publicId, title }) => ({
+        publicId,
+        title,
+      })),
       kind: "series_bundle",
     };
   }

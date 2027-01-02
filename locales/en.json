@@ -5968,6 +5968,7 @@
       "view_aria": "View the purchase of {$item} by {$reader}",
       "reader_deleted": "Deleted account",
       "series_bundle": "Remaining episodes ({$count :integer})",
+      "series_bundle_episodes": "Episodes",
       "coin_pack": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}}}\n* {{{$count} {$coin_name} (including {$bonus} bonus)}}",
       "kind_rental": "Rental",
       "kind_tip": "Tip",

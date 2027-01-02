@@ -27,7 +27,7 @@ Below it, four sections list what the reader has, twenty to a page:
 
 | Section | What it lists |
 | --- | --- |
-| **Purchases** | Everything they bought, with the episode, volume, rest of a series, or pack of coins it was for, the amount, what they paid through, and whether it still opens what it bought. The title opens what was bought, and **View** opens the purchase on **Purchases**, where it can be refunded |
+| **Purchases** | Everything they bought, with the episode, volume, rest of a series, or pack of coins it was for, the amount, what they paid through, and whether it still opens what it bought. The title opens what was bought, and **View** opens the purchase on **Purchases**, which names the episodes a purchase of the [rest of a series](../4-selling-episodes.md#the-rest-of-a-series) covered, and where it can be refunded |
 | **Access tickets** | The tickets the staff issued to them, with the episode and the ticket's status. **Revoke** and **Issue a ticket** work as on [Access tickets](./4-access-tickets.md), without leaving the page |
 | **Free if you wait** | The series on which they have used a [free ticket](../4-selling-episodes.md#free-reading-periods-and-free-if-you-wait), with when the next ticket is ready and which episodes their tickets have open, each with when it closes. There is nothing to change here |
 | **Comments** | Everything they have written, including the comments they deleted themselves until those are purged, with the same actions as on [Comments](./2-comments.md) |

@@ -5968,6 +5968,7 @@
       "view_aria": "{$reader}による{$item}の購入を表示",
       "reader_deleted": "削除されたアカウント",
       "series_bundle": "残りの{$count :integer}話",
+      "series_bundle_episodes": "エピソード",
       "coin_pack": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name} (うちボーナス{$bonus})}}",
       "kind_rental": "レンタル",
       "kind_tip": "チップ",

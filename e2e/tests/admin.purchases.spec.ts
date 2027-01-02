@@ -94,12 +94,13 @@ test.describe("Purchases", () => {
     ).toBeVisible();
 
     // The header row, then one row per purchase.
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     await expect(rows(page).nth(1)).toContainText(PURCHASES_READERS.one.name);
     await expect(rows(page).nth(1)).toContainText("Stripe");
     await expect(rows(page).nth(1)).toContainText("Active");
     await expect(rows(page).nth(2)).toContainText("Google Play");
     await expect(rows(page).nth(3)).toContainText("Refunded");
+    await expect(rows(page).nth(4)).toContainText("Remaining episodes (2)");
 
     await fillField(
       page.getByLabel("Reader's email address"),
@@ -135,7 +136,7 @@ test.describe("Purchases", () => {
     // Reset is a link back to the screen, which drops every filter.
     await page.getByRole("link", { exact: true, name: "Reset" }).click();
     await expect(page).toHaveURL(/\/purchases$/u);
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
 
     await selectComboboxOption(
       page,
@@ -210,6 +211,40 @@ test.describe("Purchases", () => {
     await expect(drawer(page)).toContainText("Refunded");
     await expect(drawer(page)).toContainText(
       "Refunded through the payment provider"
+    );
+  });
+
+  test("lists the episodes a purchase of the rest of a series covered, each linked to its edit screen", async ({
+    page,
+  }) => {
+    await signInAsAdmin(
+      page,
+      PURCHASES_ADMIN,
+      PURCHASES_PATH,
+      WEB_ADMIN_PURCHASES_BASE_URL
+    );
+
+    await page
+      .getByRole("link", {
+        name: `View the purchase of Remaining episodes (2) by ${PURCHASES_READERS.three.name}`,
+      })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`purchase=${PURCHASES.bundle.id}`, "u")
+    );
+
+    const episodes = drawer(page).getByRole("list").getByRole("link");
+    await expect(episodes).toHaveText([
+      PURCHASES_EPISODES.first.title,
+      PURCHASES_EPISODES.second.title,
+    ]);
+
+    await episodes.nth(1).click();
+    await expect(page).toHaveURL(
+      new RegExp(
+        `/series/${PURCHASES_SERIES.publicId}/episodes/${PURCHASES_EPISODES.second.publicId}$`,
+        "u"
+      )
     );
   });
 

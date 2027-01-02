@@ -5968,6 +5968,7 @@
       "view_aria": "檢視{$reader}對{$item}的購買",
       "reader_deleted": "已刪除的帳戶",
       "series_bundle": "剩餘的{$count :integer}章",
+      "series_bundle_episodes": "章節",
       "coin_pack": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name}（含贈送{$bonus}）}}",
       "kind_rental": "租借",
       "kind_tip": "打賞",

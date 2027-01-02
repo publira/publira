@@ -63,7 +63,7 @@ describe("purchasedItemLabel", () => {
   it("says how many episodes the rest of a series came to", async () => {
     expect(
       await purchasedItemLabel(
-        purchase({ episodeCount: 12, kind: "series_bundle" }),
+        purchase({ episodeCount: 12, episodes: [], kind: "series_bundle" }),
         "en"
       )
     ).toBe("Remaining episodes (12)");
@@ -108,7 +108,9 @@ describe("purchasedItemHref", () => {
       )
     ).toBe("/series/SERIES001/volumes/VOLUME001");
     expect(
-      purchasedItemHref(purchase({ episodeCount: 3, kind: "series_bundle" }))
+      purchasedItemHref(
+        purchase({ episodeCount: 3, episodes: [], kind: "series_bundle" })
+      )
     ).toBe("/series/SERIES001");
   });
 

@@ -13,10 +13,14 @@
 -- public_id values are hard-coded in e2e/src/scenarios/purchases.ts.
 --   tenant   PrchTNNTAAA1 (purchases.localhost / admin.purchases.localhost)
 --   admin    PrchADMNAAA1 (purchases-admin@example.com)
---   readers  PrchMMBRAAA1 (Purchase Buyer One), PrchMMBRAAA2 (Purchase Buyer Two)
+--   readers  PrchMMBRAAA1 (Purchase Buyer One), PrchMMBRAAA2 (Purchase Buyer Two),
+--            PrchMMBRAAA3 (Purchase Buyer Three)
 --   series   PrchSERSAAA1, episodes PrchEPSDAAA1 and PrchEPSDAAA2 (500 yen)
 
 DELETE FROM purchases
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrchTNNTAAA1');
+
+DELETE FROM series_bundles
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrchTNNTAAA1');
 
 DELETE FROM episodes
@@ -56,7 +60,7 @@ VALUES (
 \set seed_tenant PrchTNNTAAA1
 \ir ../creator_roles.sql
 
--- The admin and the two readers. The password hash is the same as `adminpass`
+-- The admin and the three readers. The password hash is the same as `adminpass`
 -- for the admin and `memberpass` for the readers.
 INSERT INTO users (
     id,
@@ -100,6 +104,13 @@ CROSS JOIN (
             'purchase-buyer-two@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Purchase Buyer Two'
+        ),
+        (
+            '018f10d0-0002-7000-8000-000000000004'::uuid,
+            'PrchMMBRAAA3',
+            'purchase-buyer-three@example.com',
+            '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
+            'Purchase Buyer Three'
         )
 ) AS u(id, public_id, email, password_hash, name)
 WHERE t.public_id = 'PrchTNNTAAA1';
@@ -175,7 +186,7 @@ SELECT
 FROM episodes e
 WHERE e.public_id IN ('PrchEPSDAAA1', 'PrchEPSDAAA2');
 
--- Three purchases, newest first in the console:
+-- The purchases of one episode, newest first in the console:
 --   1. Buyer One paid for episode 01 through Stripe, which the tenant's
 --      Stripe settings make refundable.
 --   2. Buyer Two bought episode 02 in the app through Google Play, which is
@@ -273,3 +284,73 @@ FROM (
 )
 JOIN users u ON u.public_id = p.reader_public_id
 JOIN episodes e ON e.public_id = p.episode_public_id;
+
+-- The oldest purchase: Buyer Three bought the rest of the series, both
+-- episodes at 10% off, through Stripe.
+INSERT INTO series_bundles (
+    id,
+    tenant_id,
+    series_id,
+    user_id,
+    idempotency_key,
+    discount_percent,
+    price,
+    created_at
+)
+SELECT
+    '018f10d0-0009-7000-8000-000000000001'::uuid,
+    s.tenant_id,
+    s.id,
+    u.id,
+    'purchases-e2e-bundle-1',
+    10,
+    900,
+    '2026-01-10T12:00:00Z'::timestamptz
+FROM series s
+JOIN users u ON u.tenant_id = s.tenant_id AND u.public_id = 'PrchMMBRAAA3'
+WHERE s.public_id = 'PrchSERSAAA1';
+
+INSERT INTO series_bundle_episodes (
+    tenant_id,
+    series_bundle_id,
+    episode_id,
+    "position",
+    list_price,
+    price
+)
+SELECT
+    b.tenant_id,
+    b.id,
+    e.id,
+    e.order_index - 1,
+    500,
+    450
+FROM series_bundles b
+JOIN episodes e ON e.tenant_id = b.tenant_id AND e.series_id = b.series_id
+WHERE b.id = '018f10d0-0009-7000-8000-000000000001'::uuid;
+
+INSERT INTO purchases (
+    id,
+    tenant_id,
+    user_id,
+    series_bundle_id,
+    price_at_purchase,
+    currency,
+    purchased_at,
+    provider,
+    provider_checkout_id,
+    provider_payment_id
+)
+SELECT
+    '018f10d0-0006-7000-8000-000000000004'::uuid,
+    b.tenant_id,
+    b.user_id,
+    b.id,
+    b.price,
+    'JPY',
+    b.created_at,
+    'stripe',
+    'cs_purchases_e2e_4',
+    'pi_purchases_e2e_4'
+FROM series_bundles b
+WHERE b.id = '018f10d0-0009-7000-8000-000000000001'::uuid;

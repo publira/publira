@@ -32,15 +32,22 @@ export const PURCHASES_EPISODES = {
 
 export const PURCHASES_READERS = {
   one: { email: "purchase-buyer-one@example.com", name: "Purchase Buyer One" },
+  three: {
+    email: "purchase-buyer-three@example.com",
+    name: "Purchase Buyer Three",
+  },
   two: { email: "purchase-buyer-two@example.com", name: "Purchase Buyer Two" },
 } as const;
 
 /**
  * The tenant's purchases, newest first: one paid through Stripe, one made in
- * the app through Google Play, and one paid through Stripe and refunded in
- * full in the Stripe Dashboard.
+ * the app through Google Play, one paid through Stripe and refunded in full in
+ * the Stripe Dashboard, and one of the rest of the series, both its episodes.
  */
 export const PURCHASES = {
+  bundle: {
+    id: "018f10d0-0006-7000-8000-000000000004",
+  },
   googlePlay: {
     id: "018f10d0-0006-7000-8000-000000000002",
     purchasedOn: "2026-02-15",
