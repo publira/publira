@@ -1246,6 +1246,7 @@
           "email_required": "请输入邮箱地址。",
           "invalid_token": "此确认链接无效。",
           "password_required": "请输入密码。",
+          "password_too_common": "该密码过于常见或与您的邮箱地址相同，无法使用。请输入其他密码。",
           "password_too_long": "密码过长，请输入更短的密码。",
           "password_too_short": "请输入至少{$count :integer}个字符的密码。"
         },
@@ -6626,6 +6627,7 @@
           "email_required": "请输入邮箱地址。",
           "invalid_token": "此确认链接无效。",
           "password_required": "请输入密码。",
+          "password_too_common": "该密码过于常见或与您的邮箱地址相同，无法使用。请输入其他密码。",
           "password_too_long": "密码过长，请输入更短的密码。",
           "password_too_short": "请输入至少{$count :integer}个字符的密码。",
           "tenant_missing": "找不到租户ID。"
@@ -9409,6 +9411,7 @@
           "email_required": "请输入邮箱地址。",
           "invalid_token": "此确认链接无效。",
           "password_required": "请输入密码。",
+          "password_too_common": "该密码过于常见或与您的邮箱地址相同，无法使用。请输入其他密码。",
           "password_too_long": "密码过长，请输入更短的密码。",
           "password_too_short": "请输入至少{$count :integer}个字符的密码。"
         },

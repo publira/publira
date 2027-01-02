@@ -2190,7 +2190,9 @@ type AdminAuthServiceConfirmPasswordResetRequest struct {
 	Token  string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
 	// A password of fewer than 8 characters is invalid_argument on this field,
 	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+	// the most common passwords, or the account's own email address, is refused
+	// with PASSWORD_TOO_COMMON.
 	NewPassword   string `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2300,8 +2302,10 @@ type AdminAuthServiceChangePasswordRequest struct {
 	CurrentPassword string `protobuf:"bytes,2,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
 	// A password of fewer than 8 characters is invalid_argument on this field,
 	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. The
-	// current password sent again is refused on this field with an empty reason.
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+	// the most common passwords, or the account's own email address, is refused
+	// with PASSWORD_TOO_COMMON. The current password sent again is refused on
+	// this field with an empty reason.
 	NewPassword   string `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3038,7 +3042,9 @@ type AdminAuthServiceAcceptTenantAdminInvitationRequest struct {
 	// an identity is sent, and not read when it answers true.
 	// A password of fewer than 8 characters is invalid_argument on this field,
 	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+	// the most common passwords, or the account's own email address, is refused
+	// with PASSWORD_TOO_COMMON.
 	Password string `protobuf:"bytes,4,opt,name=password,proto3" json:"password,omitempty"`
 	// A fresh sign-in to a provider account, sent in place of a password: both
 	// are invalid_argument. It is linked to the account the invitation lands on,

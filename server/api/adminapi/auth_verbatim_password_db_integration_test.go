@@ -102,13 +102,15 @@ func TestDBAdminConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 		t.Fatalf("decode reset payload: %v", err)
 	}
 
-	// A password of the wrong length is refused and leaves the link unspent.
+	// A password the account may not be given is refused and leaves the link unspent.
 	for _, tc := range []struct {
 		password string
 		reason   string
 	}{
 		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
 		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+		{password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{password: tenant.User.Email, reason: rpcerrors.FieldReasonPasswordTooCommon},
 	} {
 		_, err := client.ConfirmPasswordReset(ctx, &publiraadminv1.AdminAuthServiceConfirmPasswordResetRequest{
 			Tenant:      tenant.tenantContext(),

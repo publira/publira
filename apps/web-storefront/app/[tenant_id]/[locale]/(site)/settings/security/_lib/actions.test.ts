@@ -178,6 +178,7 @@ describe("changePasswordAction", () => {
   it.each([
     ["too_short", "password_too_short"],
     ["too_long", "password_too_long"],
+    ["too_common", "password_too_common"],
   ] as const)(
     "says why the API refused the new password (%s)",
     async (passwordRefusal, notice) => {

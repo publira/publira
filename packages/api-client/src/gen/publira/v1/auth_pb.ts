@@ -1355,7 +1355,9 @@ export type CreateUserRequest = Message<"publira.v1.CreateUserRequest"> & {
   /**
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON.
    *
    * @generated from field: string password = 4;
    */
@@ -1686,7 +1688,9 @@ export type ConfirmPasswordResetRequest = Message<"publira.v1.ConfirmPasswordRes
   /**
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON.
    *
    * @generated from field: string new_password = 3;
    */
@@ -1734,7 +1738,9 @@ export type ChangePasswordRequest = Message<"publira.v1.ChangePasswordRequest"> 
   /**
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON.
    *
    * @generated from field: string new_password = 3;
    */

@@ -183,6 +183,12 @@ const CredentialNoticeText = ({
       );
     }
 
+    case "password_too_common": {
+      return (
+        <Message message="storefront.auth.fields.validation.password_too_common" />
+      );
+    }
+
     case "password_too_long": {
       return (
         <Message message="storefront.auth.fields.validation.password_too_long" />

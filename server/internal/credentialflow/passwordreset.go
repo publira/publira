@@ -38,7 +38,7 @@ func ConfirmPasswordReset(ctx context.Context, store Store, token, newPassword s
 	if token == "" || strings.TrimSpace(newPassword) == "" {
 		return fail("invalid_input", connect.NewError(connect.CodeInvalidArgument, "token and new_password are required"))
 	}
-	if err := auth.CheckNewPassword(newPassword); err != nil {
+	if err := auth.CheckNewPassword(newPassword, ""); err != nil {
 		return fail("password_policy", rpcerrors.NewPasswordError(err, "new_password"))
 	}
 
@@ -71,6 +71,11 @@ func ConfirmPasswordReset(ctx context.Context, store Store, token, newPassword s
 	}
 	if reset.ExpiresAt.Before(time.Now()) {
 		return fail("token_expired", connect.NewError(connect.CodeFailedPrecondition, "password reset token expired"))
+	}
+	// Only a link that can still set a password says whether the one sent is
+	// the account's address.
+	if err := auth.CheckNewPassword(newPassword, account.Email); err != nil {
+		return fail("password_policy", rpcerrors.NewPasswordError(err, "new_password"))
 	}
 
 	passwordHash, err := auth.HashPassword(newPassword)

@@ -1246,6 +1246,7 @@
           "email_required": "メールアドレスを入力してください。",
           "invalid_token": "確認リンクが無効です。新しい確認メールをリクエストしてください。",
           "password_required": "パスワードを入力してください。",
+          "password_too_common": "このパスワードは、よく使われているか、メールアドレスと同じため、使用できません。別のパスワードを入力してください。",
           "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
           "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。"
         },
@@ -6626,6 +6627,7 @@
           "email_required": "メールアドレスを入力してください。",
           "invalid_token": "確認リンクが無効です。新しい確認メールをリクエストしてください。",
           "password_required": "パスワードを入力してください。",
+          "password_too_common": "このパスワードは、よく使われているか、メールアドレスと同じため、使用できません。別のパスワードを入力してください。",
           "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
           "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
           "tenant_missing": "テナントIDが見つかりません。URLを確認してください。"
@@ -9409,6 +9411,7 @@
           "email_required": "メールアドレスを入力してください。",
           "invalid_token": "確認リンクが無効です。新しい確認メールをリクエストしてください。",
           "password_required": "パスワードを入力してください。",
+          "password_too_common": "このパスワードは、よく使われているか、メールアドレスと同じため、使用できません。別のパスワードを入力してください。",
           "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
           "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。"
         },

@@ -1037,7 +1037,9 @@ export type AdminAuthServiceConfirmPasswordResetRequest = Message<"publira.admin
   /**
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON.
    *
    * @generated from field: string new_password = 3;
    */
@@ -1089,8 +1091,10 @@ export type AdminAuthServiceChangePasswordRequest = Message<"publira.admin.v1.Ad
   /**
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. The
-   * current password sent again is refused on this field with an empty reason.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON. The current password sent again is refused on
+   * this field with an empty reason.
    *
    * @generated from field: string new_password = 3;
    */
@@ -1444,7 +1448,9 @@ export type AdminAuthServiceAcceptTenantAdminInvitationRequest = Message<"publir
    * an identity is sent, and not read when it answers true.
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON.
    *
    * @generated from field: string password = 4;
    */

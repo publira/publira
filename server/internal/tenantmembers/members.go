@@ -512,27 +512,28 @@ type AccountParams struct {
 
 // Validate refuses p without reading anything.
 func (p AccountParams) Validate() error {
-	if _, err := normalizeEmail(p.Email); err != nil {
+	email, err := normalizeEmail(p.Email)
+	if err != nil {
 		return err
 	}
 	if strings.TrimSpace(p.Name) == "" {
 		return invalid(FieldName, ErrNameRequired)
 	}
-	if err := checkNewPassword(p.Password, p.WithoutPassword); err != nil {
+	if err := checkNewPassword(p.Password, email, p.WithoutPassword); err != nil {
 		return err
 	}
-	_, err := normalizeRole(p.Role)
+	_, err = normalizeRole(p.Role)
 	return err
 }
 
-func checkNewPassword(password string, without bool) error {
+func checkNewPassword(password, email string, without bool) error {
 	if without {
 		return nil
 	}
 	if strings.TrimSpace(password) == "" {
 		return invalid(FieldPassword, ErrPasswordRequired)
 	}
-	if err := auth.CheckNewPassword(password); err != nil {
+	if err := auth.CheckNewPassword(password, email); err != nil {
 		return invalid(FieldPassword, err)
 	}
 	return nil
@@ -725,7 +726,7 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (handedOver bo
 	if name == "" {
 		return false, invalid(FieldName, ErrNameRequired)
 	}
-	if err := checkNewPassword(p.Password, p.WithoutPassword); err != nil {
+	if err := checkNewPassword(p.Password, user.Email, p.WithoutPassword); err != nil {
 		return false, err
 	}
 	passwordHash, err := hashNewPassword(p.Password, p.WithoutPassword)

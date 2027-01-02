@@ -52,7 +52,7 @@ func ChangePassword(ctx context.Context, store Store, account Account, change Pa
 		// for.
 		return nil, fail("same_password", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("new password must be different from current password"), "new_password"))
 	}
-	if err := auth.CheckNewPassword(change.NewPassword); err != nil {
+	if err := auth.CheckNewPassword(change.NewPassword, account.Email); err != nil {
 		return nil, fail("password_policy", rpcerrors.NewPasswordError(err, "new_password"))
 	}
 

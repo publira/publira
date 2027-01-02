@@ -195,7 +195,7 @@ func TestDBAcceptingAnInvitationForANewAccountRequiresANameAndAPassword(t *testi
 		})
 	}
 
-	// The new account's password is held to the length every new password is.
+	// The new account's password is held to the rule every new password is.
 	for _, tc := range []struct {
 		name     string
 		password string
@@ -203,6 +203,8 @@ func TestDBAcceptingAnInvitationForANewAccountRequiresANameAndAPassword(t *testi
 	}{
 		{name: "a short password", password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
 		{name: "a password bcrypt cannot hash", password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+		{name: "a common password", password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{name: "the invited address", password: email, reason: rpcerrors.FieldReasonPasswordTooCommon},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := env.acceptInvitation(tenant, token, "Invitee", tc.password)

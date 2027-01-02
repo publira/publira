@@ -1245,8 +1245,9 @@ describe("web-storefront auth", () => {
   it.each([
     ["PASSWORD_TOO_SHORT", "too_short"],
     ["PASSWORD_TOO_LONG", "too_long"],
+    ["PASSWORD_TOO_COMMON", "too_common"],
   ] as const)(
-    "signupPublic: reports a password refused for its length (%s)",
+    "signupPublic: reports a password the account may not be given (%s)",
     async (reason, passwordRefusal) => {
       const { signupPublic } = await importAuth();
       mockCreateUser.mockRejectedValueOnce(
@@ -1440,8 +1441,9 @@ describe("web-storefront auth", () => {
   it.each([
     ["PASSWORD_TOO_SHORT", "too_short"],
     ["PASSWORD_TOO_LONG", "too_long"],
+    ["PASSWORD_TOO_COMMON", "too_common"],
   ] as const)(
-    "confirmPublicPasswordReset: reports a new password refused for its length (%s)",
+    "confirmPublicPasswordReset: reports a new password the account may not be given (%s)",
     async (reason, passwordRefusal) => {
       const { confirmPublicPasswordReset } = await importAuth();
       mockConfirmPasswordReset.mockRejectedValueOnce(
@@ -1513,8 +1515,9 @@ describe("web-storefront auth", () => {
   it.each([
     ["PASSWORD_TOO_SHORT", "too_short"],
     ["PASSWORD_TOO_LONG", "too_long"],
+    ["PASSWORD_TOO_COMMON", "too_common"],
   ] as const)(
-    "changePublicPassword: reports a new password refused for its length (%s)",
+    "changePublicPassword: reports a new password the account may not be given (%s)",
     async (reason, passwordRefusal) => {
       const { changePublicPassword } = await importAuth();
       mockChangePassword.mockRejectedValueOnce(

@@ -515,6 +515,10 @@ describe("createInitialUser", () => {
   it.each([
     ["PASSWORD_TOO_SHORT", "Enter a password of at least 8 characters."],
     ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
+    [
+      "PASSWORD_TOO_COMMON",
+      "This password is too common to use, or is your email address. Enter a different one.",
+    ],
   ])("says why the API refused the password (%s)", async (reason, message) => {
     mockCreateInitialUser.mockRejectedValueOnce(
       new ConnectError("refused", Code.InvalidArgument, undefined, [

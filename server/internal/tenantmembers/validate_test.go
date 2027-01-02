@@ -29,6 +29,8 @@ func TestValidateNamesTheRefusedField(t *testing.T) {
 		{name: "account with a blank password", err: AccountParams{Email: "a@example.com", Name: "A", Password: "        ", Role: auth.RoleTenantAdmin}.Validate(), field: FieldPassword, is: ErrPasswordRequired},
 		{name: "account with a short password", err: AccountParams{Email: "a@example.com", Name: "A", Password: "short", Role: auth.RoleTenantAdmin}.Validate(), field: FieldPassword, is: auth.ErrPasswordTooShort},
 		{name: "account with a password bcrypt cannot hash", err: AccountParams{Email: "a@example.com", Name: "A", Password: strings.Repeat("a", auth.MaxPasswordBytes+1), Role: auth.RoleTenantAdmin}.Validate(), field: FieldPassword, is: auth.ErrPasswordTooLong},
+		{name: "account with a common password", err: AccountParams{Email: "a@example.com", Name: "A", Password: "password", Role: auth.RoleTenantAdmin}.Validate(), field: FieldPassword, is: auth.ErrPasswordTooCommon},
+		{name: "account with its own address as the password", err: AccountParams{Email: "a@example.com", Name: "A", Password: "a@example.com", Role: auth.RoleTenantAdmin}.Validate(), field: FieldPassword, is: auth.ErrPasswordTooCommon},
 		{name: "account with a malformed email", err: AccountParams{Email: "nobody", Name: "A", Password: "a-valid-password", Role: auth.RoleTenantAdmin}.Validate(), field: FieldEmail, is: ErrInvalidEmail},
 		{name: "a malformed invitation ID", err: func() error { _, err := ParseInvitationID("42"); return err }(), field: FieldInvitationID, is: ErrInvalidInvitationID},
 	} {

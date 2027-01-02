@@ -132,6 +132,7 @@ export const RPC_FIELD_VIOLATION_REASON = {
   imageAnimated: "IMAGE_ANIMATED",
   pageSlugReserved: "PAGE_SLUG_RESERVED",
   pageSlugUnreachable: "PAGE_SLUG_UNREACHABLE",
+  passwordTooCommon: "PASSWORD_TOO_COMMON",
   passwordTooLong: "PASSWORD_TOO_LONG",
   passwordTooShort: "PASSWORD_TOO_SHORT",
   smtpPasswordServerChanged: "SMTP_PASSWORD_SERVER_CHANGED",

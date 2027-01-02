@@ -546,6 +546,12 @@ func TestDBSetupRefusesTheAdministratorPassword(t *testing.T) {
 			code: 1,
 			want: "--admin-password-file: password must be at least 8 characters",
 		},
+		{
+			name: "too common",
+			args: []string{"--admin-password-file", writeSecretFile(t, "password\n")},
+			code: 1,
+			want: "--admin-password-file: password must not be a commonly used password or the account's email address",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stderr bytes.Buffer

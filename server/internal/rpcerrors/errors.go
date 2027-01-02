@@ -354,6 +354,11 @@ const (
 	// new password has more bytes than auth.MaxPasswordBytes.
 	FieldReasonPasswordTooLong = "PASSWORD_TOO_LONG"
 
+	// FieldReasonPasswordTooCommon is a BadRequest field-violation reason: the
+	// new password is one of the most common ones, or the account's own email
+	// address.
+	FieldReasonPasswordTooCommon = "PASSWORD_TOO_COMMON"
+
 	// FieldReasonImageAnimated is a BadRequest field-violation reason: the
 	// uploaded image holds more than one frame, whatever its frames show.
 	FieldReasonImageAnimated = "IMAGE_ANIMATED"
@@ -435,6 +440,8 @@ func fieldReason(err error) string {
 		return FieldReasonPasswordTooShort
 	case errors.Is(err, auth.ErrPasswordTooLong):
 		return FieldReasonPasswordTooLong
+	case errors.Is(err, auth.ErrPasswordTooCommon):
+		return FieldReasonPasswordTooCommon
 	}
 	return ""
 }

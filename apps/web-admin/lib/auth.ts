@@ -124,7 +124,7 @@ export type AdminPasswordResetConfirmResult =
   | {
       ok: false;
       message: string;
-      /** `password` is a new password the API refused for its length. */
+      /** `password` is a new password the API does not take. */
       reason: "expired" | "invalid" | "password" | "system";
     };
 
@@ -698,8 +698,8 @@ export const confirmAdminPasswordReset = async (
     rethrowUnclassifiedRpcError(error);
     const disposition = rpcErrorDisposition(error);
 
-    // Checked before the link: the API refuses the password before it reads
-    // the link, and leaves the link unspent for a second try.
+    // Checked before the link: the API leaves the link unspent for a second try
+    // when it refuses the password.
     const passwordRefusal = await passwordRefusalMessage(
       error,
       "new_password",

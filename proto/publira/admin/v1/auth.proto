@@ -306,7 +306,9 @@ message AdminAuthServiceConfirmPasswordResetRequest {
   string token = 2;
   // A password of fewer than 8 characters is invalid_argument on this field,
   // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+  // the most common passwords, or the account's own email address, is refused
+  // with PASSWORD_TOO_COMMON.
   string new_password = 3;
 }
 
@@ -322,8 +324,10 @@ message AdminAuthServiceChangePasswordRequest {
   string current_password = 2;
   // A password of fewer than 8 characters is invalid_argument on this field,
   // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. The
-  // current password sent again is refused on this field with an empty reason.
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+  // the most common passwords, or the account's own email address, is refused
+  // with PASSWORD_TOO_COMMON. The current password sent again is refused on
+  // this field with an empty reason.
   string new_password = 3;
 }
 
@@ -428,7 +432,9 @@ message AdminAuthServiceAcceptTenantAdminInvitationRequest {
   // an identity is sent, and not read when it answers true.
   // A password of fewer than 8 characters is invalid_argument on this field,
   // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+  // the most common passwords, or the account's own email address, is refused
+  // with PASSWORD_TOO_COMMON.
   string password = 4;
   // A fresh sign-in to a provider account, sent in place of a password: both
   // are invalid_argument. It is linked to the account the invitation lands on,

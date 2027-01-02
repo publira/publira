@@ -172,6 +172,10 @@ describe("confirmPasswordAction", () => {
   it.each([
     ["too_short", "Enter a password of at least 8 characters."],
     ["too_long", "This password is too long. Enter a shorter one."],
+    [
+      "too_common",
+      "This password is too common to use, or is your email address. Enter a different one.",
+    ],
   ] as const)(
     "stays on the form saying why the API refused the password (%s)",
     async (passwordRefusal, message) => {
