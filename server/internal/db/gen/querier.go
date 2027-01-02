@@ -3060,6 +3060,17 @@ type Querier interface {
 	// carry the one it would become. The unique constraint would refuse the whole
 	// statement, so the handler refuses first and names them.
 	ListEpisodesHoldingBothEpisodeCredits(ctx context.Context, arg ListEpisodesHoldingBothEpisodeCreditsParams) ([]uuid.UUID, error)
+	// Every episode of the tenant waiting for a review decision, across its series,
+	// with the open round and how many rounds the episode has had. The open round
+	// of an account deleted since, or opened in no one's name, reads as no one's.
+	//
+	// The list is (scheduled time, id) ascending, the order
+	// idx_episode_listings_tenant_in_review holds, and keys on el.episode_id rather
+	// than e.id so a page stops at its limit. The Desc query reads the page before
+	// a token, and the handler flips its rows back. Cursor rules: proto/README.md.
+	ListEpisodesInReviewForTenantAsc(ctx context.Context, arg ListEpisodesInReviewForTenantAscParams) ([]ListEpisodesInReviewForTenantAscRow, error)
+	// ListEpisodesInReviewForTenantAsc read backwards from a token.
+	ListEpisodesInReviewForTenantDesc(ctx context.Context, arg ListEpisodesInReviewForTenantDescParams) ([]ListEpisodesInReviewForTenantDescRow, error)
 	ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, error)
 	// Every follow, of a series, an episode, or an Author, oldest first.
 	ListFollowsForDataExport(ctx context.Context, arg ListFollowsForDataExportParams) ([]ListFollowsForDataExportRow, error)

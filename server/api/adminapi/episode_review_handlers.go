@@ -20,6 +20,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
+	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publishepisodes"
@@ -37,6 +38,11 @@ const maxEpisodeReviewCommentLength = 2000
 // to open one would keep the episode from being published. A Tenant admin
 // decides every round but the open one, so an episode never gets near it.
 const maxListedEpisodeReviews = 100
+
+const (
+	defaultEpisodesInReviewPageSize int32 = 20
+	maxEpisodesInReviewPageSize     int32 = 100
+)
 
 // The episode_listings.review_state and episode_reviews.decision values.
 const (
@@ -569,4 +575,82 @@ func (s *adminServer) ListEpisodeReviews(
 		})
 	}
 	return &publiraadminv1.ListEpisodeReviewsResponse{Rounds: rounds}, nil
+}
+
+// ListEpisodesInReview answers every episode of the tenant waiting for a review
+// decision, soonest publication time first.
+func (s *adminServer) ListEpisodesInReview(
+	ctx context.Context,
+	req *publiraadminv1.ListEpisodesInReviewRequest,
+) (*publiraadminv1.ListEpisodesInReviewResponse, error) {
+	if _, err := s.requireTenantAuditor(ctx); err != nil {
+		return nil, err
+	}
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	limit := pagination.NormalizeLimit(req.Limit, defaultEpisodesInReviewPageSize, maxEpisodesInReviewPageSize)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.episodesInReviewPage(ctx, tenant.ID, keys, cursor.Direction, limit+1)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list episodes in review", err, "tenant_id", tenant.ID.String())
+	}
+	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
+
+	episodes := make([]*publiraadminv1.EpisodeInReview, 0, len(rows))
+	for _, row := range rows {
+		episodes = append(episodes, &publiraadminv1.EpisodeInReview{
+			SeriesPublicId:          row.SeriesPublicID,
+			SeriesTitle:             row.SeriesTitle,
+			EpisodePublicId:         row.EpisodePublicID,
+			EpisodeTitle:            row.EpisodeTitle,
+			ScheduledAt:             apitime.Format(row.ScheduledAt),
+			SubmittedAt:             apitime.Format(row.SubmittedAt),
+			SubmittedByUserPublicId: row.SubmittedByPublicID,
+			SubmittedByName:         row.SubmittedByName,
+			RoundCount:              row.RoundCount,
+			ReturnedRoundCount:      row.ReturnedRoundCount,
+		})
+	}
+
+	res := &publiraadminv1.ListEpisodesInReviewResponse{Episodes: episodes}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListEpisodesInReviewForTenantAscRow) (time.Time, uuid.UUID) {
+		return row.ScheduledAt, row.ID
+	})
+	return res, nil
+}
+
+// episodesInReviewPage reads one page in the direction the token points, in the
+// shape of the ascending query's rows.
+func (s *adminServer) episodesInReviewPage(
+	ctx context.Context,
+	tenantID uuid.UUID,
+	keys pagination.TimeUUIDKeys,
+	direction pagination.Direction,
+	limit int32,
+) ([]dbmodels.ListEpisodesInReviewForTenantAscRow, error) {
+	queries := s.queriesFor(ctx)
+	params := dbmodels.ListEpisodesInReviewForTenantAscParams{
+		TenantID:          tenantID,
+		CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+		CursorInclusive:   keys.Inclusive,
+		CursorScheduledAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
+		Limit:             limit,
+	}
+	if direction != pagination.Backward {
+		return queries.ListEpisodesInReviewForTenantAsc(ctx, params)
+	}
+	rows, err := queries.ListEpisodesInReviewForTenantDesc(ctx, dbmodels.ListEpisodesInReviewForTenantDescParams(params))
+	if err != nil {
+		return nil, err
+	}
+	mapped := make([]dbmodels.ListEpisodesInReviewForTenantAscRow, 0, len(rows))
+	for _, row := range rows {
+		mapped = append(mapped, dbmodels.ListEpisodesInReviewForTenantAscRow(row))
+	}
+	return mapped, nil
 }

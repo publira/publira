@@ -943,6 +943,47 @@ message ListEpisodeReviewsResponse {
   repeated EpisodeReviewRound rounds = 1;
 }
 
+message ListEpisodesInReviewRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // Max items in one page. <= 0 or > 100 falls back to 20.
+  int32 limit = 2;
+  // Opaque token from a previous response. Empty for the first page.
+  string token = 3;
+}
+
+// One episode whose latest round waits for a decision, with what a Tenant admin
+// needs to choose which to read first.
+message EpisodeInReview {
+  string series_public_id = 1;
+  string series_title = 2;
+  string episode_public_id = 3;
+  string episode_title = 4;
+  // The RFC 3339 instant the episode is to be published, which may have passed
+  // while it waits.
+  string scheduled_at = 5;
+  // When the open round was submitted, RFC 3339.
+  string submitted_at = 6;
+  // Who submitted the open round. Both are empty for a round opened by turning
+  // review on, which nobody submitted, and for an account deleted since.
+  string submitted_by_user_public_id = 7;
+  string submitted_by_name = 8;
+  // The rounds the episode has had, the open one included.
+  int32 round_count = 9;
+  // How many of those rounds were returned. An episode approved and then
+  // edited has an earlier round too, and was not returned.
+  int32 returned_round_count = 10;
+}
+
+message ListEpisodesInReviewResponse {
+  // Ordered by scheduled_at, soonest first, then by when each episode was
+  // created.
+  repeated EpisodeInReview episodes = 1;
+  // Token for the previous page. Empty on the first page.
+  string previous_token = 2;
+  // Token for the next page. Empty on the last page.
+  string next_token = 3;
+}
+
 // One credit line on an episode: who, and in what role. It is the same shape a
 // series credit has, and a separate message because the two lists are edited
 // separately: what the series carries is what the next episode is created
@@ -1762,6 +1803,11 @@ service AdminSeriesService {
   rpc ReturnEpisode(ReturnEpisodeRequest) returns (ReturnEpisodeResponse) {}
   // Minimum role: tenant_auditor.
   rpc ListEpisodeReviews(ListEpisodeReviewsRequest) returns (ListEpisodeReviewsResponse) {}
+  // Every episode of the tenant waiting for a review decision, across its
+  // series.
+  //
+  // Minimum role: tenant_auditor.
+  rpc ListEpisodesInReview(ListEpisodesInReviewRequest) returns (ListEpisodesInReviewResponse) {}
   // Minimum role: tenant_editor.
   rpc UpdateEpisodeTitle(UpdateEpisodeTitleRequest) returns (UpdateEpisodeTitleResponse) {}
   // Minimum role: tenant_editor.

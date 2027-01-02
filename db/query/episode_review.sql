@@ -202,6 +202,113 @@ WHERE el.tenant_id = sqlc.arg('tenant_id')
     AND el.episode_id = ANY (sqlc.arg('episode_ids')::uuid [])
     AND el.review_state IS NOT NULL;
 
+-- name: ListEpisodesInReviewForTenantAsc :many
+-- Every episode of the tenant waiting for a review decision, across its series,
+-- with the open round and how many rounds the episode has had. The open round
+-- of an account deleted since, or opened in no one's name, reads as no one's.
+--
+-- The list is (scheduled time, id) ascending, the order
+-- idx_episode_listings_tenant_in_review holds, and keys on el.episode_id rather
+-- than e.id so a page stops at its limit. The Desc query reads the page before
+-- a token, and the handler flips its rows back. Cursor rules: proto/README.md.
+SELECT el.episode_id AS id,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    el.scheduled_at::timestamptz AS scheduled_at,
+    open_round.submitted_at,
+    COALESCE(submitter.public_id, ''::text) AS submitted_by_public_id,
+    COALESCE(submitter.name, ''::text) AS submitted_by_name,
+    rounds.round_count,
+    rounds.returned_round_count
+FROM episode_listings el
+    JOIN episode_reviews open_round ON open_round.tenant_id = el.tenant_id
+        AND open_round.episode_id = el.episode_id
+        AND open_round.decision IS NULL
+    CROSS JOIN LATERAL (
+        SELECT COUNT(*)::int4 AS round_count,
+            (COUNT(*) FILTER (WHERE r.decision = 'returned'))::int4 AS returned_round_count
+        FROM episode_reviews r
+        WHERE r.tenant_id = el.tenant_id
+            AND r.episode_id = el.episode_id
+    ) rounds
+    LEFT JOIN users submitter ON submitter.tenant_id = open_round.tenant_id
+        AND submitter.id = open_round.submitted_by_user_id
+    JOIN episodes e ON e.tenant_id = el.tenant_id
+        AND e.id = el.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+    JOIN series s ON s.tenant_id = e.tenant_id
+        AND s.id = e.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+WHERE el.tenant_id = sqlc.arg('tenant_id')
+    AND el.status = 'scheduled'
+    AND el.review_state = 'in_review'
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (el.scheduled_at, el.episode_id) >= (sqlc.narg('cursor_scheduled_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (el.scheduled_at, el.episode_id) > (sqlc.narg('cursor_scheduled_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+    )
+ORDER BY el.scheduled_at ASC,
+    el.episode_id ASC
+LIMIT sqlc.arg('limit');
+
+-- name: ListEpisodesInReviewForTenantDesc :many
+-- ListEpisodesInReviewForTenantAsc read backwards from a token.
+SELECT el.episode_id AS id,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    el.scheduled_at::timestamptz AS scheduled_at,
+    open_round.submitted_at,
+    COALESCE(submitter.public_id, ''::text) AS submitted_by_public_id,
+    COALESCE(submitter.name, ''::text) AS submitted_by_name,
+    rounds.round_count,
+    rounds.returned_round_count
+FROM episode_listings el
+    JOIN episode_reviews open_round ON open_round.tenant_id = el.tenant_id
+        AND open_round.episode_id = el.episode_id
+        AND open_round.decision IS NULL
+    CROSS JOIN LATERAL (
+        SELECT COUNT(*)::int4 AS round_count,
+            (COUNT(*) FILTER (WHERE r.decision = 'returned'))::int4 AS returned_round_count
+        FROM episode_reviews r
+        WHERE r.tenant_id = el.tenant_id
+            AND r.episode_id = el.episode_id
+    ) rounds
+    LEFT JOIN users submitter ON submitter.tenant_id = open_round.tenant_id
+        AND submitter.id = open_round.submitted_by_user_id
+    JOIN episodes e ON e.tenant_id = el.tenant_id
+        AND e.id = el.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+    JOIN series s ON s.tenant_id = e.tenant_id
+        AND s.id = e.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+WHERE el.tenant_id = sqlc.arg('tenant_id')
+    AND el.status = 'scheduled'
+    AND el.review_state = 'in_review'
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (el.scheduled_at, el.episode_id) <= (sqlc.narg('cursor_scheduled_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (el.scheduled_at, el.episode_id) < (sqlc.narg('cursor_scheduled_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+    )
+ORDER BY el.scheduled_at DESC,
+    el.episode_id DESC
+LIMIT sqlc.arg('limit');
+
 -- name: CountInReviewEpisodesForTenant :one
 SELECT COUNT(*)::int4
 FROM episode_listings
