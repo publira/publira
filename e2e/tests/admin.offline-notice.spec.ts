@@ -9,7 +9,7 @@ test.describe("web-admin connectivity notice", () => {
     page,
   }) => {
     await page.goto("/login");
-    const submit = page.getByRole("button", { name: "Sign in" });
+    const submit = page.getByRole("button", { exact: true, name: "Sign in" });
     await expect(submit).toBeVisible();
 
     await goOfflineAndBack(page, () => expectNoticeClearOf(page, submit));

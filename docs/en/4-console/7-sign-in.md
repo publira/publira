@@ -233,7 +233,7 @@ Google and Microsoft do not tell the console whether they asked for a second fac
 
 ### Turning password sign-in off
 
-**Password sign-in to this console**, at the end of **Integrations** › **Sign-in**, decides whether an email address and a password sign a member in to the console. Once every member signs in with Google or Microsoft, turn it off, and a stolen password no longer lets anyone in to the console. Signing in to the tenant's site stays as it is.
+**Password sign-in to this console**, at the end of **Integrations** › **Sign-in**, decides whether a member can sign in to the console with an email address and a password, or with [a passkey alone](./3-setup/9-your-account.md#signing-in-with-a-passkey). Once every member signs in with Google or Microsoft, turn it off, and a stolen password no longer lets anyone in to the console. Signing in to the tenant's site stays as it is.
 
 ![Password sign-in to this console while it is on: the status, what it decides, and Turn off.](./sign-in-password-sign-in.png)
 
@@ -244,7 +244,7 @@ Before you choose **Turn off**:
 
 While it is off:
 
-- The sign-in screen shows only **Continue with Google** and **Continue with Microsoft**, each if the console has a client for it, without the password form and **Forgot your password?**
+- The sign-in screen shows only **Continue with Google** and **Continue with Microsoft**, each if the console has a client for it, without the password form, **Forgot your password?**, and **Sign in with a passkey**.
 - Nobody who is signed in is signed out, and a password still answers [Confirm it's you](./3-setup/9-your-account.md#confirming-its-you).
 - A new member accepts their invitation with Google or Microsoft, not with a password. A member who has linked no account gets one linked the same way, as [Inviting while password sign-in is off](./3-setup/6-members.md#inviting-while-password-sign-in-is-off) describes.
 

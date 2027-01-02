@@ -32,7 +32,7 @@ export const LoginForm = ({
       </Field.Label>
       <Field.Content>
         <Input
-          autoComplete="email"
+          autoComplete="username webauthn"
           name="email"
           placeholder="admin@example.com"
           required

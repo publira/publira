@@ -1243,7 +1243,9 @@
         "login_failed": "電子郵件地址或密碼不正確。",
         "reset_link_expired": "此重設連結已失效。請重新申請重設郵件。",
         "reset_request_invalid_email": "請檢查電子郵件地址。",
-        "password_sign_in_off": "此主控台的密碼登入已關閉。請重新載入頁面，然後透過Google或Microsoft繼續。"
+        "password_sign_in_off": "此主控台的密碼登入已關閉。請重新載入頁面，然後透過Google或Microsoft繼續。",
+        "passkey_cancelled": "通行金鑰要求已取消或逾時。請重試，或使用電子郵件地址和密碼登入。",
+        "passkey_sign_in_not_enabled": "此通行金鑰還不能單獨用於登入。請先輸入電子郵件地址和密碼，再依提示使用此通行金鑰。之後即可僅用此通行金鑰登入。"
       },
       "validation": {
         "name_and_password_required": "請輸入姓名與密碼。",
@@ -1281,7 +1283,9 @@
         "reset_done_password_off": "密碼已重設。此主控台不能使用密碼登入，請透過Google或Microsoft繼續。",
         "session_revoked": "您的登入狀態已過期。請重新登入。",
         "submit": "登入",
-        "title": "登入"
+        "title": "登入",
+        "passkey_pending": "正在等待通行金鑰…",
+        "passkey_submit": "使用通行金鑰登入"
       },
       "providers": {
         "accepted": "已接受邀請。請使用{$provider}登入。",
@@ -1354,7 +1358,8 @@
       "accept_invite_failed": "無法接受該邀請。請稍後再試。",
       "login_processing_failed": "無法完成登入。請稍後再試。",
       "reset_confirm_failed": "無法重設您的密碼。請稍後再試。",
-      "reset_request_failed": "無法寄送重設郵件。請稍後再試。"
+      "reset_request_failed": "無法寄送重設郵件。請稍後再試。",
+      "passkey_failed": "無法使用此通行金鑰登入。請重試，或使用電子郵件地址和密碼登入。"
     },
     "common": {
       "back_to_dashboard": "返回儀表板",
@@ -4475,7 +4480,7 @@
         "disable_done": "已移除驗證器應用程式。",
         "load_failed": "無法讀取多重要素驗證的狀態。",
         "passkeys_title": "通行金鑰",
-        "passkeys_description": "使用裝置的螢幕鎖定、密碼管理工具或安全金鑰確認登入，無需輸入驗證碼。",
+        "passkeys_description": "使用裝置的螢幕鎖定、密碼管理工具或安全金鑰登入，無需輸入驗證碼。在輸入密碼後使用過一次的通行金鑰，之後可單獨用於登入。",
         "passkeys_empty": "尚未註冊通行金鑰。",
         "passkey_unnamed": "未命名的通行金鑰",
         "passkey_added_at": "新增於{$date}",

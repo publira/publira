@@ -103,6 +103,16 @@ Two values carry a sign-in through, each in a cookie, sealed and expiring within
 | Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[tenant_id]/[locale]/reauthenticated/` |
 | The console's own clients, the second factor left to the providers, and the password sign-in turned off and on | `lib/tenant-console-sign-in-settings.ts`, and `console-client-section.tsx`, `provider-mfa-section.tsx`, and `password-sign-in-section.tsx` in `app/[tenant_id]/[locale]/(protected)/integrations/sign-in/_components/` |
 
+### Signing in with a passkey
+
+**Sign in with a passkey** and the suggestions of the email field sign a member in with a passkey alone, without the challenge the next section describes. The screen offers neither in a browser without WebAuthn, or while the password sign-in is turned off. The API refuses a passkey that has not been used together with the account's current password yet, and the screen then asks for that.
+
+| Part | Where it lives |
+| --- | --- |
+| The RPCs, and the wording of a refusal | `lib/passkey-login.ts` |
+| The button and the autofill, which submit the same form | `app/[tenant_id]/[locale]/login/_components/passkey-sign-in.tsx` |
+| The Server Actions, which write the session cookie | `app/[tenant_id]/[locale]/login/_lib/passkey-actions.ts` |
+
 ### Second factor (MFA)
 
 While the account still owes a second factor, a password that is accepted, or a sign-in with Google or Microsoft, earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an administrator manages their own factor from the Multi-factor authentication card on `/settings/account`.

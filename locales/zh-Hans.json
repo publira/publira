@@ -1243,7 +1243,9 @@
         "login_failed": "邮箱地址或密码不正确。",
         "reset_link_expired": "此重设链接已失效。请重新申请重设邮件。",
         "reset_request_invalid_email": "请检查邮箱地址。",
-        "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。"
+        "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。",
+        "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。",
+        "passkey_sign_in_not_enabled": "此通行密钥还不能单独用于登录。请先输入邮箱地址和密码，再按提示使用此通行密钥。之后即可仅用此通行密钥登录。"
       },
       "validation": {
         "name_and_password_required": "请输入姓名和密码。",
@@ -1281,7 +1283,9 @@
         "reset_done_password_off": "密码已重设。此控制台不能使用密码登录，请通过Google或Microsoft继续。",
         "session_revoked": "您的会话已过期。请重新登录。",
         "submit": "登录",
-        "title": "登录"
+        "title": "登录",
+        "passkey_pending": "正在等待通行密钥…",
+        "passkey_submit": "使用通行密钥登录"
       },
       "providers": {
         "accepted": "已接受邀请。请使用{$provider}登录。",
@@ -1354,7 +1358,8 @@
       "accept_invite_failed": "无法接受该邀请。请稍后再试。",
       "login_processing_failed": "无法完成登录。请稍后再试。",
       "reset_confirm_failed": "无法重设您的密码。请稍后再试。",
-      "reset_request_failed": "无法发送重设邮件。请稍后再试。"
+      "reset_request_failed": "无法发送重设邮件。请稍后再试。",
+      "passkey_failed": "无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。"
     },
     "common": {
       "back_to_dashboard": "返回仪表盘",
@@ -4475,7 +4480,7 @@
         "disable_done": "已移除身份验证器应用。",
         "load_failed": "无法读取多因素认证的状态。",
         "passkeys_title": "通行密钥",
-        "passkeys_description": "使用设备的屏幕锁、密码管理器或安全密钥确认登录，无需输入验证码。",
+        "passkeys_description": "使用设备的屏幕锁、密码管理器或安全密钥登录，无需输入验证码。在输入密码后使用过一次的通行密钥，之后可单独用于登录。",
         "passkeys_empty": "尚未注册通行密钥。",
         "passkey_unnamed": "未命名的通行密钥",
         "passkey_added_at": "添加于{$date}",

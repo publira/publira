@@ -23,10 +23,14 @@ import {
 } from "../src/scenarios/console-sign-in";
 import { totpCode } from "../src/totp";
 import {
+  adminUrl,
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL,
 } from "../src/urls";
-import { addVirtualAuthenticator } from "../src/webauthn";
+import {
+  addVirtualAuthenticator,
+  withoutPasskeyAutofill,
+} from "../src/webauthn";
 
 /**
  * A tenant administrator finishing a login on `/mfa`: first the enrollment the
@@ -34,8 +38,10 @@ import { addVirtualAuthenticator } from "../src/webauthn";
  * enrollment issued. Both submissions store the session and answer on the
  * same screen, so each has to stay there rather than fall back to `/login`.
  * A second administrator enrolls a passkey instead, from Chromium's virtual
- * authenticator, and answers the next sign-in with it alone. A third signs in
- * with Google and is held for the same enrollment.
+ * authenticator, and signs in with it from then on: alone, from the email
+ * field's autofill and from **Sign in with a passkey**, and as the step after
+ * the password. A third signs in with Google and is held for the same
+ * enrollment.
  *
  * Requiring MFA of tenant administrators is a platform-wide policy that every
  * console sign-in reads, which is why this suite has a project of its own.
@@ -178,7 +184,7 @@ test.describe("admin MFA sign-in", () => {
 });
 
 test.describe("admin passkey sign-in", () => {
-  test("a required enrollment registers a passkey, and the passkey alone answers the next sign-in", async ({
+  test("a required enrollment registers a passkey, which then signs in alone and answers the step after the password", async ({
     page,
   }) => {
     await addVirtualAuthenticator(page);
@@ -192,6 +198,20 @@ test.describe("admin passkey sign-in", () => {
     await expectConsole(page);
 
     // Signing out leaves the passkey in the authenticator for the next login.
+    // The virtual authenticator picks it from the email field's autofill by
+    // itself, and a passkey satisfies the requirement with no further step.
+    const loginUrl = adminUrl(`/login?next=${encodeURIComponent(NEXT_PATH)}`);
+
+    await page.context().clearCookies();
+    await page.goto(loginUrl);
+    await expectConsole(page);
+
+    await withoutPasskeyAutofill(page);
+    await page.context().clearCookies();
+    await page.goto(loginUrl);
+    await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+    await expectConsole(page);
+
     await page.context().clearCookies();
     await signInToMfa(page, ADMIN_PASSKEY_ADMIN);
 
