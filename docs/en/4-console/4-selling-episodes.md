@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-23
+updated: 2027-01-02
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -313,11 +313,11 @@ A tip is paid the way the episode would be bought:
 - **On the site**, through the payment provider, so the site takes tips only while one is **Ready**, as [Choosing a payment provider](#choosing-a-payment-provider) describes.
 - **In the app**, through the same provider in the phone's browser with **Web checkout**, and through the store with **In-app purchase**, as the product of its amount that **Store products** lists. The app tells a reader that an amount whose product the store does not have cannot be given in the app, so create each product in App Store Connect and in Play Console when you add its amount.
 
-On the site, a reader who has turned past the last page of an episode finds **Tip the Authors** beside the reaction button. It opens a dialog naming the episode's Authors, with each of the tenant's amounts as a button, and pressing one takes the reader to the payment provider's checkout page, the one chosen under **Pay with** above the amounts where the tenant has more than one **Ready**. A reader who is not signed in is sent to sign in and back to the episode. Coming back from the checkout page, the episode thanks them, and the tip is recorded when the provider's notification reaches the install. A reader can tip the same episode again, whatever they hold of it. A reader the episode credits is offered no tip, and one they try to give is refused.
+On the site, a reader who has turned past the last page of an episode finds **Tip the Authors** beside the reaction button. It opens a dialog naming the episode's Authors, with each of the tenant's amounts as a button, and pressing one takes the reader to the payment provider's checkout page, the one chosen under **Pay with** above the amounts where the tenant has more than one **Ready**. **Close** leaves the dialog without a tip. A reader who is not signed in is sent to sign in and back to the episode. Coming back from the checkout page, the episode thanks them, and the tip is recorded when the provider's notification reaches the install. A reader can tip the same episode again, whatever they hold of it. A reader the episode credits is offered no tip, and one they try to give is refused.
 
 ![The page after an episode's last page: the reaction button with Tip the Authors beside it, above the offer of the next episode.](./selling-episodes-tip-control.png)
 
-![The Tip the Authors dialog: what a tip is, the Author it goes to, and a button for each of ¥100, ¥300, and ¥1,000.](./selling-episodes-tip-dialog.png)
+![The Tip the Authors dialog: what a tip is, the Author it goes to, a button for each of ¥100, ¥300, and ¥1,000, and Close.](./selling-episodes-tip-dialog.png)
 
 **Purchase history** lists a tip under the episode it was given on, as **Tip**, with what was given and no reading period. **Download as CSV** writes it with `tip` in its `item` column and the columns of that episode filled.
 
