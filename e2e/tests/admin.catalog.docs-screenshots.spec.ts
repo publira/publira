@@ -20,12 +20,14 @@ import {
   COMMENT_MODERATION_ADMIN,
   COMMENT_MODERATION_EPISODE,
 } from "../src/scenarios/comment-moderation";
+import { DOCS_WEBHOOKS_ADMIN } from "../src/scenarios/docs-webhooks";
 import { EYE_CATCH_SOURCE_FIXTURE } from "../src/scenarios/eye-catch";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import {
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_COMMENT_MODERATION_BASE_URL,
+  WEB_ADMIN_DOCS_WEBHOOKS_BASE_URL,
 } from "../src/urls";
 
 /**
@@ -39,7 +41,9 @@ import {
  * publishes every episode it writes, so the episode list is photographed on
  * the moderation tenant, whose series `db/seeds/scenarios/450_docs_publishing.sql`
  * gives a scheduled episode and a draft; the draft is also where an episode's
- * cover is uploaded to be photographed.
+ * cover is uploaded to be photographed. The episodes waiting for review are
+ * listed only on a tenant that requires it, which is the one
+ * `db/seeds/scenarios/995_docs_episode_review.sql` turns it on for.
  */
 test.use({ baseURL: WEB_ADMIN_BASE_URL });
 
@@ -577,6 +581,31 @@ for (const locale of DOCS_LOCALES) {
           ],
           page: "console/catalog/episodes",
           subject: "list",
+        });
+      });
+
+      test("the episodes waiting for review, one of them returned before", async ({
+        consoleSessions,
+        page,
+      }) => {
+        await consoleSessions.signIn(
+          page,
+          DOCS_WEBHOOKS_ADMIN,
+          WEB_ADMIN_DOCS_WEBHOOKS_BASE_URL
+        );
+        await setDocsLocale(page, WEB_ADMIN_DOCS_WEBHOOKS_BASE_URL, locale);
+        await page.goto(
+          `${WEB_ADMIN_DOCS_WEBHOOKS_BASE_URL}/episodes-in-review`
+        );
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: [
+            docsScreenHeader(page),
+            page.getByRole("main").getByRole("table"),
+          ],
+          page: "console/catalog/episodes",
+          subject: "in-review",
         });
       });
 

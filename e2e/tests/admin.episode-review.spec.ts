@@ -102,6 +102,13 @@ const openCalendarEntry = async (page: Page, publishAt: Temporal.Instant) => {
     .getByRole("link", { name: EPISODE_REVIEW_CATALOG.episodeTitle });
 };
 
+/** The episode's row on the screen of the episodes waiting for review. */
+const waitingRow = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("row")
+    .filter({ hasText: EPISODE_REVIEW_CATALOG.episodeTitle });
+
 /**
  * Waits for the worker to file a notification about the episode in the bell of
  * whoever the page is signed in as.
@@ -184,6 +191,17 @@ test.describe("episode review in the console", () => {
       admin.getByRole("button", { name: "Submit for review" })
     ).toHaveCount(0);
 
+    // Nor is there a list of what waits for it. The first page after the
+    // scenario can still show what the run before left, as in `turnReviewOn`.
+    await expect(async () => {
+      await admin.goto(
+        adminUrl("/episodes-in-review", WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+      );
+      await expect(
+        admin.getByRole("heading", { name: "Page not found" })
+      ).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 30_000 });
+
     // The tenant admin turns review on.
     await turnReviewOn(admin);
 
@@ -228,7 +246,6 @@ test.describe("episode review in the console", () => {
     await expect(row.getByText("In review", { exact: true })).toBeVisible();
 
     await admin.goto(adminUrl("/", WEB_ADMIN_EPISODE_REVIEW_BASE_URL));
-    await expect(admin.getByText("Waiting for review")).toBeVisible();
 
     const queued = admin
       .getByRole("row")
@@ -236,14 +253,31 @@ test.describe("episode review in the console", () => {
 
     await expect(queued.getByText("In review", { exact: true })).toBeVisible();
 
+    // The Dashboard's figure opens the list of what waits, with who submitted
+    // each episode.
+    await admin
+      .getByRole("link", { exact: true, name: "Waiting for review" })
+      .click();
+    await expect(admin).toHaveURL(
+      adminUrl("/episodes-in-review", WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+    );
+    await expect(
+      waitingRow(admin).getByRole("cell", {
+        exact: true,
+        name: EPISODE_REVIEW_EDITOR.name,
+      })
+    ).toBeVisible();
+    await expect(
+      waitingRow(admin).getByText("Returned before", { exact: true })
+    ).toHaveCount(0);
+
     // So does the calendar, beside the schedule.
     const waiting = await openCalendarEntry(editor, publishAt);
     await expect(waiting).toContainText("Scheduled");
     await expect(waiting).toContainText("In review");
 
-    // The Dashboard's row leads to the episode, where a return has to say
-    // what to fix.
-    await queued
+    // Its row leads to the episode, where a return has to say what to fix.
+    await waitingRow(admin)
       .getByRole("link", {
         exact: true,
         name: EPISODE_REVIEW_CATALOG.episodeTitle,
@@ -283,6 +317,16 @@ test.describe("episode review in the console", () => {
       reviewSection(editor).getByText("Waiting for a Tenant admin's decision.")
     ).toBeVisible();
 
+    // It is back on the list, marked as one that was returned, for every
+    // member of the staff to read.
+    const auditor = await signedInPage(browser, EPISODE_REVIEW_AUDITOR);
+    await auditor.goto(
+      adminUrl("/episodes-in-review", WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+    );
+    await expect(
+      waitingRow(auditor).getByText("Returned before", { exact: true })
+    ).toBeVisible();
+
     // The tenant admin approves it, with no comment.
     await openEpisode(admin);
     await approve(admin);
@@ -305,7 +349,6 @@ test.describe("episode review in the console", () => {
     );
 
     // The auditor reads both rounds and the comment, and decides nothing.
-    const auditor = await signedInPage(browser, EPISODE_REVIEW_AUDITOR);
     await openEpisode(auditor);
     const auditorReview = reviewSection(auditor);
     await expect(auditorReview.getByRole("listitem")).toHaveCount(2);

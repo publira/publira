@@ -1061,6 +1061,24 @@
       "review_approved": "已核准",
       "review_returned": "已退回"
     },
+    "episodes_in_review": {
+      "title": "待審核的章節",
+      "page_description": "顯示所有系列中等待租戶管理員決定的章節。選擇章節即可查看其頁面與審核情況。",
+      "list_error": "無法顯示待審核的章節",
+      "load_error": "無法載入待審核的章節。請稍後再試。",
+      "empty_title": "沒有待審核的章節",
+      "empty_description": "章節提交審核後會顯示在此處，直到租戶管理員核准或退回。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆，依發布時間由近到遠排列。",
+      "pagination_aria": "待審核章節分頁",
+      "returned_before": "曾被退回",
+      "columns": {
+        "series": "系列",
+        "episode": "章節",
+        "scheduled_at": "預約時間",
+        "submitted_by": "提交者",
+        "submitted_at": "提交時間"
+      }
+    },
     "comments": {
       "title": "留言",
       "page_description": "處理讀者留下的留言，包括留言者自行撤回的留言。",

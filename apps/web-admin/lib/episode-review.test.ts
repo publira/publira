@@ -18,6 +18,7 @@ const {
   mockCacheTag,
   mockGetAccessToken,
   mockListEpisodeReviewsApi,
+  mockListEpisodesInReviewApi,
   mockReturnEpisodeApi,
   mockSubmitEpisodeForReviewApi,
 } = vi.hoisted(() => ({
@@ -26,6 +27,7 @@ const {
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockListEpisodeReviewsApi: vi.fn(),
+  mockListEpisodesInReviewApi: vi.fn(),
   mockReturnEpisodeApi: vi.fn(),
   mockSubmitEpisodeForReviewApi: vi.fn(),
 }));
@@ -52,6 +54,7 @@ vi.mock("./api-client", () => ({
     series: {
       approveEpisode: mockApproveEpisodeApi,
       listEpisodeReviews: mockListEpisodeReviewsApi,
+      listEpisodesInReview: mockListEpisodesInReviewApi,
       returnEpisode: mockReturnEpisodeApi,
       submitEpisodeForReview: mockSubmitEpisodeForReviewApi,
     },
@@ -284,6 +287,121 @@ describe("episode-review", () => {
         listEpisodeReviews({ episodeId: "EPISODE001-ID" })
       ).rejects.toBe(redirect);
       expect(mockListEpisodeReviewsApi).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("listEpisodesInReview", () => {
+    it("lists one page in the order the API gives, and marks what was returned before", async () => {
+      mockListEpisodesInReviewApi.mockResolvedValueOnce({
+        episodes: [
+          {
+            episodePublicId: "EP001",
+            episodeTitle: "Episode 1",
+            returnedRoundCount: 1,
+            roundCount: 2,
+            scheduledAt: "2026-11-10T10:00:00Z",
+            seriesPublicId: "SR001",
+            seriesTitle: "Series 1",
+            submittedAt: "2026-11-03T10:00:00Z",
+            submittedByName: "Editor",
+          },
+          {
+            episodePublicId: "EP002",
+            episodeTitle: "Episode 2",
+            returnedRoundCount: 0,
+            // Approved once and then edited, which is not a return.
+            roundCount: 2,
+            scheduledAt: "2026-11-11T10:00:00Z",
+            seriesPublicId: "SR002",
+            seriesTitle: "Series 2",
+            submittedAt: "2026-11-02T10:00:00Z",
+            submittedByName: "",
+          },
+        ],
+        nextToken: "NEXT",
+        previousToken: "",
+      });
+
+      const { listEpisodesInReview } = await import("./episode-review");
+
+      expect(await listEpisodesInReview({ token: "HERE" })).toEqual({
+        episodes: [
+          {
+            episodePublicId: "EP001",
+            episodeTitle: "Episode 1",
+            returnedBefore: true,
+            scheduledAt: "2026-11-10T10:00:00Z",
+            seriesPublicId: "SR001",
+            seriesTitle: "Series 1",
+            submittedAt: "2026-11-03T10:00:00Z",
+            submittedByName: "Editor",
+          },
+          {
+            episodePublicId: "EP002",
+            episodeTitle: "Episode 2",
+            returnedBefore: false,
+            scheduledAt: "2026-11-11T10:00:00Z",
+            seriesPublicId: "SR002",
+            seriesTitle: "Series 2",
+            submittedAt: "2026-11-02T10:00:00Z",
+            submittedByName: "",
+          },
+        ],
+        nextToken: "NEXT",
+        ok: true,
+        previousToken: "",
+      });
+      expect(mockListEpisodesInReviewApi).toHaveBeenCalledWith(
+        { limit: 20, tenant: { tenantId: "TENANT001" }, token: "HERE" },
+        { headers: { Authorization: "Bearer service-token" } }
+      );
+    });
+
+    it("files the list under the tags of the episodes and of their series' titles", async () => {
+      mockListEpisodesInReviewApi.mockResolvedValueOnce({ episodes: [] });
+
+      const { listEpisodesInReview } = await import("./episode-review");
+      const { tenantDashboardCacheTag } = await import("./dashboard");
+
+      await listEpisodesInReview();
+
+      expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+      expect(mockCacheTag).toHaveBeenCalledWith(
+        "tenant:TENANT001:series:detail"
+      );
+      expect(mockCacheTag).toHaveBeenCalledWith(
+        tenantDashboardCacheTag("TENANT001")
+      );
+      // An account renamed on the storefront clears none of them.
+      expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    });
+
+    it("words a list that could not be read and caches nothing", async () => {
+      mockListEpisodesInReviewApi.mockRejectedValueOnce(
+        new ConnectError("upstream down", Code.Unavailable)
+      );
+
+      const { listEpisodesInReview } = await import("./episode-review");
+
+      expect(await listEpisodesInReview()).toEqual({
+        message: "Could not connect to the server. Please try again later.",
+        ok: false,
+      });
+      expect(mockCacheLife).toHaveBeenCalledWith({
+        expire: 0,
+        revalidate: 0,
+        stale: 0,
+      });
+    });
+
+    it("confirms the operator of the screen's tenant before listEpisodesInReview reads anything", async () => {
+      const redirect = new Error("NEXT_REDIRECT");
+      mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+      const { listEpisodesInReview } = await import("./episode-review");
+
+      await expect(listEpisodesInReview()).rejects.toBe(redirect);
+      expect(mockListEpisodesInReviewApi).not.toHaveBeenCalled();
     });
   });
 

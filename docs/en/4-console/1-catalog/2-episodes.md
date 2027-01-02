@@ -307,6 +307,16 @@ Turning review on submits every scheduled episode for review, including any appr
 
 Each submission, approval, and return is recorded in **Audit logs**.
 
+### Episodes waiting for review
+
+While the tenant [requires review](#review-before-publishing), **Waiting for review** on the Dashboard opens **Episodes waiting for review**, which lists every episode waiting for a Tenant admin's decision, across the series, soonest publication time first. Each row shows the series, the episode, when it is **Scheduled for**, and who submitted it and when. An episode that a Tenant admin has returned in an earlier round is marked **Returned before**. Choosing an episode's title opens its edit screen, where its pages are and a Tenant admin approves or returns it under **Review**.
+
+**Scheduled for** may have passed: the episode is published as soon as it is approved. **Submitted by** shows a dash for an episode submitted by turning review on, and for one whose submitter's account has been deleted.
+
+![Episodes waiting for review: three episodes of two series, soonest first, each with the time it is scheduled for, who submitted it, and when, and the second marked Returned before.](./episodes-in-review.png)
+
+Every member of the staff can open the list. An approved or returned episode leaves it, and a returned one is back on it once it is submitted again. While review is off, the screen is not there.
+
 ### What goes out when
 
 **Calendar**, in the sidebar's **Catalog** group, shows a month of the tenant's releases across every series. Each day lists the episodes that go out on it, or went out on it, with the series' title, the episode's title, and its status, **Scheduled** or **Published**, and choosing one opens its edit screen. While the tenant [requires review](#review-before-publishing), a scheduled episode also shows where it stands in review, **In review**, **Returned**, or **Approved**. A day is a day in the tenant's time zone, which the screen names, so an episode scheduled for 23:30 there is on that day wherever the person looking at it is. Drafts have no time and are not on it.

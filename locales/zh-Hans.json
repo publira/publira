@@ -1061,6 +1061,24 @@
       "review_approved": "已批准",
       "review_returned": "已退回"
     },
+    "episodes_in_review": {
+      "title": "待审核的章节",
+      "page_description": "显示所有系列中等待租户管理员决定的章节。选择章节即可查看其页面和审核情况。",
+      "list_error": "无法显示待审核的章节",
+      "load_error": "无法加载待审核的章节。请稍后再试。",
+      "empty_title": "没有待审核的章节",
+      "empty_description": "章节提交审核后会显示在此处，直到租户管理员批准或退回。",
+      "pagination_description": "每页最多显示{$count :integer}条，按发布时间由近到远排列。",
+      "pagination_aria": "待审核章节分页",
+      "returned_before": "曾被退回",
+      "columns": {
+        "series": "系列",
+        "episode": "章节",
+        "scheduled_at": "预约时间",
+        "submitted_by": "提交者",
+        "submitted_at": "提交时间"
+      }
+    },
     "comments": {
       "title": "评论",
       "page_description": "处理读者留下的评论，包括评论者自行撤回的评论。",
