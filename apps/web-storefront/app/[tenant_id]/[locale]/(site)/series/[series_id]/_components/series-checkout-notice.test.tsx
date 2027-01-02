@@ -149,11 +149,6 @@ describe("SeriesCheckoutNotice", () => {
       { checkout: "success", remainder: "1" },
       holding(["EPISODE_ID_1"]),
     ],
-    [
-      "what the reader owns could not be read",
-      { checkout: "success", remainder: "1" },
-      { message: "Unavailable.", ok: false },
-    ],
   ])(
     "says the payment is being confirmed while %s",
     async (_, searchParams, state) => {
@@ -165,6 +160,20 @@ describe("SeriesCheckoutNotice", () => {
       expect(screen.queryByText(COMPLETE)).toBeNull();
     }
   );
+
+  it("says the purchase could not be checked when what the reader owns could not be read", async () => {
+    mockGetMySeriesPurchaseState.mockResolvedValue({
+      message: "Unavailable.",
+      ok: false,
+    });
+
+    await renderNotice({ checkout: "success", remainder: "1" });
+
+    expect(screen.getByText("Could not check your purchase")).toBeTruthy();
+    expect(screen.getByText("Unavailable.")).toBeTruthy();
+    expect(screen.queryByText(CONFIRMING)).toBeNull();
+    expect(screen.queryByText(COMPLETE)).toBeNull();
+  });
 
   it.each([
     ["cancelled", "The purchase was cancelled. You have not been charged."],

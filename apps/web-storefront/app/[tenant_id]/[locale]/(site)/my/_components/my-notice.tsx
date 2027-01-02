@@ -1,3 +1,4 @@
+import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -13,43 +14,66 @@ import { parseMyNoticeSearchParams } from "../_lib/notice-search-params";
 import type { MyNoticeSearchParams } from "../_lib/notice-search-params";
 import type { MyPageSearchParams } from "../_lib/search-params";
 
+const SubscribedNotice = ({ children }: { children: ReactNode }) => (
+  <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
+    {children}
+  </output>
+);
+
 /**
- * Says the plan has started once the subscription is recorded, and `children`
- * until then. A checkout is refused to a reader who holds a subscription, so
- * one they hold now is the one they just paid for, and one that is over is an
- * earlier one.
+ * Says the plan has started once the subscription is recorded, and that the
+ * payment is being confirmed until then. A checkout is refused to a reader who
+ * holds a subscription, so one they hold now is the one they just paid for, and
+ * one that is over is an earlier one.
  */
-const SubscriptionState = async ({ children }: { children: ReactNode }) => {
+const SubscriptionState = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
   const result = await getMySubscription(tenantId, locale);
 
-  return result.ok &&
-    result.subscription &&
-    holdsSubscription(result.subscription) ? (
-    <Message message="storefront.my.subscription_complete" />
-  ) : (
-    children
+  if (!result.ok) {
+    return (
+      <SectionError.Root>
+        <SectionError.Heading>
+          <SectionError.Title>
+            <Message message="storefront.my.subscription_state_error" />
+          </SectionError.Title>
+          <SectionError.Description>{result.message}</SectionError.Description>
+        </SectionError.Heading>
+      </SectionError.Root>
+    );
+  }
+
+  return (
+    <SubscribedNotice>
+      {result.subscription && holdsSubscription(result.subscription) ? (
+        <Message message="storefront.my.subscription_complete" />
+      ) : (
+        <Message message="storefront.my.subscription_success" />
+      )}
+    </SubscribedNotice>
   );
 };
 
 const MyOutcome = ({ billing, subscription }: MyNoticeSearchParams) => {
   if (subscription === "success") {
     return (
-      <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
-        <SectionErrorBoundary
-          title={
-            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="storefront.my.subscription_state_error" />
-            </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="storefront.my.subscription_state_error" />
+          </Suspense>
+        }
+      >
+        <Suspense
+          fallback={
+            <SubscribedNotice>
+              <SkeletonLine className="h-4 w-full" />
+            </SubscribedNotice>
           }
         >
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <SubscriptionState>
-              <Message message="storefront.my.subscription_success" />
-            </SubscriptionState>
-          </Suspense>
-        </SectionErrorBoundary>
-      </output>
+          <SubscriptionState />
+        </Suspense>
+      </SectionErrorBoundary>
     );
   }
 

@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -30,45 +31,68 @@ interface SeriesCheckout {
  * discount leaves nothing to charge, or where more is left than one checkout
  * lists.
  */
-const isSeriesPurchaseRecorded = async ({
-  episodes,
-  locale,
-  seriesId,
-  tenantId,
-  volumePublicId,
-  volumes,
-}: SeriesCheckout): Promise<boolean> => {
-  const state = await getMySeriesPurchaseState(tenantId, seriesId, locale);
-
-  if (!state.ok) {
-    return false;
-  }
-
+const ownsPurchase = (
+  {
+    episodes,
+    volumePublicId,
+    volumes,
+  }: Pick<SeriesCheckout, "episodes" | "volumePublicId" | "volumes">,
+  ownedEpisodeIds: ReadonlySet<string>
+): boolean => {
   if (!volumePublicId) {
     const sold = episodes.filter(
       ({ price, purchaseSurface }) => price > 0 && purchaseSurface !== "app"
     );
 
-    return (
-      sold.length > 0 && sold.every(({ id }) => state.ownedEpisodeIds.has(id))
-    );
+    return sold.length > 0 && sold.every(({ id }) => ownedEpisodeIds.has(id));
   }
 
   const volume = volumes.find(({ publicId }) => publicId === volumePublicId);
 
-  return volume !== undefined && ownsVolume(volume, state.ownedEpisodeIds);
+  return volume !== undefined && ownsVolume(volume, ownedEpisodeIds);
 };
 
-/** Says the purchase is complete once it is recorded, and `children` until then. */
+const PaidNotice = ({ children }: { children: ReactNode }) => (
+  <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
+    {children}
+  </output>
+);
+
+/**
+ * Says the purchase is complete once it is recorded, and that the payment is
+ * being confirmed until then.
+ */
 const SeriesPurchaseState = async ({
-  children,
-  ...checkout
-}: SeriesCheckout & { children: ReactNode }) =>
-  (await isSeriesPurchaseRecorded(checkout)) ? (
-    <Message message="storefront.series.checkout_complete" />
-  ) : (
-    children
+  locale,
+  seriesId,
+  tenantId,
+  ...purchase
+}: SeriesCheckout) => {
+  const state = await getMySeriesPurchaseState(tenantId, seriesId, locale);
+
+  if (!state.ok) {
+    return (
+      <SectionError.Root>
+        <SectionError.Heading>
+          <SectionError.Title>
+            <Message message="storefront.series.checkout_state_error" />
+          </SectionError.Title>
+          <SectionError.Description>{state.message}</SectionError.Description>
+        </SectionError.Heading>
+      </SectionError.Root>
+    );
+  }
+
+  return (
+    <PaidNotice>
+      {ownsPurchase(purchase, state.ownedEpisodeIds) ? (
+        <Message message="storefront.series.checkout_complete" />
+      ) : (
+        <Message message="storefront.series.checkout_success" />
+      )}
+    </PaidNotice>
   );
+};
 
 const SeriesCheckoutOutcome = ({
   checkout,
@@ -76,21 +100,23 @@ const SeriesCheckoutOutcome = ({
 }: Pick<SeriesCheckoutSearchParams, "checkout"> & SeriesCheckout) => {
   if (checkout === "success") {
     return (
-      <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
-        <SectionErrorBoundary
-          title={
-            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="storefront.series.checkout_state_error" />
-            </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="storefront.series.checkout_state_error" />
+          </Suspense>
+        }
+      >
+        <Suspense
+          fallback={
+            <PaidNotice>
+              <SkeletonLine className="h-4 w-full" />
+            </PaidNotice>
           }
         >
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <SeriesPurchaseState {...purchase}>
-              <Message message="storefront.series.checkout_success" />
-            </SeriesPurchaseState>
-          </Suspense>
-        </SectionErrorBoundary>
-      </output>
+          <SeriesPurchaseState {...purchase} />
+        </Suspense>
+      </SectionErrorBoundary>
     );
   }
 

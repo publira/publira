@@ -88,16 +88,27 @@ describe("MyNotice", () => {
     ["the reader holds no plan", { ok: true, subscription: null }],
     ["only an earlier plan that ended is recorded", holding("canceled")],
     ["the first payment has not gone through", holding("incomplete")],
-    [
-      "the plan could not be read",
-      { message: "Unavailable.", ok: false, requiresSignIn: false },
-    ],
   ])("says the payment is being confirmed while %s", async (_, result) => {
     mockGetMySubscription.mockResolvedValue(result);
 
     await renderNotice({ subscription: "success" });
 
     expect(screen.getByText(CONFIRMING)).toBeTruthy();
+    expect(screen.queryByText(COMPLETE)).toBeNull();
+  });
+
+  it("says the subscription could not be checked when the plan could not be read", async () => {
+    mockGetMySubscription.mockResolvedValue({
+      message: "Unavailable.",
+      ok: false,
+      requiresSignIn: false,
+    });
+
+    await renderNotice({ subscription: "success" });
+
+    expect(screen.getByText("Could not check your subscription")).toBeTruthy();
+    expect(screen.getByText("Unavailable.")).toBeTruthy();
+    expect(screen.queryByText(CONFIRMING)).toBeNull();
     expect(screen.queryByText(COMPLETE)).toBeNull();
   });
 

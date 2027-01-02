@@ -1,5 +1,7 @@
+import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
@@ -21,15 +23,33 @@ interface EpisodeCheckout {
   tenantId: string;
 }
 
+/** What the payment came to, over where the reader finds what they paid. */
+const PaidNotice = ({ children }: { children: ReactNode }) => (
+  <output className="grid gap-1 rounded-control border border-success px-4 py-3 text-sm text-success">
+    {children}
+    <span>
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.episode.checkout_charged" />
+      </Suspense>{" "}
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <LocaleLink className="underline underline-offset-4" href="/my/library">
+          <Message message="storefront.episode.checkout_view_purchases" />
+        </LocaleLink>
+      </Suspense>
+    </span>
+  </output>
+);
+
 /**
  * Where the reader's payment stands: complete once the provider's notification
  * has recorded the purchase, with the amount and the price before a promotion
  * code struck through beside it with the code named, and being confirmed until
  * then.
  *
- * The purchases list answers nothing when it cannot be read, so the read the
- * body is opened from is asked as well. It names no amount, and the library
- * lists the purchase from then on.
+ * The read the body is opened from is asked as well, where the purchases list
+ * names no purchase or could not be read, so that the notice never doubts a
+ * payment beside the body it opened. It names no amount, and the library lists
+ * the purchase from then on.
  */
 const CheckoutPaymentState = async ({
   checkoutSessionId,
@@ -42,53 +62,72 @@ const CheckoutPaymentState = async ({
     resolveAccessToken(),
   ]);
 
-  const purchase = await findMyEpisodePurchase(
+  const result = await findMyEpisodePurchase(tenantId, episodePublicId, locale);
+
+  if (result.ok && result.purchase) {
+    const { purchase } = result;
+
+    return (
+      <PaidNotice>
+        <span>
+          <Message message="storefront.episode.checkout_complete" />
+        </span>
+        {purchase.coinsSpent ? null : (
+          <span className="inline-flex flex-wrap items-baseline gap-x-2 tabular-nums">
+            <span>
+              <Message message="storefront.episode.checkout_paid" />
+            </span>
+            <PaidPrice
+              currency={purchase.currency}
+              listPrice={purchase.listPrice}
+              locale={locale}
+              price={purchase.priceAtPurchase}
+              promotionCode={purchase.promotionCode}
+            />
+          </span>
+        )}
+      </PaidNotice>
+    );
+  }
+
+  const viewer = await getEpisodeViewer(
     tenantId,
+    seriesPublicId,
     episodePublicId,
-    locale
+    accessToken,
+    locale,
+    checkoutSessionId
   );
 
-  if (!purchase) {
-    const viewer = await getEpisodeViewer(
-      tenantId,
-      seriesPublicId,
-      episodePublicId,
-      accessToken,
-      locale,
-      checkoutSessionId
+  if (viewer.ok && viewer.value?.entitlementSource === "purchase") {
+    return (
+      <PaidNotice>
+        <span>
+          <Message message="storefront.episode.checkout_complete" />
+        </span>
+      </PaidNotice>
     );
+  }
 
-    return viewer.ok && viewer.value?.entitlementSource === "purchase" ? (
-      <span>
-        <Message message="storefront.episode.checkout_complete" />
-      </span>
-    ) : (
-      <span>
-        <Message message="storefront.episode.checkout_success" />
-      </span>
+  if (!result.ok) {
+    return (
+      <SectionError.Root>
+        <SectionError.Heading>
+          <SectionError.Title>
+            <Message message="storefront.episode.checkout_state_error" />
+          </SectionError.Title>
+          <SectionError.Description>{result.message}</SectionError.Description>
+        </SectionError.Heading>
+      </SectionError.Root>
     );
   }
 
   return (
-    <>
+    <PaidNotice>
       <span>
-        <Message message="storefront.episode.checkout_complete" />
+        <Message message="storefront.episode.checkout_success" />
       </span>
-      {purchase.coinsSpent ? null : (
-        <span className="inline-flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span>
-            <Message message="storefront.episode.checkout_paid" />
-          </span>
-          <PaidPrice
-            currency={purchase.currency}
-            listPrice={purchase.listPrice}
-            locale={locale}
-            price={purchase.priceAtPurchase}
-            promotionCode={purchase.promotionCode}
-          />
-        </span>
-      )}
-    </>
+    </PaidNotice>
   );
 };
 
@@ -154,37 +193,28 @@ const CheckoutOutcome = ({
 
   if (checkout === "success") {
     return (
-      <output className="grid gap-1 rounded-control border border-success px-4 py-3 text-sm text-success">
-        <SectionErrorBoundary
-          title={
-            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="storefront.episode.checkout_state_error" />
-            </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="storefront.episode.checkout_state_error" />
+          </Suspense>
+        }
+      >
+        <Suspense
+          fallback={
+            <PaidNotice>
+              <SkeletonLine className="h-4 w-full" />
+            </PaidNotice>
           }
         >
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <CheckoutPaymentState
-              checkoutSessionId={checkoutSessionId}
-              episodePublicId={episodePublicId}
-              seriesPublicId={seriesPublicId}
-              tenantId={tenantId}
-            />
-          </Suspense>
-        </SectionErrorBoundary>
-        <span>
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <Message message="storefront.episode.checkout_charged" />
-          </Suspense>{" "}
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-            <LocaleLink
-              className="underline underline-offset-4"
-              href="/my/library"
-            >
-              <Message message="storefront.episode.checkout_view_purchases" />
-            </LocaleLink>
-          </Suspense>
-        </span>
-      </output>
+          <CheckoutPaymentState
+            checkoutSessionId={checkoutSessionId}
+            episodePublicId={episodePublicId}
+            seriesPublicId={seriesPublicId}
+            tenantId={tenantId}
+          />
+        </Suspense>
+      </SectionErrorBoundary>
     );
   }
 

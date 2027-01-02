@@ -2,6 +2,7 @@ import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
   isRpcError,
+  rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
@@ -436,12 +437,18 @@ export const listAllMyPurchases = async (
   return stop === "completed" ? purchases : null;
 };
 
+export type FindMyEpisodePurchaseResult =
+  | {
+      ok: true;
+      /** `null` while the provider's notification has not recorded it yet. */
+      purchase: PurchaseItem | null;
+    }
+  | { message: string; ok: false };
+
 /**
  * The purchase that opens the episode `episodePublicId` for the reader now,
  * looked for in the first page of their purchases, which lists the newest
- * first. `null` while the provider's notification has not recorded it yet, and
- * when the list could not be read: a caller says what was paid where it can,
- * and nothing else.
+ * first.
  *
  * Active purchases alone, because the list keeps the rest: a rental that ran
  * out, a refund, and a tip would otherwise pass for the checkout the reader
@@ -456,11 +463,14 @@ export const findMyEpisodePurchase = async (
   tenantId: string,
   episodePublicId: string,
   locale: Locale
-): Promise<PurchaseItem | null> => {
-  const accessToken = await resolveAccessToken();
+): Promise<FindMyEpisodePurchaseResult> => {
+  const [t, accessToken] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(),
+  ]);
 
   if (!accessToken) {
-    return null;
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
   try {
@@ -474,21 +484,26 @@ export const findMyEpisodePurchase = async (
       buildSessionHeaders(accessToken)
     );
 
-    return (
-      (response.purchases ?? [])
-        .map(mapPurchase)
-        .find(
-          ({ isActive, item }) =>
-            isActive &&
-            item.kind === "episode" &&
-            item.publicId === episodePublicId
-        ) ?? null
-    );
+    return {
+      ok: true,
+      purchase:
+        (response.purchases ?? [])
+          .map(mapPurchase)
+          .find(
+            ({ isActive, item }) =>
+              isActive &&
+              item.kind === "episode" &&
+              item.publicId === episodePublicId
+          ) ?? null,
+    };
   } catch (error) {
-    if (rpcErrorDisposition(error) === "unexpected") {
-      throw error;
-    }
+    rethrowUnclassifiedRpcError(error);
 
-    return null;
+    return {
+      message: rpcErrorMessage(error, t("storefront.library.list_failed"), {
+        locale,
+      }),
+      ok: false,
+    };
   }
 };

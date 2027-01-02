@@ -125,19 +125,24 @@ describe("the episode's notice of a paid checkout", () => {
   const CONFIRMING =
     "We are confirming your payment. The episode opens once the purchase is applied.";
 
+  const UNREAD = { message: "Unavailable.", ok: false };
+
   beforeEach(() => {
     mockFindMyEpisodePurchase.mockReset();
-    mockFindMyEpisodePurchase.mockResolvedValue(null);
+    mockFindMyEpisodePurchase.mockResolvedValue({ ok: true, purchase: null });
     mockGetEpisodeViewer.mockReset();
     mockGetEpisodeViewer.mockResolvedValue(viewer("locked"));
   });
 
   it("says the purchase is complete, and what was paid, once it is recorded", async () => {
     mockFindMyEpisodePurchase.mockResolvedValue({
-      currency: "JPY",
-      listPrice: 300,
-      priceAtPurchase: 300,
-      promotionCode: "",
+      ok: true,
+      purchase: {
+        currency: "JPY",
+        listPrice: 300,
+        priceAtPurchase: 300,
+        promotionCode: "",
+      },
     });
 
     await renderPaid();
@@ -149,6 +154,7 @@ describe("the episode's notice of a paid checkout", () => {
   });
 
   it("says the purchase is complete when it opens the body but the purchases could not be read", async () => {
+    mockFindMyEpisodePurchase.mockResolvedValue(UNREAD);
     mockGetEpisodeViewer.mockResolvedValue(viewer("entitled", "purchase"));
 
     await renderPaid();
@@ -161,7 +167,7 @@ describe("the episode's notice of a paid checkout", () => {
   it.each([
     ["the episode is still locked", viewer("locked")],
     ["the body is open by a staff role", viewer("entitled", "staff")],
-    ["the episode could not be read", { message: "Unavailable.", ok: false }],
+    ["the episode could not be read", UNREAD],
   ])(
     "says the payment is being confirmed while %s",
     async (_, episodeViewer) => {
@@ -174,4 +180,15 @@ describe("the episode's notice of a paid checkout", () => {
       expect(screen.queryByText("Amount paid")).toBeNull();
     }
   );
+
+  it("says the purchase could not be checked when the purchases could not be read and no purchase opens the body", async () => {
+    mockFindMyEpisodePurchase.mockResolvedValue(UNREAD);
+
+    await renderPaid();
+
+    expect(screen.getByText("Could not check your purchase")).toBeTruthy();
+    expect(screen.getByText("Unavailable.")).toBeTruthy();
+    expect(screen.queryByText(CONFIRMING)).toBeNull();
+    expect(screen.queryByText(COMPLETE)).toBeNull();
+  });
 });
