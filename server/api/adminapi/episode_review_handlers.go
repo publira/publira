@@ -257,14 +257,17 @@ func (s *adminServer) notifyEpisodeReviewSubmitter(txCtx context.Context, eventT
 // review the edit is refused unless a Tenant admin makes it: the change would
 // otherwise reach readers without anyone approving it.
 func (s *adminServer) reopenEpisodeReview(txCtx context.Context, tenantID, episodeID uuid.UUID) error {
-	return s.reopenEpisodeReviews(txCtx, tenantID, []uuid.UUID{episodeID})
+	_, err := s.reopenEpisodeReviews(txCtx, tenantID, []uuid.UUID{episodeID})
+	return err
 }
 
 // reopenEpisodeReviews is reopenEpisodeReview for every episode one edit
-// changed, in one statement.
-func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.UUID, episodeIDs []uuid.UUID) error {
+// changed, in one statement. It reports whether it took any approval back: an
+// episode no longer approved is no longer the series' next one, so an edit
+// that drops no cache of its own owes [episodeRevalidateTags] then.
+func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.UUID, episodeIDs []uuid.UUID) (bool, error) {
 	if err := s.refusePublishedEpisodeEdit(txCtx, tenantID, episodeIDs); err != nil {
-		return err
+		return false, err
 	}
 	reopened, err := s.queriesFor(txCtx).ReopenApprovedEpisodeReviews(txCtx, dbmodels.ReopenApprovedEpisodeReviewsParams{
 		TenantID:          tenantID,
@@ -272,28 +275,34 @@ func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.
 		SubmittedByUserID: sessionUserID(txCtx),
 	})
 	if err != nil {
-		return s.internalDBError(txCtx, "failed to take back the approval of an edited episode", err, "tenant_id", tenantID.String())
+		return false, s.internalDBError(txCtx, "failed to take back the approval of an edited episode", err, "tenant_id", tenantID.String())
 	}
 	for _, round := range reopened {
 		if err := s.writeEpisodeReviewAudit(txCtx, tenantID, "episode_review_submitted", round.EpisodePublicID); err != nil {
-			return err
+			return false, err
 		}
 		if err := s.queueEpisodeReviewNotification(txCtx, outbox.EventTypeEpisodeReviewSubmittedNotification, tenantID, round.ReviewID); err != nil {
-			return err
+			return false, err
 		}
 	}
-	return nil
+	return len(reopened) > 0, nil
+}
+
+// editHeldToReview reports whether the caller's edits answer to the tenant's
+// review: the tenant requires it, and the caller is not a Tenant admin, the one
+// who would approve them. An API key is not one, whatever its scopes.
+func (s *adminServer) editHeldToReview(txCtx context.Context, tenantID uuid.UUID) (bool, error) {
+	if session, ok := rpcmiddleware.SessionContextFromContext(txCtx); ok && !session.Unattended() && session.Role == auth.RoleTenantAdmin {
+		return false, nil
+	}
+	return s.episodeReviewRequired(txCtx, tenantID)
 }
 
 // refusePublishedEpisodeEdit refuses an edit to a published episode while the
-// tenant requires review, unless the caller is a Tenant admin, the one who
-// would have approved it. An API key is not one, whatever its scopes.
+// tenant requires review, unless a Tenant admin makes it.
 func (s *adminServer) refusePublishedEpisodeEdit(txCtx context.Context, tenantID uuid.UUID, episodeIDs []uuid.UUID) error {
-	if session, ok := rpcmiddleware.SessionContextFromContext(txCtx); ok && !session.Unattended() && session.Role == auth.RoleTenantAdmin {
-		return nil
-	}
-	required, err := s.episodeReviewRequired(txCtx, tenantID)
-	if err != nil || !required {
+	held, err := s.editHeldToReview(txCtx, tenantID)
+	if err != nil || !held {
 		return err
 	}
 	listings, err := s.queriesFor(txCtx).LockEpisodeListingsForEdit(txCtx, dbmodels.LockEpisodeListingsForEditParams{
@@ -309,6 +318,18 @@ func (s *adminServer) refusePublishedEpisodeEdit(txCtx context.Context, tenantID
 		}
 	}
 	return nil
+}
+
+// refuseSeriesFreeRuleEdit refuses a change to one of a series' free-reading
+// rules while the tenant requires review, unless a Tenant admin makes it. A
+// rule opens the series' episodes as they are published, those already out
+// included, so no single episode's approval covers it.
+func (s *adminServer) refuseSeriesFreeRuleEdit(txCtx context.Context, tenantID uuid.UUID) error {
+	held, err := s.editHeldToReview(txCtx, tenantID)
+	if err != nil || !held {
+		return err
+	}
+	return connect.NewError(connect.CodePermissionDenied, "tenant admin role required to change a series' free-reading rules while review is required")
 }
 
 // lockEpisodeListingForReview locks the listing a review step acts on, and

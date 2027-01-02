@@ -134,7 +134,7 @@ func (s *adminServer) BulkEditEpisodeCredits(
 				changedIDs = append(changedIDs, id)
 			}
 		}
-		if err := s.reopenEpisodeReviews(txCtx, tenant.ID, changedIDs); err != nil {
+		if _, err := s.reopenEpisodeReviews(txCtx, tenant.ID, changedIDs); err != nil {
 			return nil, err
 		}
 	}

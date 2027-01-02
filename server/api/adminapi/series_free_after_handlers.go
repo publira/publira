@@ -19,6 +19,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
 // The column defaults of series_free_after_settings, which is what a series
@@ -108,6 +109,9 @@ func (s *adminServer) UpdateSeriesFreeAfterSettings(
 	defer tx.Rollback() //nolint:errcheck
 
 	q := dbmodels.New(tx)
+	if err := s.refuseSeriesFreeRuleEdit(rpcmiddleware.WithTenantQueries(ctx, q), tenant.ID); err != nil {
+		return nil, err
+	}
 	// The lock is the one the worker's pass holds while it writes the rule's
 	// windows, so a pass never writes a window the rule saved here no longer
 	// covers.

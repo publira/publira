@@ -19,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
 const (
@@ -168,10 +169,19 @@ func (s *adminServer) CreateEpisodeCampaignPrice(
 	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "episode_campaign_price_created", "episode_campaign_price", created.PublicID); err != nil {
 		return nil, err
 	}
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, q)
+	reopened, err := s.reopenEpisodeReviews(txCtx, tenant.ID, []uuid.UUID{episode.ID})
+	if err != nil {
+		return nil, err
+	}
 	var owed revalidate.Owed
 	if period.openAt(time.Now()) {
 		if owed, err = s.recordOpenCampaignPrices(ctx, q, tenant.ID, []uuid.UUID{created.ID}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for an open campaign price", err, "tenant_id", tenant.ID.String(), "campaign_price_id", created.ID.String())
+		}
+	} else if reopened {
+		if owed, err = s.recordRevalidation(txCtx, tenant.ID, episodeRevalidateTags(tenant.ID.String())); err != nil {
+			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for an approval taken back", err, "tenant_id", tenant.ID.String(), "campaign_price_id", created.ID.String())
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -261,6 +271,7 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 	createdBy := createdByUserID(ctx)
 	campaigns := make([]*publiraadminv1.AdminEpisodeCampaignPrice, 0, len(episodes))
 	campaignIDs := make([]uuid.UUID, 0, len(episodes))
+	episodeIDs := make([]uuid.UUID, 0, len(episodes))
 	for _, episode := range episodes {
 		campaignID, idErr := uuid.NewV7()
 		if idErr != nil {
@@ -285,6 +296,7 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 			return nil, s.internalDBError(ctx, "failed to create episode campaign price", createErr, "tenant_id", tenant.ID.String(), "episode_public_id", episode.PublicID)
 		}
 		campaignIDs = append(campaignIDs, created.ID)
+		episodeIDs = append(episodeIDs, episode.ID)
 		campaigns = append(campaigns, campaignPriceFromRow(campaignPriceListRow{
 			ID:              created.ID,
 			PublicID:        created.PublicID,
@@ -303,10 +315,19 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "series_campaign_prices_created", "series", series.PublicID); err != nil {
 		return nil, err
 	}
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, q)
+	reopened, err := s.reopenEpisodeReviews(txCtx, tenant.ID, episodeIDs)
+	if err != nil {
+		return nil, err
+	}
 	var owed revalidate.Owed
 	if period.openAt(time.Now()) {
 		if owed, err = s.recordOpenCampaignPrices(ctx, q, tenant.ID, campaignIDs); err != nil {
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for open campaign prices", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
+		}
+	} else if reopened {
+		if owed, err = s.recordRevalidation(txCtx, tenant.ID, episodeRevalidateTags(tenant.ID.String())); err != nil {
+			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for approvals taken back", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -432,6 +453,10 @@ func (s *adminServer) DeleteEpisodeCampaignPrice(
 			}
 			return nil, s.internalDBError(ctx, "failed to delete episode campaign price", err, "tenant_id", tenant.ID.String(), "campaign_price_id", campaignID.String())
 		}
+		reopened, err := s.reopenEpisodeReviews(txCtx, tenant.ID, []uuid.UUID{row.EpisodeID})
+		if err != nil {
+			return nil, err
+		}
 		if err := s.writeScheduleAudit(txCtx, s.queriesFor(txCtx), tenant.ID, "episode_campaign_price_deleted", "episode_campaign_price", row.PublicID); err != nil {
 			return nil, err
 		}
@@ -439,6 +464,9 @@ func (s *adminServer) DeleteEpisodeCampaignPrice(
 		// not ended yet can be quoted by a cached page, for the reason
 		// DeleteEpisodeFreeWindow gives for a window.
 		if row.StartsAt.After(time.Now()) || row.EndRevalidatedAt.Valid {
+			if reopened {
+				return episodeRevalidateTags(tenant.ID.String()), nil
+			}
 			return nil, nil
 		}
 		return campaignprices.RevalidateTags(tenant.ID), nil

@@ -716,8 +716,10 @@ export type GetTenantEpisodeReviewSettingsResponse = Message<"publira.admin.v1.G
   /**
    * Whether a scheduled episode waits for a Tenant admin's approval before it
    * is published, which also leaves every change to a published episode that
-   * would otherwise send it back to review to a Tenant admin. False for a
-   * tenant that has saved nothing.
+   * would otherwise send it back to review to a Tenant admin, its free windows
+   * and campaign prices included, and every change to a series'
+   * wait-for-free and free-after-publication rules. False for a tenant that
+   * has saved nothing.
    *
    * @generated from field: bool episode_review_required = 1;
    */
