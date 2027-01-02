@@ -123,6 +123,54 @@ func TestDBResetMFARemovesASuspendedOperatorsUnconfirmedEnrollment(t *testing.T)
 	}
 }
 
+// The passkeys go with the authenticator, whatever host each was registered
+// for, and an operator who holds only passkeys is reset as well. The lock their
+// attempts left goes too, so the next enrollment starts unlocked.
+func TestDBResetMFARemovesEveryPasskeyAndTheLock(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	operator := pg.SeedPlatformOperator(t, "PLATRESET01", "operator@example.com", "Operator")
+	other := pg.SeedPlatformOperator(t, "PLATRESET02", "other@example.com", "Other")
+	ctx := context.Background()
+	for _, seed := range []struct {
+		userID         uuid.UUID
+		publicID, rpID string
+	}{
+		{operator.ID, "PASSKEYAAA01", "platform.example.com"},
+		{operator.ID, "PASSKEYAAA02", "platform.elsewhere.example"},
+		{other.ID, "PASSKEYAAA03", "platform.example.com"},
+	} {
+		if _, err := pg.DB.ExecContext(ctx, `
+			INSERT INTO platform_user_webauthn_credentials (
+				id, public_id, platform_user_id, rp_id, credential_id, public_key, aaguid, backup_eligible, backed_up
+			) VALUES (gen_random_uuid(), $1, $2, $3, $4, '\x00', '00000000-0000-0000-0000-000000000000', false, false)
+		`, seed.publicID, seed.userID, seed.rpID, []byte(seed.publicID)); err != nil {
+			t.Fatalf("insert passkey: %v", err)
+		}
+	}
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO platform_user_mfa_lockouts (platform_user_id, locked_until) VALUES ($1, now() + interval '1 hour')
+	`, operator.ID); err != nil {
+		t.Fatalf("insert lockout: %v", err)
+	}
+
+	if _, err := resetMFA(t, pg, ResetMFAParams{UserPublicID: "PLATRESET01"}); err != nil {
+		t.Fatalf("ResetMFA: %v", err)
+	}
+	var passkeys, otherPasskeys, lockouts int
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT (SELECT count(*) FROM platform_user_webauthn_credentials WHERE platform_user_id = $1),
+		       (SELECT count(*) FROM platform_user_webauthn_credentials WHERE platform_user_id = $2),
+		       (SELECT count(*) FROM platform_user_mfa_lockouts)
+	`, operator.ID, other.ID).Scan(&passkeys, &otherPasskeys, &lockouts); err != nil {
+		t.Fatalf("count passkeys: %v", err)
+	}
+	if passkeys != 0 || otherPasskeys != 1 || lockouts != 0 {
+		t.Fatalf("passkeys = %d, the other operator's = %d, locks = %d; want 0, 1, and 0", passkeys, otherPasskeys, lockouts)
+	}
+}
+
 func TestDBResetMFARefusals(t *testing.T) {
 	t.Parallel()
 

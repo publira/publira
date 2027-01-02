@@ -32,8 +32,8 @@ const auditActionReauthenticated = "operator_reauthenticated"
 
 // stepUpProcedures are the RPCs a session alone does not admit, each with the
 // least role its handler admits: they also take a step-up token, which
-// Reauthenticate answers for the operator's password, a code from their
-// authenticator, or a fresh sign-in to a linked provider account. A session of
+// Reauthenticate answers for the operator's password, proof of one of their
+// second factors, or a fresh sign-in to a linked provider account. A session of
 // a weaker role is let through to the handler's own refusal rather than asked
 // for a password that would not admit it. The rule for which RPC belongs here
 // is in server/AGENTS.md.
@@ -104,32 +104,36 @@ func (s *platformServer) checkStepUp(procedure, role string, claims *auth.Access
 }
 
 // operatorProof is what an operator proves, on top of the session, that they
-// are the one using it with. Exactly one of the three is given.
+// are the one using it with. Exactly one of the four is given.
 type operatorProof struct {
 	password string
-	code     string
+	// code is a code from the authenticator or a recovery code, and passkey an
+	// assertion over a ceremony BeginPasskeyConfirmation began.
+	code    string
+	passkey string
 	// identity is a fresh sign-in to a provider account linked to the
 	// operator, read from the request field identityField.
 	identity      *publiraplatformv1.PlatformAuthServiceIdToken
 	identityField string
 }
 
-// check refuses a proof that gives none of the three, or more than one.
+// check refuses a proof that gives none of the four, or more than one.
 func (p operatorProof) check() error {
 	given := 0
-	for _, present := range []bool{strings.TrimSpace(p.password) != "", strings.TrimSpace(p.code) != "", p.identity != nil} {
+	for _, present := range []bool{strings.TrimSpace(p.password) != "", strings.TrimSpace(p.code) != "", strings.TrimSpace(p.passkey) != "", p.identity != nil} {
 		if present {
 			given++
 		}
 	}
 	if given != 1 {
-		return refused("invalid_input", connect.NewError(connect.CodeInvalidArgument, "exactly one of password, code, and "+p.identityField+" is required"))
+		return refused("invalid_input", connect.NewError(connect.CodeInvalidArgument, "exactly one of password, code, passkey_credential_json, and "+p.identityField+" is required"))
 	}
 	return nil
 }
 
 // proveOperator verifies proof against the operator acct is, and answers the
-// factor that proved them. A code and a provider sign-in are spent by it.
+// factor that proved them. A code, an assertion, and a provider sign-in are
+// spent by it.
 func (s *platformServer) proveOperator(ctx context.Context, acct operatorMfaAccount, proof operatorProof) (string, error) {
 	if err := proof.check(); err != nil {
 		return "", err
@@ -152,19 +156,10 @@ func (s *platformServer) proveOperator(ctx context.Context, acct operatorMfaAcco
 		if err != nil {
 			return "", err
 		}
-		if !factors.TotpEnabled() {
-			return "", refused("no_second_factor", connect.NewError(connect.CodeFailedPrecondition, "the operator holds no authenticator"))
+		if !factors.Any() {
+			return "", refused("no_second_factor", connect.NewError(connect.CodeFailedPrecondition, "the operator holds no second factor"))
 		}
-		// A recovery code counts, as it does for DisableMfa: an operator whose
-		// authenticator is gone has to be able to take it off.
-		outcome, err := mfaflow.CheckCode(ctx, acct, &factors.Totp, strings.TrimSpace(proof.code), true)
-		if err != nil {
-			return "", refused(outcome.Reason, err)
-		}
-		if outcome.RecoveryUsed {
-			return mfaflow.FactorRecoveryCode, nil
-		}
-		return mfaflow.FactorTotp, nil
+		return s.proveFactor(ctx, acct, factors, strings.TrimSpace(proof.code), strings.TrimSpace(proof.passkey))
 	}
 }
 
@@ -213,6 +208,7 @@ func (s *platformServer) Reauthenticate(
 	factor, err := s.proveOperator(ctx, acct, operatorProof{
 		password:      req.GetPassword(),
 		code:          req.GetCode(),
+		passkey:       req.GetPasskeyCredentialJson(),
 		identity:      req.GetIdentity(),
 		identityField: "identity",
 	})

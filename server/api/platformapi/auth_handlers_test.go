@@ -64,10 +64,14 @@ func TestPlatformAuthLoginSuccess(t *testing.T) {
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(rolePlatformOperator))
 
-	// No authenticator and no saved policy: nothing is owed past the password.
+	// No authenticator, no passkey, and no saved policy: nothing is owed past
+	// the password.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserMfaTotp)).
 		WithArgs(userID).
 		WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPlatformUserWebauthnCredentials)).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(0)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformPolicyConfig)).
 		WillReturnError(sql.ErrNoRows)
 

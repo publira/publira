@@ -63,6 +63,19 @@ func (q *Queries) DeletePlatformUserMfaTotp(ctx context.Context, platformUserID 
 	return err
 }
 
+const DeleteUnconfirmedPlatformUserMfaTotp = `-- name: DeleteUnconfirmedPlatformUserMfaTotp :exec
+DELETE FROM platform_user_mfa_totp
+WHERE platform_user_id = $1
+    AND enabled_at IS NULL
+`
+
+// An authenticator set up and never confirmed. One that has been confirmed is
+// left alone.
+func (q *Queries) DeleteUnconfirmedPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, DeleteUnconfirmedPlatformUserMfaTotp, platformUserID)
+	return err
+}
+
 const EnablePlatformUserMfaTotp = `-- name: EnablePlatformUserMfaTotp :execrows
 UPDATE platform_user_mfa_totp
 SET enabled_at = now(),
@@ -87,32 +100,46 @@ func (q *Queries) EnablePlatformUserMfaTotp(ctx context.Context, platformUserID 
 	return result.RowsAffected()
 }
 
+const GetPlatformUserMfaLockout = `-- name: GetPlatformUserMfaLockout :one
+SELECT platform_user_id, failed_attempts, locked_until, updated_at
+FROM platform_user_mfa_lockouts
+WHERE platform_user_id = $1
+`
+
+func (q *Queries) GetPlatformUserMfaLockout(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaLockout, error) {
+	row := q.db.QueryRowContext(ctx, GetPlatformUserMfaLockout, platformUserID)
+	var i PlatformUserMfaLockout
+	err := row.Scan(
+		&i.PlatformUserID,
+		&i.FailedAttempts,
+		&i.LockedUntil,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const GetPlatformUserMfaTotp = `-- name: GetPlatformUserMfaTotp :one
 
-SELECT platform_user_id, secret_encrypted, enabled_at, last_verified_step, failed_attempts, locked_until, created_at, updated_at
+SELECT secret_encrypted, enabled_at
 FROM platform_user_mfa_totp
 WHERE platform_user_id = $1
 `
 
+type GetPlatformUserMfaTotpRow struct {
+	SecretEncrypted string       `json:"secret_encrypted"`
+	EnabledAt       sql.NullTime `json:"enabled_at"`
+}
+
 // Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
-// keyed by platform_user_id instead of a tenant's user_id, except in where the
-// refused attempts and the lock are kept: on the authenticator's row in
-// platform_user_mfa_totp, since an operator has no other factor to count
-// toward them, and not in a table of their own as user_mfa_lockouts is.
-// Deleting the authenticator therefore deletes the lock with it.
-func (q *Queries) GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaTotp, error) {
+// keyed by platform_user_id instead of a tenant's user_id. The passkeys are in
+// platform_user_webauthn.sql.
+// The columns are named so that no process of this release reads
+// failed_attempts and locked_until, which platform_user_mfa_lockouts replaces
+// and the release after this one can then drop.
+func (q *Queries) GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (GetPlatformUserMfaTotpRow, error) {
 	row := q.db.QueryRowContext(ctx, GetPlatformUserMfaTotp, platformUserID)
-	var i PlatformUserMfaTotp
-	err := row.Scan(
-		&i.PlatformUserID,
-		&i.SecretEncrypted,
-		&i.EnabledAt,
-		&i.LastVerifiedStep,
-		&i.FailedAttempts,
-		&i.LockedUntil,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
+	var i GetPlatformUserMfaTotpRow
+	err := row.Scan(&i.SecretEncrypted, &i.EnabledAt)
 	return i, err
 }
 
@@ -159,12 +186,12 @@ SELECT pg_advisory_xact_lock(
 `
 
 // Serialises, for the rest of the transaction, every change to an operator's
-// authenticator and to the recovery codes that stand in for it, as
-// LockUserMfaFactors does for tenant staff: a regeneration that checked the
-// authenticator is still there would otherwise hand out codes a concurrent
-// removal has just left with nothing to stand in for. The authenticator has no
-// row to lock before it is enrolled, so the lock is taken on the operator's
-// identity instead.
+// second factors and to the recovery codes that stand in for them, as
+// LockUserMfaFactors does for tenant staff: a regeneration that checked a
+// factor is still there would otherwise hand out codes a concurrent removal
+// has just left with nothing to stand in for. The first factor has no row to
+// lock before it is added, so the lock is taken on the operator's identity
+// instead.
 func (q *Queries) LockPlatformUserMfaFactors(ctx context.Context, platformUserID uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, LockPlatformUserMfaFactors, platformUserID)
 	return err
@@ -266,114 +293,117 @@ func (q *Queries) PlatformUserMfaChallengeUsed(ctx context.Context, arg Platform
 	return exists, err
 }
 
-const RecordPlatformUserMfaTotpFailure = `-- name: RecordPlatformUserMfaTotpFailure :one
-UPDATE platform_user_mfa_totp
+const RecordPlatformUserMfaFailure = `-- name: RecordPlatformUserMfaFailure :one
+INSERT INTO platform_user_mfa_lockouts AS l (platform_user_id, failed_attempts, locked_until)
+VALUES (
+        $1,
+        CASE
+            WHEN 1 >= $2::int THEN 0
+            ELSE 1
+        END,
+        CASE
+            WHEN 1 >= $2::int THEN $3::timestamptz
+        END
+    ) ON CONFLICT (platform_user_id) DO UPDATE
 SET failed_attempts = CASE
-        WHEN failed_attempts + 1 >= $1::int THEN 0
-        ELSE failed_attempts + 1
+        WHEN l.failed_attempts + 1 >= $2::int THEN 0
+        ELSE l.failed_attempts + 1
     END,
     locked_until = CASE
-        WHEN failed_attempts + 1 >= $1::int THEN $2::timestamptz
-        ELSE locked_until
+        WHEN l.failed_attempts + 1 >= $2::int THEN $3::timestamptz
+        ELSE l.locked_until
     END,
     updated_at = now()
-WHERE platform_user_id = $3
-RETURNING platform_user_id, secret_encrypted, enabled_at, last_verified_step, failed_attempts, locked_until, created_at, updated_at
+RETURNING platform_user_id, failed_attempts, locked_until, updated_at
 `
 
-type RecordPlatformUserMfaTotpFailureParams struct {
+type RecordPlatformUserMfaFailureParams struct {
+	PlatformUserID    uuid.UUID `json:"platform_user_id"`
 	MaxFailedAttempts int32     `json:"max_failed_attempts"`
 	LockedUntil       time.Time `json:"locked_until"`
-	PlatformUserID    uuid.UUID `json:"platform_user_id"`
 }
 
-// Reaching the threshold starts the lock and puts the counter back to zero,
-// so the attempt after a lock expires is not immediately the fifth again.
-func (q *Queries) RecordPlatformUserMfaTotpFailure(ctx context.Context, arg RecordPlatformUserMfaTotpFailureParams) (PlatformUserMfaTotp, error) {
-	row := q.db.QueryRowContext(ctx, RecordPlatformUserMfaTotpFailure, arg.MaxFailedAttempts, arg.LockedUntil, arg.PlatformUserID)
-	var i PlatformUserMfaTotp
+// One refused code or assertion, whichever second factor it was for, as
+// RecordUserMfaFailure counts tenant staff's.
+func (q *Queries) RecordPlatformUserMfaFailure(ctx context.Context, arg RecordPlatformUserMfaFailureParams) (PlatformUserMfaLockout, error) {
+	row := q.db.QueryRowContext(ctx, RecordPlatformUserMfaFailure, arg.PlatformUserID, arg.MaxFailedAttempts, arg.LockedUntil)
+	var i PlatformUserMfaLockout
 	err := row.Scan(
 		&i.PlatformUserID,
-		&i.SecretEncrypted,
-		&i.EnabledAt,
-		&i.LastVerifiedStep,
 		&i.FailedAttempts,
 		&i.LockedUntil,
-		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
 }
 
-const ReservePlatformUserMfaTotpAttempt = `-- name: ReservePlatformUserMfaTotpAttempt :one
-UPDATE platform_user_mfa_totp
+const ReservePlatformUserMfaAttempt = `-- name: ReservePlatformUserMfaAttempt :one
+INSERT INTO platform_user_mfa_lockouts AS l (platform_user_id, failed_attempts, locked_until)
+VALUES (
+        $1,
+        CASE
+            WHEN 1 >= $2::int THEN 0
+            ELSE 1
+        END,
+        CASE
+            WHEN 1 >= $2::int THEN $3::timestamptz
+        END
+    ) ON CONFLICT (platform_user_id) DO UPDATE
 SET failed_attempts = CASE
-        WHEN failed_attempts + 1 >= $1::int THEN 0
-        ELSE failed_attempts + 1
+        WHEN l.failed_attempts + 1 >= $2::int THEN 0
+        ELSE l.failed_attempts + 1
     END,
     locked_until = CASE
-        WHEN failed_attempts + 1 >= $1::int THEN $2::timestamptz
-        ELSE locked_until
+        WHEN l.failed_attempts + 1 >= $2::int THEN $3::timestamptz
+        ELSE l.locked_until
     END,
     updated_at = now()
-WHERE platform_user_id = $3
-    AND (
-        locked_until IS NULL
-        OR locked_until <= $4::timestamptz
-    )
-RETURNING platform_user_id, secret_encrypted, enabled_at, last_verified_step, failed_attempts, locked_until, created_at, updated_at
+WHERE l.locked_until IS NULL
+    OR l.locked_until <= $4::timestamptz
+RETURNING platform_user_id, failed_attempts, locked_until, updated_at
 `
 
-type ReservePlatformUserMfaTotpAttemptParams struct {
+type ReservePlatformUserMfaAttemptParams struct {
+	PlatformUserID    uuid.UUID `json:"platform_user_id"`
 	MaxFailedAttempts int32     `json:"max_failed_attempts"`
 	LockedUntil       time.Time `json:"locked_until"`
-	PlatformUserID    uuid.UUID `json:"platform_user_id"`
 	Now               time.Time `json:"now"`
 }
 
 // Counts one attempt at a code before the code is checked, unless the
 // operator is locked, as ReserveUserMfaAttempt does for tenant staff: the
 // read of the lock and the count are one statement, so no more than the limit
-// can pass it before the lock starts. Returning no row is a locked operator,
-// or one without an authenticator to count on.
-func (q *Queries) ReservePlatformUserMfaTotpAttempt(ctx context.Context, arg ReservePlatformUserMfaTotpAttemptParams) (PlatformUserMfaTotp, error) {
-	row := q.db.QueryRowContext(ctx, ReservePlatformUserMfaTotpAttempt,
+// can pass it before the lock starts. Returning no row is a locked operator.
+func (q *Queries) ReservePlatformUserMfaAttempt(ctx context.Context, arg ReservePlatformUserMfaAttemptParams) (PlatformUserMfaLockout, error) {
+	row := q.db.QueryRowContext(ctx, ReservePlatformUserMfaAttempt,
+		arg.PlatformUserID,
 		arg.MaxFailedAttempts,
 		arg.LockedUntil,
-		arg.PlatformUserID,
 		arg.Now,
 	)
-	var i PlatformUserMfaTotp
+	var i PlatformUserMfaLockout
 	err := row.Scan(
 		&i.PlatformUserID,
-		&i.SecretEncrypted,
-		&i.EnabledAt,
-		&i.LastVerifiedStep,
 		&i.FailedAttempts,
 		&i.LockedUntil,
-		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
 }
 
-const ResetPlatformUserMfaTotpFailures = `-- name: ResetPlatformUserMfaTotpFailures :exec
-UPDATE platform_user_mfa_totp
-SET failed_attempts = 0,
-    locked_until = NULL,
-    updated_at = now()
+const ResetPlatformUserMfaFailures = `-- name: ResetPlatformUserMfaFailures :exec
+DELETE FROM platform_user_mfa_lockouts
 WHERE platform_user_id = $1
 `
 
 // A second factor that checked out clears the count, and so does starting an
-// enrollment, so a stalled attempt never blocks the next one. No other
-// statement clears it while the authenticator stays.
-func (q *Queries) ResetPlatformUserMfaTotpFailures(ctx context.Context, platformUserID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, ResetPlatformUserMfaTotpFailures, platformUserID)
+// enrollment, so a stalled attempt never blocks the next one.
+func (q *Queries) ResetPlatformUserMfaFailures(ctx context.Context, platformUserID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, ResetPlatformUserMfaFailures, platformUserID)
 	return err
 }
 
-const UpsertPlatformUserMfaTotpSecret = `-- name: UpsertPlatformUserMfaTotpSecret :one
+const UpsertPlatformUserMfaTotpSecret = `-- name: UpsertPlatformUserMfaTotpSecret :exec
 INSERT INTO platform_user_mfa_totp (platform_user_id, secret_encrypted)
 VALUES ($1, $2)
 ON CONFLICT (platform_user_id) DO UPDATE
@@ -381,7 +411,6 @@ SET secret_encrypted = EXCLUDED.secret_encrypted,
     enabled_at = NULL,
     last_verified_step = NULL,
     updated_at = now()
-RETURNING platform_user_id, secret_encrypted, enabled_at, last_verified_step, failed_attempts, locked_until, created_at, updated_at
 `
 
 type UpsertPlatformUserMfaTotpSecretParams struct {
@@ -390,18 +419,7 @@ type UpsertPlatformUserMfaTotpSecretParams struct {
 }
 
 // Starting enrollment replaces whatever unconfirmed secret was there.
-func (q *Queries) UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) (PlatformUserMfaTotp, error) {
-	row := q.db.QueryRowContext(ctx, UpsertPlatformUserMfaTotpSecret, arg.PlatformUserID, arg.SecretEncrypted)
-	var i PlatformUserMfaTotp
-	err := row.Scan(
-		&i.PlatformUserID,
-		&i.SecretEncrypted,
-		&i.EnabledAt,
-		&i.LastVerifiedStep,
-		&i.FailedAttempts,
-		&i.LockedUntil,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+func (q *Queries) UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) error {
+	_, err := q.db.ExecContext(ctx, UpsertPlatformUserMfaTotpSecret, arg.PlatformUserID, arg.SecretEncrypted)
+	return err
 }

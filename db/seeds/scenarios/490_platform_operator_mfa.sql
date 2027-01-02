@@ -59,6 +59,16 @@ WHERE platform_user_id IN (
     SELECT id FROM platform_users WHERE public_id IN ('MfaoPFUSAAA1', 'MfsoPFUSAAA1')
 );
 
+DELETE FROM platform_user_webauthn_credentials
+WHERE platform_user_id IN (
+    SELECT id FROM platform_users WHERE public_id IN ('MfaoPFUSAAA1', 'MfsoPFUSAAA1')
+);
+
+DELETE FROM platform_user_mfa_lockouts
+WHERE platform_user_id IN (
+    SELECT id FROM platform_users WHERE public_id IN ('MfaoPFUSAAA1', 'MfsoPFUSAAA1')
+);
+
 DELETE FROM platform_user_mfa_totp
 WHERE platform_user_id IN (
     SELECT id FROM platform_users WHERE public_id IN ('MfaoPFUSAAA1', 'MfsoPFUSAAA1')

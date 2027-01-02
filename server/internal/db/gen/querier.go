@@ -304,6 +304,11 @@ type Querier interface {
 	// list page: the badge needs the whole queue, and a page bounded by a limit
 	// cannot report it.
 	CountPendingEpisodeCommentsForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
+	// Every RP ID. A passkey registered while the Platform Console was served on
+	// another host is no factor now, but becomes one again if the console moves
+	// back, and the recovery codes have to still be there when it does.
+	CountPlatformUserWebauthnCredentials(ctx context.Context, platformUserID uuid.UUID) (int64, error)
+	CountPlatformUserWebauthnCredentialsForRPID(ctx context.Context, arg CountPlatformUserWebauthnCredentialsForRPIDParams) (int64, error)
 	// Count the platform administrators. Zero means the platform has not been
 	// set up yet.
 	CountPlatformUsers(ctx context.Context) (int32, error)
@@ -592,6 +597,12 @@ type Querier interface {
 	CreatePlatformUserMfaRecoveryCode(ctx context.Context, arg CreatePlatformUserMfaRecoveryCodeParams) error
 	CreatePlatformUserPasswordResetToken(ctx context.Context, arg CreatePlatformUserPasswordResetTokenParams) (PlatformUserPasswordResetToken, error)
 	CreatePlatformUserRole(ctx context.Context, arg CreatePlatformUserRoleParams) (PlatformUserRole, error)
+	// Platform operator passkeys: the WebAuthn credentials and ceremonies of the
+	// Platform Console. The statements mirror the tenant side's in
+	// user_webauthn_credential.sql and user_webauthn_ceremony.sql, which say why
+	// each is shaped as it is, keyed by platform_user_id instead of a tenant's
+	// user_id.
+	CreatePlatformUserWebauthnCredential(ctx context.Context, arg CreatePlatformUserWebauthnCredentialParams) (PlatformUserWebauthnCredential, error)
 	CreatePromotionCode(ctx context.Context, arg CreatePromotionCodeParams) (uuid.UUID, error)
 	// Records that a purchase redeemed a code. A purchase redeems once, so the
 	// redelivery of the notification that recorded it writes nothing.
@@ -936,6 +947,11 @@ type Querier interface {
 	DeletePlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) error
 	DeletePlatformUserPasswordResetTokensByUserID(ctx context.Context, platformUserID uuid.UUID) error
 	DeletePlatformUserRolesByPlatformUserID(ctx context.Context, platformUserID uuid.UUID) error
+	DeletePlatformUserWebauthnCredential(ctx context.Context, id uuid.UUID) (int64, error)
+	// Every RP ID, not only the one the Platform Console is served on now: a
+	// passkey registered on another host would sign its operator in again once the
+	// console moved back.
+	DeletePlatformUserWebauthnCredentials(ctx context.Context, platformUserID uuid.UUID) (int64, error)
 	// Deletes a code softly: the purchases it discounted and its redemptions keep
 	// naming it, and its name is free for another code.
 	DeletePromotionCode(ctx context.Context, arg DeletePromotionCodeParams) error
@@ -1012,6 +1028,9 @@ type Querier interface {
 	DeleteTenantReader(ctx context.Context, arg DeleteTenantReaderParams) (DeleteTenantReaderRow, error)
 	DeleteTenantUserRolesByUserID(ctx context.Context, arg DeleteTenantUserRolesByUserIDParams) error
 	DeleteTenantWebhookEndpoint(ctx context.Context, arg DeleteTenantWebhookEndpointParams) (int64, error)
+	// An authenticator set up and never confirmed. One that has been confirmed is
+	// left alone.
+	DeleteUnconfirmedPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) error
 	// A confirmed authenticator is a factor and stays; an unconfirmed one is only
 	// an enrollment someone started.
 	DeleteUnconfirmedUserMfaTotp(ctx context.Context, arg DeleteUnconfirmedUserMfaTotpParams) error
@@ -1086,6 +1105,10 @@ type Querier interface {
 	// the second updates nothing. Affecting no row is therefore an enrollment
 	// another request has already confirmed.
 	EnablePlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (int64, error)
+	// Lets a passkey sign its operator in alone, for a request that has the
+	// password proven as well, for as long as the operator stays at the
+	// credentials_version the password was proven at.
+	EnablePlatformUserWebauthnCredentialSignIn(ctx context.Context, arg EnablePlatformUserWebauthnCredentialSignInParams) (int64, error)
 	// last_verified_step is left alone: the code that confirmed the enrollment
 	// was accepted through the same path a login code is, which stored it.
 	//
@@ -1627,14 +1650,18 @@ type Querier interface {
 	GetPlatformUserEmailChangeTokenByHash(ctx context.Context, currentEmailTokenHash string) (GetPlatformUserEmailChangeTokenByHashRow, error)
 	GetPlatformUserEmailChangeTokenByID(ctx context.Context, id uuid.UUID) (PlatformUserEmailChangeToken, error)
 	GetPlatformUserIdentityByProviderSubject(ctx context.Context, arg GetPlatformUserIdentityByProviderSubjectParams) (PlatformUserIdentity, error)
+	GetPlatformUserMfaLockout(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaLockout, error)
 	// Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
-	// keyed by platform_user_id instead of a tenant's user_id, except in where the
-	// refused attempts and the lock are kept: on the authenticator's row in
-	// platform_user_mfa_totp, since an operator has no other factor to count
-	// toward them, and not in a table of their own as user_mfa_lockouts is.
-	// Deleting the authenticator therefore deletes the lock with it.
-	GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaTotp, error)
+	// keyed by platform_user_id instead of a tenant's user_id. The passkeys are in
+	// platform_user_webauthn.sql.
+	// The columns are named so that no process of this release reads
+	// failed_attempts and locked_until, which platform_user_mfa_lockouts replaces
+	// and the release after this one can then drop.
+	GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (GetPlatformUserMfaTotpRow, error)
 	GetPlatformUserPasswordResetTokenByHash(ctx context.Context, tokenHash string) (PlatformUserPasswordResetToken, error)
+	GetPlatformUserWebauthnCredentialByPublicID(ctx context.Context, arg GetPlatformUserWebauthnCredentialByPublicIDParams) (PlatformUserWebauthnCredential, error)
+	// The credential a discoverable assertion names, before any operator is known.
+	GetPlatformUserWebauthnCredentialForSignIn(ctx context.Context, arg GetPlatformUserWebauthnCredentialForSignInParams) (PlatformUserWebauthnCredential, error)
 	// Returns no rows until the server has generated a key pair.
 	GetPlatformWebPushConfig(ctx context.Context) (PlatformWebpushConfig, error)
 	// GetPublishedEpisodeForTenant, previewed.
@@ -3482,6 +3509,7 @@ type Querier interface {
 	ListPlatformOperatorsDesc(ctx context.Context, arg ListPlatformOperatorsDescParams) ([]ListPlatformOperatorsDescRow, error)
 	ListPlatformUserIdentities(ctx context.Context, platformUserID uuid.UUID) ([]PlatformUserIdentity, error)
 	ListPlatformUserRoles(ctx context.Context, platformUserID uuid.UUID) ([]string, error)
+	ListPlatformUserWebauthnCredentialsForRPID(ctx context.Context, arg ListPlatformUserWebauthnCredentialsForRPIDParams) ([]PlatformUserWebauthnCredential, error)
 	// ListPublishedEpisodeAccessInSeries, previewed.
 	ListPreviewedEpisodeAccessInSeries(ctx context.Context, arg ListPreviewedEpisodeAccessInSeriesParams) ([]ListPreviewedEpisodeAccessInSeriesRow, error)
 	// ListPublishedEpisodeNeighborsForTenant, previewed.
@@ -4700,6 +4728,9 @@ type Querier interface {
 	// Reads the row for update, so the revision a save compares against cannot
 	// change between the comparison and the write.
 	LockPlatformSearchConfig(ctx context.Context) (PlatformSearchConfig, error)
+	// Serialises the begins of the sign-ins one origin makes to the Platform
+	// Console for the rest of the transaction.
+	LockPlatformSignInCeremonies(ctx context.Context, sourceDigest []byte) error
 	// Reads the row for update, so the revision a save compares against, and the
 	// stored secrets it carries forward, cannot change before the write.
 	LockPlatformSignInConfig(ctx context.Context) (PlatformSignInConfig, error)
@@ -4711,16 +4742,20 @@ type Querier interface {
 	// or skips it until the notice the completion writes keeps it.
 	LockPlatformUserEmailChangeToken(ctx context.Context, id uuid.UUID) (LockPlatformUserEmailChangeTokenRow, error)
 	// Serialises, for the rest of the transaction, every change to an operator's
-	// authenticator and to the recovery codes that stand in for it, as
-	// LockUserMfaFactors does for tenant staff: a regeneration that checked the
-	// authenticator is still there would otherwise hand out codes a concurrent
-	// removal has just left with nothing to stand in for. The authenticator has no
-	// row to lock before it is enrolled, so the lock is taken on the operator's
-	// identity instead.
+	// second factors and to the recovery codes that stand in for them, as
+	// LockUserMfaFactors does for tenant staff: a regeneration that checked a
+	// factor is still there would otherwise hand out codes a concurrent removal
+	// has just left with nothing to stand in for. The first factor has no row to
+	// lock before it is added, so the lock is taken on the operator's identity
+	// instead.
 	LockPlatformUserMfaFactors(ctx context.Context, platformUserID uuid.UUID) error
 	// Serializes the password reset requests for one operator for the rest of the
 	// transaction, so two of them cannot each leave a live link behind.
 	LockPlatformUserPasswordReset(ctx context.Context, platformUserID uuid.UUID) error
+	// Serialises the begins of one operator's ceremonies of one kind for the rest
+	// of the transaction, so StartPlatformUserWebauthnCeremony counts the ones
+	// there are.
+	LockPlatformUserWebauthnCeremonies(ctx context.Context, arg LockPlatformUserWebauthnCeremoniesParams) error
 	// Reads the row for update, so the revision a save compares against cannot
 	// change between the comparison and the write.
 	LockPlatformWebPushConfig(ctx context.Context) (PlatformWebpushConfig, error)
@@ -5128,6 +5163,9 @@ type Querier interface {
 	// this WHERE against the row the first one committed, so the second updates
 	// nothing. Affecting no row is therefore a reused code, not a missing operator.
 	MarkPlatformUserMfaTotpVerified(ctx context.Context, arg MarkPlatformUserMfaTotpVerifiedParams) (int64, error)
+	// Affecting no row is a counter that did not move forward: the predicate is
+	// the clone check between two assertions that both read the older counter.
+	MarkPlatformUserWebauthnCredentialUsed(ctx context.Context, arg MarkPlatformUserWebauthnCredentialUsedParams) (int64, error)
 	// Inserts the first completed read only after checking publication and body
 	// access in the same statement. A duplicate returns the preserved read_at.
 	//
@@ -5562,9 +5600,9 @@ type Querier interface {
 	// Records why the build of a revision failed, unless a save has moved the
 	// revision on since, which leaves the failure about nothing.
 	RecordPlatformSearchBuildFailure(ctx context.Context, arg RecordPlatformSearchBuildFailureParams) (int64, error)
-	// Reaching the threshold starts the lock and puts the counter back to zero,
-	// so the attempt after a lock expires is not immediately the fifth again.
-	RecordPlatformUserMfaTotpFailure(ctx context.Context, arg RecordPlatformUserMfaTotpFailureParams) (PlatformUserMfaTotp, error)
+	// One refused code or assertion, whichever second factor it was for, as
+	// RecordUserMfaFailure counts tenant staff's.
+	RecordPlatformUserMfaFailure(ctx context.Context, arg RecordPlatformUserMfaFailureParams) (PlatformUserMfaLockout, error)
 	// Signing out twice with the same token records it once.
 	RecordPlatformUserSessionSignedOut(ctx context.Context, arg RecordPlatformUserSessionSignedOutParams) error
 	// A terminal event can come before a retry of the checkout request or the
@@ -5709,6 +5747,7 @@ type Querier interface {
 	ReleaseUnappliedDispute(ctx context.Context, arg ReleaseUnappliedDisputeParams) error
 	ReleaseUnappliedRefund(ctx context.Context, arg ReleaseUnappliedRefundParams) error
 	ReleaseUnappliedStoreRefund(ctx context.Context, arg ReleaseUnappliedStoreRefundParams) error
+	RenamePlatformUserWebauthnCredential(ctx context.Context, arg RenamePlatformUserWebauthnCredentialParams) (PlatformUserWebauthnCredential, error)
 	RenameUserWebauthnCredential(ctx context.Context, arg RenameUserWebauthnCredentialParams) (UserWebauthnCredential, error)
 	// An episode edited after it was approved is no longer what was approved, so
 	// the edit takes the approval back and opens a round in the editor's name. It
@@ -5762,9 +5801,8 @@ type Querier interface {
 	// Counts one attempt at a code before the code is checked, unless the
 	// operator is locked, as ReserveUserMfaAttempt does for tenant staff: the
 	// read of the lock and the count are one statement, so no more than the limit
-	// can pass it before the lock starts. Returning no row is a locked operator,
-	// or one without an authenticator to count on.
-	ReservePlatformUserMfaTotpAttempt(ctx context.Context, arg ReservePlatformUserMfaTotpAttemptParams) (PlatformUserMfaTotp, error)
+	// can pass it before the lock starts. Returning no row is a locked operator.
+	ReservePlatformUserMfaAttempt(ctx context.Context, arg ReservePlatformUserMfaAttemptParams) (PlatformUserMfaLockout, error)
 	// Counts one attempt at a code before the code is checked, unless the account
 	// is locked, so that the read of the lock and the count are one statement.
 	// Two statements would let every request that read the lock before the fifth
@@ -5777,9 +5815,8 @@ type Querier interface {
 	// moves them.
 	ReserveUserMfaAttempt(ctx context.Context, arg ReserveUserMfaAttemptParams) (UserMfaLockout, error)
 	// A second factor that checked out clears the count, and so does starting an
-	// enrollment, so a stalled attempt never blocks the next one. No other
-	// statement clears it while the authenticator stays.
-	ResetPlatformUserMfaTotpFailures(ctx context.Context, platformUserID uuid.UUID) error
+	// enrollment, so a stalled attempt never blocks the next one.
+	ResetPlatformUserMfaFailures(ctx context.Context, platformUserID uuid.UUID) error
 	// A second factor that checked out clears the count, and so does starting an
 	// enrollment, so a stalled attempt never blocks the next one.
 	ResetUserMfaFailures(ctx context.Context, arg ResetUserMfaFailuresParams) error
@@ -5936,11 +5973,15 @@ type Querier interface {
 	// Answers whether a nonce was spent already, without spending it, so a replay
 	// can be refused before anything is charged for the request.
 	SignInNonceIsSpent(ctx context.Context, arg SignInNonceIsSpentParams) (bool, error)
+	SpendPlatformSignInCeremony(ctx context.Context, challenge string) (PlatformUserWebauthnCeremony, error)
 	// Records a nonce as spent until the verifier stops accepting the token it
 	// came with. No row is inserted when the nonce was spent already, which is a
 	// replay. The expired nonces are dropped in the same statement, so the table
 	// holds only what can still be replayed.
 	SpendPlatformSignInNonce(ctx context.Context, arg SpendPlatformSignInNonceParams) (int64, error)
+	// The DELETE is the claim on the ceremony: only the finish whose delete returns
+	// the row may verify against it, and a refused response has spent it too.
+	SpendPlatformUserWebauthnCeremony(ctx context.Context, arg SpendPlatformUserWebauthnCeremonyParams) (PlatformUserWebauthnCeremony, error)
 	// The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
 	// account's: only the finish whose delete returns the row verifies against it.
 	SpendSignInCeremony(ctx context.Context, arg SpendSignInCeremonyParams) (UserWebauthnCeremony, error)
@@ -5955,6 +5996,16 @@ type Querier interface {
 	// may verify against it. A ceremony is spent whatever the verification then
 	// answers, so a refused response cannot be retried against the same challenge.
 	SpendUserWebauthnCeremony(ctx context.Context, arg SpendUserWebauthnCeremonyParams) (UserWebauthnCeremony, error)
+	// A sign-in with a passkey alone names no operator when it begins, so what
+	// bounds the rows a caller who keeps calling the begin can leave is the origin
+	// it calls from: beginning one drops all but the newest that, with this one,
+	// make up max_open of the ceremonies source_digest names, and every sign-in
+	// that expired unfinished. The caller holds LockPlatformSignInCeremonies.
+	StartPlatformSignInCeremony(ctx context.Context, arg StartPlatformSignInCeremonyParams) error
+	// Beginning a ceremony drops the operator's expired ones of the same kind and
+	// all but the newest that, with this one, make up max_open. The caller holds
+	// LockPlatformUserWebauthnCeremonies.
+	StartPlatformUserWebauthnCeremony(ctx context.Context, arg StartPlatformUserWebauthnCeremonyParams) error
 	// A sign-in with a passkey alone names no account when it begins: the
 	// authenticator picks a discoverable credential, and the credential names the
 	// account. The row is therefore the tenant's rather than an account's, and what
@@ -6257,7 +6308,7 @@ type Querier interface {
 	// Writes one locale's name. A locale the genre has no name in yet gets one.
 	UpsertGenreTranslation(ctx context.Context, arg UpsertGenreTranslationParams) error
 	// Starting enrollment replaces whatever unconfirmed secret was there.
-	UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) (PlatformUserMfaTotp, error)
+	UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) error
 	UpsertSeriesFreeAfterSettings(ctx context.Context, arg UpsertSeriesFreeAfterSettingsParams) (UpsertSeriesFreeAfterSettingsRow, error)
 	// The translations of a series, one per locale, as the console writes them.
 	// What a reader is shown is picked by series_translation_for in the reads

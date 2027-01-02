@@ -9,6 +9,7 @@ import (
 
 	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/imageserver"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -194,6 +195,45 @@ func TestServerRefusesAnImageCacheTTLItCannotUse(t *testing.T) {
 	var startup *startupError
 	if errors.As(err, &startup) && startup.msg == "failed to load config" && strings.Contains(err.Error(), imageserver.CacheTTLEnv) {
 		t.Fatalf("loadServerConfig(platform) error = %v, want the variable left unread", err)
+	}
+}
+
+// The Platform Console's address turns its operators' passkeys on where the
+// platform API is served. Without it, or with a host no passkey can be bound
+// to, the server starts with them off and has the reason to log; an address
+// that is no URL stops it, and no other role reads it.
+func TestServerReadsThePlatformConsoleAddressForOperatorPasskeys(t *testing.T) {
+	for _, tc := range []struct {
+		name, value, wantRPID, wantOff string
+	}{
+		{name: "a host", value: "https://Platform.Example.com:8443/", wantRPID: "platform.example.com"},
+		{name: "unset", wantOff: outbox.PlatformAppURLEnv + " is not set"},
+		{name: "an IP address", value: "http://192.0.2.10:3000", wantOff: outbox.PlatformAppURLEnv},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(outbox.PlatformAppURLEnv, tc.value)
+			passkeys, off, err := operatorPasskeysFromEnv()
+			if err != nil {
+				t.Fatalf("operatorPasskeysFromEnv: %v", err)
+			}
+			if tc.wantRPID == "" {
+				if passkeys != nil || !strings.Contains(off, tc.wantOff) {
+					t.Fatalf("passkeys = %+v, off = %q, want none and a reason naming %q", passkeys, off, tc.wantOff)
+				}
+				return
+			}
+			if passkeys == nil || passkeys.ID != tc.wantRPID || off != "" {
+				t.Fatalf("passkeys = %+v, off = %q, want RP ID %s", passkeys, off, tc.wantRPID)
+			}
+		})
+	}
+
+	t.Setenv(outbox.PlatformAppURLEnv, "platform.example.com")
+	if _, err := loadServerConfig(serverRoles{platform: true}); err == nil || !strings.Contains(err.Error(), outbox.PlatformAppURLEnv) {
+		t.Fatalf("loadServerConfig(platform) error = %v, want the variable named", err)
+	}
+	if _, err := loadServerConfig(serverRoles{storefront: true}); err != nil && strings.Contains(err.Error(), outbox.PlatformAppURLEnv) {
+		t.Fatalf("loadServerConfig(storefront) error = %v, want the variable left unread", err)
 	}
 }
 

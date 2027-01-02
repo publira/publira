@@ -44,6 +44,8 @@ func TestDBRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	// and one still open stays.
 	expiredCeremony := insertWebauthnCeremony(t, pg.DB, tenant.ID, admin.ID, cutoff.Add(-time.Minute))
 	openCeremony := insertWebauthnCeremony(t, pg.DB, otherTenant.ID, otherAdmin.ID, cutoff)
+	expiredOperatorCeremony := insertOperatorWebauthnCeremony(t, pg.DB, operator.ID, cutoff.Add(-time.Minute))
+	openOperatorCeremony := insertOperatorWebauthnCeremony(t, pg.DB, operator.ID, cutoff)
 	// So does a signed-out session whose token has expired, on either side,
 	// and one whose token has not stays.
 	expiredSessions := []uuid.UUID{
@@ -64,30 +66,30 @@ func TestDBRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dry run: %v", err)
 	}
-	if want := (Result{RowCount: 8, DryRun: true}); dry != want {
+	if want := (Result{RowCount: 9, DryRun: true}); dry != want {
 		t.Fatalf("dry run result = %+v, want %+v", dry, want)
 	}
-	if got := countUsedChallenges(t, pg.DB); got != 14 {
-		t.Fatalf("rows after dry run = %d, want 14", got)
+	if got := countUsedChallenges(t, pg.DB); got != 16 {
+		t.Fatalf("rows after dry run = %d, want 16", got)
 	}
 
 	// ChunkSize below the candidate count forces the loop to iterate: two
 	// chunks drain the tenant table's three rows, two more the operator
 	// table's two, the second of which finds the end, one each the single
-	// rows of the ceremonies and of the two signed-out session tables, and one
+	// rows of the two ceremony and the two signed-out session tables, and one
 	// each probes the five empty one-time link tables.
 	result, err := purger.Run(context.Background(), Options{Cutoff: cutoff, ChunkSize: 2})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if want := (Result{RowCount: 8, ChunkCount: 12}); result != want {
+	if want := (Result{RowCount: 9, ChunkCount: 13}); result != want {
 		t.Fatalf("result = %+v, want %+v", result, want)
 	}
-	if webauthnCeremonyExists(t, pg.DB, expiredCeremony) {
-		t.Fatal("the expired passkey ceremony survived the purge")
+	if webauthnCeremonyExists(t, pg.DB, expiredCeremony) || webauthnCeremonyExists(t, pg.DB, expiredOperatorCeremony) {
+		t.Fatal("an expired passkey ceremony survived the purge")
 	}
-	if !webauthnCeremonyExists(t, pg.DB, openCeremony) {
-		t.Fatal("the open passkey ceremony was purged")
+	if !webauthnCeremonyExists(t, pg.DB, openCeremony) || !webauthnCeremonyExists(t, pg.DB, openOperatorCeremony) {
+		t.Fatal("an open passkey ceremony was purged")
 	}
 	for _, jti := range expired {
 		if usedChallengeExists(t, pg.DB, jti) {
@@ -116,7 +118,7 @@ func TestDBRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second Run: %v", err)
 	}
-	if want := (Result{ChunkCount: 10}); again != want {
+	if want := (Result{ChunkCount: 11}); again != want {
 		t.Fatalf("second result = %+v, want %+v", again, want)
 	}
 }
@@ -380,6 +382,7 @@ func countUsedChallenges(t *testing.T, db *sql.DB) int64 {
 		SELECT (SELECT count(*) FROM user_mfa_used_challenges)
 			+ (SELECT count(*) FROM platform_user_mfa_used_challenges)
 			+ (SELECT count(*) FROM user_webauthn_ceremonies)
+			+ (SELECT count(*) FROM platform_user_webauthn_ceremonies)
 			+ (SELECT count(*) FROM user_signed_out_sessions)
 			+ (SELECT count(*) FROM platform_user_signed_out_sessions)
 	`).Scan(&count); err != nil {
@@ -417,6 +420,21 @@ func insertWebauthnCeremony(t *testing.T, db *sql.DB, tenantID, userID uuid.UUID
 	return challenge
 }
 
+func insertOperatorWebauthnCeremony(t *testing.T, db *sql.DB, platformUserID uuid.UUID, expiresAt time.Time) string {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	challenge := uuid.Must(uuid.NewV7()).String()
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO platform_user_webauthn_ceremonies (challenge, platform_user_id, ceremony, rp_id, expires_at)
+		VALUES ($1, $2, 'authentication', 'platform.example.com', $3)
+	`, challenge, platformUserID, expiresAt); err != nil {
+		t.Fatalf("insert operator webauthn ceremony: %v", err)
+	}
+	return challenge
+}
+
 func webauthnCeremonyExists(t *testing.T, db *sql.DB, challenge string) bool {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -424,6 +442,7 @@ func webauthnCeremonyExists(t *testing.T, db *sql.DB, challenge string) bool {
 	var exists bool
 	if err := db.QueryRowContext(ctx, `
 		SELECT EXISTS (SELECT 1 FROM user_webauthn_ceremonies WHERE challenge = $1)
+			OR EXISTS (SELECT 1 FROM platform_user_webauthn_ceremonies WHERE challenge = $1)
 	`, challenge).Scan(&exists); err != nil {
 		t.Fatalf("look up webauthn ceremony: %v", err)
 	}

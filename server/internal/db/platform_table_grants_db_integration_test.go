@@ -103,8 +103,8 @@ func assertWritePrivileges(t *testing.T, ctx context.Context, conn *sql.DB, role
 // store each site's images and the tenant console's uploads are read from and
 // the orphan image sweep resolves, the search engine the storefront's search
 // answers from and the maintenance role builds the catalog index on, and the
-// spent operator MFA challenges, signed-out operator sessions, and operator
-// password reset and email change links it purges, the links by the columns
+// spent operator MFA challenges, unfinished operator passkey ceremonies,
+// signed-out operator sessions, and operator password reset and email change links it purges, the links by the columns
 // TestDBMaintenanceRoleReadsNoOperatorLinkSecretWhileItPurges holds it to. The
 // object store and the search engine hold their secret encrypted under keys the
 // database does not have.
@@ -121,7 +121,7 @@ func assertWritePrivileges(t *testing.T, ctx context.Context, conn *sql.DB, role
 var readablePlatformTables = map[string][]string{
 	"publira_public":        {"platform_config", "platform_policy_config", "platform_search_config", "platform_storage_config", "platform_webpush_config"},
 	"publira_admin":         {"platform_config", "platform_policy_config", "platform_retention_config", "platform_smtp_config", "platform_storage_config"},
-	"publira_content_stats": {"platform_audit_logs", "platform_config", "platform_notifications", "platform_retention_config", "platform_search_config", "platform_storage_config", "platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_roles", "platform_user_signed_out_sessions", "platform_users"},
+	"publira_content_stats": {"platform_audit_logs", "platform_config", "platform_notifications", "platform_retention_config", "platform_search_config", "platform_storage_config", "platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_roles", "platform_user_signed_out_sessions", "platform_user_webauthn_ceremonies", "platform_users"},
 }
 
 // insertablePlatformTables are, per role, the platform tables it adds rows to:
@@ -133,21 +133,21 @@ var insertablePlatformTables = map[string][]string{
 
 // purgeablePlatformTables are, per role, the platform tables it deletes from:
 // the spent MFA challenge purge drains the platform console's spent challenges,
-// signed-out sessions, and expired password reset and email change links on the
+// unfinished passkey ceremonies, signed-out sessions, and expired password reset and email change links on the
 // maintenance pool. Deleting a link only ends one that has already refused
 // itself, and the role reads nothing of it an attacker could sign in with.
 var purgeablePlatformTables = map[string][]string{
-	"publira_content_stats": {"platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_signed_out_sessions"},
+	"publira_content_stats": {"platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_signed_out_sessions", "platform_user_webauthn_ceremonies"},
 }
 
 // updatablePlatformTables are, per role, the platform tables it updates a
 // column of: the build of the catalog search index moves the serving search
 // engine and records a failed build, and the purges mark an MFA challenge
-// spent and a session signed out, and lock a link by a column nothing decides
-// by. TestDBOnlyTheBuildMovesTheServingSearchEngine holds the first to its
+// spent and a session signed out, and lock a passkey ceremony and a link by the
+// time each was written, which lets nobody in. TestDBOnlyTheBuildMovesTheServingSearchEngine holds the first to its
 // columns, TestDBMaintenanceRoleReadsNoOperatorLinkSecretWhileItPurges the links.
 var updatablePlatformTables = map[string][]string{
-	"publira_content_stats": {"platform_search_config", "platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_signed_out_sessions"},
+	"publira_content_stats": {"platform_search_config", "platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_signed_out_sessions", "platform_user_webauthn_ceremonies"},
 }
 
 // The storefront and the tenant console reach the database as publira_public and

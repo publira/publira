@@ -317,8 +317,9 @@ export PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL="${PUBLIRA_GOOGLE_PLAY_API_URL}/certs"
 # port, never inherited.
 export PUBLIRA_GOOGLE_TAG_GATEWAY_URL="http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}"
 
-# Where the platform console auth mail points. The worker builds those links, so
-# without this they would name the dev stack's port instead of this run's.
+# Where the platform console auth mail points, and the host operators' passkeys
+# are bound to. Without this the worker's links would name the dev stack's port
+# instead of this run's, and the server would offer no passkeys.
 export PUBLIRA_PLATFORM_APP_URL="${PUBLIRA_E2E_WEB_PLATFORM_BASE_URL}"
 
 # This edge serves plain HTTP.

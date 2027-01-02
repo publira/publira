@@ -74,6 +74,59 @@ func (MfaChallengeKind) EnumDescriptor() ([]byte, []int) {
 	return file_publira_types_v1_auth_proto_rawDescGZIP(), []int{0}
 }
 
+// A kind of second factor an account of a console can hold.
+type MfaMethod int32
+
+const (
+	MfaMethod_MFA_METHOD_UNSPECIFIED MfaMethod = 0
+	// A confirmed TOTP authenticator, answered with a code from it.
+	MfaMethod_MFA_METHOD_TOTP MfaMethod = 1
+	// A passkey or security key registered for the console's relying party,
+	// answered through FinishPasskeyVerification.
+	MfaMethod_MFA_METHOD_PASSKEY MfaMethod = 2
+)
+
+// Enum value maps for MfaMethod.
+var (
+	MfaMethod_name = map[int32]string{
+		0: "MFA_METHOD_UNSPECIFIED",
+		1: "MFA_METHOD_TOTP",
+		2: "MFA_METHOD_PASSKEY",
+	}
+	MfaMethod_value = map[string]int32{
+		"MFA_METHOD_UNSPECIFIED": 0,
+		"MFA_METHOD_TOTP":        1,
+		"MFA_METHOD_PASSKEY":     2,
+	}
+)
+
+func (x MfaMethod) Enum() *MfaMethod {
+	p := new(MfaMethod)
+	*p = x
+	return p
+}
+
+func (x MfaMethod) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MfaMethod) Descriptor() protoreflect.EnumDescriptor {
+	return file_publira_types_v1_auth_proto_enumTypes[1].Descriptor()
+}
+
+func (MfaMethod) Type() protoreflect.EnumType {
+	return &file_publira_types_v1_auth_proto_enumTypes[1]
+}
+
+func (x MfaMethod) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MfaMethod.Descriptor instead.
+func (MfaMethod) EnumDescriptor() ([]byte, []int) {
+	return file_publira_types_v1_auth_proto_rawDescGZIP(), []int{1}
+}
+
 // A provider an account signs in to a console with. A reader's sign-in to the
 // storefront takes publira.v1.IdentityProvider instead, which numbers its
 // providers differently.
@@ -112,11 +165,11 @@ func (x IdentityProvider) String() string {
 }
 
 func (IdentityProvider) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_auth_proto_enumTypes[1].Descriptor()
+	return file_publira_types_v1_auth_proto_enumTypes[2].Descriptor()
 }
 
 func (IdentityProvider) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_auth_proto_enumTypes[1]
+	return &file_publira_types_v1_auth_proto_enumTypes[2]
 }
 
 func (x IdentityProvider) Number() protoreflect.EnumNumber {
@@ -125,7 +178,7 @@ func (x IdentityProvider) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use IdentityProvider.Descriptor instead.
 func (IdentityProvider) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_auth_proto_rawDescGZIP(), []int{1}
+	return file_publira_types_v1_auth_proto_rawDescGZIP(), []int{2}
 }
 
 var File_publira_types_v1_auth_proto protoreflect.FileDescriptor
@@ -136,7 +189,11 @@ const file_publira_types_v1_auth_proto_rawDesc = "" +
 	"\x10MfaChallengeKind\x12\"\n" +
 	"\x1eMFA_CHALLENGE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19MFA_CHALLENGE_KIND_VERIFY\x10\x01\x12\x1d\n" +
-	"\x19MFA_CHALLENGE_KIND_ENROLL\x10\x02*t\n" +
+	"\x19MFA_CHALLENGE_KIND_ENROLL\x10\x02*T\n" +
+	"\tMfaMethod\x12\x1a\n" +
+	"\x16MFA_METHOD_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fMFA_METHOD_TOTP\x10\x01\x12\x16\n" +
+	"\x12MFA_METHOD_PASSKEY\x10\x02*t\n" +
 	"\x10IdentityProvider\x12!\n" +
 	"\x1dIDENTITY_PROVIDER_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18IDENTITY_PROVIDER_GOOGLE\x10\x01\x12\x1f\n" +
@@ -154,10 +211,11 @@ func file_publira_types_v1_auth_proto_rawDescGZIP() []byte {
 	return file_publira_types_v1_auth_proto_rawDescData
 }
 
-var file_publira_types_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_publira_types_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_publira_types_v1_auth_proto_goTypes = []any{
 	(MfaChallengeKind)(0), // 0: publira.types.v1.MfaChallengeKind
-	(IdentityProvider)(0), // 1: publira.types.v1.IdentityProvider
+	(MfaMethod)(0),        // 1: publira.types.v1.MfaMethod
+	(IdentityProvider)(0), // 2: publira.types.v1.IdentityProvider
 }
 var file_publira_types_v1_auth_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -177,7 +235,7 @@ func file_publira_types_v1_auth_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_types_v1_auth_proto_rawDesc), len(file_publira_types_v1_auth_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

@@ -33,32 +33,33 @@ const operatorIdentityActionName = (action: string) => {
   }
 };
 
-/** An action on an operator. */
-const operatorActionName = (action: string) => {
+/** An action on the second factors an operator signs in with. */
+const operatorMfaActionName = (action: string) => {
   switch (action) {
-    case "operator_created": {
-      return <Message message="platform.audit.actions.operator_created" />;
-    }
-
-    // Entries written before deactivating was recorded under its own name
-    // still carry operator_deleted.
-    case "operator_deactivated":
-    case "operator_deleted": {
-      return <Message message="platform.audit.actions.operator_deactivated" />;
-    }
-
-    case "operator_email_changed": {
-      return (
-        <Message message="platform.audit.actions.operator_email_changed" />
-      );
-    }
-
     case "operator_mfa_disabled": {
       return <Message message="platform.audit.actions.operator_mfa_disabled" />;
     }
 
     case "operator_mfa_enrolled": {
       return <Message message="platform.audit.actions.operator_mfa_enrolled" />;
+    }
+
+    case "operator_mfa_passkey_registered": {
+      return (
+        <Message message="platform.audit.actions.operator_mfa_passkey_registered" />
+      );
+    }
+
+    case "operator_mfa_passkey_removed": {
+      return (
+        <Message message="platform.audit.actions.operator_mfa_passkey_removed" />
+      );
+    }
+
+    case "operator_mfa_passkey_renamed": {
+      return (
+        <Message message="platform.audit.actions.operator_mfa_passkey_renamed" />
+      );
     }
 
     case "operator_mfa_recovery_code_used": {
@@ -79,6 +80,44 @@ const operatorActionName = (action: string) => {
 
     case "operator_mfa_verified": {
       return <Message message="platform.audit.actions.operator_mfa_verified" />;
+    }
+
+    case "operator_passkey_signed_in": {
+      return (
+        <Message message="platform.audit.actions.operator_passkey_signed_in" />
+      );
+    }
+
+    case "operator_passkey_sign_in_enabled": {
+      return (
+        <Message message="platform.audit.actions.operator_passkey_sign_in_enabled" />
+      );
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
+
+/** An action on an operator. */
+const operatorActionName = (action: string) => {
+  switch (action) {
+    case "operator_created": {
+      return <Message message="platform.audit.actions.operator_created" />;
+    }
+
+    // Entries written before deactivating was recorded under its own name
+    // still carry operator_deleted.
+    case "operator_deactivated":
+    case "operator_deleted": {
+      return <Message message="platform.audit.actions.operator_deactivated" />;
+    }
+
+    case "operator_email_changed": {
+      return (
+        <Message message="platform.audit.actions.operator_email_changed" />
+      );
     }
 
     case "operator_password_changed": {
@@ -344,6 +383,7 @@ export const AuditActionName = ({ action }: { action: string }) => {
   return (
     auditLogActionName(normalized) ??
     operatorIdentityActionName(normalized) ??
+    operatorMfaActionName(normalized) ??
     operatorActionName(normalized) ??
     platformActionName(normalized) ??
     tenantActionName(normalized) ??

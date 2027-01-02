@@ -25,6 +25,7 @@ import (
 	"github.com/publira/publira/server/internal/imageserver"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/platformpolicy"
@@ -45,6 +46,7 @@ import (
 	"github.com/publira/publira/server/internal/storagesettings"
 	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/tenantorigin"
+	"github.com/publira/publira/server/internal/tenantwebauthn"
 )
 
 const (
@@ -142,6 +144,25 @@ func buildServer(deps shared, roles serverRoles) (half, error) {
 	}, nil
 }
 
+// operatorPasskeysFromEnv reads the address the Platform Console is opened at,
+// which its operators' passkeys are bound to. An install that has not named it
+// to the server, or opens its console at an address no passkey can be bound to,
+// runs without them, and off says why.
+func operatorPasskeysFromEnv() (passkeys *tenantwebauthn.RelyingParty, off string, err error) {
+	origin, set, err := outbox.PlatformAppURLFromEnv()
+	if err != nil {
+		return nil, "", err
+	}
+	if !set {
+		return nil, outbox.PlatformAppURLEnv + " is not set", nil
+	}
+	passkeys, err = tenantwebauthn.PlatformConsole(origin)
+	if err != nil {
+		return nil, fmt.Sprintf("no passkey can be bound to the host of %s: %v", outbox.PlatformAppURLEnv, err), nil
+	}
+	return passkeys, "", nil
+}
+
 // assembledServer is what the server serves on pools, before it is given a
 // listener.
 type assembledServer struct {
@@ -154,11 +175,16 @@ type assembledServer struct {
 type serverConfig struct {
 	// tenantURLScheme is the scheme the tenants' hosts are served on.
 	tenantURLScheme tenantorigin.Scheme
-	idTokens        signin.VerifierConfig
-	payments        *paymentprovider.Registry
-	stores          storeclients.Config
-	clientIPs       *clientip.Resolver
-	tokens          *auth.TokenManager
+	// operatorPasskeys is what the Platform Console's passkeys belong to, read
+	// where the platform API is served. Nil leaves them off, for the reason
+	// operatorPasskeysOff gives.
+	operatorPasskeys    *tenantwebauthn.RelyingParty
+	operatorPasskeysOff string
+	idTokens            signin.VerifierConfig
+	payments            *paymentprovider.Registry
+	stores              storeclients.Config
+	clientIPs           *clientip.Resolver
+	tokens              *auth.TokenManager
 	// smtpAllowed is where a tenant's SMTP server may be reached besides a
 	// public address, read where the tenant console's connection test is
 	// served.
@@ -199,6 +225,12 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 		return serverConfig{}, failed("failed to load config", err)
 	}
 	cfg.idTokens = idTokens
+	if roles.platform {
+		cfg.operatorPasskeys, cfg.operatorPasskeysOff, err = operatorPasskeysFromEnv()
+		if err != nil {
+			return serverConfig{}, failed("failed to load config", err)
+		}
+	}
 	// A purchase in the app is confirmed, and a store's notification read, by
 	// the public API alone.
 	if roles.storefront {
@@ -361,8 +393,11 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 	}
 
 	if pools.platform != nil {
+		if cfg.operatorPasskeys == nil {
+			logger.Warn("operators cannot register or sign in with passkeys", "reason", cfg.operatorPasskeysOff)
+		}
 		platformRecorder := auditlog.NewAsync(dbmodels.New(pools.platform), nil, logger)
-		served.platform = platformapi.NewWithAsyncRecorder(pools.platform, dbmodels.New(pools.platform), logger, encryptor, smtpTester, tokens, platformRecorder, serviceTokens.platform, login, mail, cfg.idTokens)
+		served.platform = platformapi.NewWithAsyncRecorder(pools.platform, dbmodels.New(pools.platform), logger, encryptor, smtpTester, tokens, platformRecorder, serviceTokens.platform, login, mail, cfg.idTokens, cfg.operatorPasskeys)
 		drain = append(drain, platformRecorder.Shutdown)
 	}
 

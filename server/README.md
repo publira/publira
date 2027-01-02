@@ -87,7 +87,7 @@ How a subsystem decides or records something is explained in the doc comment of 
 - `internal/contentstats`: the daily aggregates, the comment count among them
 - `internal/episodetext`: the text body an episode has in place of pages, what one may hold, how it is stored, and how much of it a reader who may not open it is shown
 - `internal/auth`: the token audiences, and the media tokens an image URL carries for a reader, a free body, a previewed episode, and a console preview, and the preview grants
-- `internal/mfaflow`, `internal/mfa`, and `internal/tenantwebauthn`: the second factor of the tenant consoles, the site, and the Platform Console, the challenge that stands in for a session until it is answered, and the console's passkeys
+- `internal/mfaflow`, `internal/mfa`, and `internal/tenantwebauthn`: the second factor of the tenant consoles, the site, and the Platform Console, the challenge that stands in for a session until it is answered, and the passkeys of each
 - `internal/credentialflow`: the email change, the password reset, and the signed-in password change of the site, the tenant console, and the Platform Console, with what each confirmation link answers
 - `internal/paymentprovider`: what a web payment provider declares and implements, and the events it turns its notifications into
 - `startNextCheckout` and `completeBrowserCheckout` in `api/publicapi`, and `db/query/payment_checkout.sql`: how a checkout is started, reused by a retry, started again once it has expired, and completed from the reader's browser
@@ -584,10 +584,10 @@ The pages an upload stored before the one that failed stay stored. A failure on 
 ## Platform Console URL
 
 - `PUBLIRA_PLATFORM_APP_URL`
-  - The base URL of the Platform Console that the worker builds the password reset and email change confirmation links from
+  - The base URL of the Platform Console. The worker builds the password reset and email change confirmation links from it, and the server binds operators' passkeys to its host
   - Example: `https://platform.example.com`
-  - Read once when the worker starts, where the `outbox` queue is hosted. A value that is not an absolute `http` or `https` URL stops it at startup
-  - When unset, `http://platform.localhost:3080` is used for local development, and the worker logs a warning at startup saying so
+  - Read once when the process starts: by the worker where the `outbox` queue is hosted, and by the server where the `platform` role is served. A value that is not an absolute `http` or `https` URL stops either at startup
+  - When unset, the worker uses `http://platform.localhost:3080`, for local development, and the server keeps operators' passkeys off. Each logs a warning at startup saying so
 
 ## Internal URLs for Next.js revalidation
 
@@ -887,7 +887,7 @@ Notes:
 
 ## Authentication (JWT access tokens)
 
-The API issues **HS256 JWT access tokens** from an email address and a password (`Login` / `Logout`), from an Apple, Google, or Microsoft ID token (`LoginWithIdToken`), or, on the storefront and the tenant console, from a passkey alone (`BeginPasskeyLogin` / `FinishPasskeyLogin`).  
+The API issues **HS256 JWT access tokens** from an email address and a password (`Login` / `Logout`), from an Apple, Google, or Microsoft ID token (`LoginWithIdToken`), or from a passkey alone (`BeginPasskeyLogin` / `FinishPasskeyLogin`).  
 Browser cookies are managed on the Next.js side as JWE with `jose`, and only `Authorization: Bearer <token>` is sent to the API.
 
 | Item | Value |
@@ -933,9 +933,9 @@ Operators sign in through clients of the platform's own, which a Super admin reg
 | Second factor | Asked for as at `Login`: an operator who holds one is answered with a `verify` challenge, and one without with an `enroll` challenge while the platform requires multi-factor authentication of operators. A caller says it can ask for the factor with `accepts_mfa_challenge`; one that does not, the console of the previous release, gets a session all the same, and the server logs a warning. `operator_identity_signed_in` is recorded when the session is issued, so a sign-in that stops at a challenge is recorded once the challenge is settled. A pending challenge ends when the provider account is unlinked, and not when the password sign-in is turned off |
 | The provider's own second factor | Not accepted in place of the console's unless a Super admin turns on `provider_mfa_accepted` of `UpdatePlatformSignInSettings`, which takes a registered client: turning it on with none, and removing the last one while it is on, are `failed_precondition` with the reason `PROVIDER_MFA_CLIENT_REQUIRED`. While it is on, a sign-in with a provider is issued a session without a challenge. An ID token does not say whether the provider asked for a second factor, so whoever turns it on vouches that the directory or the Workspace behind the client requires one |
 | Setup of a new operator | `CreateOperator` creates an account with neither a password nor a linked provider. The link mailed to it either sets a password (`ConfirmPasswordReset`) or links a provider account (`SetUpSignInWithIdToken`), and `VerifyPasswordResetToken` answers with `accepts_id_token` whether the second is open |
-| Links | `ListMyIdentities`, `LinkIdentity`, and `UnlinkIdentity`, one account of each provider. The last two ask for the operator's password, a code from their authenticator, or a fresh ID token of a linked account. An operator without a password keeps their last link |
-| Re-authentication | `Reauthenticate` takes a fresh ID token of a linked account in place of a password or a code |
-| Password sign-in | On unless a Super admin turns it off with `password_sign_in_disabled` of `UpdatePlatformSignInSettings`, which takes a registered client: turning it off with none, and removing the last one while it is off, are `failed_precondition` with the reason `SIGN_IN_CLIENT_REQUIRED`. While it is off, `Login` and a second-factor challenge it answered before are `failed_precondition` with the reason `PASSWORD_SIGN_IN_DISABLED`, the link mailed to a new operator takes a provider account alone, and an operator keeps their last link. Sessions carry on, and a password still confirms a change on one. `publiractl operator enable-password-sign-in` turns it back on |
+| Links | `ListMyIdentities`, `LinkIdentity`, and `UnlinkIdentity`, one account of each provider. The last two ask for the operator's password, a code from their authenticator, a passkey, or a fresh ID token of a linked account. An operator without a password keeps their last link |
+| Re-authentication | `Reauthenticate` takes a fresh ID token of a linked account in place of a password, a code, or a passkey |
+| Password sign-in | On unless a Super admin turns it off with `password_sign_in_disabled` of `UpdatePlatformSignInSettings`, which takes a registered client: turning it off with none, and removing the last one while it is off, are `failed_precondition` with the reason `SIGN_IN_CLIENT_REQUIRED`. While it is off, `Login`, a second-factor challenge it answered before, and the sign-in with a passkey are `failed_precondition` with the reason `PASSWORD_SIGN_IN_DISABLED`, the link mailed to a new operator takes a provider account alone, and an operator keeps their last link. Sessions carry on, and a password still confirms a change on one. `publiractl operator enable-password-sign-in` turns it back on |
 
 ### Sign in to the tenant console with a passkey
 
@@ -948,6 +948,18 @@ A member of staff registers passkeys with `AdminAuthService.BeginPasskeyRegistra
 | Which passkeys | One the account's current password has been given beside: at the sign-in that registered it, or at one it was the second step of (`user_webauthn_credentials.sign_in_credentials_version`). Any other, such as one just added from a session, one that has only been the second step of a sign-in with Google or Microsoft, or one added before the password changed, is a second factor only, and is `failed_precondition` with the reason `PASSKEY_SIGN_IN_NOT_ENABLED` until the next sign-in with the password and the passkey, which the audit log records as `admin_passkey_sign_in_enabled` |
 | Password sign-in turned off | The sign-in with a passkey is off with it |
 | Failed attempts | A refused assertion counts toward the second factors' lock of its account, and toward the sign-ins the platform policy lets one origin fail |
+
+### Sign in to the Platform Console with a passkey
+
+An operator registers passkeys with `PlatformAuthService.BeginPasskeyRegistration` / `FinishPasskeyRegistration`, answers the second step of a sign-in with one, and signs in with one alone, through RPCs of the same names as the tenant console's and under the same rules. What differs:
+
+| Item | Value |
+| --- | --- |
+| Relying party | The host of `PUBLIRA_PLATFORM_APP_URL` as the RP ID and its origin as the only one accepted, under the name the platform settings give the console. On a server started without the variable, every passkey RPC is `failed_precondition` with the reason `PASSKEYS_NOT_CONFIGURED`, and an operator who holds a passkey and no authenticator answers the second step with a recovery code |
+| Storage | `platform_user_webauthn_credentials` and `platform_user_webauthn_ceremonies`, apart from the tenants' tables, so a tenant console's passkey signs in no operator whatever host the two are served on |
+| Who signs in | The active operator with a role whom the passkey belongs to. The audit log records the sign-in as `operator_passkey_signed_in`, and the sign-in that first lets a passkey do it as `operator_passkey_sign_in_enabled` |
+| Re-authentication | `Reauthenticate`, `LinkIdentity`, and `UnlinkIdentity` take an assertion over a challenge of `BeginPasskeyConfirmation` in place of a password or a code |
+| Recovery | `publiractl operator reset-mfa` removes an operator's passkeys with the authenticator and the recovery codes |
 
 ### Passkeys on the storefront
 

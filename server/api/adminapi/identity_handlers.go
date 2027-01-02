@@ -296,7 +296,7 @@ func (s *adminServer) LoginWithIdToken(
 		return fail(err)
 	}
 	actor := mfaActor{Tenant: tenant, User: user, Role: role}
-	owed, methods := publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, []publiraadminv1.MfaMethod(nil)
+	owed, methods := publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, []publiratypesv1.MfaMethod(nil)
 	if !account.mfaAccepted {
 		if owed, methods, err = s.mfaChallengeKindFor(ctx, txq, tenant, user, role); err != nil {
 			return fail(err)

@@ -38,6 +38,7 @@ type operatorMfaEnv struct {
 	pg       *testutil.PostgresEnv
 	db       *sql.DB
 	operator testutil.PlatformOperator
+	api      *API
 	auth     publiraplatformv1connect.PlatformAuthServiceClient
 }
 
@@ -47,9 +48,11 @@ func newOperatorMfaEnv(t *testing.T) *operatorMfaEnv {
 	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), newTestEncryptor(t), nil, testutil.TokenManager(), nil, openMailGuard(), nil)
+	api.server.passkeys = operatorRelyingParty(t, operatorConsoleOrigin)
 	server := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(server.Close)
 	return &operatorMfaEnv{
+		api:      api,
 		server:   server,
 		pg:       pg,
 		db:       db,
@@ -360,8 +363,8 @@ func TestDBOperatorMfaForgetsFailuresOnAnAcceptedCodeAndANewEnrollment(t *testin
 	env := newOperatorMfaEnv(t)
 	assertFailures := func(step string, failed int, locked bool) {
 		t.Helper()
-		if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_totp WHERE platform_user_id = $1 AND failed_attempts = $2 AND (locked_until IS NOT NULL) = $3", env.operator.ID, failed, locked); got != 1 {
-			t.Fatalf("after %s: the authenticator does not hold failed_attempts = %d and locked = %t", step, failed, locked)
+		if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_lockouts WHERE platform_user_id = $1 AND failed_attempts = $2 AND (locked_until IS NOT NULL) = $3", env.operator.ID, failed, locked); got != 1 && (failed != 0 || locked || countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_lockouts WHERE platform_user_id = $1", env.operator.ID) != 0) {
+			t.Fatalf("after %s: the operator does not hold failed_attempts = %d and locked = %t", step, failed, locked)
 		}
 	}
 	start := func() {
@@ -455,8 +458,8 @@ func TestDBOperatorMfaChecksNoMoreConcurrentCodesThanTheLimit(t *testing.T) {
 	// Starting the lock put the counter back to zero, and an attempt is
 	// counted before it is checked, so a count above zero is an attempt
 	// checked past the limit.
-	if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_totp WHERE platform_user_id = $1 AND failed_attempts = 0 AND locked_until > now()", env.operator.ID); got != 1 {
-		t.Fatal("the authenticator counted attempts past the limit, or is not locked")
+	if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_lockouts WHERE platform_user_id = $1 AND failed_attempts = 0 AND locked_until > now()", env.operator.ID); got != 1 {
+		t.Fatal("the operator's count took attempts past the limit, or is not locked")
 	}
 }
 
@@ -690,8 +693,8 @@ func TestDBOperatorLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	}
 
 	// The same token cannot enroll the operator a second time.
-	if _, err := env.auth.StartMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("StartMfaEnrollment with a used enroll challenge = %v, want failed_precondition", err)
+	if _, err := env.auth.StartMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("StartMfaEnrollment with a used enroll challenge = %v, want unauthenticated", err)
 	}
 }
 

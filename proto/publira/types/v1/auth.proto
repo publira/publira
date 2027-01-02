@@ -14,6 +14,16 @@ enum MfaChallengeKind {
   MFA_CHALLENGE_KIND_ENROLL = 2;
 }
 
+// A kind of second factor an account of a console can hold.
+enum MfaMethod {
+  MFA_METHOD_UNSPECIFIED = 0;
+  // A confirmed TOTP authenticator, answered with a code from it.
+  MFA_METHOD_TOTP = 1;
+  // A passkey or security key registered for the console's relying party,
+  // answered through FinishPasskeyVerification.
+  MFA_METHOD_PASSKEY = 2;
+}
+
 // A provider an account signs in to a console with. A reader's sign-in to the
 // storefront takes publira.v1.IdentityProvider instead, which numbers its
 // providers differently.

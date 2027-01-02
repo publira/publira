@@ -165,7 +165,7 @@ Without `PUBLIRA_DB_URL` both steps are left to the install, which runs `db migr
 
 ## operator
 
-Recovers the sign-in to the Platform Console where no operator can sign in to do it. The Platform Console has no equivalent of `operator reset-mfa`: `PlatformAuthService.DisableMfa` removes only the signed-in operator's own factor, and asks for a code from it.
+Recovers the sign-in to the Platform Console where no operator can sign in to do it. The Platform Console has no equivalent of `operator reset-mfa`: `PlatformAuthService.DisableMfa` and `DeletePasskey` remove only the signed-in operator's own factors, and ask for proof of one of them.
 
 ```bash
 eval "$(pnpm --silent export:dev-env)"
@@ -175,7 +175,7 @@ go -C server run ./cmd/publiractl operator reset-mfa --email operator@example.co
 | Command | RPC | What it does |
 | --- | --- | --- |
 | `operator enable-password-sign-in` | `UpdatePlatformSignInSettings` | Turns the password sign-in to the Platform Console back on after a Super admin turned it off, for an install whose Google or Microsoft can no longer sign anyone in. The registered clients stay. Where it is on already, it says so and changes nothing |
-| `operator reset-mfa` | — | Removes the authenticator, confirmed or only started, and every recovery code of an operator named by `--user` (public ID) or `--email`, so they sign in with their password alone; refused for an operator with none set up. Any operator may be named, a suspended one too |
+| `operator reset-mfa` | — | Removes the authenticator, confirmed or only started, every passkey, every recovery code, and the count of refused attempts of an operator named by `--user` (public ID) or `--email`, so they sign in with their password alone; refused for an operator with neither an authenticator nor a passkey. Any operator may be named, a suspended one too |
 | `operator unlock-sign-in` | — | Lifts the [sign-in limit](#unlocking-a-sign-in) of the address `--email` on the Platform Console |
 
 `operator enable-password-sign-in` files `platform_password_sign_in_enabled` and `operator reset-mfa` files `operator_mfa_reset` in `platform_audit_logs`, both under the `system` actor. A refused value names its flag on stderr and exits `1` with nothing written.
@@ -263,7 +263,7 @@ go -C server run ./cmd/publiractl policy show
 | Flag | What it sets | Built-in default |
 | --- | --- | --- |
 | `--mfa-required-for-tenant-admin` | Refuses a tenant administrator with no authenticator a session on a password alone. `=false` stops refusing | Off |
-| `--mfa-required-for-platform-operator` | Holds a Platform Console operator with no authenticator at enrollment instead of giving it a session on a password alone, whatever its role. `=false` stops holding | Off |
+| `--mfa-required-for-platform-operator` | Holds a Platform Console operator with neither an authenticator nor a passkey at enrollment instead of giving it a session on a password alone, whatever its role. `=false` stops holding | Off |
 | `--tenant-coins-allowed` | Lets tenants issue coins that readers buy in advance and spend on episodes. `=false` stops every tenant's coins from being sold or spent and keeps every balance | Off |
 | `--password-verification-per-minute`, `--password-verification-per-day` | How often one account's password may be verified by the RPCs that ask for it on top of the session, and the site's multi-factor authentication RPCs may write its authenticator or check a code | 5, 50 |
 | `--store-purchase-confirmation-per-minute`, `--store-purchase-confirmation-per-day` | How many store transactions one reader may hand the server to verify | 10, 100 |
@@ -766,7 +766,7 @@ The first run against a table that has accumulated since before this job existed
 
 ## purge-mfa-challenges
 
-Deletes `user_mfa_used_challenges` and `platform_user_mfa_used_challenges` rows whose challenge token has expired, `user_signed_out_sessions` and `platform_user_signed_out_sessions` rows whose access token has, `user_webauthn_ceremonies` rows whose ceremony has, and `user_email_verification_tokens`, `user_password_reset_tokens`, `user_email_change_tokens`, `platform_user_password_reset_tokens`, and `platform_user_email_change_tokens` rows whose link has expired, spent or not, across every tenant, in chunked `DELETE`s.
+Deletes `user_mfa_used_challenges` and `platform_user_mfa_used_challenges` rows whose challenge token has expired, `user_signed_out_sessions` and `platform_user_signed_out_sessions` rows whose access token has, `user_webauthn_ceremonies` and `platform_user_webauthn_ceremonies` rows whose ceremony has, and `user_email_verification_tokens`, `user_password_reset_tokens`, `user_email_change_tokens`, `platform_user_password_reset_tokens`, and `platform_user_email_change_tokens` rows whose link has expired, spent or not, across every tenant, in chunked `DELETE`s.
 
 A row in the first two refuses the second exchange of an MFA challenge token, so it stops meaning anything once that token expires — five minutes after the sign-in that earned it. A signed-out session row refuses the access token of a session its holder signed out of, so it stops meaning anything once that token expires — a day after the sign-in. A ceremony row is the server's half of a passkey registration or assertion, deleted by the finish that spends it, so what is left past its five minutes is one nobody finished. A link row refuses itself once it expires, a day after it was sent, and a spent one is past its expiry within that day. The one exception is an email change: the mail telling the account its address was changed reads both addresses from the row, so the row is kept while that mail's outbox event is in any state but `done` — pending while the tenant's or the platform's SMTP settings are missing, or dead until [`publiractl outbox requeue`](#outbox) sends it or [`purge-outbox-events`](#purge-outbox-events) deletes it. There is no retention setting: the cutoff is the run's UTC timestamp, compared against the row's own `expires_at` exclusively (`expires_at < cutoff`).
 

@@ -165,7 +165,7 @@ func setupPolicySet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return nil
 		})
 	f.BoolFunc("mfa-required-for-platform-operator",
-		"hold a platform operator with no authenticator at enrollment instead of giving it a session on a password alone; =false stops holding",
+		"hold a platform operator with no authenticator and no passkey at enrollment instead of giving it a session on a password alone; =false stops holding",
 		func(v string) error {
 			required, err := strconv.ParseBool(v)
 			if err != nil {

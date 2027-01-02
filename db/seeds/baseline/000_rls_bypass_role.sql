@@ -499,14 +499,17 @@ GRANT SELECT ON platform_retention_config TO publira_admin, publira_content_stat
 GRANT SELECT ON platform_storage_config TO publira_public, publira_admin, publira_content_stats;
 
 -- The spent MFA challenge purge runs on the maintenance pool and drains the
--- platform console's spent challenges, signed-out sessions, and one-time links
--- along with the tenant consoles'. A spent challenge or a signed-out session
--- names only a token identifier, an operator's internal id, and two times, so
--- the role may read the whole row. The FOR UPDATE SKIP LOCKED that keeps two
+-- platform console's spent challenges, unfinished passkey ceremonies,
+-- signed-out sessions, and one-time links along with the tenant consoles'. A
+-- spent challenge or a signed-out session names only a token identifier, an
+-- operator's internal id, and two times, and a ceremony a challenge that is of
+-- no use without the passkey it is answered with, so the role may read the
+-- whole row. The FOR UPDATE SKIP LOCKED that keeps two
 -- runs off each other's rows needs UPDATE on at least one column, so each
 -- grant names one and no more.
 GRANT SELECT, DELETE, UPDATE (used_at) ON platform_user_mfa_used_challenges TO publira_content_stats;
 GRANT SELECT, DELETE, UPDATE (signed_out_at) ON platform_user_signed_out_sessions TO publira_content_stats;
+GRANT SELECT, DELETE, UPDATE (created_at) ON platform_user_webauthn_ceremonies TO publira_content_stats;
 
 -- A password reset or email change link also holds its token hashes, and a
 -- change request both of an operator's addresses, so on those two tables the

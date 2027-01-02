@@ -68,7 +68,7 @@ func TestDBProviderSignInAsksForTheFactorTheMemberHolds(t *testing.T) {
 
 	resp := env.signInForChallenge(t, env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, "verify"))
 	assertChallenge(t, "sign-in of a member with an authenticator", resp, publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY)
-	if methods := resp.MfaChallenge.Methods; len(methods) != 1 || methods[0] != publiraadminv1.MfaMethod_MFA_METHOD_TOTP {
+	if methods := resp.MfaChallenge.Methods; len(methods) != 1 || methods[0] != publiratypesv1.MfaMethod_MFA_METHOD_TOTP {
 		t.Fatalf("methods = %v, want the authenticator", methods)
 	}
 	if got := env.auditRows(t, auditActionIdentitySignedIn, signin.ProviderGoogle); got != 0 {

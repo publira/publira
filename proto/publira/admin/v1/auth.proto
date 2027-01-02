@@ -28,16 +28,6 @@ message AdminAuthServiceLoginResponse {
   publira.types.v1.LoginDevice device = 4;
 }
 
-// A kind of second factor an account can hold.
-enum MfaMethod {
-  MFA_METHOD_UNSPECIFIED = 0;
-  // A confirmed TOTP authenticator, answered with a code from it.
-  MFA_METHOD_TOTP = 1;
-  // A passkey or security key registered for the console's relying party,
-  // answered through FinishPasskeyVerification.
-  MFA_METHOD_PASSKEY = 2;
-}
-
 // The half-finished session a password, or a provider's sign-in in place of
 // one, earns alone. The token is signed and short-lived, and no RPC other than
 // the MFA ones accepts it.
@@ -50,7 +40,7 @@ message AdminAuthServiceMfaChallenge {
   // The factors a verify challenge can be answered with, so the console
   // offers those and no other. Empty for an enroll challenge. A recovery code
   // answers VerifyMfa whichever of them the account holds.
-  repeated MfaMethod methods = 4;
+  repeated publira.types.v1.MfaMethod methods = 4;
 }
 
 message AdminAuthServiceVerifyMfaRequest {
@@ -86,7 +76,7 @@ message AdminAuthServiceGetMfaStatusResponse {
   // LoginWithIdToken issued without a challenge, or one from before the
   // requirement.
   bool required = 4;
-  repeated MfaMethod methods = 5;
+  repeated publira.types.v1.MfaMethod methods = 5;
 }
 
 // Proof that a signed-in account still holds one of its second factors, sent

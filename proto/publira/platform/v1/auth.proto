@@ -34,14 +34,19 @@ message PlatformAuthServiceMfaChallenge {
   string token = 1;
   string expires_at = 2;
   // Enroll when the platform policy requires a second factor of every operator.
-  // The only factor an operator holds is a TOTP authenticator.
+  // A TOTP authenticator or a passkey completes it.
   publira.types.v1.MfaChallengeKind kind = 3;
+  // The factors a verify challenge can be answered with, so the console
+  // offers those and no other. Empty for an enroll challenge. A recovery code
+  // answers VerifyMfa whichever of them the operator holds.
+  repeated publira.types.v1.MfaMethod methods = 4;
 }
 
 message PlatformAuthServiceVerifyMfaRequest {
   string challenge_token = 1;
   // A code from the authenticator, or one of the recovery codes handed out at
-  // enrollment. Which one it was is reported back in the response.
+  // enrollment. Which one it was is reported back in the response. An operator
+  // who holds passkeys and no authenticator may send a recovery code alone.
   string code = 2;
 }
 
@@ -55,14 +60,36 @@ message PlatformAuthServiceVerifyMfaResponse {
 message PlatformAuthServiceGetMfaStatusRequest {}
 
 message PlatformAuthServiceGetMfaStatusResponse {
+  // The TOTP authenticator is confirmed. A passkey does not set it: methods
+  // names every factor the operator holds.
   bool enabled = 1;
   string enabled_at = 2;
+  // What is left of the batch handed out with the operator's first factor,
+  // whichever factor that was.
   int32 remaining_recovery_codes = 3;
   // The platform policy requires MFA of every operator at sign-in, which holds
-  // one with enabled false at enrollment. A session without a factor is one
+  // one with methods empty at enrollment. A session without a factor is one
   // LoginWithIdToken issued without a challenge, or one from before the
   // requirement.
   bool required = 4;
+  repeated publira.types.v1.MfaMethod methods = 5;
+}
+
+// Proof that a signed-in operator still holds one of their second factors, sent
+// with a request that adds a factor to the account or removes one. An operator
+// who holds none sends none. It has the fields of
+// publira.admin.v1.MfaConfirmation, which this package cannot import because
+// that one imports it.
+//
+// Exactly one of the two is sent. A refused code or assertion counts toward
+// the same lock a refused sign-in does.
+message MfaConfirmation {
+  // A code from the authenticator, or one of the recovery codes, as VerifyMfa
+  // takes it. A recovery code is spent by the request it confirms.
+  string code = 1;
+  // An assertion made with one of the operator's passkeys over a challenge
+  // BeginPasskeyConfirmation issued, as its toJSON() serializes it.
+  string passkey_credential_json = 2;
 }
 
 message PlatformAuthServiceStartMfaEnrollmentRequest {
@@ -70,6 +97,9 @@ message PlatformAuthServiceStartMfaEnrollmentRequest {
   // enroll challenge. A signed-in operator enrolling voluntarily leaves it
   // empty and is identified by its session.
   string challenge_token = 1;
+  // Required of a signed-in operator who already holds a passkey. A confirmed
+  // authenticator is never replaced here: DisableMfa takes it off first.
+  MfaConfirmation confirmation = 2;
 }
 
 message PlatformAuthServiceStartMfaEnrollmentResponse {
@@ -102,13 +132,162 @@ message PlatformAuthServiceDisableMfaResponse {
 }
 
 message PlatformAuthServiceRegenerateMfaRecoveryCodesRequest {
+  // A code from the authenticator. A recovery code is refused: one leaked
+  // code that could mint ten more would never expire.
   string code = 1;
+  // An assertion made with one of the operator's passkeys over a challenge
+  // BeginPasskeyConfirmation issued, as its toJSON() serializes it, sent in
+  // place of code. Exactly one of the two is sent. A refused assertion counts
+  // toward the same lock a wrong code does.
+  string passkey_credential_json = 2;
 }
 
 message PlatformAuthServiceRegenerateMfaRecoveryCodesResponse {
   // Replaces every code the operator held, used or not.
   repeated string recovery_codes = 1;
 }
+
+// A passkey or security key an operator registered for the Platform Console. It
+// answers the second step of a password sign-in, and signs the operator in alone
+// as FinishPasskeyLogin states. It has the fields of publira.admin.v1.Passkey,
+// as MfaConfirmation has its counterpart's.
+message Passkey {
+  string id = 1;
+  // What its owner called it. Empty until they name it.
+  string name = 2;
+  string created_at = 3;
+  // Empty until it first answers a sign-in.
+  string last_used_at = 4;
+  // The authenticator syncs it to the owner's other devices, as a passkey in
+  // a password manager does; false for one bound to a single device, such as
+  // a security key.
+  bool backed_up = 5;
+}
+
+message PlatformAuthServiceBeginPasskeyRegistrationRequest {
+  // Sent instead of an Authorization header when the sign-in stopped at an
+  // enroll challenge, as StartMfaEnrollment takes it.
+  string challenge_token = 1;
+}
+
+message PlatformAuthServiceBeginPasskeyRegistrationResponse {
+  // PublicKeyCredentialCreationOptionsJSON, for
+  // PublicKeyCredential.parseCreationOptionsFromJSON. User verification is
+  // required, and the operator's existing credentials are excluded.
+  string creation_options_json = 1;
+}
+
+message PlatformAuthServiceFinishPasskeyRegistrationRequest {
+  string challenge_token = 1;
+  // The PublicKeyCredential the authenticator created, as its toJSON()
+  // serializes it.
+  string credential_json = 2;
+  // At most 64 characters; empty leaves it unnamed.
+  string name = 3;
+  // Required of a signed-in operator who already holds a second factor. It
+  // is checked once the new credential has verified, so a prompt the owner
+  // closes spends no recovery code.
+  MfaConfirmation confirmation = 4;
+}
+
+message PlatformAuthServiceFinishPasskeyRegistrationResponse {
+  Passkey passkey = 1;
+  // Plaintext exactly once, and only when the operator held no unused
+  // recovery code before this passkey.
+  repeated string recovery_codes = 2;
+  // Set when a challenge token finished the sign-in rather than a session.
+  publira.types.v1.User user = 3;
+  publira.types.v1.AccessToken access_token = 4;
+}
+
+message PlatformAuthServiceBeginPasskeyLoginRequest {}
+
+message PlatformAuthServiceBeginPasskeyLoginResponse {
+  // PublicKeyCredentialRequestOptionsJSON, for
+  // PublicKeyCredential.parseRequestOptionsFromJSON. It allows no credential in
+  // particular, so the browser offers the passkeys it holds for the Platform
+  // Console's host, and user verification is required. The challenge is good
+  // for five minutes and one finish.
+  string request_options_json = 1;
+}
+
+message PlatformAuthServiceFinishPasskeyLoginRequest {
+  // The PublicKeyCredential the authenticator asserted with, as its toJSON()
+  // serializes it. unauthenticated with the ErrorInfo reason
+  // MFA_PASSKEY_REFUSED when it does not verify: made on another origin or
+  // without verifying the user, over a challenge BeginPasskeyLogin did not issue
+  // or a finish has spent, with a passkey no operator registered, a tenant
+  // console's included, or with a signature counter that did not move forward.
+  // An operator who is not active, or holds no platform role, is answered the
+  // same.
+  string credential_json = 1;
+}
+
+message PlatformAuthServiceFinishPasskeyLoginResponse {
+  publira.types.v1.User user = 1;
+  publira.types.v1.AccessToken access_token = 2;
+}
+
+message PlatformAuthServiceBeginPasskeyVerificationRequest {
+  string challenge_token = 1;
+}
+
+message PlatformAuthServiceBeginPasskeyVerificationResponse {
+  // PublicKeyCredentialRequestOptionsJSON, for
+  // PublicKeyCredential.parseRequestOptionsFromJSON, allowing the operator's
+  // credentials for the Platform Console's host.
+  string request_options_json = 1;
+}
+
+message PlatformAuthServiceFinishPasskeyVerificationRequest {
+  string challenge_token = 1;
+  // The PublicKeyCredential the authenticator asserted with, as its toJSON()
+  // serializes it.
+  string credential_json = 2;
+}
+
+message PlatformAuthServiceFinishPasskeyVerificationResponse {
+  publira.types.v1.User user = 1;
+  publira.types.v1.AccessToken access_token = 2;
+  int32 remaining_recovery_codes = 3;
+}
+
+message PlatformAuthServiceBeginPasskeyConfirmationRequest {}
+
+message PlatformAuthServiceBeginPasskeyConfirmationResponse {
+  // PublicKeyCredentialRequestOptionsJSON, as
+  // BeginPasskeyVerificationResponse answers it. The assertion made over it
+  // goes in the passkey_credential_json of the request it confirms, or of
+  // that request's MfaConfirmation, and confirms that one request.
+  string request_options_json = 1;
+}
+
+message PlatformAuthServiceListPasskeysRequest {}
+
+message PlatformAuthServiceListPasskeysResponse {
+  // Oldest first, and only the ones registered for the host the Platform
+  // Console is served on now: a credential answers no other.
+  repeated Passkey passkeys = 1;
+}
+
+message PlatformAuthServiceRenamePasskeyRequest {
+  string id = 1;
+  // At most 64 characters; empty clears the name.
+  string name = 2;
+}
+
+message PlatformAuthServiceRenamePasskeyResponse {
+  Passkey passkey = 1;
+}
+
+message PlatformAuthServiceDeletePasskeyRequest {
+  string id = 1;
+  // Always required: the passkey being removed is a factor the operator
+  // holds, and an assertion from it is proof enough.
+  MfaConfirmation confirmation = 2;
+}
+
+message PlatformAuthServiceDeletePasskeyResponse {}
 
 message PlatformAuthServiceLogoutRequest {}
 
@@ -202,14 +381,14 @@ message PlatformAuthServiceConfirmEmailChangeResponse {
 }
 
 // Proof, on top of the session, that the operator is the one using it.
-// Exactly one of the three is sent.
+// Exactly one of the four is sent.
 message PlatformAuthServiceReauthenticateRequest {
   // The operator's password. A wrong one is invalid_argument on this field,
   // and spends the operator's step-up allowance, the one ChangePassword,
   // RequestEmailChange, LinkIdentity, and UnlinkIdentity spend.
   string password = 1;
   // A code from the authenticator, or one of the recovery codes, as
-  // VerifyMfa takes it, for an operator who holds an authenticator:
+  // VerifyMfa takes it, for an operator who holds a second factor:
   // failed_precondition for one who holds none. A recovery code is spent, and
   // a refused code counts toward the same lock a refused sign-in does.
   string code = 2;
@@ -219,6 +398,11 @@ message PlatformAuthServiceReauthenticateRequest {
   // identity.provider, and a nonce used before on identity.nonce, so that the
   // console does not mistake any of them for the end of its session.
   PlatformAuthServiceIdToken identity = 3;
+  // An assertion made with one of the operator's passkeys over a challenge
+  // BeginPasskeyConfirmation issued, as its toJSON() serializes it:
+  // failed_precondition for an operator who holds none. A refused one counts
+  // toward the lock a refused code does.
+  string passkey_credential_json = 4;
 }
 
 message PlatformAuthServiceReauthenticateResponse {
@@ -254,7 +438,8 @@ message PlatformAuthServiceSignInProvider {
 message PlatformAuthServiceListSignInProvidersResponse {
   // The providers the platform has a client for, and no others.
   repeated PlatformAuthServiceSignInProvider providers = 1;
-  // Whether Login is turned off, so that the providers are the only ways in.
+  // Whether Login and FinishPasskeyLogin are turned off, so that the providers
+  // are the only ways in.
   bool password_sign_in_disabled = 2;
 }
 
@@ -321,11 +506,12 @@ message PlatformAuthServiceLinkIdentityRequest {
   // on identity.id_token, and a nonce used before on identity.nonce.
   PlatformAuthServiceIdToken identity = 1;
   // Proof that the operator is the one using the session, exactly one of the
-  // three, as ReauthenticateRequest takes them. A confirmation is of a
+  // four, as ReauthenticateRequest takes them. A confirmation is of a
   // provider account linked already.
   string password = 2;
   string code = 3;
   PlatformAuthServiceIdToken confirmation = 4;
+  string passkey_credential_json = 5;
 }
 
 message PlatformAuthServiceLinkIdentityResponse {
@@ -337,11 +523,12 @@ message PlatformAuthServiceUnlinkIdentityRequest {
   // failed_precondition where it is the last one linked and the operator has
   // no password, or the password sign-in is turned off.
   publira.types.v1.IdentityProvider provider = 1;
-  // Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
+  // Proof, exactly one of the four, as in LinkIdentityRequest. A confirmation
   // may be of the account being unlinked.
   string password = 2;
   string code = 3;
   PlatformAuthServiceIdToken confirmation = 4;
+  string passkey_credential_json = 5;
 }
 
 message PlatformAuthServiceUnlinkIdentityResponse {}
@@ -375,12 +562,84 @@ service PlatformAuthService {
   // Minimum role: none.
   rpc ConfirmMfaEnrollment(PlatformAuthServiceConfirmMfaEnrollmentRequest) returns (PlatformAuthServiceConfirmMfaEnrollmentResponse) {}
   // Takes the authenticator off. failed_precondition for an operator who
-  // holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
-  // platform policy requires the factor of every operator.
+  // holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while it is the
+  // operator's last second factor and the platform policy requires one of
+  // every operator.
   // Minimum role: platform_auditor.
   rpc DisableMfa(PlatformAuthServiceDisableMfaRequest) returns (PlatformAuthServiceDisableMfaResponse) {}
+  // Replaces the recovery codes, for an operator who proves their
+  // authenticator or one of their passkeys. failed_precondition when the
+  // operator does not hold the factor they answer with.
   // Minimum role: platform_auditor.
   rpc RegenerateMfaRecoveryCodes(PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) returns (PlatformAuthServiceRegenerateMfaRecoveryCodesResponse) {}
+  // Starts registering a passkey, for a signed-in operator or for one that
+  // Login stopped at an enroll challenge. Passkeys are bound to the host in
+  // PUBLIRA_PLATFORM_APP_URL: on a server started without it, this RPC and
+  // every other one for a passkey is failed_precondition with the ErrorInfo
+  // reason PASSKEYS_NOT_CONFIGURED.
+  // Minimum role: none.
+  rpc BeginPasskeyRegistration(PlatformAuthServiceBeginPasskeyRegistrationRequest) returns (PlatformAuthServiceBeginPasskeyRegistrationResponse) {}
+  // Stores the passkey the authenticator created. Under an enroll challenge
+  // it also finishes the sign-in, as ConfirmMfaEnrollment does, and where that
+  // is a sign-in with the password, the passkey signs the operator in alone from
+  // then on, as FinishPasskeyLogin states.
+  // Minimum role: none.
+  rpc FinishPasskeyRegistration(PlatformAuthServiceFinishPasskeyRegistrationRequest) returns (PlatformAuthServiceFinishPasskeyRegistrationResponse) {}
+  // Begins a sign-in with a passkey alone, naming no operator: the passkey the
+  // authenticator answers with names them. failed_precondition with the
+  // ErrorInfo reason PASSWORD_SIGN_IN_DISABLED where FinishPasskeyLogin would
+  // be.
+  // Minimum role: none.
+  rpc BeginPasskeyLogin(PlatformAuthServiceBeginPasskeyLoginRequest) returns (PlatformAuthServiceBeginPasskeyLoginResponse) {}
+  // Signs in the operator whose passkey made the assertion, with no password
+  // and no challenge. A passkey that verified its user is two factors by
+  // itself, so the session satisfies the platform policy's requirement of a
+  // second one.
+  //
+  // A passkey does this only once the operator's current password has been
+  // given beside it: at a sign-in FinishPasskeyRegistration finished, or at one
+  // it answered through FinishPasskeyVerification. Until then it is a second
+  // factor only, because a session is all an operator's first one takes to
+  // register, and a change or a reset of the password makes it one again. A
+  // sign-in with a provider gives no password, so a passkey it asks for stays
+  // what it was. The passkey's own sign-in is then failed_precondition with the
+  // ErrorInfo reason PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with
+  // the password and the passkey settles.
+  //
+  // While a Super admin has the password sign-in turned off it is
+  // failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, as
+  // Login is: the setting leaves the providers as the only ways in, so that an
+  // account the organization closes there has no other.
+  //
+  // A refused assertion counts toward the lock a wrong code does, which refuses
+  // the right one as well, with resource_exhausted and MFA_LOCKED, and toward
+  // the sign-ins the request's origin may fail.
+  // Minimum role: none.
+  rpc FinishPasskeyLogin(PlatformAuthServiceFinishPasskeyLoginRequest) returns (PlatformAuthServiceFinishPasskeyLoginResponse) {}
+  // Starts answering a verify challenge with a passkey.
+  // Minimum role: none.
+  rpc BeginPasskeyVerification(PlatformAuthServiceBeginPasskeyVerificationRequest) returns (PlatformAuthServiceBeginPasskeyVerificationResponse) {}
+  // Exchanges a verify challenge and an assertion for the session. A refused
+  // assertion counts toward the same lock a wrong code does. After a sign-in
+  // with the password, the passkey signs the operator in alone from then on, as
+  // FinishPasskeyLogin states.
+  // Minimum role: none.
+  rpc FinishPasskeyVerification(PlatformAuthServiceFinishPasskeyVerificationRequest) returns (PlatformAuthServiceFinishPasskeyVerificationResponse) {}
+  // Begins the fresh assertion a signed-in operator proves themselves with in
+  // place of a code, in a request that takes a passkey_credential_json or an
+  // MfaConfirmation, allowing their own passkeys for the Platform Console's
+  // host alone. failed_precondition for an operator who holds none.
+  // Minimum role: platform_auditor.
+  rpc BeginPasskeyConfirmation(PlatformAuthServiceBeginPasskeyConfirmationRequest) returns (PlatformAuthServiceBeginPasskeyConfirmationResponse) {}
+  // Minimum role: platform_auditor.
+  rpc ListPasskeys(PlatformAuthServiceListPasskeysRequest) returns (PlatformAuthServiceListPasskeysResponse) {}
+  // Minimum role: platform_auditor.
+  rpc RenamePasskey(PlatformAuthServiceRenamePasskeyRequest) returns (PlatformAuthServiceRenamePasskeyResponse) {}
+  // failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
+  // the operator's last second factor and the platform policy requires one of
+  // every operator.
+  // Minimum role: platform_auditor.
+  rpc DeletePasskey(PlatformAuthServiceDeletePasskeyRequest) returns (PlatformAuthServiceDeletePasskeyResponse) {}
   // Minimum role: none.
   rpc RequestPasswordReset(PlatformAuthServiceRequestPasswordResetRequest) returns (PlatformAuthServiceRequestPasswordResetResponse) {}
   // Minimum role: none.
@@ -431,9 +690,9 @@ service PlatformAuthService {
   rpc LinkIdentity(PlatformAuthServiceLinkIdentityRequest) returns (PlatformAuthServiceLinkIdentityResponse) {}
   // Minimum role: platform_auditor.
   rpc UnlinkIdentity(PlatformAuthServiceUnlinkIdentityRequest) returns (PlatformAuthServiceUnlinkIdentityResponse) {}
-  // Exchanges the signed-in operator's password, a code from their
-  // authenticator, or a fresh sign-in to a provider account linked to them,
-  // for the step-up token the RPCs that say "Requires a recent
+  // Exchanges the signed-in operator's password, proof of one of their second
+  // factors, or a fresh sign-in to a provider account linked to them, for the
+  // step-up token the RPCs that say "Requires a recent
   // re-authentication" ask for. Those refuse a request without a valid one
   // with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
   // which the console answers by asking the operator for this proof and

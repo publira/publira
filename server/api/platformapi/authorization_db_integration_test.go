@@ -99,16 +99,27 @@ func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
 		publiraplatformv1connect.PlatformAuthServiceListMyIdentitiesProcedure:           connect.CodeUnauthenticated,
 		publiraplatformv1connect.PlatformAuthServiceLinkIdentityProcedure:               connect.CodeUnauthenticated,
 		publiraplatformv1connect.PlatformAuthServiceUnlinkIdentityProcedure:             connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceBeginPasskeyRegistrationProcedure:   connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceFinishPasskeyRegistrationProcedure:  connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceBeginPasskeyVerificationProcedure:   connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceFinishPasskeyVerificationProcedure:  connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceBeginPasskeyConfirmationProcedure:   connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceListPasskeysProcedure:               connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceRenamePasskeyProcedure:              connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceDeletePasskeyProcedure:              connect.CodeUnauthenticated,
 		publiraplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
 
 		// A mail provider's webhook, which names no provider here.
 		publiraplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure: connect.CodeNotFound,
 
 		// Signing in, the first-run setup, and the links in the mails.
-		publiraplatformv1connect.PlatformAuthServiceLoginProcedure:                    connect.CodeUnauthenticated,
-		publiraplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure:      succeeded,
-		publiraplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure:         connect.CodeInvalidArgument,
-		publiraplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure:   connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformAuthServiceLoginProcedure:                  connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure:    succeeded,
+		publiraplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure:       connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure: connect.CodeInvalidArgument,
+		// This server was not told the address passkeys are bound to.
+		publiraplatformv1connect.PlatformAuthServiceBeginPasskeyLoginProcedure:        connect.CodeFailedPrecondition,
+		publiraplatformv1connect.PlatformAuthServiceFinishPasskeyLoginProcedure:       connect.CodeFailedPrecondition,
 		publiraplatformv1connect.PlatformAuthServiceLogoutProcedure:                   succeeded,
 		publiraplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:     connect.CodeInvalidArgument,
 		publiraplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure: succeeded,

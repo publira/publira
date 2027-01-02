@@ -516,6 +516,20 @@ var Messages = map[string]map[string]string{
 		"zh-Hans": "如果这不是您本人的操作，请立即重设密码。",
 		"zh-Hant": "如果這不是您本人的操作，請立即重設密碼。",
 	},
+	"email.platform_console_mfa_changed_notice.change_passkey_registered": {
+		"ja":      ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントにパスキーが追加されました。}}\n* {{{$console_name}アカウントにパスキーが追加されました。}}",
+		"en":      ".input {$console_name :string}\n.match $console_name\n|| {{A passkey was added to your Platform Console account.}}\n* {{A passkey was added to your {$console_name} account.}}",
+		"ko":      ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 계정에 패스키가 추가되었습니다.}}\n* {{{$console_name} 계정에 패스키가 추가되었습니다.}}",
+		"zh-Hans": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台控制台账户已添加一个通行密钥。}}\n* {{您的{$console_name}账户已添加一个通行密钥。}}",
+		"zh-Hant": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台主控台帳戶已新增一個通行金鑰。}}\n* {{您的{$console_name}帳戶已新增一個通行金鑰。}}",
+	},
+	"email.platform_console_mfa_changed_notice.change_passkey_removed": {
+		"ja":      ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントからパスキーが削除されました。}}\n* {{{$console_name}アカウントからパスキーが削除されました。}}",
+		"en":      ".input {$console_name :string}\n.match $console_name\n|| {{A passkey was removed from your Platform Console account.}}\n* {{A passkey was removed from your {$console_name} account.}}",
+		"ko":      ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 계정에서 패스키가 삭제되었습니다.}}\n* {{{$console_name} 계정에서 패스키가 삭제되었습니다.}}",
+		"zh-Hans": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台控制台账户已移除一个通行密钥。}}\n* {{您的{$console_name}账户已移除一个通行密钥。}}",
+		"zh-Hant": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台主控台帳戶已移除一個通行金鑰。}}\n* {{您的{$console_name}帳戶已移除一個通行金鑰。}}",
+	},
 	"email.platform_console_mfa_changed_notice.change_recovery_codes_regenerated": {
 		"ja":      ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントのリカバリーコードが再発行されました。以前のコードは使えなくなりました。}}\n* {{{$console_name}アカウントのリカバリーコードが再発行されました。以前のコードは使えなくなりました。}}",
 		"en":      ".input {$console_name :string}\n.match $console_name\n|| {{The recovery codes on your Platform Console account were regenerated. The previous codes no longer work.}}\n* {{The recovery codes on your {$console_name} account were regenerated. The previous codes no longer work.}}",

@@ -44,6 +44,18 @@ export const getAuditActionOptions = async (
       value: "operator_mfa_enrolled",
     },
     {
+      label: t("platform.audit.actions.operator_mfa_passkey_registered"),
+      value: "operator_mfa_passkey_registered",
+    },
+    {
+      label: t("platform.audit.actions.operator_mfa_passkey_removed"),
+      value: "operator_mfa_passkey_removed",
+    },
+    {
+      label: t("platform.audit.actions.operator_mfa_passkey_renamed"),
+      value: "operator_mfa_passkey_renamed",
+    },
+    {
       label: t("platform.audit.actions.operator_mfa_recovery_code_used"),
       value: "operator_mfa_recovery_code_used",
     },
@@ -60,6 +72,14 @@ export const getAuditActionOptions = async (
     {
       label: t("platform.audit.actions.operator_mfa_verified"),
       value: "operator_mfa_verified",
+    },
+    {
+      label: t("platform.audit.actions.operator_passkey_signed_in"),
+      value: "operator_passkey_signed_in",
+    },
+    {
+      label: t("platform.audit.actions.operator_passkey_sign_in_enabled"),
+      value: "operator_passkey_sign_in_enabled",
     },
     {
       label: t("platform.audit.actions.operator_password_changed"),
