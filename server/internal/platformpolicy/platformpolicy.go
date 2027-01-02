@@ -119,7 +119,7 @@ type CommunityLimits struct {
 type Policy struct {
 	MFARequiredForTenantAdmin bool
 	// MFARequiredForPlatformOperator holds every operator of the platform
-	// console with no authenticator at enrollment before it gets a session.
+	// console with no second factor at enrollment before it gets a session.
 	MFARequiredForPlatformOperator bool
 	PasswordVerification           MinuteDay
 	MailRequestsPerAddress         HourDay

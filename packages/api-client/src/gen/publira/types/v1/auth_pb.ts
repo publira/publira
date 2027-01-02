@@ -9,7 +9,7 @@ import { enumDesc, fileDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file publira/types/v1/auth.proto.
  */
 export const file_publira_types_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChtwdWJsaXJhL3R5cGVzL3YxL2F1dGgucHJvdG8SEHB1YmxpcmEudHlwZXMudjEqdAoQTWZhQ2hhbGxlbmdlS2luZBIiCh5NRkFfQ0hBTExFTkdFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlNRkFfQ0hBTExFTkdFX0tJTkRfVkVSSUZZEAESHQoZTUZBX0NIQUxMRU5HRV9LSU5EX0VOUk9MTBACKnQKEElkZW50aXR5UHJvdmlkZXISIQodSURFTlRJVFlfUFJPVklERVJfVU5TUEVDSUZJRUQQABIcChhJREVOVElUWV9QUk9WSURFUl9HT09HTEUQARIfChtJREVOVElUWV9QUk9WSURFUl9NSUNST1NPRlQQAkJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvdHlwZXMvdjE7cHVibGlyYXR5cGVzdjFiBnByb3RvMw");
+  fileDesc("ChtwdWJsaXJhL3R5cGVzL3YxL2F1dGgucHJvdG8SEHB1YmxpcmEudHlwZXMudjEqdAoQTWZhQ2hhbGxlbmdlS2luZBIiCh5NRkFfQ0hBTExFTkdFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlNRkFfQ0hBTExFTkdFX0tJTkRfVkVSSUZZEAESHQoZTUZBX0NIQUxMRU5HRV9LSU5EX0VOUk9MTBACKlQKCU1mYU1ldGhvZBIaChZNRkFfTUVUSE9EX1VOU1BFQ0lGSUVEEAASEwoPTUZBX01FVEhPRF9UT1RQEAESFgoSTUZBX01FVEhPRF9QQVNTS0VZEAIqdAoQSWRlbnRpdHlQcm92aWRlchIhCh1JREVOVElUWV9QUk9WSURFUl9VTlNQRUNJRklFRBAAEhwKGElERU5USVRZX1BST1ZJREVSX0dPT0dMRRABEh8KG0lERU5USVRZX1BST1ZJREVSX01JQ1JPU09GVBACQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS90eXBlcy92MTtwdWJsaXJhdHlwZXN2MWIGcHJvdG8z");
 
 /**
  * What an account still owes before its sign-in to a console can finish.
@@ -45,6 +45,39 @@ export const MfaChallengeKindSchema: GenEnum<MfaChallengeKind> = /*@__PURE__*/
   enumDesc(file_publira_types_v1_auth, 0);
 
 /**
+ * A kind of second factor an account of a console can hold.
+ *
+ * @generated from enum publira.types.v1.MfaMethod
+ */
+export enum MfaMethod {
+  /**
+   * @generated from enum value: MFA_METHOD_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * A confirmed TOTP authenticator, answered with a code from it.
+   *
+   * @generated from enum value: MFA_METHOD_TOTP = 1;
+   */
+  TOTP = 1,
+
+  /**
+   * A passkey or security key registered for the console's relying party,
+   * answered through FinishPasskeyVerification.
+   *
+   * @generated from enum value: MFA_METHOD_PASSKEY = 2;
+   */
+  PASSKEY = 2,
+}
+
+/**
+ * Describes the enum publira.types.v1.MfaMethod.
+ */
+export const MfaMethodSchema: GenEnum<MfaMethod> = /*@__PURE__*/
+  enumDesc(file_publira_types_v1_auth, 1);
+
+/**
  * A provider an account signs in to a console with. A reader's sign-in to the
  * storefront takes publira.v1.IdentityProvider instead, which numbers its
  * providers differently.
@@ -75,5 +108,5 @@ export enum IdentityProvider {
  * Describes the enum publira.types.v1.IdentityProvider.
  */
 export const IdentityProviderSchema: GenEnum<IdentityProvider> = /*@__PURE__*/
-  enumDesc(file_publira_types_v1_auth, 1);
+  enumDesc(file_publira_types_v1_auth, 2);
 

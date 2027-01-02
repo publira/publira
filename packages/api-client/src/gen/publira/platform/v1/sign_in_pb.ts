@@ -116,8 +116,8 @@ export type PlatformSignInSettings = Message<"publira.platform.v1.PlatformSignIn
   revision: bigint;
 
   /**
-   * Whether PlatformAuthService.Login is turned off, which leaves the clients
-   * above as the only ways in.
+   * Whether PlatformAuthService.Login is turned off, and the sign-in with a
+   * passkey with it, which leaves the clients above as the only ways in.
    *
    * @generated from field: bool password_sign_in_disabled = 4;
    */

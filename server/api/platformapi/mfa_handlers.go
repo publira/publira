@@ -57,10 +57,17 @@ type operatorMfaActor struct {
 	SignInProvider     string
 }
 
+// gavePassword is whether the operator's password was given for the request: its
+// challenge is one a password earned, and not a provider's sign-in.
+func (a operatorMfaActor) gavePassword() bool {
+	return a.FromChallenge && a.SignInProvider == ""
+}
+
 // operatorMfaAccount is an operator's second factor, as mfaflow reaches it:
-// over platform_users and their platform_user_mfa_* rows, with failures
-// counted on the authenticator's own row, and audit entries in
-// platform_audit_logs. An operator holds no passkeys.
+// over platform_users and their platform_user_mfa_* and platform_user_webauthn_*
+// rows, with failures counted in platform_user_mfa_lockouts, where a refused
+// passkey counts toward the same lock as a refused code, and audit entries in
+// platform_audit_logs.
 type operatorMfaAccount struct {
 	s     *platformServer
 	actor operatorMfaActor
@@ -97,35 +104,38 @@ func (a operatorMfaAccount) InTx(ctx context.Context, fn func(q dbmodels.Querier
 	return nil
 }
 
-func (a operatorMfaAccount) totpRow(ctx context.Context, q dbmodels.Querier) (dbmodels.PlatformUserMfaTotp, bool, error) {
+func (a operatorMfaAccount) Totp(ctx context.Context, q dbmodels.Querier) (mfaflow.Totp, bool, error) {
 	row, err := q.GetPlatformUserMfaTotp(ctx, a.actor.User.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return dbmodels.PlatformUserMfaTotp{}, false, nil
+		return mfaflow.Totp{}, false, nil
 	}
 	if err != nil {
-		return dbmodels.PlatformUserMfaTotp{}, false, err
-	}
-	return row, true, nil
-}
-
-func (a operatorMfaAccount) Totp(ctx context.Context, q dbmodels.Querier) (mfaflow.Totp, bool, error) {
-	row, found, err := a.totpRow(ctx, q)
-	if err != nil || !found {
 		return mfaflow.Totp{}, false, err
 	}
 	return mfaflow.Totp{SecretEncrypted: row.SecretEncrypted, EnabledAt: row.EnabledAt}, true, nil
 }
 
-func (a operatorMfaAccount) Passkeys(context.Context, dbmodels.Querier) (int64, error) {
-	return 0, nil
+// Passkeys counts only the passkeys registered for the host the Platform
+// Console is served on now: one registered for another can settle no challenge.
+// A server that was not told that host counts every one. It can verify none of
+// them, but answering that the operator holds no factor would let the password
+// alone through for as long as the setting is missing; a recovery code still
+// settles the challenge.
+func (a operatorMfaAccount) Passkeys(ctx context.Context, q dbmodels.Querier) (int64, error) {
+	if a.s.passkeys == nil {
+		return q.CountPlatformUserWebauthnCredentials(ctx, a.actor.User.ID)
+	}
+	return q.CountPlatformUserWebauthnCredentialsForRPID(ctx, dbmodels.CountPlatformUserWebauthnCredentialsForRPIDParams{
+		PlatformUserID: a.actor.User.ID,
+		RpID:           a.s.passkeys.ID,
+	})
 }
 
 func (a operatorMfaAccount) StoreTotpSecret(ctx context.Context, q dbmodels.Querier, encrypted string) error {
-	_, err := q.UpsertPlatformUserMfaTotpSecret(ctx, dbmodels.UpsertPlatformUserMfaTotpSecretParams{
+	return q.UpsertPlatformUserMfaTotpSecret(ctx, dbmodels.UpsertPlatformUserMfaTotpSecretParams{
 		PlatformUserID:  a.actor.User.ID,
 		SecretEncrypted: encrypted,
 	})
-	return err
 }
 
 func (a operatorMfaAccount) ClaimTotpStep(ctx context.Context, q dbmodels.Querier, step int64) (bool, error) {
@@ -145,35 +155,27 @@ func (a operatorMfaAccount) DeleteTotp(ctx context.Context, q dbmodels.Querier) 
 	return q.DeletePlatformUserMfaTotp(ctx, a.actor.User.ID)
 }
 
-// Locked reads the lock off the authenticator's row, which is where an
-// operator's failures are counted. An operator without one has nothing to
-// lock.
 func (a operatorMfaAccount) Locked(ctx context.Context, q dbmodels.Querier) (bool, error) {
-	row, found, err := a.totpRow(ctx, q)
-	if err != nil || !found {
+	row, err := q.GetPlatformUserMfaLockout(ctx, a.actor.User.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
 		return false, err
 	}
 	return row.LockedUntil.Valid && row.LockedUntil.Time.After(time.Now()), nil
 }
 
-// ReserveAttempt counts on the authenticator's row, as CountFailure does. A
-// row the reservation did not update is either locked or gone: an operator
-// without an authenticator has nothing to count on, as Locked has nothing to
-// lock.
 func (a operatorMfaAccount) ReserveAttempt(ctx context.Context, q dbmodels.Querier) (bool, bool, error) {
 	now := time.Now()
-	reserved, err := q.ReservePlatformUserMfaTotpAttempt(ctx, dbmodels.ReservePlatformUserMfaTotpAttemptParams{
+	reserved, err := q.ReservePlatformUserMfaAttempt(ctx, dbmodels.ReservePlatformUserMfaAttemptParams{
 		PlatformUserID:    a.actor.User.ID,
 		MaxFailedAttempts: mfa.MaxFailedAttempts,
 		LockedUntil:       now.Add(mfa.LockDuration),
 		Now:               now,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
-		_, found, err := a.totpRow(ctx, q)
-		if err != nil {
-			return false, false, err
-		}
-		return !found, false, nil
+		return false, false, nil
 	}
 	if err != nil {
 		return false, false, err
@@ -182,7 +184,7 @@ func (a operatorMfaAccount) ReserveAttempt(ctx context.Context, q dbmodels.Queri
 }
 
 func (a operatorMfaAccount) CountFailure(ctx context.Context, q dbmodels.Querier) (bool, error) {
-	updated, err := q.RecordPlatformUserMfaTotpFailure(ctx, dbmodels.RecordPlatformUserMfaTotpFailureParams{
+	updated, err := q.RecordPlatformUserMfaFailure(ctx, dbmodels.RecordPlatformUserMfaFailureParams{
 		PlatformUserID:    a.actor.User.ID,
 		MaxFailedAttempts: mfa.MaxFailedAttempts,
 		LockedUntil:       time.Now().Add(mfa.LockDuration),
@@ -194,7 +196,7 @@ func (a operatorMfaAccount) CountFailure(ctx context.Context, q dbmodels.Querier
 }
 
 func (a operatorMfaAccount) ResetFailures(ctx context.Context, q dbmodels.Querier) error {
-	return q.ResetPlatformUserMfaTotpFailures(ctx, a.actor.User.ID)
+	return q.ResetPlatformUserMfaFailures(ctx, a.actor.User.ID)
 }
 
 func (a operatorMfaAccount) UnusedRecoveryCodes(ctx context.Context, q dbmodels.Querier) ([]mfaflow.RecoveryCode, error) {
@@ -230,10 +232,14 @@ func (a operatorMfaAccount) CreateRecoveryCode(ctx context.Context, q dbmodels.Q
 	})
 }
 
-// ReleaseRecoveryCodes deletes the codes outright: the authenticator is the
-// only factor an operator holds, so its removal leaves them nothing to stand
-// in for.
+// ReleaseRecoveryCodes keeps the codes while the operator holds a passkey of
+// any host, the ones the console was served on before included: moving it back
+// would make such a passkey a factor again.
 func (a operatorMfaAccount) ReleaseRecoveryCodes(ctx context.Context, q dbmodels.Querier) error {
+	passkeys, err := q.CountPlatformUserWebauthnCredentials(ctx, a.actor.User.ID)
+	if err != nil || passkeys > 0 {
+		return err
+	}
 	return a.DeleteRecoveryCodes(ctx, q)
 }
 
@@ -351,27 +357,41 @@ func (s *platformServer) operatorMfaRequired(ctx context.Context, q dbmodels.Que
 	return policy.MFARequiredForPlatformOperator, nil
 }
 
+// operatorMfaMethods lists the factors an operator can answer with, in the
+// order the console offers them.
+func (s *platformServer) operatorMfaMethods(f mfaflow.Factors) []publiratypesv1.MfaMethod {
+	var methods []publiratypesv1.MfaMethod
+	if f.TotpEnabled() {
+		methods = append(methods, publiratypesv1.MfaMethod_MFA_METHOD_TOTP)
+	}
+	if f.Passkeys > 0 && s.passkeys != nil {
+		methods = append(methods, publiratypesv1.MfaMethod_MFA_METHOD_PASSKEY)
+	}
+	return methods
+}
+
 // operatorMfaChallengeKindFor decides, reading on q, what a correct password or
-// a provider's sign-in still leaves owed. An enrollment is owed only while the
-// platform policy requires the factor.
+// a provider's sign-in still leaves owed, and the factors a verification is
+// answered with. An enrollment is owed only while the platform policy requires
+// the factor.
 func (s *platformServer) operatorMfaChallengeKindFor(
 	ctx context.Context,
 	q dbmodels.Querier,
 	user dbmodels.PlatformUser,
-) (publiratypesv1.MfaChallengeKind, error) {
-	owed, _, err := mfaflow.OwedAfterPassword(ctx, s.operatorMfaAccount(operatorMfaActor{User: user}), q, func(ctx context.Context) (bool, error) {
+) (publiratypesv1.MfaChallengeKind, []publiratypesv1.MfaMethod, error) {
+	owed, factors, err := mfaflow.OwedAfterPassword(ctx, s.operatorMfaAccount(operatorMfaActor{User: user}), q, func(ctx context.Context) (bool, error) {
 		return s.operatorMfaRequired(ctx, q)
 	})
 	if err != nil {
-		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, err
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil, err
 	}
 	switch owed {
 	case mfaflow.OwedVerification:
-		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, s.operatorMfaMethods(factors), nil
 	case mfaflow.OwedEnrollment:
-		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil, nil
 	default:
-		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil, nil
 	}
 }
 
@@ -382,6 +402,7 @@ func (s *platformServer) operatorMfaChallengeFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
 	kind publiratypesv1.MfaChallengeKind,
+	methods []publiratypesv1.MfaMethod,
 	linkedIdentityID string,
 ) (*publiraplatformv1.PlatformAuthServiceMfaChallenge, error) {
 	audience := auth.AudiencePlatformMFAVerify
@@ -399,6 +420,7 @@ func (s *platformServer) operatorMfaChallengeFor(
 		Token:     token,
 		ExpiresAt: auth.FormatExpiresAt(expiresAt),
 		Kind:      kind,
+		Methods:   methods,
 	}, nil
 }
 
@@ -481,7 +503,23 @@ func (s *platformServer) operatorFromSession(ctx context.Context) (operatorMfaAc
 // the challenge token instead.
 func (s *platformServer) operatorMfaActorFor(ctx context.Context, challengeToken string) (operatorMfaActor, error) {
 	if strings.TrimSpace(challengeToken) != "" {
-		return s.operatorFromChallenge(ctx, challengeToken, auth.AudiencePlatformMFAEnroll)
+		actor, err := s.operatorFromChallenge(ctx, challengeToken, auth.AudiencePlatformMFAEnroll)
+		if err != nil {
+			return operatorMfaActor{}, err
+		}
+		// An enroll challenge was minted for an operator with no second factor.
+		// Once they have one, through this challenge or another sign-in's,
+		// honouring it would let whoever holds it enroll a factor of their own
+		// and sign in past the one the owner set up.
+		acct := s.operatorMfaAccount(actor)
+		factors, err := mfaflow.FactorsOf(ctx, acct, acct.Queries(ctx))
+		if err != nil {
+			return operatorMfaActor{}, err
+		}
+		if factors.Any() {
+			return operatorMfaActor{}, invalidSessionError()
+		}
+		return actor, nil
 	}
 	return s.operatorFromSession(ctx)
 }
@@ -504,6 +542,7 @@ func (s *platformServer) GetMfaStatus(
 	}
 	resp := &publiraplatformv1.PlatformAuthServiceGetMfaStatusResponse{
 		Required:               required,
+		Methods:                s.operatorMfaMethods(status.Factors),
 		RemainingRecoveryCodes: status.RemainingRecoveryCodes,
 	}
 	if status.Factors.TotpEnabled() {
@@ -521,7 +560,41 @@ func (s *platformServer) StartMfaEnrollment(
 	if err != nil {
 		return nil, err
 	}
-	enrollment, err := mfaflow.StartEnrollment(ctx, s.operatorMfaAccount(actor))
+	acct := s.operatorMfaAccount(actor)
+	confirmed := false
+	if !actor.FromChallenge {
+		factors, err := mfaflow.FactorsOf(ctx, acct, acct.Queries(ctx))
+		if err != nil {
+			return nil, err
+		}
+		// A confirmed authenticator is refused by StartEnrollment whatever
+		// the request proves, so no code is spent on it.
+		if !factors.TotpEnabled() {
+			if confirmed, _, err = s.confirmFactorChange(ctx, actor, operatorMfaAuditActions.Enrolled, req.Confirmation); err != nil {
+				return nil, err
+			}
+		}
+	}
+	// A start that proved nothing was sent for an operator with no factor, and
+	// a passkey registered since is seen here, where the secret is stored.
+	// One registered after that drops the unconfirmed secret itself.
+	enrollment, err := mfaflow.StartEnrollmentIf(ctx, acct, func(q dbmodels.Querier) error {
+		if actor.FromChallenge || confirmed {
+			return nil
+		}
+		factors, err := mfaflow.FactorsOf(ctx, acct, q)
+		if err != nil {
+			return err
+		}
+		if factors.Passkeys > 0 {
+			return errFactorChangeUnconfirmed
+		}
+		return nil
+	})
+	if errors.Is(err, errFactorChangeUnconfirmed) {
+		acct.Audit(ctx, operatorMfaAuditActions.Enrolled, auditlog.OutcomeFailure, "code_missing")
+		return nil, mfaflow.CodeRequiredError()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -559,6 +632,8 @@ func (s *platformServer) VerifyMfa(
 		auth.AuditEvent(ctx, "platform_mfa_verify", "failure", "", "", "invalid_challenge")
 		return nil, err
 	}
+	// An operator who holds passkeys and no authenticator answers here with a
+	// recovery code alone; their passkeys answer FinishPasskeyVerification.
 	verification, err := mfaflow.Verify(ctx, s.operatorMfaAccount(actor), req.Code)
 	if err != nil {
 		return nil, err
@@ -596,7 +671,47 @@ func (s *platformServer) RegenerateMfaRecoveryCodes(
 	if err != nil {
 		return nil, err
 	}
-	codes, err := mfaflow.RegenerateRecoveryCodes(ctx, s.operatorMfaAccount(actor), req.Code)
+	acct := s.operatorMfaAccount(actor)
+	assertion := strings.TrimSpace(req.PasskeyCredentialJson)
+	if assertion == "" {
+		codes, err := mfaflow.RegenerateRecoveryCodes(ctx, acct, req.Code)
+		if err != nil {
+			return nil, err
+		}
+		return &publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse{RecoveryCodes: codes}, nil
+	}
+	if strings.TrimSpace(req.Code) != "" {
+		return nil, codeAndPasskeySentError()
+	}
+
+	factors, err := mfaflow.FactorsOf(ctx, acct, acct.Queries(ctx))
+	if err != nil {
+		return nil, err
+	}
+	if factors.Passkeys == 0 {
+		return nil, passkeyNotRegisteredError()
+	}
+	used, err := s.checkPasskeyAssertion(ctx, actor, assertion)
+	if err != nil {
+		if reason, ok := refusedFor(err); ok {
+			acct.Audit(ctx, operatorMfaAuditActions.RecoveryCodesRegenerated, auditlog.OutcomeFailure, reason)
+		}
+		return nil, refusalAnswer(err)
+	}
+	codes, err := mfaflow.RegenerateRecoveryCodesFor(ctx, acct, mfaflow.FactorPasskey, func(q dbmodels.Querier) error {
+		_, err := q.GetPlatformUserWebauthnCredentialByPublicID(ctx, dbmodels.GetPlatformUserWebauthnCredentialByPublicIDParams{
+			PlatformUserID: actor.User.ID,
+			RpID:           used.RpID,
+			PublicID:       used.PublicID,
+		})
+		if errors.Is(err, sql.ErrNoRows) {
+			return passkeyNotRegisteredError()
+		}
+		if err != nil {
+			return s.internalDBError(ctx, "failed to get passkey", err, "platform_user_id", actor.User.ID.String())
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}

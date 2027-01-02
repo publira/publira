@@ -15,10 +15,10 @@ describe("platformConsoleMfaChangedNoticeDataSchema", () => {
     expect(platformConsoleMfaChangedNoticeDataSchema.parse(data)).toEqual(data);
   });
 
-  it("rejects a passkey change, which an operator cannot make", () => {
+  it("rejects a removal by staff, which an operator is not told of", () => {
     const parsed = platformConsoleMfaChangedNoticeDataSchema.safeParse({
       ...data,
-      change: "passkey_registered",
+      change: "removed_by_staff",
     });
 
     expect(parsed.success).toBe(false);
@@ -47,5 +47,26 @@ describe("PlatformConsoleMfaChangedNoticeEmail", () => {
     );
     expect(result.html).toContain("Jan 15, 2030, 12:00");
     expect(result.html).toContain("If you did not make this change");
+  });
+
+  it.each([
+    [
+      "passkey_registered",
+      "A passkey was added to your Platform Console account.",
+    ],
+    [
+      "passkey_removed",
+      "A passkey was removed from your Platform Console account.",
+    ],
+  ])("says what %s did", async (change, copy) => {
+    const result = await renderEmail({
+      data: { ...data, change },
+      locale: "en",
+      messages: await loadEmailMessages("en"),
+      template: "platform_console_mfa_changed_notice",
+      timeZone: "UTC",
+    });
+
+    expect(result.ok && result.html).toContain(copy);
   });
 });

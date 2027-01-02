@@ -2,8 +2,8 @@
 title: 설치
 description: 의존하는 서비스 준비부터 테넌트 콘솔에 처음 로그인하기까지, 빈 설치 환경을 서비스에 투입하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2027-01-01
-source_updated: 2027-01-01
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
@@ -152,7 +152,7 @@ docker run --rm -it \
 
 - 다른 웹 앱과 같은 방법으로 세션 키를 생성해 32바이트 이상의 값을 `PUBLIRA_AUTH_SECRET`으로 설정합니다. 이 키가 없으면 어떤 운영자도 로그인할 수 없습니다. `PUBLIRA_GRPC_URL`, `PNCH_REDIS_URL`, `PUBLIRA_REVALIDATE_TOKEN`은 `web-admin`과 같은 값을 지정합니다.
 - `openssl rand -base64 32`로 플랫폼 서비스 토큰을 생성해 `web-platform`과 `publira server` 양쪽에 `PUBLIRA_PLATFORM_SERVICE_TOKEN`으로 설정합니다. 플랫폼 콘솔은 운영자 개인이 아니라 콘솔 자신으로서 이 토큰으로 플랫폼의 테넌트, 설정, 운영자, 독자를 읽고, 첫 운영자도 이 토큰으로 만듭니다. 따라서 이 토큰이 없으면 `web-platform`은 시작하지 않고, 32바이트보다 짧은 값이면 `publira server`가 시작하지 않습니다. 웹 서비스 토큰과는 다른 고유한 값을 지정하세요. `publira server`는 각 토큰을 그 토큰을 가진 콘솔의 API에서만 받아들이므로, `web-admin`이 가진 값으로는 플랫폼의 데이터에 닿을 수 없습니다.
-- 캐시 재검증이 `web-platform`에 도달하도록 `publira server`와 `publira worker`에 `PUBLIRA_WEB_PLATFORM_INTERNAL_URL`을 설정하고, `publira worker`에 `PUBLIRA_PLATFORM_APP_URL`을 설정합니다. 이는 운영자가 플랫폼 콘솔을 여는 주소이며, 플랫폼 콘솔 메일의 링크가 이 주소로 만들어집니다.
+- 캐시 재검증이 `web-platform`에 도달하도록 `publira server`와 `publira worker`에 `PUBLIRA_WEB_PLATFORM_INTERNAL_URL`을 설정하고, 두 프로세스 모두에 `PUBLIRA_PLATFORM_APP_URL`을 설정합니다. 이는 운영자가 플랫폼 콘솔을 여는 주소이며, 플랫폼 콘솔 메일의 링크가 이 주소로 만들어지고 운영자의 패스키가 이 주소의 호스트에 묶입니다.
 - `platform.example.com` 같은 호스트 이름을 정해 엣지를 가리키게 하고, 엣지에 그 인증서를 설정한 다음, [라우팅](./4-edge/index.md#라우팅)에서 설명하는 대로 다른 호스트와 같은 경로로 `web-platform`에 라우팅합니다. 샘플 구성에서는 이 호스트 이름을 `PUBLIRA_EDGE_PLATFORM_HOSTS`로 받습니다.
 
 플랫폼 콘솔을 열고 설정 화면에서 첫 운영자를 만듭니다. 이 운영자는 `publiractl setup`이 만든 테넌트 관리자와는 별개입니다. 플랫폼 콘솔은 자체 계정을 가지며, 설정 화면은 첫 계정이 생길 때까지 표시됩니다. 이 화면에서 선택한 언어는 `publiractl setup`이 저장한 것을 대신해 플랫폼의 기본 로케일이 되며, 시간대도 마찬가지입니다. 시간대는 브라우저의 시간대로 미리 채워집니다. 이 화면은 기본 통화도 묻는데, `publiractl setup`이 저장한 통화로 미리 채워지므로 그대로 두면 그 값이 유지됩니다. 그 밖의 설정은 모두 유지되며, 플랫폼 콘솔과 함께 `publiractl`도 계속 사용할 수 있습니다.

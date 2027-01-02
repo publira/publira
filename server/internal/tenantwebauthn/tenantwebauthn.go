@@ -1,5 +1,6 @@
 // Package tenantwebauthn is the WebAuthn relying party a tenant's passkeys are
-// registered with and asserted against.
+// registered with and asserted against, and the one the Platform Console's
+// operators' are, in operator.go.
 //
 // The relying party is derived from the tenant row, never from the request:
 // the Go API sits behind the Next.js apps and does not see the browser's
@@ -27,6 +28,12 @@
 // resident key. The console's merely prefers one, because a passkey there is a
 // second factor as well, after a password has named the account, and a security
 // key with no room for a resident key still serves as that.
+//
+// The Platform Console is a third relying party, of no tenant. Its origin is the
+// one the install was configured with, and its passkeys are kept in tables of
+// their own, so a tenant's never answers it whatever host the tenant is served
+// on. It prefers a resident key as the tenant's console does, and for the same
+// reason.
 //
 // A ceremony's server-side state is a challenge, an RP ID, a user handle, and
 // an expiry. The caller stores those between begin and finish and spends them
@@ -60,10 +67,12 @@ const (
 )
 
 // The tenant's two relying parties, as the relying_party column of
-// user_webauthn_credentials and user_webauthn_ceremonies names them.
+// user_webauthn_credentials and user_webauthn_ceremonies names them, and the
+// Platform Console's, whose tables hold no other and have no such column.
 const (
-	KindAdminConsole = "admin_console"
-	KindSite         = "site"
+	KindAdminConsole    = "admin_console"
+	KindSite            = "site"
+	KindPlatformConsole = "platform_console"
 )
 
 // CeremonyTimeout is how long an authenticator is given, and how long the
@@ -91,10 +100,11 @@ var (
 // begin sent.
 var credentialParameters = webauthn.CredentialParametersDefault()
 
-// RelyingParty is one origin of a tenant, as WebAuthn sees it.
+// RelyingParty is one origin of a tenant, or the Platform Console's, as
+// WebAuthn sees it.
 type RelyingParty struct {
-	// Kind is which of the tenant's two relying parties this is: KindSite or
-	// KindAdminConsole.
+	// Kind is which relying party this is: KindSite, KindAdminConsole, or
+	// KindPlatformConsole.
 	Kind string
 	// ID is the RP ID a credential is bound to.
 	ID string
@@ -110,7 +120,7 @@ func AdminConsole(scheme tenantorigin.Scheme, tenant dbmodels.Tenant) (*RelyingP
 	if err != nil {
 		return nil, err
 	}
-	return newRelyingParty(tenant, KindAdminConsole, hostname(console), console, nil, protocol.ResidentKeyRequirementPreferred)
+	return newRelyingParty(tenantDisplayName(tenant), KindAdminConsole, hostname(console), console, nil, protocol.ResidentKeyRequirementPreferred)
 }
 
 // Site is the relying party of the tenant's storefront. androidCertFingerprints
@@ -130,7 +140,7 @@ func Site(scheme tenantorigin.Scheme, tenant dbmodels.Tenant, androidCertFingerp
 		}
 		appOrigins = append(appOrigins, origin)
 	}
-	return newRelyingParty(tenant, KindSite, hostname(site), site, appOrigins, protocol.ResidentKeyRequirementRequired)
+	return newRelyingParty(tenantDisplayName(tenant), KindSite, hostname(site), site, appOrigins, protocol.ResidentKeyRequirementRequired)
 }
 
 // AndroidAppOrigin is the origin Credential Manager reports for a ceremony
@@ -169,11 +179,14 @@ func hostname(origin *url.URL) string {
 	return strings.ToLower(origin.Hostname())
 }
 
-func newRelyingParty(tenant dbmodels.Tenant, kind, rpID string, origin *url.URL, appOrigins []string, residentKey protocol.ResidentKeyRequirement) (*RelyingParty, error) {
-	displayName := strings.TrimSpace(tenant.Name)
-	if displayName == "" {
-		displayName = defaultDisplayName
+func tenantDisplayName(tenant dbmodels.Tenant) string {
+	if name := strings.TrimSpace(tenant.Name); name != "" {
+		return name
 	}
+	return defaultDisplayName
+}
+
+func newRelyingParty(displayName, kind, rpID string, origin *url.URL, appOrigins []string, residentKey protocol.ResidentKeyRequirement) (*RelyingParty, error) {
 	timeout := webauthn.TimeoutConfig{Enforce: true, Timeout: CeremonyTimeout, TimeoutUVD: CeremonyTimeout}
 	selection := protocol.AuthenticatorSelection{
 		ResidentKey:      residentKey,
@@ -223,31 +236,51 @@ func (u User) WebAuthnDisplayName() string { return u.DisplayName }
 func (u User) WebAuthnCredentials() []webauthn.Credential {
 	credentials := make([]webauthn.Credential, 0, len(u.Credentials))
 	for _, row := range u.Credentials {
-		credentials = append(credentials, credentialFromRow(row))
+		credentials = append(credentials, storedCredential{
+			id:             row.CredentialID,
+			publicKey:      row.PublicKey,
+			signCount:      row.SignCount,
+			aaguid:         row.Aaguid,
+			transports:     row.Transports,
+			backupEligible: row.BackupEligible,
+			backedUp:       row.BackedUp,
+		}.credential())
 	}
 	return credentials
 }
 
-func credentialFromRow(row dbmodels.UserWebauthnCredential) webauthn.Credential {
+// storedCredential is what a stored credential is verified with, whichever of
+// the two tables it is a row of.
+type storedCredential struct {
+	id             []byte
+	publicKey      []byte
+	signCount      int64
+	aaguid         uuid.UUID
+	transports     []string
+	backupEligible bool
+	backedUp       bool
+}
+
+func (c storedCredential) credential() webauthn.Credential {
 	var flags protocol.AuthenticatorFlags
-	if row.BackupEligible {
+	if c.backupEligible {
 		flags |= protocol.FlagBackupEligible
 	}
-	if row.BackedUp {
+	if c.backedUp {
 		flags |= protocol.FlagBackupState
 	}
-	transports := make([]protocol.AuthenticatorTransport, 0, len(row.Transports))
-	for _, transport := range row.Transports {
+	transports := make([]protocol.AuthenticatorTransport, 0, len(c.transports))
+	for _, transport := range c.transports {
 		transports = append(transports, protocol.AuthenticatorTransport(transport))
 	}
 	return webauthn.Credential{
-		ID:        row.CredentialID,
-		PublicKey: row.PublicKey,
+		ID:        c.id,
+		PublicKey: c.publicKey,
 		Transport: transports,
 		Flags:     webauthn.NewCredentialFlags(flags),
 		Authenticator: webauthn.Authenticator{
-			AAGUID:    row.Aaguid[:],
-			SignCount: uint32(row.SignCount),
+			AAGUID:    c.aaguid[:],
+			SignCount: uint32(c.signCount),
 		},
 	}
 }
@@ -264,8 +297,8 @@ type Ceremony struct {
 // PublicKeyCredential.parseCreationOptionsFromJSON reads, together with the
 // ceremony to keep. The credentials user already holds are excluded, so an
 // authenticator does not register a second credential for the same account.
-func (rp *RelyingParty) BeginRegistration(user User) ([]byte, Ceremony, error) {
-	exclusions := make([]protocol.CredentialDescriptor, 0, len(user.Credentials))
+func (rp *RelyingParty) BeginRegistration(user webauthn.User) ([]byte, Ceremony, error) {
+	exclusions := make([]protocol.CredentialDescriptor, 0)
 	for _, credential := range user.WebAuthnCredentials() {
 		exclusions = append(exclusions, credential.Descriptor())
 	}
@@ -287,7 +320,7 @@ func (rp *RelyingParty) BeginRegistration(user User) ([]byte, Ceremony, error) {
 // BeginAuthentication answers the request options for user, as the JSON
 // PublicKeyCredential.parseRequestOptionsFromJSON reads, allowing the
 // credentials user holds, together with the ceremony to keep.
-func (rp *RelyingParty) BeginAuthentication(user User) ([]byte, Ceremony, error) {
+func (rp *RelyingParty) BeginAuthentication(user webauthn.User) ([]byte, Ceremony, error) {
 	assertion, session, err := rp.webAuthn.BeginLogin(user)
 	if err != nil {
 		return nil, Ceremony{}, fmt.Errorf("tenantwebauthn: begin authentication: %w", err)
@@ -338,14 +371,14 @@ func ParseAssertion(data []byte) (*protocol.ParsedCredentialAssertionData, strin
 
 // FinishRegistration verifies a created credential against the ceremony that
 // began it, user verification included, and answers the credential to store.
-func (rp *RelyingParty) FinishRegistration(user User, ceremony Ceremony, parsed *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error) {
+func (rp *RelyingParty) FinishRegistration(user webauthn.User, ceremony Ceremony, parsed *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error) {
 	if err := rp.checkCeremony(ceremony); err != nil {
 		return nil, err
 	}
 	session := webauthn.SessionData{
 		Challenge:        ceremony.Challenge,
 		RelyingPartyID:   ceremony.RPID,
-		UserID:           user.Handle,
+		UserID:           user.WebAuthnID(),
 		Expires:          ceremony.ExpiresAt,
 		UserVerification: protocol.VerificationRequired,
 		CredParams:       credentialParameters,
@@ -358,14 +391,14 @@ func (rp *RelyingParty) FinishRegistration(user User, ceremony Ceremony, parsed 
 // the credential it was made with, its counter and backup state advanced to
 // what the assertion reported. A counter that did not advance is
 // ErrSignCountRegressed.
-func (rp *RelyingParty) FinishAuthentication(user User, ceremony Ceremony, parsed *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error) {
+func (rp *RelyingParty) FinishAuthentication(user webauthn.User, ceremony Ceremony, parsed *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error) {
 	if err := rp.checkCeremony(ceremony); err != nil {
 		return nil, err
 	}
 	session := webauthn.SessionData{
 		Challenge:        ceremony.Challenge,
 		RelyingPartyID:   ceremony.RPID,
-		UserID:           user.Handle,
+		UserID:           user.WebAuthnID(),
 		Expires:          ceremony.ExpiresAt,
 		UserVerification: protocol.VerificationRequired,
 	}

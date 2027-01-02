@@ -443,6 +443,30 @@ var emailCopyCases = []emailCopyCase{
 		},
 	},
 	{
+		name:     "platform_console_mfa_changed_notice for passkey_registered",
+		subjects: map[string]string{"en": "Publira Platform Console multi-factor authentication changed", "ja": "Publiraプラットフォーム管理画面多要素認証の変更"},
+		request: emailrenderer.Request{
+			Template: "platform_console_mfa_changed_notice",
+			Data: map[string]any{
+				"console_name": "",
+				"change":       "passkey_registered",
+				"changed_at":   copyExpiresAt,
+			},
+		},
+	},
+	{
+		name:     "platform_console_mfa_changed_notice for passkey_removed",
+		subjects: map[string]string{"en": "Publira Platform Console multi-factor authentication changed", "ja": "Publiraプラットフォーム管理画面多要素認証の変更"},
+		request: emailrenderer.Request{
+			Template: "platform_console_mfa_changed_notice",
+			Data: map[string]any{
+				"console_name": "",
+				"change":       "passkey_removed",
+				"changed_at":   copyExpiresAt,
+			},
+		},
+	},
+	{
 		name:     "platform_console_mfa_changed_notice for recovery_codes_regenerated",
 		subjects: map[string]string{"en": "Publira Platform Console multi-factor authentication changed", "ja": "Publiraプラットフォーム管理画面多要素認証の変更"},
 		request: emailrenderer.Request{

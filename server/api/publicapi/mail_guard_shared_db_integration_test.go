@@ -64,7 +64,7 @@ func startConsolesWith(t *testing.T, env *publicDBEnv, login *loginguard.Guard, 
 	platformDB := env.PG.OpenPlatformDB(t)
 	platformRecorder := auditlog.NewAsync(dbmodels.New(platformDB), nil, slog.Default())
 	t.Cleanup(platformRecorder.Close)
-	platformAPI := platformapi.NewWithAsyncRecorder(platformDB, dbmodels.New(platformDB), slog.Default(), nil, nil, testutil.TokenManager(), platformRecorder, nil, login, mail, signin.VerifierConfig{})
+	platformAPI := platformapi.NewWithAsyncRecorder(platformDB, dbmodels.New(platformDB), slog.Default(), nil, nil, testutil.TokenManager(), platformRecorder, nil, login, mail, signin.VerifierConfig{}, nil)
 
 	mux := http.NewServeMux()
 	adminAPI.Register(mux)

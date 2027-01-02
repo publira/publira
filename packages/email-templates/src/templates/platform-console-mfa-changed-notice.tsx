@@ -42,6 +42,10 @@ const changeMessages: Record<
   PlatformConsoleMfaChangedNoticeData["change"],
   EmailMessageKey
 > = {
+  passkey_registered:
+    "email.platform_console_mfa_changed_notice.change_passkey_registered",
+  passkey_removed:
+    "email.platform_console_mfa_changed_notice.change_passkey_removed",
   recovery_codes_regenerated:
     "email.platform_console_mfa_changed_notice.change_recovery_codes_regenerated",
   totp_disabled:

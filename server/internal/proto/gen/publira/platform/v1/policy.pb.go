@@ -303,12 +303,12 @@ type PlatformPolicy struct {
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.
 	LoginAttemptsPerSource *HourDayLimit `protobuf:"bytes,10,opt,name=login_attempts_per_source,json=loginAttemptsPerSource,proto3" json:"login_attempts_per_source,omitempty"`
-	// Whether an operator that has not enrolled a TOTP authenticator is refused
-	// a session on a password alone, or on a Google or Microsoft account whose
-	// own second factor the console does not accept, and held at enrollment
-	// instead. A server without a secret manager cannot seal an authenticator
-	// secret, so no operator could enroll there, and switching it on there is
-	// refused with failed_precondition naming this field.
+	// Whether an operator that holds neither a TOTP authenticator nor a passkey
+	// is refused a session on a password alone, or on a Google or Microsoft
+	// account whose own second factor the console does not accept, and held at
+	// enrollment instead. A server without a secret manager cannot seal an
+	// authenticator secret, so no operator could set one up there, and switching
+	// it on there is refused with failed_precondition naming this field.
 	//
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.

@@ -166,6 +166,28 @@
     }
   },
   {
+    "name": "platform_console_mfa_changed_notice passkey_registered",
+    "template": "platform_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "change": "passkey_registered",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "console_name": ""
+    }
+  },
+  {
+    "name": "platform_console_mfa_changed_notice passkey_removed",
+    "template": "platform_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "change": "passkey_removed",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "console_name": ""
+    }
+  },
+  {
     "name": "platform_console_mfa_changed_notice recovery_codes_regenerated",
     "template": "platform_console_mfa_changed_notice",
     "locale": "en",

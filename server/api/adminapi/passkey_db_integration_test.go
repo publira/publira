@@ -135,7 +135,7 @@ func TestDBAdminPasskeySettlesTheSecondFactorOfALogin(t *testing.T) {
 	}
 
 	challenge := verifyChallenge(t, env, tenant)
-	if len(challenge.Methods) != 1 || challenge.Methods[0] != publiraadminv1.MfaMethod_MFA_METHOD_PASSKEY {
+	if len(challenge.Methods) != 1 || challenge.Methods[0] != publiratypesv1.MfaMethod_MFA_METHOD_PASSKEY {
 		t.Fatalf("challenge methods = %v, want the passkey alone", challenge.Methods)
 	}
 
@@ -514,7 +514,7 @@ func TestDBAdminPasskeyShareTheRecoveryCodesOfTheAccount(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetMfaStatus: %v", err)
 	}
-	if status.Enabled || len(status.Methods) != 1 || status.Methods[0] != publiraadminv1.MfaMethod_MFA_METHOD_PASSKEY || status.RemainingRecoveryCodes != mfa.RecoveryCodeCount {
+	if status.Enabled || len(status.Methods) != 1 || status.Methods[0] != publiratypesv1.MfaMethod_MFA_METHOD_PASSKEY || status.RemainingRecoveryCodes != mfa.RecoveryCodeCount {
 		t.Fatalf("status = %+v, want the passkeys alone with their recovery codes", status)
 	}
 }

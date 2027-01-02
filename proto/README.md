@@ -63,7 +63,7 @@ A message or an enum that two of `publira.v1`, `publira.admin.v1`, and `publira.
 What to do with a type that one API has already shipped, once a second one needs it, depends on its kind, because `scripts/check-proto-compat.sh` compares the two differently:
 
 - **An enum moves to `publira.types.v1`**, with its name, its value names, and its numbers unchanged. A field that takes it still reads and writes the same in binary and in JSON, and passes the check.
-- **A message stays in the package that declared it**, and the second API imports it from there, as `publira.admin.v1` does with the limits of `publira/platform/v1/policy.proto`. The check knows a field's message by its full name, package included, so a field whose message moves fails it. For the same reason, two copies of a message that a release already carries both stay, and a field added to one is added to the other.
+- **A message stays in the package that declared it**, and the second API imports it from there, as `publira.admin.v1` does with the limits of `publira/platform/v1/policy.proto`. The check knows a field's message by its full name, package included, so a field whose message moves fails it. For the same reason, two copies of a message that a release already carries both stay, and a field added to one is added to the other. `publira.platform.v1` cannot import from `publira.admin.v1`, which imports it already, and `buf lint` refuses the cycle: there the platform API declares its own copy, as it does of `Passkey` and `MfaConfirmation`, and the copies are held to the same.
 
 ## Naming a service, an RPC, a message, or a field
 

@@ -1129,6 +1129,13 @@ type PlatformUserIdentity struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+type PlatformUserMfaLockout struct {
+	PlatformUserID uuid.UUID    `json:"platform_user_id"`
+	FailedAttempts int32        `json:"failed_attempts"`
+	LockedUntil    sql.NullTime `json:"locked_until"`
+	UpdatedAt      time.Time    `json:"updated_at"`
+}
+
 type PlatformUserMfaRecoveryCode struct {
 	ID             uuid.UUID    `json:"id"`
 	PlatformUserID uuid.UUID    `json:"platform_user_id"`
@@ -1176,6 +1183,34 @@ type PlatformUserSignedOutSession struct {
 	PlatformUserID uuid.UUID `json:"platform_user_id"`
 	ExpiresAt      time.Time `json:"expires_at"`
 	SignedOutAt    time.Time `json:"signed_out_at"`
+}
+
+type PlatformUserWebauthnCeremony struct {
+	Challenge      string        `json:"challenge"`
+	PlatformUserID uuid.NullUUID `json:"platform_user_id"`
+	Ceremony       string        `json:"ceremony"`
+	RpID           string        `json:"rp_id"`
+	SourceDigest   []byte        `json:"source_digest"`
+	ExpiresAt      time.Time     `json:"expires_at"`
+	CreatedAt      time.Time     `json:"created_at"`
+}
+
+type PlatformUserWebauthnCredential struct {
+	ID                       uuid.UUID     `json:"id"`
+	PublicID                 string        `json:"public_id"`
+	PlatformUserID           uuid.UUID     `json:"platform_user_id"`
+	RpID                     string        `json:"rp_id"`
+	CredentialID             []byte        `json:"credential_id"`
+	PublicKey                []byte        `json:"public_key"`
+	SignCount                int64         `json:"sign_count"`
+	Aaguid                   uuid.UUID     `json:"aaguid"`
+	Transports               []string      `json:"transports"`
+	BackupEligible           bool          `json:"backup_eligible"`
+	BackedUp                 bool          `json:"backed_up"`
+	Name                     string        `json:"name"`
+	SignInCredentialsVersion sql.NullInt32 `json:"sign_in_credentials_version"`
+	CreatedAt                time.Time     `json:"created_at"`
+	LastUsedAt               sql.NullTime  `json:"last_used_at"`
 }
 
 type PlatformWebpushConfig struct {

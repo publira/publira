@@ -46,6 +46,36 @@ const (
 	// PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure is the procedure name of the
 	// PlatformAuthService's RegenerateMfaRecoveryCodes RPC.
 	PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure = "/publira.platform.v1.PlatformAuthService/RegenerateMfaRecoveryCodes"
+	// PlatformAuthServiceBeginPasskeyRegistrationProcedure is the procedure name of the
+	// PlatformAuthService's BeginPasskeyRegistration RPC.
+	PlatformAuthServiceBeginPasskeyRegistrationProcedure = "/publira.platform.v1.PlatformAuthService/BeginPasskeyRegistration"
+	// PlatformAuthServiceFinishPasskeyRegistrationProcedure is the procedure name of the
+	// PlatformAuthService's FinishPasskeyRegistration RPC.
+	PlatformAuthServiceFinishPasskeyRegistrationProcedure = "/publira.platform.v1.PlatformAuthService/FinishPasskeyRegistration"
+	// PlatformAuthServiceBeginPasskeyLoginProcedure is the procedure name of the PlatformAuthService's
+	// BeginPasskeyLogin RPC.
+	PlatformAuthServiceBeginPasskeyLoginProcedure = "/publira.platform.v1.PlatformAuthService/BeginPasskeyLogin"
+	// PlatformAuthServiceFinishPasskeyLoginProcedure is the procedure name of the PlatformAuthService's
+	// FinishPasskeyLogin RPC.
+	PlatformAuthServiceFinishPasskeyLoginProcedure = "/publira.platform.v1.PlatformAuthService/FinishPasskeyLogin"
+	// PlatformAuthServiceBeginPasskeyVerificationProcedure is the procedure name of the
+	// PlatformAuthService's BeginPasskeyVerification RPC.
+	PlatformAuthServiceBeginPasskeyVerificationProcedure = "/publira.platform.v1.PlatformAuthService/BeginPasskeyVerification"
+	// PlatformAuthServiceFinishPasskeyVerificationProcedure is the procedure name of the
+	// PlatformAuthService's FinishPasskeyVerification RPC.
+	PlatformAuthServiceFinishPasskeyVerificationProcedure = "/publira.platform.v1.PlatformAuthService/FinishPasskeyVerification"
+	// PlatformAuthServiceBeginPasskeyConfirmationProcedure is the procedure name of the
+	// PlatformAuthService's BeginPasskeyConfirmation RPC.
+	PlatformAuthServiceBeginPasskeyConfirmationProcedure = "/publira.platform.v1.PlatformAuthService/BeginPasskeyConfirmation"
+	// PlatformAuthServiceListPasskeysProcedure is the procedure name of the PlatformAuthService's
+	// ListPasskeys RPC.
+	PlatformAuthServiceListPasskeysProcedure = "/publira.platform.v1.PlatformAuthService/ListPasskeys"
+	// PlatformAuthServiceRenamePasskeyProcedure is the procedure name of the PlatformAuthService's
+	// RenamePasskey RPC.
+	PlatformAuthServiceRenamePasskeyProcedure = "/publira.platform.v1.PlatformAuthService/RenamePasskey"
+	// PlatformAuthServiceDeletePasskeyProcedure is the procedure name of the PlatformAuthService's
+	// DeletePasskey RPC.
+	PlatformAuthServiceDeletePasskeyProcedure = "/publira.platform.v1.PlatformAuthService/DeletePasskey"
 	// PlatformAuthServiceRequestPasswordResetProcedure is the procedure name of the
 	// PlatformAuthService's RequestPasswordReset RPC.
 	PlatformAuthServiceRequestPasswordResetProcedure = "/publira.platform.v1.PlatformAuthService/RequestPasswordReset"
@@ -147,6 +177,76 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("RegenerateMfaRecoveryCodes"),
 			Procedure:  PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure,
+		}
+	})
+	platformAuthServiceBeginPasskeyRegistrationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("BeginPasskeyRegistration"),
+			Procedure:  PlatformAuthServiceBeginPasskeyRegistrationProcedure,
+		}
+	})
+	platformAuthServiceFinishPasskeyRegistrationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("FinishPasskeyRegistration"),
+			Procedure:  PlatformAuthServiceFinishPasskeyRegistrationProcedure,
+		}
+	})
+	platformAuthServiceBeginPasskeyLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("BeginPasskeyLogin"),
+			Procedure:  PlatformAuthServiceBeginPasskeyLoginProcedure,
+		}
+	})
+	platformAuthServiceFinishPasskeyLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("FinishPasskeyLogin"),
+			Procedure:  PlatformAuthServiceFinishPasskeyLoginProcedure,
+		}
+	})
+	platformAuthServiceBeginPasskeyVerificationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("BeginPasskeyVerification"),
+			Procedure:  PlatformAuthServiceBeginPasskeyVerificationProcedure,
+		}
+	})
+	platformAuthServiceFinishPasskeyVerificationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("FinishPasskeyVerification"),
+			Procedure:  PlatformAuthServiceFinishPasskeyVerificationProcedure,
+		}
+	})
+	platformAuthServiceBeginPasskeyConfirmationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("BeginPasskeyConfirmation"),
+			Procedure:  PlatformAuthServiceBeginPasskeyConfirmationProcedure,
+		}
+	})
+	platformAuthServiceListPasskeysSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("ListPasskeys"),
+			Procedure:  PlatformAuthServiceListPasskeysProcedure,
+		}
+	})
+	platformAuthServiceRenamePasskeySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("RenamePasskey"),
+			Procedure:  PlatformAuthServiceRenamePasskeyProcedure,
+		}
+	})
+	platformAuthServiceDeletePasskeySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("DeletePasskey"),
+			Procedure:  PlatformAuthServiceDeletePasskeyProcedure,
 		}
 	})
 	platformAuthServiceRequestPasswordResetSpec = sync.OnceValue(func() connect.Spec {
@@ -280,12 +380,84 @@ type PlatformAuthServiceClient interface {
 	// Minimum role: none.
 	ConfirmMfaEnrollment(context.Context, *v1.PlatformAuthServiceConfirmMfaEnrollmentRequest) (*v1.PlatformAuthServiceConfirmMfaEnrollmentResponse, error)
 	// Takes the authenticator off. failed_precondition for an operator who
-	// holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
-	// platform policy requires the factor of every operator.
+	// holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while it is the
+	// operator's last second factor and the platform policy requires one of
+	// every operator.
 	// Minimum role: platform_auditor.
 	DisableMfa(context.Context, *v1.PlatformAuthServiceDisableMfaRequest) (*v1.PlatformAuthServiceDisableMfaResponse, error)
+	// Replaces the recovery codes, for an operator who proves their
+	// authenticator or one of their passkeys. failed_precondition when the
+	// operator does not hold the factor they answer with.
 	// Minimum role: platform_auditor.
 	RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error)
+	// Starts registering a passkey, for a signed-in operator or for one that
+	// Login stopped at an enroll challenge. Passkeys are bound to the host in
+	// PUBLIRA_PLATFORM_APP_URL: on a server started without it, this RPC and
+	// every other one for a passkey is failed_precondition with the ErrorInfo
+	// reason PASSKEYS_NOT_CONFIGURED.
+	// Minimum role: none.
+	BeginPasskeyRegistration(context.Context, *v1.PlatformAuthServiceBeginPasskeyRegistrationRequest) (*v1.PlatformAuthServiceBeginPasskeyRegistrationResponse, error)
+	// Stores the passkey the authenticator created. Under an enroll challenge
+	// it also finishes the sign-in, as ConfirmMfaEnrollment does, and where that
+	// is a sign-in with the password, the passkey signs the operator in alone from
+	// then on, as FinishPasskeyLogin states.
+	// Minimum role: none.
+	FinishPasskeyRegistration(context.Context, *v1.PlatformAuthServiceFinishPasskeyRegistrationRequest) (*v1.PlatformAuthServiceFinishPasskeyRegistrationResponse, error)
+	// Begins a sign-in with a passkey alone, naming no operator: the passkey the
+	// authenticator answers with names them. failed_precondition with the
+	// ErrorInfo reason PASSWORD_SIGN_IN_DISABLED where FinishPasskeyLogin would
+	// be.
+	// Minimum role: none.
+	BeginPasskeyLogin(context.Context, *v1.PlatformAuthServiceBeginPasskeyLoginRequest) (*v1.PlatformAuthServiceBeginPasskeyLoginResponse, error)
+	// Signs in the operator whose passkey made the assertion, with no password
+	// and no challenge. A passkey that verified its user is two factors by
+	// itself, so the session satisfies the platform policy's requirement of a
+	// second one.
+	//
+	// A passkey does this only once the operator's current password has been
+	// given beside it: at a sign-in FinishPasskeyRegistration finished, or at one
+	// it answered through FinishPasskeyVerification. Until then it is a second
+	// factor only, because a session is all an operator's first one takes to
+	// register, and a change or a reset of the password makes it one again. A
+	// sign-in with a provider gives no password, so a passkey it asks for stays
+	// what it was. The passkey's own sign-in is then failed_precondition with the
+	// ErrorInfo reason PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with
+	// the password and the passkey settles.
+	//
+	// While a Super admin has the password sign-in turned off it is
+	// failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, as
+	// Login is: the setting leaves the providers as the only ways in, so that an
+	// account the organization closes there has no other.
+	//
+	// A refused assertion counts toward the lock a wrong code does, which refuses
+	// the right one as well, with resource_exhausted and MFA_LOCKED, and toward
+	// the sign-ins the request's origin may fail.
+	// Minimum role: none.
+	FinishPasskeyLogin(context.Context, *v1.PlatformAuthServiceFinishPasskeyLoginRequest) (*v1.PlatformAuthServiceFinishPasskeyLoginResponse, error)
+	// Starts answering a verify challenge with a passkey.
+	// Minimum role: none.
+	BeginPasskeyVerification(context.Context, *v1.PlatformAuthServiceBeginPasskeyVerificationRequest) (*v1.PlatformAuthServiceBeginPasskeyVerificationResponse, error)
+	// Exchanges a verify challenge and an assertion for the session. A refused
+	// assertion counts toward the same lock a wrong code does. After a sign-in
+	// with the password, the passkey signs the operator in alone from then on, as
+	// FinishPasskeyLogin states.
+	// Minimum role: none.
+	FinishPasskeyVerification(context.Context, *v1.PlatformAuthServiceFinishPasskeyVerificationRequest) (*v1.PlatformAuthServiceFinishPasskeyVerificationResponse, error)
+	// Begins the fresh assertion a signed-in operator proves themselves with in
+	// place of a code, in a request that takes a passkey_credential_json or an
+	// MfaConfirmation, allowing their own passkeys for the Platform Console's
+	// host alone. failed_precondition for an operator who holds none.
+	// Minimum role: platform_auditor.
+	BeginPasskeyConfirmation(context.Context, *v1.PlatformAuthServiceBeginPasskeyConfirmationRequest) (*v1.PlatformAuthServiceBeginPasskeyConfirmationResponse, error)
+	// Minimum role: platform_auditor.
+	ListPasskeys(context.Context, *v1.PlatformAuthServiceListPasskeysRequest) (*v1.PlatformAuthServiceListPasskeysResponse, error)
+	// Minimum role: platform_auditor.
+	RenamePasskey(context.Context, *v1.PlatformAuthServiceRenamePasskeyRequest) (*v1.PlatformAuthServiceRenamePasskeyResponse, error)
+	// failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
+	// the operator's last second factor and the platform policy requires one of
+	// every operator.
+	// Minimum role: platform_auditor.
+	DeletePasskey(context.Context, *v1.PlatformAuthServiceDeletePasskeyRequest) (*v1.PlatformAuthServiceDeletePasskeyResponse, error)
 	// Minimum role: none.
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
 	// Minimum role: none.
@@ -336,9 +508,9 @@ type PlatformAuthServiceClient interface {
 	LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error)
 	// Minimum role: platform_auditor.
 	UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error)
-	// Exchanges the signed-in operator's password, a code from their
-	// authenticator, or a fresh sign-in to a provider account linked to them,
-	// for the step-up token the RPCs that say "Requires a recent
+	// Exchanges the signed-in operator's password, proof of one of their second
+	// factors, or a fresh sign-in to a provider account linked to them, for the
+	// step-up token the RPCs that say "Requires a recent
 	// re-authentication" ask for. Those refuse a request without a valid one
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking the operator for this proof and
@@ -378,12 +550,84 @@ type PlatformAuthServiceHandler interface {
 	// Minimum role: none.
 	ConfirmMfaEnrollment(context.Context, *v1.PlatformAuthServiceConfirmMfaEnrollmentRequest) (*v1.PlatformAuthServiceConfirmMfaEnrollmentResponse, error)
 	// Takes the authenticator off. failed_precondition for an operator who
-	// holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
-	// platform policy requires the factor of every operator.
+	// holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while it is the
+	// operator's last second factor and the platform policy requires one of
+	// every operator.
 	// Minimum role: platform_auditor.
 	DisableMfa(context.Context, *v1.PlatformAuthServiceDisableMfaRequest) (*v1.PlatformAuthServiceDisableMfaResponse, error)
+	// Replaces the recovery codes, for an operator who proves their
+	// authenticator or one of their passkeys. failed_precondition when the
+	// operator does not hold the factor they answer with.
 	// Minimum role: platform_auditor.
 	RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error)
+	// Starts registering a passkey, for a signed-in operator or for one that
+	// Login stopped at an enroll challenge. Passkeys are bound to the host in
+	// PUBLIRA_PLATFORM_APP_URL: on a server started without it, this RPC and
+	// every other one for a passkey is failed_precondition with the ErrorInfo
+	// reason PASSKEYS_NOT_CONFIGURED.
+	// Minimum role: none.
+	BeginPasskeyRegistration(context.Context, *v1.PlatformAuthServiceBeginPasskeyRegistrationRequest) (*v1.PlatformAuthServiceBeginPasskeyRegistrationResponse, error)
+	// Stores the passkey the authenticator created. Under an enroll challenge
+	// it also finishes the sign-in, as ConfirmMfaEnrollment does, and where that
+	// is a sign-in with the password, the passkey signs the operator in alone from
+	// then on, as FinishPasskeyLogin states.
+	// Minimum role: none.
+	FinishPasskeyRegistration(context.Context, *v1.PlatformAuthServiceFinishPasskeyRegistrationRequest) (*v1.PlatformAuthServiceFinishPasskeyRegistrationResponse, error)
+	// Begins a sign-in with a passkey alone, naming no operator: the passkey the
+	// authenticator answers with names them. failed_precondition with the
+	// ErrorInfo reason PASSWORD_SIGN_IN_DISABLED where FinishPasskeyLogin would
+	// be.
+	// Minimum role: none.
+	BeginPasskeyLogin(context.Context, *v1.PlatformAuthServiceBeginPasskeyLoginRequest) (*v1.PlatformAuthServiceBeginPasskeyLoginResponse, error)
+	// Signs in the operator whose passkey made the assertion, with no password
+	// and no challenge. A passkey that verified its user is two factors by
+	// itself, so the session satisfies the platform policy's requirement of a
+	// second one.
+	//
+	// A passkey does this only once the operator's current password has been
+	// given beside it: at a sign-in FinishPasskeyRegistration finished, or at one
+	// it answered through FinishPasskeyVerification. Until then it is a second
+	// factor only, because a session is all an operator's first one takes to
+	// register, and a change or a reset of the password makes it one again. A
+	// sign-in with a provider gives no password, so a passkey it asks for stays
+	// what it was. The passkey's own sign-in is then failed_precondition with the
+	// ErrorInfo reason PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with
+	// the password and the passkey settles.
+	//
+	// While a Super admin has the password sign-in turned off it is
+	// failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, as
+	// Login is: the setting leaves the providers as the only ways in, so that an
+	// account the organization closes there has no other.
+	//
+	// A refused assertion counts toward the lock a wrong code does, which refuses
+	// the right one as well, with resource_exhausted and MFA_LOCKED, and toward
+	// the sign-ins the request's origin may fail.
+	// Minimum role: none.
+	FinishPasskeyLogin(context.Context, *v1.PlatformAuthServiceFinishPasskeyLoginRequest) (*v1.PlatformAuthServiceFinishPasskeyLoginResponse, error)
+	// Starts answering a verify challenge with a passkey.
+	// Minimum role: none.
+	BeginPasskeyVerification(context.Context, *v1.PlatformAuthServiceBeginPasskeyVerificationRequest) (*v1.PlatformAuthServiceBeginPasskeyVerificationResponse, error)
+	// Exchanges a verify challenge and an assertion for the session. A refused
+	// assertion counts toward the same lock a wrong code does. After a sign-in
+	// with the password, the passkey signs the operator in alone from then on, as
+	// FinishPasskeyLogin states.
+	// Minimum role: none.
+	FinishPasskeyVerification(context.Context, *v1.PlatformAuthServiceFinishPasskeyVerificationRequest) (*v1.PlatformAuthServiceFinishPasskeyVerificationResponse, error)
+	// Begins the fresh assertion a signed-in operator proves themselves with in
+	// place of a code, in a request that takes a passkey_credential_json or an
+	// MfaConfirmation, allowing their own passkeys for the Platform Console's
+	// host alone. failed_precondition for an operator who holds none.
+	// Minimum role: platform_auditor.
+	BeginPasskeyConfirmation(context.Context, *v1.PlatformAuthServiceBeginPasskeyConfirmationRequest) (*v1.PlatformAuthServiceBeginPasskeyConfirmationResponse, error)
+	// Minimum role: platform_auditor.
+	ListPasskeys(context.Context, *v1.PlatformAuthServiceListPasskeysRequest) (*v1.PlatformAuthServiceListPasskeysResponse, error)
+	// Minimum role: platform_auditor.
+	RenamePasskey(context.Context, *v1.PlatformAuthServiceRenamePasskeyRequest) (*v1.PlatformAuthServiceRenamePasskeyResponse, error)
+	// failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
+	// the operator's last second factor and the platform policy requires one of
+	// every operator.
+	// Minimum role: platform_auditor.
+	DeletePasskey(context.Context, *v1.PlatformAuthServiceDeletePasskeyRequest) (*v1.PlatformAuthServiceDeletePasskeyResponse, error)
 	// Minimum role: none.
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
 	// Minimum role: none.
@@ -434,9 +678,9 @@ type PlatformAuthServiceHandler interface {
 	LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error)
 	// Minimum role: platform_auditor.
 	UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error)
-	// Exchanges the signed-in operator's password, a code from their
-	// authenticator, or a fresh sign-in to a provider account linked to them,
-	// for the step-up token the RPCs that say "Requires a recent
+	// Exchanges the signed-in operator's password, proof of one of their second
+	// factors, or a fresh sign-in to a provider account linked to them, for the
+	// step-up token the RPCs that say "Requires a recent
 	// re-authentication" ask for. Those refuse a request without a valid one
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking the operator for this proof and
@@ -458,6 +702,16 @@ func RegisterPlatformAuthServiceHandler(server *connect.Server, svc PlatformAuth
 		connect.Method{Spec: platformAuthServiceConfirmMfaEnrollmentSpec(), Handler: adapter.confirmMfaEnrollment},
 		connect.Method{Spec: platformAuthServiceDisableMfaSpec(), Handler: adapter.disableMfa},
 		connect.Method{Spec: platformAuthServiceRegenerateMfaRecoveryCodesSpec(), Handler: adapter.regenerateMfaRecoveryCodes},
+		connect.Method{Spec: platformAuthServiceBeginPasskeyRegistrationSpec(), Handler: adapter.beginPasskeyRegistration},
+		connect.Method{Spec: platformAuthServiceFinishPasskeyRegistrationSpec(), Handler: adapter.finishPasskeyRegistration},
+		connect.Method{Spec: platformAuthServiceBeginPasskeyLoginSpec(), Handler: adapter.beginPasskeyLogin},
+		connect.Method{Spec: platformAuthServiceFinishPasskeyLoginSpec(), Handler: adapter.finishPasskeyLogin},
+		connect.Method{Spec: platformAuthServiceBeginPasskeyVerificationSpec(), Handler: adapter.beginPasskeyVerification},
+		connect.Method{Spec: platformAuthServiceFinishPasskeyVerificationSpec(), Handler: adapter.finishPasskeyVerification},
+		connect.Method{Spec: platformAuthServiceBeginPasskeyConfirmationSpec(), Handler: adapter.beginPasskeyConfirmation},
+		connect.Method{Spec: platformAuthServiceListPasskeysSpec(), Handler: adapter.listPasskeys},
+		connect.Method{Spec: platformAuthServiceRenamePasskeySpec(), Handler: adapter.renamePasskey},
+		connect.Method{Spec: platformAuthServiceDeletePasskeySpec(), Handler: adapter.deletePasskey},
 		connect.Method{Spec: platformAuthServiceRequestPasswordResetSpec(), Handler: adapter.requestPasswordReset},
 		connect.Method{Spec: platformAuthServiceVerifyPasswordResetTokenSpec(), Handler: adapter.verifyPasswordResetToken},
 		connect.Method{Spec: platformAuthServiceConfirmPasswordResetSpec(), Handler: adapter.confirmPasswordReset},
@@ -509,6 +763,46 @@ func (UnimplementedPlatformAuthServiceHandler) DisableMfa(context.Context, *v1.P
 
 func (UnimplementedPlatformAuthServiceHandler) RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) BeginPasskeyRegistration(context.Context, *v1.PlatformAuthServiceBeginPasskeyRegistrationRequest) (*v1.PlatformAuthServiceBeginPasskeyRegistrationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.BeginPasskeyRegistration is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) FinishPasskeyRegistration(context.Context, *v1.PlatformAuthServiceFinishPasskeyRegistrationRequest) (*v1.PlatformAuthServiceFinishPasskeyRegistrationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.FinishPasskeyRegistration is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) BeginPasskeyLogin(context.Context, *v1.PlatformAuthServiceBeginPasskeyLoginRequest) (*v1.PlatformAuthServiceBeginPasskeyLoginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.BeginPasskeyLogin is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) FinishPasskeyLogin(context.Context, *v1.PlatformAuthServiceFinishPasskeyLoginRequest) (*v1.PlatformAuthServiceFinishPasskeyLoginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.FinishPasskeyLogin is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) BeginPasskeyVerification(context.Context, *v1.PlatformAuthServiceBeginPasskeyVerificationRequest) (*v1.PlatformAuthServiceBeginPasskeyVerificationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.BeginPasskeyVerification is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) FinishPasskeyVerification(context.Context, *v1.PlatformAuthServiceFinishPasskeyVerificationRequest) (*v1.PlatformAuthServiceFinishPasskeyVerificationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.FinishPasskeyVerification is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) BeginPasskeyConfirmation(context.Context, *v1.PlatformAuthServiceBeginPasskeyConfirmationRequest) (*v1.PlatformAuthServiceBeginPasskeyConfirmationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.BeginPasskeyConfirmation is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) ListPasskeys(context.Context, *v1.PlatformAuthServiceListPasskeysRequest) (*v1.PlatformAuthServiceListPasskeysResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.ListPasskeys is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) RenamePasskey(context.Context, *v1.PlatformAuthServiceRenamePasskeyRequest) (*v1.PlatformAuthServiceRenamePasskeyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.RenamePasskey is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) DeletePasskey(context.Context, *v1.PlatformAuthServiceDeletePasskeyRequest) (*v1.PlatformAuthServiceDeletePasskeyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.DeletePasskey is not implemented")
 }
 
 func (UnimplementedPlatformAuthServiceHandler) RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error) {
@@ -634,6 +928,86 @@ func (c *platformAuthServiceClient) DisableMfa(ctx context.Context, req *v1.Plat
 func (c *platformAuthServiceClient) RegenerateMfaRecoveryCodes(ctx context.Context, req *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error) {
 	var res v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
 	if err := c.client.CallUnary(ctx, platformAuthServiceRegenerateMfaRecoveryCodesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) BeginPasskeyRegistration(ctx context.Context, req *v1.PlatformAuthServiceBeginPasskeyRegistrationRequest) (*v1.PlatformAuthServiceBeginPasskeyRegistrationResponse, error) {
+	var res v1.PlatformAuthServiceBeginPasskeyRegistrationResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceBeginPasskeyRegistrationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) FinishPasskeyRegistration(ctx context.Context, req *v1.PlatformAuthServiceFinishPasskeyRegistrationRequest) (*v1.PlatformAuthServiceFinishPasskeyRegistrationResponse, error) {
+	var res v1.PlatformAuthServiceFinishPasskeyRegistrationResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceFinishPasskeyRegistrationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) BeginPasskeyLogin(ctx context.Context, req *v1.PlatformAuthServiceBeginPasskeyLoginRequest) (*v1.PlatformAuthServiceBeginPasskeyLoginResponse, error) {
+	var res v1.PlatformAuthServiceBeginPasskeyLoginResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceBeginPasskeyLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) FinishPasskeyLogin(ctx context.Context, req *v1.PlatformAuthServiceFinishPasskeyLoginRequest) (*v1.PlatformAuthServiceFinishPasskeyLoginResponse, error) {
+	var res v1.PlatformAuthServiceFinishPasskeyLoginResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceFinishPasskeyLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) BeginPasskeyVerification(ctx context.Context, req *v1.PlatformAuthServiceBeginPasskeyVerificationRequest) (*v1.PlatformAuthServiceBeginPasskeyVerificationResponse, error) {
+	var res v1.PlatformAuthServiceBeginPasskeyVerificationResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceBeginPasskeyVerificationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) FinishPasskeyVerification(ctx context.Context, req *v1.PlatformAuthServiceFinishPasskeyVerificationRequest) (*v1.PlatformAuthServiceFinishPasskeyVerificationResponse, error) {
+	var res v1.PlatformAuthServiceFinishPasskeyVerificationResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceFinishPasskeyVerificationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) BeginPasskeyConfirmation(ctx context.Context, req *v1.PlatformAuthServiceBeginPasskeyConfirmationRequest) (*v1.PlatformAuthServiceBeginPasskeyConfirmationResponse, error) {
+	var res v1.PlatformAuthServiceBeginPasskeyConfirmationResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceBeginPasskeyConfirmationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) ListPasskeys(ctx context.Context, req *v1.PlatformAuthServiceListPasskeysRequest) (*v1.PlatformAuthServiceListPasskeysResponse, error) {
+	var res v1.PlatformAuthServiceListPasskeysResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceListPasskeysSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) RenamePasskey(ctx context.Context, req *v1.PlatformAuthServiceRenamePasskeyRequest) (*v1.PlatformAuthServiceRenamePasskeyResponse, error) {
+	var res v1.PlatformAuthServiceRenamePasskeyResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceRenamePasskeySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) DeletePasskey(ctx context.Context, req *v1.PlatformAuthServiceDeletePasskeyRequest) (*v1.PlatformAuthServiceDeletePasskeyResponse, error) {
+	var res v1.PlatformAuthServiceDeletePasskeyResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceDeletePasskeySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -851,6 +1225,126 @@ func (h platformAuthServiceHandler) regenerateMfaRecoveryCodes(ctx context.Conte
 		return err
 	}
 	res, err := h.svc.RegenerateMfaRecoveryCodes(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) beginPasskeyRegistration(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceBeginPasskeyRegistrationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.BeginPasskeyRegistration(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) finishPasskeyRegistration(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceFinishPasskeyRegistrationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.FinishPasskeyRegistration(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) beginPasskeyLogin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceBeginPasskeyLoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.BeginPasskeyLogin(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) finishPasskeyLogin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceFinishPasskeyLoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.FinishPasskeyLogin(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) beginPasskeyVerification(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceBeginPasskeyVerificationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.BeginPasskeyVerification(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) finishPasskeyVerification(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceFinishPasskeyVerificationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.FinishPasskeyVerification(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) beginPasskeyConfirmation(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceBeginPasskeyConfirmationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.BeginPasskeyConfirmation(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) listPasskeys(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceListPasskeysRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListPasskeys(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) renamePasskey(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceRenamePasskeyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RenamePasskey(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) deletePasskey(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceDeletePasskeyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeletePasskey(ctx, &req)
 	if err != nil {
 		return err
 	}

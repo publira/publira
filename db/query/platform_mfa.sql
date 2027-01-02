@@ -1,16 +1,16 @@
 -- Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
--- keyed by platform_user_id instead of a tenant's user_id, except in where the
--- refused attempts and the lock are kept: on the authenticator's row in
--- platform_user_mfa_totp, since an operator has no other factor to count
--- toward them, and not in a table of their own as user_mfa_lockouts is.
--- Deleting the authenticator therefore deletes the lock with it.
+-- keyed by platform_user_id instead of a tenant's user_id. The passkeys are in
+-- platform_user_webauthn.sql.
 
 -- name: GetPlatformUserMfaTotp :one
-SELECT *
+-- The columns are named so that no process of this release reads
+-- failed_attempts and locked_until, which platform_user_mfa_lockouts replaces
+-- and the release after this one can then drop.
+SELECT secret_encrypted, enabled_at
 FROM platform_user_mfa_totp
 WHERE platform_user_id = $1;
 
--- name: UpsertPlatformUserMfaTotpSecret :one
+-- name: UpsertPlatformUserMfaTotpSecret :exec
 -- Starting enrollment replaces whatever unconfirmed secret was there.
 INSERT INTO platform_user_mfa_totp (platform_user_id, secret_encrypted)
 VALUES ($1, $2)
@@ -18,8 +18,7 @@ ON CONFLICT (platform_user_id) DO UPDATE
 SET secret_encrypted = EXCLUDED.secret_encrypted,
     enabled_at = NULL,
     last_verified_step = NULL,
-    updated_at = now()
-RETURNING *;
+    updated_at = now();
 
 -- name: EnablePlatformUserMfaTotp :execrows
 -- last_verified_step is left alone: the code that confirmed the enrollment
@@ -50,54 +49,12 @@ WHERE platform_user_id = sqlc.arg('platform_user_id')
         OR last_verified_step < sqlc.arg('last_verified_step')
     );
 
--- name: ResetPlatformUserMfaTotpFailures :exec
--- A second factor that checked out clears the count, and so does starting an
--- enrollment, so a stalled attempt never blocks the next one. No other
--- statement clears it while the authenticator stays.
-UPDATE platform_user_mfa_totp
-SET failed_attempts = 0,
-    locked_until = NULL,
-    updated_at = now()
-WHERE platform_user_id = $1;
-
--- name: RecordPlatformUserMfaTotpFailure :one
--- Reaching the threshold starts the lock and puts the counter back to zero,
--- so the attempt after a lock expires is not immediately the fifth again.
-UPDATE platform_user_mfa_totp
-SET failed_attempts = CASE
-        WHEN failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN 0
-        ELSE failed_attempts + 1
-    END,
-    locked_until = CASE
-        WHEN failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN sqlc.arg('locked_until')::timestamptz
-        ELSE locked_until
-    END,
-    updated_at = now()
+-- name: DeleteUnconfirmedPlatformUserMfaTotp :exec
+-- An authenticator set up and never confirmed. One that has been confirmed is
+-- left alone.
+DELETE FROM platform_user_mfa_totp
 WHERE platform_user_id = sqlc.arg('platform_user_id')
-RETURNING *;
-
--- name: ReservePlatformUserMfaTotpAttempt :one
--- Counts one attempt at a code before the code is checked, unless the
--- operator is locked, as ReserveUserMfaAttempt does for tenant staff: the
--- read of the lock and the count are one statement, so no more than the limit
--- can pass it before the lock starts. Returning no row is a locked operator,
--- or one without an authenticator to count on.
-UPDATE platform_user_mfa_totp
-SET failed_attempts = CASE
-        WHEN failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN 0
-        ELSE failed_attempts + 1
-    END,
-    locked_until = CASE
-        WHEN failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN sqlc.arg('locked_until')::timestamptz
-        ELSE locked_until
-    END,
-    updated_at = now()
-WHERE platform_user_id = sqlc.arg('platform_user_id')
-    AND (
-        locked_until IS NULL
-        OR locked_until <= sqlc.arg('now')::timestamptz
-    )
-RETURNING *;
+    AND enabled_at IS NULL;
 
 -- name: DeletePlatformUserMfaTotp :exec
 DELETE FROM platform_user_mfa_totp
@@ -150,14 +107,79 @@ SELECT EXISTS (
         AND platform_user_id = sqlc.arg('platform_user_id')
 );
 
+-- name: GetPlatformUserMfaLockout :one
+SELECT *
+FROM platform_user_mfa_lockouts
+WHERE platform_user_id = sqlc.arg('platform_user_id');
+
+-- name: RecordPlatformUserMfaFailure :one
+-- One refused code or assertion, whichever second factor it was for, as
+-- RecordUserMfaFailure counts tenant staff's.
+INSERT INTO platform_user_mfa_lockouts AS l (platform_user_id, failed_attempts, locked_until)
+VALUES (
+        sqlc.arg('platform_user_id'),
+        CASE
+            WHEN 1 >= sqlc.arg('max_failed_attempts')::int THEN 0
+            ELSE 1
+        END,
+        CASE
+            WHEN 1 >= sqlc.arg('max_failed_attempts')::int THEN sqlc.arg('locked_until')::timestamptz
+        END
+    ) ON CONFLICT (platform_user_id) DO UPDATE
+SET failed_attempts = CASE
+        WHEN l.failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN 0
+        ELSE l.failed_attempts + 1
+    END,
+    locked_until = CASE
+        WHEN l.failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN sqlc.arg('locked_until')::timestamptz
+        ELSE l.locked_until
+    END,
+    updated_at = now()
+RETURNING *;
+
+-- name: ReservePlatformUserMfaAttempt :one
+-- Counts one attempt at a code before the code is checked, unless the
+-- operator is locked, as ReserveUserMfaAttempt does for tenant staff: the
+-- read of the lock and the count are one statement, so no more than the limit
+-- can pass it before the lock starts. Returning no row is a locked operator.
+INSERT INTO platform_user_mfa_lockouts AS l (platform_user_id, failed_attempts, locked_until)
+VALUES (
+        sqlc.arg('platform_user_id'),
+        CASE
+            WHEN 1 >= sqlc.arg('max_failed_attempts')::int THEN 0
+            ELSE 1
+        END,
+        CASE
+            WHEN 1 >= sqlc.arg('max_failed_attempts')::int THEN sqlc.arg('locked_until')::timestamptz
+        END
+    ) ON CONFLICT (platform_user_id) DO UPDATE
+SET failed_attempts = CASE
+        WHEN l.failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN 0
+        ELSE l.failed_attempts + 1
+    END,
+    locked_until = CASE
+        WHEN l.failed_attempts + 1 >= sqlc.arg('max_failed_attempts')::int THEN sqlc.arg('locked_until')::timestamptz
+        ELSE l.locked_until
+    END,
+    updated_at = now()
+WHERE l.locked_until IS NULL
+    OR l.locked_until <= sqlc.arg('now')::timestamptz
+RETURNING *;
+
+-- name: ResetPlatformUserMfaFailures :exec
+-- A second factor that checked out clears the count, and so does starting an
+-- enrollment, so a stalled attempt never blocks the next one.
+DELETE FROM platform_user_mfa_lockouts
+WHERE platform_user_id = sqlc.arg('platform_user_id');
+
 -- name: LockPlatformUserMfaFactors :exec
 -- Serialises, for the rest of the transaction, every change to an operator's
--- authenticator and to the recovery codes that stand in for it, as
--- LockUserMfaFactors does for tenant staff: a regeneration that checked the
--- authenticator is still there would otherwise hand out codes a concurrent
--- removal has just left with nothing to stand in for. The authenticator has no
--- row to lock before it is enrolled, so the lock is taken on the operator's
--- identity instead.
+-- second factors and to the recovery codes that stand in for them, as
+-- LockUserMfaFactors does for tenant staff: a regeneration that checked a
+-- factor is still there would otherwise hand out codes a concurrent removal
+-- has just left with nothing to stand in for. The first factor has no row to
+-- lock before it is added, so the lock is taken on the operator's identity
+-- instead.
 SELECT pg_advisory_xact_lock(
     hashtextextended('platform_user_mfa_factors:' || sqlc.arg('platform_user_id')::uuid::text, 0)
 );

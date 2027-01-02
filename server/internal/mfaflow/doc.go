@@ -10,7 +10,7 @@
 // platform_users and platform_audit_logs. The two keep separate tables,
 // database roles, and row-level security on purpose, so an Account is what
 // the flow reaches them through rather than a schema they share. What one side
-// has and the other does not — the tenant's passkeys and per-role
+// has and the other does not — the site's passkeys, the tenant's per-role
 // requirement, the operator policy — stays in that side's API and meets the
 // flow only where an Account method names it.
 //
@@ -29,8 +29,8 @@
 //
 // A challenge buys one session, claimed by its jti in the used-challenges
 // table of its side; mfachallenges deletes those rows once their token has
-// expired. Verifying exchanges a verify challenge and a code, or on the tenant
-// side a passkey assertion, for the session. An enroll challenge is presented
+// expired. Verifying exchanges a verify challenge and a code, or a console's
+// passkey assertion, for the session. An enroll challenge is presented
 // twice by design, to [StartEnrollment] and then to [ConfirmEnrollment], which
 // claims it in the transaction that enables the factor and answers the
 // recovery codes and the session together, finishing a login that was stopped
@@ -44,7 +44,7 @@
 // # Proving the account again
 //
 // Taking the authenticator off takes a code from it or a recovery code.
-// Replacing the recovery codes takes the authenticator, or on the tenant side a
+// Replacing the recovery codes takes the authenticator, or in a console a
 // passkey, and never a recovery code. [mfa.MaxFailedAttempts] refused codes or
 // passkey assertions lock the account for [mfa.LockDuration], counted per
 // account across signing in, disabling, and regenerating alike. The recovery
@@ -59,17 +59,17 @@
 // the owner's own sign-in and queues none. A tenant console account is told
 // whichever side made the change, the site included, since the authenticator
 // and the codes are the console's too; a reader who holds no console role is
-// told by a mail of the site's own. The tenant side's passkeys queue the
-// console's mail from the admin API. tenantmembers.ResetMFA queues whichever of
+// told by a mail of the site's own. A console's passkeys queue that console's
+// mail from its API. tenantmembers.ResetMFA queues whichever of
 // the two mails the account gets when someone else removes its factors.
 //
 // # The two sides
 //
 // For tenant staff, mfa_required_for_tenant_admin in the platform policy
 // requires the factor of tenant_admin alone; an editor or an auditor may
-// enroll and is never held back for not having. Passkeys are the tenant side's
-// alone, in the admin API over tenantwebauthn. Removing one needs the session
-// alone, and is refused with failed_precondition when it is the account's last
+// enroll and is never held back for not having. The passkeys of either console
+// are in its API, over tenantwebauthn. Adding or removing one takes proof of a
+// factor the account already holds, and removing one is refused with failed_precondition when it is the account's last
 // factor and the policy requires one of its role. A passkey registered for an
 // RP ID the console no longer derives, after its host has moved, is neither a
 // factor nor listed, and the account's recovery codes stay while one is
@@ -86,9 +86,9 @@
 // authenticator, which would answer the console in the passkey's place.
 //
 // For operators of the Platform Console, the factor lives in the
-// platform_user_mfa_* tables, which publira_platform alone reaches apart from
-// the purge. Their challenges name no tenant, and neither console accepts the
+// platform_user_mfa_* and platform_user_webauthn_* tables, which
+// publira_platform alone reaches apart from the purge. Their challenges name no tenant, and neither console accepts the
 // other's. mfa_required_for_platform_operator requires the factor of every
 // operator role, platform_auditor included, and the platform API refuses to
-// switch it on without a secret manager, where no operator could enroll.
+// switch it on without a secret manager, where no operator could set up an authenticator.
 package mfaflow

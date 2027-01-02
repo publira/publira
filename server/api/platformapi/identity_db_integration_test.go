@@ -52,6 +52,7 @@ func newIdentityEnv(t *testing.T) *identityEnv {
 	}
 	api := newAPI(db, dbmodels.New(db), slog.Default(), newTestEncryptor(t), nil, testutil.TokenManager(), nil, openMailGuard(), nil)
 	api.server.idTokens = signintest.Verifier(signintest.NewProvider(t), env.google, env.microsoft)
+	api.server.passkeys = operatorRelyingParty(t, operatorConsoleOrigin)
 	server := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(server.Close)
 	transport := connecthttp.NewTransport(server.Client(), server.URL)

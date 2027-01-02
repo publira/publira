@@ -867,7 +867,7 @@ func TestDBPlatformMfaChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 	}
 }
 
-func TestDBPlatformMfaChangedNoticeEmailDefersAPasskeyChange(t *testing.T) {
+func TestDBPlatformMfaChangedNoticeEmailDefersAChangeItDoesNotKnow(t *testing.T) {
 	t.Parallel()
 
 	pg, encryptor := newPlatformEmailEnv(t)
@@ -880,7 +880,7 @@ func TestDBPlatformMfaChangedNoticeEmailDefersAPasskeyChange(t *testing.T) {
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformMfaChangedNoticeEmail,
 		outbox.PlatformMfaChangedNoticeEmailPayload{
 			PlatformUserID: operator.ID.String(),
-			Change:         "passkey_registered",
+			Change:         "totp_renamed",
 			ChangedAt:      "2030-01-15T12:00:00Z",
 		},
 		"platform_mfa_changed_notice_email:"+uuid.Must(uuid.NewV7()).String())

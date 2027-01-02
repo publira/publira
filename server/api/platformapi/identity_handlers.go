@@ -348,14 +348,15 @@ func (s *platformServer) LoginWithIdToken(
 		return fail(err)
 	}
 	owed := publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED
+	var methods []publiratypesv1.MfaMethod
 	if !account.mfaAccepted {
-		if owed, err = s.operatorMfaChallengeKindFor(ctx, txq, operator); err != nil {
+		if owed, methods, err = s.operatorMfaChallengeKindFor(ctx, txq, operator); err != nil {
 			return fail(err)
 		}
 	}
 	if owed != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
 		if req.GetAcceptsMfaChallenge() {
-			challenge, err := s.operatorMfaChallengeFor(ctx, operator, owed, identity.ID.String())
+			challenge, err := s.operatorMfaChallengeFor(ctx, operator, owed, methods, identity.ID.String())
 			if err != nil {
 				return fail(err)
 			}
@@ -526,7 +527,7 @@ func (s *platformServer) LinkIdentity(
 		return fail(refused("invalid_session", err))
 	}
 	operatorID = session.PublicID
-	proof := operatorProof{password: req.GetPassword(), code: req.GetCode(), identity: req.GetConfirmation(), identityField: "confirmation"}
+	proof := operatorProof{password: req.GetPassword(), code: req.GetCode(), passkey: req.GetPasskeyCredentialJson(), identity: req.GetConfirmation(), identityField: "confirmation"}
 	if err := proof.check(); err != nil {
 		return fail(err)
 	}
@@ -584,7 +585,7 @@ func (s *platformServer) UnlinkIdentity(
 	if err != nil {
 		return fail(refused("invalid_provider", err))
 	}
-	proof := operatorProof{password: req.GetPassword(), code: req.GetCode(), identity: req.GetConfirmation(), identityField: "confirmation"}
+	proof := operatorProof{password: req.GetPassword(), code: req.GetCode(), passkey: req.GetPasskeyCredentialJson(), identity: req.GetConfirmation(), identityField: "confirmation"}
 	if err := proof.check(); err != nil {
 		return fail(err)
 	}

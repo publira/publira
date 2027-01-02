@@ -169,8 +169,8 @@ type PlatformSignInSettings struct {
 	// Version of the settings row these values were read at. It moves with every
 	// write. Zero says nothing is saved yet.
 	Revision int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	// Whether PlatformAuthService.Login is turned off, which leaves the clients
-	// above as the only ways in.
+	// Whether PlatformAuthService.Login is turned off, and the sign-in with a
+	// passkey with it, which leaves the clients above as the only ways in.
 	PasswordSignInDisabled bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
 	// Whether a sign-in through the clients above is taken to have asked for a
 	// second factor already, so that PlatformAuthService.LoginWithIdToken asks for

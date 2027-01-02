@@ -417,16 +417,17 @@ func platformPasswordChangedNoticeEmailRequest(delivery platformDelivery, email,
 	})
 }
 
-// platformMfaChanges are the changes an operator is told of. An operator holds
-// no passkeys.
+// platformMfaChanges are the changes an operator is told of.
 var platformMfaChanges = []mfaflow.Change{
 	mfaflow.ChangeTotpEnabled,
 	mfaflow.ChangeTotpDisabled,
+	mfaflow.ChangePasskeyRegistered,
+	mfaflow.ChangePasskeyRemoved,
 	mfaflow.ChangeRecoveryCodesRegenerated,
 }
 
 // NewPlatformMfaChangedNoticeEmailHandler tells an operator that their
-// authenticator app or recovery codes changed, at the address the account
+// authenticator app, passkeys, or recovery codes changed, at the address the account
 // holds when the mail goes out, whatever its status: the warning is for
 // whoever holds the address either way.
 func NewPlatformMfaChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
@@ -625,9 +626,9 @@ func resolvePlatformSMTPSettings(
 	return settings, nil
 }
 
-// PlatformAppURLFromEnv reads [PlatformAppURLEnv] once, when the worker
-// starts, so a value no link can be built on stops it there rather than
-// failing every Platform Console mail. set reports whether the variable was
+// PlatformAppURLFromEnv reads [PlatformAppURLEnv] once, when the worker or the
+// server starts, so a value no link can be built on and no passkey bound to
+// stops it there rather than failing every Platform Console mail. set reports whether the variable was
 // set: unset answers [DevelopmentPlatformAppURL], which only the local
 // development stack serves, and the caller is the one to say so.
 func PlatformAppURLFromEnv() (_ *url.URL, set bool, _ error) {

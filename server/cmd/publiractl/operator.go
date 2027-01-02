@@ -17,7 +17,7 @@ var operatorGroup = commandGroup{
 	summary: "Recover the sign-in to the Platform Console where no operator can sign in",
 	commands: []command{
 		{name: "enable-password-sign-in", summary: "Turn the password sign-in to the Platform Console back on, for an install whose Google or Microsoft signs no one in", setup: setupOperatorEnablePasswordSignIn},
-		{name: "reset-mfa", summary: "Remove an operator's multi-factor authentication, for one who lost the authenticator and every recovery code", setup: setupOperatorResetMFA},
+		{name: "reset-mfa", summary: "Remove an operator's multi-factor authentication, for one who lost every second factor and recovery code", setup: setupOperatorResetMFA},
 		operatorUnlockSignInCommand,
 	},
 }

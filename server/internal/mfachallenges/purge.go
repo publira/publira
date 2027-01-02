@@ -3,8 +3,8 @@
 // user_mfa_used_challenges or platform_user_mfa_used_challenges exists to
 // refuse the second exchange of a challenge token, so it stops meaning
 // anything the moment that token expires — five minutes after it was issued.
-// A passkey ceremony in user_webauthn_ceremonies is the same kind of row from
-// the other side: a challenge kept until its finish spends it, which means
+// A passkey ceremony in user_webauthn_ceremonies or
+// platform_user_webauthn_ceremonies is the same kind of row from the other side: a challenge kept until its finish spends it, which means
 // nothing once it has expired unfinished. A signed-out session in
 // user_signed_out_sessions or platform_user_signed_out_sessions is one more: it
 // refuses the access token it names, which refuses itself once it expires.
@@ -62,6 +62,7 @@ var usedChallengeTables = []struct {
 	{"user_mfa_used_challenges", "jti", "idx_user_mfa_used_challenges_expires_at", nil},
 	{"platform_user_mfa_used_challenges", "jti", "idx_platform_user_mfa_used_challenges_expires_at", nil},
 	{"user_webauthn_ceremonies", "challenge", "idx_user_webauthn_ceremonies_expires_at", nil},
+	{"platform_user_webauthn_ceremonies", "challenge", "idx_platform_user_webauthn_ceremonies_expires_at", nil},
 	{"user_signed_out_sessions", "jti", "idx_user_signed_out_sessions_expires_at", nil},
 	{"platform_user_signed_out_sessions", "jti", "idx_platform_user_signed_out_sessions_expires_at", nil},
 	{"user_email_verification_tokens", "id", "idx_user_email_verification_tokens_expires_at", nil},

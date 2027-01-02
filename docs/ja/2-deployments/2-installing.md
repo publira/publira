@@ -2,8 +2,8 @@
 title: インストール
 description: 依存するサービスを用意するところから、最初の管理者がテナント管理画面にログインするまでの、Publiraを空の状態から稼働させる手順を説明します。
 published: 2026-10-29
-updated: 2027-01-01
-source_updated: 2027-01-01
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 このページでは、何もない状態から始めて、最初の管理者がテナント管理画面にログインできるようになるまでを説明します。手順は実行する順に並べ、それぞれの手順で何が決まるのかを添えています。各プロセスが読む環境変数の一覧と`publiractl`のすべてのフラグは、各手順からリンクしているリファレンスを参照してください。
@@ -183,7 +183,7 @@ docker run --rm -it \
 
 - ほかのウェブアプリと同じ方法でセッションキーを生成し、32バイト以上の値を`web-platform`の`PUBLIRA_AUTH_SECRET`に設定します。設定しないと、どのオペレーターもログインできません。`PUBLIRA_GRPC_URL`、`PNCH_REDIS_URL`、`PUBLIRA_REVALIDATE_TOKEN`には`web-admin`と同じ値を設定します。
 - `openssl rand -base64 32`でプラットフォームサービストークンを生成し、`web-platform`と`publira server`の両方に`PUBLIRA_PLATFORM_SERVICE_TOKEN`として設定します。プラットフォーム管理画面は、オペレーター個人としてではなく管理画面自身として、プラットフォームのテナント、設定、オペレーター、読者をこのトークンで読み取ります。最初のオペレーターを作成するときもこのトークンを使うので、設定しないと`web-platform`は起動しません。`publira server`は32バイト未満のトークンを受け付けず、起動時にエラーで停止します。値はウェブサービストークンと共有せず、別に用意してください。`publira server`は各トークンをそれぞれの管理画面のAPIでしか受け付けないので、`web-admin`が持つトークンではプラットフォームのデータに届きません。
-- キャッシュの再検証が`web-platform`に届くように、`publira server`と`publira worker`に`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`を設定します。`publira worker`には、オペレーターがプラットフォーム管理画面を開くアドレスを`PUBLIRA_PLATFORM_APP_URL`として設定します。プラットフォーム管理画面のメールに入るリンクは、このアドレスから組み立てます。
+- キャッシュの再検証が`web-platform`に届くように、`publira server`と`publira worker`に`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`を設定します。オペレーターがプラットフォーム管理画面を開くアドレスも、`PUBLIRA_PLATFORM_APP_URL`として両方に設定します。プラットフォーム管理画面のメールに入るリンクはこのアドレスから組み立て、オペレーターのパスキーはこのアドレスのホストに結び付きます。
 - `platform.example.com`のようなホスト名を決めてリバースプロキシに向け、リバースプロキシにそのホスト名の証明書を用意します。そのうえで、[ルーティング](./4-edge/index.md#ルーティング)で説明しているとおり、ほかのホストと同じパスの扱いで`web-platform`に振り分けます。設定例では、このホスト名を`PUBLIRA_EDGE_PLATFORM_HOSTS`で指定します。
 
 プラットフォーム管理画面を開き、セットアップ画面で最初のオペレーターを作成します。このオペレーターは、`publiractl setup`が作成したテナントの管理者とは別のアカウントです。プラットフォーム管理画面には専用のアカウントがあり、最初の1人が作成されるまでセットアップ画面が表示されます。

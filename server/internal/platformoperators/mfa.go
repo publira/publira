@@ -25,14 +25,14 @@ var (
 	ErrUserAndEmailBothSet = errors.New("user_public_id and email cannot both be set")
 	ErrInvalidEmail        = errors.New("invalid email")
 	ErrOperatorNotFound    = errors.New("operator not found")
-	// ErrMFANotSetUp refuses a reset for an operator that has no
+	// ErrMFANotSetUp refuses a reset for an operator that has no passkey and no
 	// authenticator, confirmed or not, so whoever named the wrong operator
 	// hears so.
 	ErrMFANotSetUp = errors.New("operator has no multi-factor authentication set up")
 )
 
-// ResetMFAParams names the operator whose authenticator and recovery codes
-// are removed, by UserPublicID or by Email, never both. Any operator may be
+// ResetMFAParams names the operator whose authenticator, passkeys, and recovery
+// codes are removed, by UserPublicID or by Email, never both. Any operator may be
 // named, whatever its status: a factor left on a suspended account would
 // otherwise be asked for again the day the account is reactivated, with
 // nothing left that could remove it.
@@ -70,10 +70,11 @@ func (p ResetMFAParams) normalize() (publicID, email string, err error) {
 }
 
 // ResetMFA deletes the operator's authenticator, whether it was confirmed or
-// only started, and every recovery code it holds, and files
-// operator_mfa_reset under actor, inside tx. It is what DisableMfa does
-// without the code DisableMfa asks for, for the operator that has lost both:
-// the next sign-in takes the password alone, and asks for an enrollment
+// only started, every passkey and recovery code it holds, and the lock their
+// failed attempts left, and files operator_mfa_reset under actor, inside tx. A
+// passkey goes whatever host it was registered for, since it may be the one
+// that was lost. It asks for none of the proof the console asks for, for the
+// operator that has lost every factor: the next sign-in takes the password alone, and asks for an enrollment
 // wherever the platform requires the factor of every operator.
 func ResetMFA(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog.PlatformActor, p ResetMFAParams) (dbmodels.PlatformUser, error) {
 	publicID, email, err := p.normalize()
@@ -94,17 +95,31 @@ func ResetMFA(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditl
 		return dbmodels.PlatformUser{}, fmt.Errorf("get operator: %w", err)
 	}
 
-	if _, err := q.GetPlatformUserMfaTotp(ctx, user.ID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return dbmodels.PlatformUser{}, ErrMFANotSetUp
-		}
+	// The console decides what the recovery codes stand in for under this lock,
+	// so a factor it is adding is either seen below or added after the reset.
+	if err := q.LockPlatformUserMfaFactors(ctx, user.ID); err != nil {
+		return dbmodels.PlatformUser{}, fmt.Errorf("lock operator mfa factors: %w", err)
+	}
+	_, err = q.GetPlatformUserMfaTotp(ctx, user.ID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return dbmodels.PlatformUser{}, fmt.Errorf("get operator mfa totp: %w", err)
+	}
+	hasTotp := err == nil
+	passkeys, err := q.DeletePlatformUserWebauthnCredentials(ctx, user.ID)
+	if err != nil {
+		return dbmodels.PlatformUser{}, fmt.Errorf("delete operator passkeys: %w", err)
+	}
+	if !hasTotp && passkeys == 0 {
+		return dbmodels.PlatformUser{}, ErrMFANotSetUp
 	}
 	if err := q.DeletePlatformUserMfaRecoveryCodes(ctx, user.ID); err != nil {
 		return dbmodels.PlatformUser{}, fmt.Errorf("delete operator mfa recovery codes: %w", err)
 	}
 	if err := q.DeletePlatformUserMfaTotp(ctx, user.ID); err != nil {
 		return dbmodels.PlatformUser{}, fmt.Errorf("delete operator mfa totp: %w", err)
+	}
+	if err := q.ResetPlatformUserMfaFailures(ctx, user.ID); err != nil {
+		return dbmodels.PlatformUser{}, fmt.Errorf("reset operator mfa failures: %w", err)
 	}
 
 	if err := auditlog.WritePlatform(ctx, q, logger, actor.Entry(auditlog.PlatformEntry{

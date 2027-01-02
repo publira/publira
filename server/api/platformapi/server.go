@@ -31,6 +31,7 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/storagesettings"
+	"github.com/publira/publira/server/internal/tenantwebauthn"
 	"github.com/publira/publira/server/internal/tracing"
 )
 
@@ -61,6 +62,10 @@ type platformServer struct {
 	login *loginguard.Guard
 	// idTokens checks the ID tokens operators sign in with.
 	idTokens signin.TokenVerifier
+	// passkeys is what the operators' passkeys are registered with and
+	// asserted against. Nil is a server that was not told the address the
+	// Platform Console is opened at, which refuses every one of them.
+	passkeys *tenantwebauthn.RelyingParty
 	// mailEvents are the providers the platform's mail event settings may name.
 	mailEvents *mailevent.Registry
 	// exportRows is the most entries one export reads: csvexport.MaxRows, or
@@ -138,11 +143,14 @@ func New(db *sql.DB, queries Querier, logger *slog.Logger, encryptor secretcrypt
 // login and mail are the sign-in limit and the mail limit the process hands
 // every namespace it serves, as publicapi.New describes; a nil one counts on
 // its own. idTokens says where the ID tokens an operator signs in with are
-// checked against.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, login *loginguard.Guard, mail *mailguard.Guard, idTokens signin.VerifierConfig) *API {
+// checked against, and passkeys what the operators' passkeys belong to, nil
+// where the install has not said which address its Platform Console is opened
+// at.
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, login *loginguard.Guard, mail *mailguard.Guard, idTokens signin.VerifierConfig, passkeys *tenantwebauthn.RelyingParty) *API {
 	api := newAPI(db, queries, logger, encryptor, tester, tokens, recorder, mail, nil)
 	api.server.idTokens = signin.NewVerifier(idTokens)
 	api.server.serviceToken = serviceToken
+	api.server.passkeys = passkeys
 	if login == nil {
 		api.server.shareLoginGuard()
 	} else {

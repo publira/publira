@@ -37,8 +37,8 @@ message PlatformSignInSettings {
   // Version of the settings row these values were read at. It moves with every
   // write. Zero says nothing is saved yet.
   int64 revision = 3;
-  // Whether PlatformAuthService.Login is turned off, which leaves the clients
-  // above as the only ways in.
+  // Whether PlatformAuthService.Login is turned off, and the sign-in with a
+  // passkey with it, which leaves the clients above as the only ways in.
   bool password_sign_in_disabled = 4;
   // Whether a sign-in through the clients above is taken to have asked for a
   // second factor already, so that PlatformAuthService.LoginWithIdToken asks for

@@ -377,13 +377,13 @@ func (s *adminServer) mfaRequiredForRole(ctx context.Context, role string) (bool
 
 // mfaMethods lists the factors an account holds in the order the console
 // offers them.
-func mfaMethods(f mfaflow.Factors) []publiraadminv1.MfaMethod {
-	var methods []publiraadminv1.MfaMethod
+func mfaMethods(f mfaflow.Factors) []publiratypesv1.MfaMethod {
+	var methods []publiratypesv1.MfaMethod
 	if f.TotpEnabled() {
-		methods = append(methods, publiraadminv1.MfaMethod_MFA_METHOD_TOTP)
+		methods = append(methods, publiratypesv1.MfaMethod_MFA_METHOD_TOTP)
 	}
 	if f.Passkeys > 0 {
-		methods = append(methods, publiraadminv1.MfaMethod_MFA_METHOD_PASSKEY)
+		methods = append(methods, publiratypesv1.MfaMethod_MFA_METHOD_PASSKEY)
 	}
 	return methods
 }
@@ -407,7 +407,7 @@ func (s *adminServer) mfaChallengeKindFor(
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	role string,
-) (publiratypesv1.MfaChallengeKind, []publiraadminv1.MfaMethod, error) {
+) (publiratypesv1.MfaChallengeKind, []publiratypesv1.MfaMethod, error) {
 	acct := s.mfaAccount(mfaActor{Tenant: tenant, User: user, Role: role})
 	owed, factors, err := mfaflow.OwedAfterPassword(ctx, acct, q, func(ctx context.Context) (bool, error) {
 		return s.mfaRequiredForRole(ctx, role)
@@ -433,7 +433,7 @@ func (s *adminServer) mfaChallengeFor(
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	kind publiratypesv1.MfaChallengeKind,
-	methods []publiraadminv1.MfaMethod,
+	methods []publiratypesv1.MfaMethod,
 	linkedIdentityID string,
 ) (*publiraadminv1.AdminAuthServiceMfaChallenge, error) {
 	audience := auth.AudienceAdminMFAVerify

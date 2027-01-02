@@ -213,12 +213,18 @@ export const adminConsoleMfaChangeField = (): z.ZodEnum<{
     "removed_by_staff",
   ]);
 
-/**
- * What changed of a Platform Console operator's second factor. An operator
- * holds no passkeys.
- */
+/** What changed among a Platform Console operator's second factors. */
 export const platformConsoleMfaChangeField = (): z.ZodEnum<{
+  passkey_registered: "passkey_registered";
+  passkey_removed: "passkey_removed";
   recovery_codes_regenerated: "recovery_codes_regenerated";
   totp_disabled: "totp_disabled";
   totp_enabled: "totp_enabled";
-}> => z.enum(["totp_enabled", "totp_disabled", "recovery_codes_regenerated"]);
+}> =>
+  z.enum([
+    "totp_enabled",
+    "totp_disabled",
+    "passkey_registered",
+    "passkey_removed",
+    "recovery_codes_regenerated",
+  ]);

@@ -260,7 +260,7 @@ The charge goes **before the address is looked up**, so the refusal — `resourc
 
 An attempt the guard lets through runs **one bcrypt comparison whatever the address holds**, so that the time a refusal takes does not tell a registered address from a free one. Where no account holds the address the handler calls `auth.RejectPassword` before answering; `auth.VerifyUserPassword` does the same for an account that has no password; and a check that can refuse a found account without the password — the Platform Console's role — runs after the comparison rather than in its place.
 
-The tenant console's `FinishPasskeyLogin` checks no password and names no address, so it spends the origin's allowance alone, through `Guard.BeginFromSource`, and the account its passkey names is held by the lock of its second factors.
+The `FinishPasskeyLogin` of the tenant console and of the Platform Console checks no password and names no address, so it spends the origin's allowance alone, through `Guard.BeginFromSource`, and the account its passkey names is held by the lock of its second factors.
 
 A new RPC of the same shape joins this guard rather than charging a limiter of its own. The step-up check behind a session is not one: it has an account to charge, and spends `Guard.ChargeStepUp` instead.
 

@@ -3,6 +3,7 @@ package dbtest
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -10,9 +11,8 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// An operator's refused attempts and lock share a row with the authenticator,
-// so a statement about the authenticator could clear them unnoticed. Only
-// ResetPlatformUserMfaTotpFailures may.
+// An operator's refused attempts and lock are every factor's, so no statement
+// about the authenticator clears them. Only ResetPlatformUserMfaFailures may.
 func TestDBOnlyTheResetClearsAnOperatorsMfaFailures(t *testing.T) {
 	t.Parallel()
 
@@ -23,19 +23,17 @@ func TestDBOnlyTheResetClearsAnOperatorsMfaFailures(t *testing.T) {
 	operator := pg.SeedPlatformOperator(t, "PLATMFA0001", "operator@example.com", "MFA Operator")
 	queries := dbmodels.New(pg.DB)
 	store := func() error {
-		_, err := queries.UpsertPlatformUserMfaTotpSecret(ctx, dbmodels.UpsertPlatformUserMfaTotpSecretParams{
+		return queries.UpsertPlatformUserMfaTotpSecret(ctx, dbmodels.UpsertPlatformUserMfaTotpSecretParams{
 			PlatformUserID:  operator.ID,
 			SecretEncrypted: "sealed",
 		})
-		return err
 	}
 	if err := store(); err != nil {
 		t.Fatalf("UpsertPlatformUserMfaTotpSecret: %v", err)
 	}
 	if _, err := pg.DB.ExecContext(ctx, `
-		UPDATE platform_user_mfa_totp
-		SET failed_attempts = 3, locked_until = now() + interval '1 hour'
-		WHERE platform_user_id = $1
+		INSERT INTO platform_user_mfa_lockouts (platform_user_id, failed_attempts, locked_until)
+		VALUES ($1, 3, now() + interval '1 hour')
 	`, operator.ID); err != nil {
 		t.Fatalf("record failures: %v", err)
 	}
@@ -64,23 +62,19 @@ func TestDBOnlyTheResetClearsAnOperatorsMfaFailures(t *testing.T) {
 		if err := statement.run(); err != nil {
 			t.Fatalf("%s: %v", statement.name, err)
 		}
-		row, err := queries.GetPlatformUserMfaTotp(ctx, operator.ID)
+		row, err := queries.GetPlatformUserMfaLockout(ctx, operator.ID)
 		if err != nil {
-			t.Fatalf("GetPlatformUserMfaTotp: %v", err)
+			t.Fatalf("GetPlatformUserMfaLockout: %v", err)
 		}
 		if row.FailedAttempts != 3 || !row.LockedUntil.Valid {
 			t.Fatalf("after %s: failed_attempts = %d, locked = %t, want 3 and true", statement.name, row.FailedAttempts, row.LockedUntil.Valid)
 		}
 	}
 
-	if err := queries.ResetPlatformUserMfaTotpFailures(ctx, operator.ID); err != nil {
-		t.Fatalf("ResetPlatformUserMfaTotpFailures: %v", err)
+	if err := queries.ResetPlatformUserMfaFailures(ctx, operator.ID); err != nil {
+		t.Fatalf("ResetPlatformUserMfaFailures: %v", err)
 	}
-	row, err := queries.GetPlatformUserMfaTotp(ctx, operator.ID)
-	if err != nil {
-		t.Fatalf("GetPlatformUserMfaTotp: %v", err)
-	}
-	if row.FailedAttempts != 0 || row.LockedUntil.Valid {
-		t.Fatalf("after the reset: failed_attempts = %d, locked = %t, want 0 and false", row.FailedAttempts, row.LockedUntil.Valid)
+	if row, err := queries.GetPlatformUserMfaLockout(ctx, operator.ID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("GetPlatformUserMfaLockout after the reset = %+v, %v, want no row", row, err)
 	}
 }

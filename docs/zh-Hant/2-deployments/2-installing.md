@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2027-01-01
-source_updated: 2027-01-01
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -152,7 +152,7 @@ docker run --rm -it \
 
 - 以與其他Web應用程式相同的方式為它產生工作階段金鑰，並將其設為它的`PUBLIRA_AUTH_SECRET`，長度至少32位元組；沒有它，任何營運人員都無法登入。為它設定與`web-admin`相同的`PUBLIRA_GRPC_URL`、`PNCH_REDIS_URL`與`PUBLIRA_REVALIDATE_TOKEN`。
 - 以`openssl rand -base64 32`產生平台服務權杖，並在`web-platform`與`publira server`上都將其設為`PUBLIRA_PLATFORM_SERVICE_TOKEN`。主控台憑藉它，以自身身分而非以某位營運人員的身分讀取平台的租戶、設定、營運人員與讀者，並以它建立第一位營運人員，因此沒有它，`web-platform`不會啟動；短於32位元組時，`publira server`不會啟動。請給它一個專屬的值，而不要沿用Web服務權杖的值：`publira server`只在各自主控台的API上接受各自的權杖，這讓`web-admin`所持有的權杖無法觸及平台的資料。
-- 在`publira server`與`publira worker`上設定`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`，讓快取重新驗證能送達它；並在`publira worker`上設定`PUBLIRA_PLATFORM_APP_URL`，也就是營運人員開啟它的位址，其郵件中的連結會以此建立。
+- 在`publira server`與`publira worker`上設定`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`，讓快取重新驗證能送達它；並在兩者上都設定`PUBLIRA_PLATFORM_APP_URL`，也就是營運人員開啟它的位址。其郵件中的連結會以該位址建立，營運人員的通行金鑰則綁定到該位址的主機。
 - 為它選擇一個主機名稱，例如`platform.example.com`，將其指向邊緣，為邊緣提供它的憑證，並將它路由到`web-platform`，路徑與其他主機相同，如[路由](./4-edge/index.md#路由)所述。設定範例以`PUBLIRA_EDGE_PLATFORM_HOSTS`接收它。
 
 開啟它，並在設定畫面上建立第一位營運人員。這位營運人員與`publiractl setup`所建立的租戶管理員是分開的：平台主控台有自己的帳戶，在第一個帳戶建立之前，都會顯示這個畫面。在該畫面上選擇的語言會成為平台的預設語言，取代`publiractl setup`所儲存的語言；時區也是如此，畫面一開始會顯示您瀏覽器的時區。畫面也會詢問預設貨幣，一開始會顯示`publiractl setup`所儲存的貨幣，因此維持不變就會保留它。其他所有設定都會保留，`publiractl`也能與主控台並行使用。
