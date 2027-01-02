@@ -2,7 +2,7 @@
 title: Contact messages
 description: Assign, answer, and keep track of the messages readers send through the site's contact form, and receive their replies.
 published: 2026-10-21
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 Readers write to the site from **Contact**, linked at the foot of every page of the site and in the app, signed in or not. They give the email address an answer should go to, an optional subject of up to 200 characters, and a message of up to 4000. A signed-in reader's address is filled in for them and can be changed. Once the message is sent, the site and the app both show the message's **Reference**, a short code such as 7K3MA-9QXTB that the reader can copy and quote if they get in touch about it again.
@@ -48,6 +48,7 @@ A question about a payment or an episode that does not open is answered from the
 | Section | What to look up there |
 | --- | --- |
 | **Purchases** | What they paid for, whether it still opens what it bought, and whether it was refunded |
+| **Subscriptions** | Which plan they subscribe to, whether and until when it lets them read, and whether it is set to cancel or has ended |
 | **Access tickets** | The tickets the staff issued to them, and whether each is still valid |
 | **Free if you wait** | When their next free ticket on a series is ready, and which episodes their tickets have open |
 

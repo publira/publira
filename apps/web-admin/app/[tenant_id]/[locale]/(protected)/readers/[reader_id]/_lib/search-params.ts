@@ -10,6 +10,7 @@ import { buildQueryString } from "#lib/query-string";
  */
 const readerPageSearchParamsSchema = z.object({
   purchases_token: searchParamCursorToken(),
+  subscriptions_token: searchParamCursorToken(),
   tickets_token: searchParamCursorToken(),
   token: searchParamCursorToken(),
   wait_free_token: searchParamCursorToken(),

@@ -18,6 +18,7 @@ export const STOREFRONT_SUBSCRIPTIONS_ADMIN = {
 export const STOREFRONT_SUBSCRIPTIONS_READER = {
   email: "subs-reader@example.com",
   password: "memberpass",
+  publicId: "SbsfMMBRAAA1",
 } as const;
 
 export const STOREFRONT_SUBSCRIPTIONS_LABEL = {

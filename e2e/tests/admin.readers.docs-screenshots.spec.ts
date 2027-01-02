@@ -19,9 +19,14 @@ import {
 import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import { READER_MFA_CONSOLE_DOCS_READER } from "../src/scenarios/storefront-reader-mfa";
 import {
+  STOREFRONT_SUBSCRIPTIONS_ADMIN,
+  STOREFRONT_SUBSCRIPTIONS_READER,
+} from "../src/scenarios/storefront-subscriptions";
+import {
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_COMMENT_MODERATION_BASE_URL,
   WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL,
+  WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
 } from "../src/urls";
 
 /**
@@ -35,7 +40,9 @@ import {
  * them: the moderation tenant, given a comment in each state by
  * `db/seeds/scenarios/420_docs_comments.sql`, and the help desk tenant of
  * `390_contact_workflow.sql`, whose messages are assigned, annotated, and
- * handled. The reader whose multi-factor authentication is removed is the one
+ * handled. What a reader subscribes to is photographed on the subscriptions
+ * tenant, whose reader `680_docs_subscription_plans.sql` gives a live
+ * subscription and an ended one. The reader whose multi-factor authentication is removed is the one
  * `822_docs_console_reader_mfa.sql` keeps it on for, and the confirmation is
  * photographed without being confirmed. Nothing here acts on a reader, a
  * comment, or a message.
@@ -78,6 +85,11 @@ const helpDeskTenant = {
   credentials: CONTACT_WORKFLOW_ADMIN,
 };
 
+const subscriptionsTenant = {
+  baseUrl: WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
+  credentials: STOREFRONT_SUBSCRIPTIONS_ADMIN,
+};
+
 for (const locale of DOCS_LOCALES) {
   const t = (key: string): string => docsText(locale, key);
 
@@ -112,6 +124,26 @@ for (const locale of DOCS_LOCALES) {
         ],
         page: "console/readers/accounts",
         subject: "reader",
+      });
+    });
+
+    test("the plans a reader subscribes to or has subscribed to", async ({
+      consoleSessions,
+      page,
+    }) => {
+      await openScreen(
+        page,
+        consoleSessions,
+        locale,
+        `/readers/${STOREFRONT_SUBSCRIPTIONS_READER.publicId}`,
+        subscriptionsTenant
+      );
+
+      await expectDocsScreenshot(page, {
+        locale,
+        element: docsSection(page, t("admin.readers.subscriptions_title")),
+        page: "console/readers/accounts",
+        subject: "subscriptions",
       });
     });
 

@@ -196,12 +196,19 @@ test.describe("web-admin reader purchases and tickets", () => {
     ).toBeVisible();
   });
 
-  test("a reader with neither sees both sections empty", async ({ page }) => {
+  test("the page of a reader with no records says so in each section", async ({
+    page,
+  }) => {
     await signInAsSeedAdmin(page, `/readers/${READER_RECORDS_EMPTY.publicId}`);
 
     await expect(
       section(page, "Purchases").getByText(
         "This reader has not bought anything."
+      )
+    ).toBeVisible();
+    await expect(
+      section(page, "Subscriptions").getByText(
+        "This reader has never subscribed to a plan."
       )
     ).toBeVisible();
     await expect(

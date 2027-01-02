@@ -64,7 +64,7 @@ The form says which field to correct when Stripe holds no Price of one fixed amo
 
 ## The list of plans
 
-**Payments** › **Subscription plans** lists every plan, in the order they were created, with what it costs every period, what it opens, the **Stores** whose app sells it, whether it is **Published** or **Unpublished**, and how many **Subscribers** it has. A subscriber is a reader whose subscription to the plan is paid up, or whose renewal Stripe is still trying to collect. **Edit** opens a plan's form, with its price, its status, its subscribers, and its stores above it.
+**Payments** › **Subscription plans** lists every plan, in the order they were created, with what it costs every period, what it opens, the **Stores** whose app sells it, whether it is **Published** or **Unpublished**, and how many **Subscribers** it has. A subscriber is a reader whose subscription to the plan is paid up, or whose renewal Stripe is still trying to collect. **Edit** opens a plan's form, with its price, its status, its subscribers, and its stores above it. The plan a reader holds, and until when it lets them read, is under **Subscriptions** on [the reader's page](./2-readers/1-accounts.md#the-reader-page).
 
 ![The Subscription plans list: Night pass at ¥980 a month opening 1 label, sold in no store, published, with 0 subscribers; All-access pass at ¥1,500 a month opening the whole catalog, sold in the App Store and Google Play, published, with 1 subscriber; and Night pass, yearly at ¥9,800 a year opening 1 label, sold in the App Store and Google Play, unpublished, with 0 subscribers, each with Edit and Delete.](./subscription-plans-list.png)
 
@@ -132,7 +132,7 @@ Deleting a reader's account cancels their subscription in Stripe at once, withou
 
 ## When a subscription does not follow Stripe
 
-The deliveries listed for the webhook endpoint in the Stripe Dashboard show the cause, as they do for a purchase, and the statuses mean what [When a payment does not open the episode](./4-selling-episodes.md#when-a-payment-does-not-open-the-episode) describes. Five causes are particular to subscriptions:
+The deliveries listed for the webhook endpoint in the Stripe Dashboard show the cause, as they do for a purchase, and the statuses mean what [When a payment does not open the episode](./4-selling-episodes.md#when-a-payment-does-not-open-the-episode) describes. What the install has recorded about a reader's subscription, with Stripe's ID for finding it in the Stripe Dashboard, is under **Subscriptions** on [the reader's page](./2-readers/1-accounts.md#the-reader-page). Five causes are particular to subscriptions:
 
 - **A reader paid, and My Page shows no plan.** The `checkout.session.completed` delivery failed. Once it is fixed and the delivery is resent, the subscription is recorded and its episodes open.
 - **A renewal, a cancellation, or a failed payment does not show on My Page.** The endpoint does not send `customer.subscription.updated`, `customer.subscription.deleted`, or `invoice.payment_failed`. Add them. The install reads the whole subscription from Stripe whenever a notification about it arrives, so the next one brings each subscription up to date. A subscription that has ended gets no next notification, so once the period it was paid for has passed, the install also reads it from Stripe again when the reader opens **My Page** or the plan page, or chooses **Subscribe** on a plan: a reader whose subscription has ended sees that it has ended, and can subscribe again, even if the notification of its end never arrived.
