@@ -25,7 +25,7 @@ A new order reaches the site as soon as it is saved.
 
 Choose **Create** on the episode list and fill in:
 
-- **Title**: the episode's title in the site's default language, such as `Episode 1 — A beginning morning`. It can be [changed later](#changing-the-title), and given in the site's other languages there.
+- **Title**: the episode's title in the site's default language, such as `A beginning morning`. The site and the app show the episode's [number](#the-order-of-episodes) before it, so leave the number out of the title. It can be [changed later](#changing-the-title), and given in the site's other languages there.
 - **Price**: the price in the tenant's currency, which the field names, with no more decimal places than the currency has: `500` for 500 yen, `4.99` for 4.99 US dollars. `0` makes the episode free.
 - **Reading period**: how many hours a purchase keeps the episode open. `0` keeps it open with no end. It starts at the series' [Reading period](./1-series.md#reading-period).
 - **Rental price** and **Rental period**: what renting the episode costs, lower than **Price**, and how many hours a rental keeps it open. Leave **Rental price** empty not to rent the episode. **Rental period** starts at the series' [Rental period](./1-series.md#rental-period).
@@ -45,9 +45,9 @@ To enter several episodes in a row, choose **Create and add another** instead. T
 
 **Title**, at the top of the episode's edit screen, holds the episode's title in each language the site offers. **Languages** has a tab for each of them, and the field below holds the title in the one selected. Change it and choose **Update title**. The site and the app show the new title as soon as it is saved. A title cannot be left empty.
 
-![The Title section of an episode: the Languages tabs with English selected and the other languages marked as not added, the Title field holding the episode's English title with Saved. below it, and Update title.](./episodes-title.png)
+![The Title section of an episode: the Languages tabs with English selected and the other languages marked as not added, the Title field holding the episode's English title with a note below it that the episode's number is shown before the title and Saved. below that, and Update title.](./episodes-title.png)
 
-The line below the field says whether the title it holds is saved. A title you change and do not save is kept in the browser you typed it in, so a reload or a closed tab does not lose it: open the episode again and the field holds it, with a note that it is not saved yet. It is kept for you alone, for that episode and that language, and only **Update title** saves it. Once the episode's saved title changes, by your update or by someone else's, the kept title is dropped, so it never replaces a title it was not typed over. **Discard changes** puts the saved title back. A browser that cannot keep it, as some private windows cannot, says so below the field, and asks before you leave the screen.
+Below the field, the section says whether the title in it is saved. A title you change and do not save is kept in the browser you typed it in, so a reload or a closed tab does not lose it: open the episode again and the field holds it, with a note that it is not saved yet. It is kept for you alone, for that episode and that language, and only **Update title** saves it. Once the episode's saved title changes, by your update or by someone else's, the kept title is dropped, so it never replaces a title it was not typed over. **Discard changes** puts the saved title back. A browser that cannot keep it, as some private windows cannot, says so below the field, and asks before you leave the screen.
 
 A language the episode has no title in yet is marked **(not added)**. Its tab opens the field empty: enter the title and choose **Add translation**. Until then, readers of the site and the app in that language see the episode's title in another language. **Delete this translation**, beside the tabs, removes the selected language's title, but not the last one an episode has.
 
@@ -109,7 +109,7 @@ The ZIP holds the page images, in any folders, and a manifest named `publira-imp
   },
   "episodes": [
     {
-      "title": "Episode 1",
+      "title": "A beginning morning",
       "price": 0,
       "scheduled_at": "2030-01-01T00:00:00+09:00",
       "pages": ["ep01/001.png", "ep01/002.png"]

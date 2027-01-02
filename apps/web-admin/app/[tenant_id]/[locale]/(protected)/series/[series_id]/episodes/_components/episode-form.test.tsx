@@ -127,6 +127,27 @@ it("finds each input by its role and label", async () => {
   );
 });
 
+// The site and the app print the number themselves, so a title that holds one
+// shows it twice.
+it("says the number is shown before the title, and suggests a title without one", async () => {
+  await renderForm({
+    action,
+    currency: "JPY",
+    seriesId: "SERIES001-ID",
+    seriesPublicId: "SERIES001",
+    seriesReadingPeriodHours: 0,
+    seriesRentalPeriodHours: 0,
+    timeZone: "UTC",
+  });
+
+  expect(
+    screen.getByRole("textbox", {
+      description: /show the episode's number before the title/u,
+      name: /Title/u,
+    })
+  ).toHaveProperty("placeholder", "Example: A beginning morning");
+});
+
 // A new episode starts out following its series, and the option says what
 // that series is shown on.
 it("creates an episode that follows its series unless told otherwise", async () => {

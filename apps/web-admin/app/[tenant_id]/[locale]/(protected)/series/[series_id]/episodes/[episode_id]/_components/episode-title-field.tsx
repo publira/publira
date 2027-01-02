@@ -238,6 +238,9 @@ export const EpisodeTitleField = ({
         type="text"
         value={title}
       />
+      <Field.Description>
+        <ClientMessage message="admin.series.episodes.form.title_description" />
+      </Field.Description>
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
         <Field.Description aria-live="polite">
           <EpisodeTitleState
