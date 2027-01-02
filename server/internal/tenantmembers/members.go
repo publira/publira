@@ -750,7 +750,8 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (handedOver bo
 // dropWaysIn takes every provider account and site passkey off userID. A
 // provider account signs in to the console too, and a passkey to the site,
 // where another provider account can be linked. A console passkey stays: it is
-// no way in without the password.
+// no way in without the password, since the handover moves the account past the
+// credentials_version it signed in alone at.
 func dropWaysIn(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.UUID) error {
 	if err := outbox.QueueAppleSignInTokenRevocationsForUser(ctx, q, tenantID, userID); err != nil {
 		return err

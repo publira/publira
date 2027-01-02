@@ -46,6 +46,8 @@ var levelFreeProcedures = []string{
 	"/publira.admin.v1.AdminAuthService/RegenerateMfaRecoveryCodes",
 	"/publira.admin.v1.AdminAuthService/BeginPasskeyRegistration",
 	"/publira.admin.v1.AdminAuthService/FinishPasskeyRegistration",
+	"/publira.admin.v1.AdminAuthService/BeginPasskeyLogin",
+	"/publira.admin.v1.AdminAuthService/FinishPasskeyLogin",
 	"/publira.admin.v1.AdminAuthService/BeginPasskeyVerification",
 	"/publira.admin.v1.AdminAuthService/FinishPasskeyVerification",
 	"/publira.admin.v1.AdminAuthService/BeginPasskeyConfirmation",

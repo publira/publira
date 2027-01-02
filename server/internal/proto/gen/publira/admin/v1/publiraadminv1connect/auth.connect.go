@@ -97,6 +97,12 @@ const (
 	// AdminAuthServiceFinishPasskeyRegistrationProcedure is the procedure name of the
 	// AdminAuthService's FinishPasskeyRegistration RPC.
 	AdminAuthServiceFinishPasskeyRegistrationProcedure = "/publira.admin.v1.AdminAuthService/FinishPasskeyRegistration"
+	// AdminAuthServiceBeginPasskeyLoginProcedure is the procedure name of the AdminAuthService's
+	// BeginPasskeyLogin RPC.
+	AdminAuthServiceBeginPasskeyLoginProcedure = "/publira.admin.v1.AdminAuthService/BeginPasskeyLogin"
+	// AdminAuthServiceFinishPasskeyLoginProcedure is the procedure name of the AdminAuthService's
+	// FinishPasskeyLogin RPC.
+	AdminAuthServiceFinishPasskeyLoginProcedure = "/publira.admin.v1.AdminAuthService/FinishPasskeyLogin"
 	// AdminAuthServiceBeginPasskeyVerificationProcedure is the procedure name of the AdminAuthService's
 	// BeginPasskeyVerification RPC.
 	AdminAuthServiceBeginPasskeyVerificationProcedure = "/publira.admin.v1.AdminAuthService/BeginPasskeyVerification"
@@ -303,6 +309,20 @@ var (
 			Procedure:  AdminAuthServiceFinishPasskeyRegistrationProcedure,
 		}
 	})
+	adminAuthServiceBeginPasskeyLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("BeginPasskeyLogin"),
+			Procedure:  AdminAuthServiceBeginPasskeyLoginProcedure,
+		}
+	})
+	adminAuthServiceFinishPasskeyLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("FinishPasskeyLogin"),
+			Procedure:  AdminAuthServiceFinishPasskeyLoginProcedure,
+		}
+	})
 	adminAuthServiceBeginPasskeyVerificationSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -427,12 +447,44 @@ type AdminAuthServiceClient interface {
 	// login stopped at an enroll challenge.
 	BeginPasskeyRegistration(context.Context, *v1.AdminAuthServiceBeginPasskeyRegistrationRequest) (*v1.AdminAuthServiceBeginPasskeyRegistrationResponse, error)
 	// Stores the passkey the authenticator created. Under an enroll challenge
-	// it also finishes the login, as ConfirmMfaEnrollment does.
+	// it also finishes the login, as ConfirmMfaEnrollment does, and where that is
+	// a login with the password, the passkey signs the account in alone from then
+	// on, as FinishPasskeyLogin states.
 	FinishPasskeyRegistration(context.Context, *v1.AdminAuthServiceFinishPasskeyRegistrationRequest) (*v1.AdminAuthServiceFinishPasskeyRegistrationResponse, error)
+	// Begins a sign-in with a passkey alone, naming no account: the passkey the
+	// authenticator answers with names it. failed_precondition with the ErrorInfo
+	// reason PASSWORD_SIGN_IN_DISABLED where FinishPasskeyLogin would be.
+	BeginPasskeyLogin(context.Context, *v1.AdminAuthServiceBeginPasskeyLoginRequest) (*v1.AdminAuthServiceBeginPasskeyLoginResponse, error)
+	// Signs in the member of staff whose passkey made the assertion, with no
+	// password and no challenge. A passkey that verified its user is two factors
+	// by itself, so the session satisfies the platform's requirement of a second
+	// one.
+	//
+	// A passkey does this only once the account's current password has been given
+	// beside it: at a sign-in FinishPasskeyRegistration finished, or at one it
+	// answered through FinishPasskeyVerification. Until then it is a second factor
+	// only, because a session is all an account's first one takes to register, and
+	// a change or a reset of the password makes it one again. A sign-in with a
+	// provider gives no password, so a passkey it asks for stays what it was. The
+	// passkey's own sign-in is then failed_precondition with the ErrorInfo reason
+	// PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with the password and the
+	// passkey settles.
+	//
+	// While a Tenant admin has the password sign-in to the console turned off it
+	// is failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED,
+	// as Login is: the setting leaves the providers as the only ways in, so that an
+	// account the organization closes there has no other.
+	//
+	// A refused assertion counts toward the lock a wrong code does, which refuses
+	// the right one as well, with resource_exhausted and MFA_LOCKED, and toward the
+	// sign-ins the request's origin may fail.
+	FinishPasskeyLogin(context.Context, *v1.AdminAuthServiceFinishPasskeyLoginRequest) (*v1.AdminAuthServiceFinishPasskeyLoginResponse, error)
 	// Starts answering a verify challenge with a passkey.
 	BeginPasskeyVerification(context.Context, *v1.AdminAuthServiceBeginPasskeyVerificationRequest) (*v1.AdminAuthServiceBeginPasskeyVerificationResponse, error)
 	// Exchanges a verify challenge and an assertion for the session. A refused
-	// assertion counts toward the same lock a wrong code does.
+	// assertion counts toward the same lock a wrong code does. After a login with
+	// the password, the passkey signs the account in alone from then on, as
+	// FinishPasskeyLogin states.
 	FinishPasskeyVerification(context.Context, *v1.AdminAuthServiceFinishPasskeyVerificationRequest) (*v1.AdminAuthServiceFinishPasskeyVerificationResponse, error)
 	// Begins the fresh assertion a signed-in account confirms
 	// RegenerateMfaRecoveryCodes, or a request carrying an MfaConfirmation,
@@ -533,12 +585,44 @@ type AdminAuthServiceHandler interface {
 	// login stopped at an enroll challenge.
 	BeginPasskeyRegistration(context.Context, *v1.AdminAuthServiceBeginPasskeyRegistrationRequest) (*v1.AdminAuthServiceBeginPasskeyRegistrationResponse, error)
 	// Stores the passkey the authenticator created. Under an enroll challenge
-	// it also finishes the login, as ConfirmMfaEnrollment does.
+	// it also finishes the login, as ConfirmMfaEnrollment does, and where that is
+	// a login with the password, the passkey signs the account in alone from then
+	// on, as FinishPasskeyLogin states.
 	FinishPasskeyRegistration(context.Context, *v1.AdminAuthServiceFinishPasskeyRegistrationRequest) (*v1.AdminAuthServiceFinishPasskeyRegistrationResponse, error)
+	// Begins a sign-in with a passkey alone, naming no account: the passkey the
+	// authenticator answers with names it. failed_precondition with the ErrorInfo
+	// reason PASSWORD_SIGN_IN_DISABLED where FinishPasskeyLogin would be.
+	BeginPasskeyLogin(context.Context, *v1.AdminAuthServiceBeginPasskeyLoginRequest) (*v1.AdminAuthServiceBeginPasskeyLoginResponse, error)
+	// Signs in the member of staff whose passkey made the assertion, with no
+	// password and no challenge. A passkey that verified its user is two factors
+	// by itself, so the session satisfies the platform's requirement of a second
+	// one.
+	//
+	// A passkey does this only once the account's current password has been given
+	// beside it: at a sign-in FinishPasskeyRegistration finished, or at one it
+	// answered through FinishPasskeyVerification. Until then it is a second factor
+	// only, because a session is all an account's first one takes to register, and
+	// a change or a reset of the password makes it one again. A sign-in with a
+	// provider gives no password, so a passkey it asks for stays what it was. The
+	// passkey's own sign-in is then failed_precondition with the ErrorInfo reason
+	// PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with the password and the
+	// passkey settles.
+	//
+	// While a Tenant admin has the password sign-in to the console turned off it
+	// is failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED,
+	// as Login is: the setting leaves the providers as the only ways in, so that an
+	// account the organization closes there has no other.
+	//
+	// A refused assertion counts toward the lock a wrong code does, which refuses
+	// the right one as well, with resource_exhausted and MFA_LOCKED, and toward the
+	// sign-ins the request's origin may fail.
+	FinishPasskeyLogin(context.Context, *v1.AdminAuthServiceFinishPasskeyLoginRequest) (*v1.AdminAuthServiceFinishPasskeyLoginResponse, error)
 	// Starts answering a verify challenge with a passkey.
 	BeginPasskeyVerification(context.Context, *v1.AdminAuthServiceBeginPasskeyVerificationRequest) (*v1.AdminAuthServiceBeginPasskeyVerificationResponse, error)
 	// Exchanges a verify challenge and an assertion for the session. A refused
-	// assertion counts toward the same lock a wrong code does.
+	// assertion counts toward the same lock a wrong code does. After a login with
+	// the password, the passkey signs the account in alone from then on, as
+	// FinishPasskeyLogin states.
 	FinishPasskeyVerification(context.Context, *v1.AdminAuthServiceFinishPasskeyVerificationRequest) (*v1.AdminAuthServiceFinishPasskeyVerificationResponse, error)
 	// Begins the fresh assertion a signed-in account confirms
 	// RegenerateMfaRecoveryCodes, or a request carrying an MfaConfirmation,
@@ -591,6 +675,8 @@ func RegisterAdminAuthServiceHandler(server *connect.Server, svc AdminAuthServic
 		connect.Method{Spec: adminAuthServiceRegenerateMfaRecoveryCodesSpec(), Handler: adapter.regenerateMfaRecoveryCodes},
 		connect.Method{Spec: adminAuthServiceBeginPasskeyRegistrationSpec(), Handler: adapter.beginPasskeyRegistration},
 		connect.Method{Spec: adminAuthServiceFinishPasskeyRegistrationSpec(), Handler: adapter.finishPasskeyRegistration},
+		connect.Method{Spec: adminAuthServiceBeginPasskeyLoginSpec(), Handler: adapter.beginPasskeyLogin},
+		connect.Method{Spec: adminAuthServiceFinishPasskeyLoginSpec(), Handler: adapter.finishPasskeyLogin},
 		connect.Method{Spec: adminAuthServiceBeginPasskeyVerificationSpec(), Handler: adapter.beginPasskeyVerification},
 		connect.Method{Spec: adminAuthServiceFinishPasskeyVerificationSpec(), Handler: adapter.finishPasskeyVerification},
 		connect.Method{Spec: adminAuthServiceBeginPasskeyConfirmationSpec(), Handler: adapter.beginPasskeyConfirmation},
@@ -706,6 +792,14 @@ func (UnimplementedAdminAuthServiceHandler) BeginPasskeyRegistration(context.Con
 
 func (UnimplementedAdminAuthServiceHandler) FinishPasskeyRegistration(context.Context, *v1.AdminAuthServiceFinishPasskeyRegistrationRequest) (*v1.AdminAuthServiceFinishPasskeyRegistrationResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.FinishPasskeyRegistration is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) BeginPasskeyLogin(context.Context, *v1.AdminAuthServiceBeginPasskeyLoginRequest) (*v1.AdminAuthServiceBeginPasskeyLoginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.BeginPasskeyLogin is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) FinishPasskeyLogin(context.Context, *v1.AdminAuthServiceFinishPasskeyLoginRequest) (*v1.AdminAuthServiceFinishPasskeyLoginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.FinishPasskeyLogin is not implemented")
 }
 
 func (UnimplementedAdminAuthServiceHandler) BeginPasskeyVerification(context.Context, *v1.AdminAuthServiceBeginPasskeyVerificationRequest) (*v1.AdminAuthServiceBeginPasskeyVerificationResponse, error) {
@@ -943,6 +1037,22 @@ func (c *adminAuthServiceClient) BeginPasskeyRegistration(ctx context.Context, r
 func (c *adminAuthServiceClient) FinishPasskeyRegistration(ctx context.Context, req *v1.AdminAuthServiceFinishPasskeyRegistrationRequest) (*v1.AdminAuthServiceFinishPasskeyRegistrationResponse, error) {
 	var res v1.AdminAuthServiceFinishPasskeyRegistrationResponse
 	if err := c.client.CallUnary(ctx, adminAuthServiceFinishPasskeyRegistrationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) BeginPasskeyLogin(ctx context.Context, req *v1.AdminAuthServiceBeginPasskeyLoginRequest) (*v1.AdminAuthServiceBeginPasskeyLoginResponse, error) {
+	var res v1.AdminAuthServiceBeginPasskeyLoginResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceBeginPasskeyLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) FinishPasskeyLogin(ctx context.Context, req *v1.AdminAuthServiceFinishPasskeyLoginRequest) (*v1.AdminAuthServiceFinishPasskeyLoginResponse, error) {
+	var res v1.AdminAuthServiceFinishPasskeyLoginResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceFinishPasskeyLoginSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1312,6 +1422,30 @@ func (h adminAuthServiceHandler) finishPasskeyRegistration(ctx context.Context, 
 		return err
 	}
 	res, err := h.svc.FinishPasskeyRegistration(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) beginPasskeyLogin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceBeginPasskeyLoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.BeginPasskeyLogin(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) finishPasskeyLogin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceFinishPasskeyLoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.FinishPasskeyLogin(ctx, &req)
 	if err != nil {
 		return err
 	}

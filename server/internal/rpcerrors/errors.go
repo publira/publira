@@ -197,9 +197,13 @@ const (
 	// ReasonPageLimit refuses creating a page for a tenant that holds as many
 	// as it may.
 	ReasonPageLimit = "PAGE_LIMIT"
+	// ReasonPasskeySignInNotEnabled refuses a sign-in to a tenant's console with
+	// a passkey alone for one that is a second factor only: the account's
+	// current password has not been given beside it yet.
+	ReasonPasskeySignInNotEnabled = "PASSKEY_SIGN_IN_NOT_ENABLED"
 	// ReasonPasswordSignInDisabled refuses a sign-in to the Platform Console or
-	// a tenant's console with a password while a Super admin or a Tenant admin
-	// has turned that way in off.
+	// a tenant's console with a password, or to a tenant's with a passkey alone,
+	// while a Super admin or a Tenant admin has turned that way in off.
 	ReasonPasswordSignInDisabled = "PASSWORD_SIGN_IN_DISABLED"
 	// ReasonPaymentReconciliationLimit refuses starting a reconciliation of a
 	// period while the tenant already has as many other periods waiting for

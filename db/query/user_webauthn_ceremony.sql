@@ -73,29 +73,31 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND ceremony = sqlc.arg('ceremony')
 RETURNING *;
 
--- name: LockSiteSignInCeremonies :exec
--- Serialises the begins of the storefront sign-ins one origin makes on the
--- tenant for the rest of the transaction, as LockUserWebauthnCeremonies does
--- an account's, so two begins arriving together cannot each count the same
--- open ceremonies and both stay within the cap they then exceed together.
+-- name: LockSignInCeremonies :exec
+-- Serialises the begins of the sign-ins one origin makes on one of the
+-- tenant's relying parties for the rest of the transaction, as
+-- LockUserWebauthnCeremonies does an account's, so two begins arriving together
+-- cannot each count the same open ceremonies and both stay within the cap they
+-- then exceed together.
 SELECT pg_advisory_xact_lock(
     hashtextextended(
-        'site_sign_in_ceremonies:' || sqlc.arg('tenant_id')::uuid::text || ':' || encode(sqlc.arg('source_digest')::bytea, 'hex'),
+        sqlc.arg('relying_party')::text || '_sign_in_ceremonies:' || sqlc.arg('tenant_id')::uuid::text || ':' || encode(sqlc.arg('source_digest')::bytea, 'hex'),
         0
     )
 );
 
--- name: StartSiteSignInCeremony :exec
--- A storefront sign-in names no account when it begins: the authenticator
--- picks a discoverable credential, and the credential names the account. The
--- row is therefore the tenant's rather than an account's, and what bounds the
--- rows a caller who keeps calling the begin can leave is the origin it calls
--- from instead: beginning one drops all but the newest that, with this one,
--- make up max_open of the ceremonies source_digest names on the tenant. It
--- also drops the tenant's sign-in ceremonies that expired unfinished, so what
--- the table holds of them is what was begun in the last few minutes.
--- The caller holds LockSiteSignInCeremonies, so the open ceremonies this
--- counts are the ones there are.
+-- name: StartSignInCeremony :exec
+-- A sign-in with a passkey alone names no account when it begins: the
+-- authenticator picks a discoverable credential, and the credential names the
+-- account. The row is therefore the tenant's rather than an account's, and what
+-- bounds the rows a caller who keeps calling the begin can leave is the origin
+-- it calls from instead: beginning one drops all but the newest that, with this
+-- one, make up max_open of the ceremonies source_digest names on the tenant's
+-- relying party. It also drops the tenant's sign-in ceremonies that expired
+-- unfinished, so what the table holds of them is what was begun in the last few
+-- minutes.
+-- The caller holds LockSignInCeremonies, so the open ceremonies this counts are
+-- the ones there are.
 WITH abandoned AS (
     DELETE FROM user_webauthn_ceremonies
     WHERE user_webauthn_ceremonies.user_id IS NULL
@@ -107,6 +109,7 @@ WITH abandoned AS (
                 WHERE c.user_id IS NULL
                     AND c.tenant_id = sqlc.arg('tenant_id')
                     AND c.source_digest = sqlc.arg('source_digest')
+                    AND c.relying_party = sqlc.arg('relying_party')
                 ORDER BY c.created_at DESC,
                     c.challenge
                 OFFSET sqlc.arg('max_open')::int - 1
@@ -127,21 +130,21 @@ VALUES (
         sqlc.arg('challenge'),
         sqlc.arg('tenant_id'),
         NULL,
-        'site',
+        sqlc.arg('relying_party'),
         'authentication',
         sqlc.arg('rp_id'),
         sqlc.arg('expires_at'),
         sqlc.arg('source_digest')
     );
 
--- name: SpendSiteSignInCeremony :one
+-- name: SpendSignInCeremony :one
 -- The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
 -- account's: only the finish whose delete returns the row verifies against it.
 DELETE FROM user_webauthn_ceremonies
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND challenge = sqlc.arg('challenge')
     AND user_id IS NULL
-    AND relying_party = 'site'
+    AND relying_party = sqlc.arg('relying_party')
     AND ceremony = 'authentication'
 RETURNING *;
 

@@ -1095,6 +1095,10 @@ type Querier interface {
 	// the second updates nothing. Affecting no row is therefore an enrollment
 	// another request has already confirmed.
 	EnableUserMfaTotp(ctx context.Context, arg EnableUserMfaTotpParams) (int64, error)
+	// Lets a console passkey sign its account in alone, for a request that has the
+	// account's password proven as well, for as long as the account stays at the
+	// credentials_version the password was proven at.
+	EnableUserWebauthnCredentialSignIn(ctx context.Context, arg EnableUserWebauthnCredentialSignInParams) (int64, error)
 	// Gives a message stored without a reference the one passed, and leaves the
 	// reference of any other alone: a reader may already be quoting it.
 	EnsureContactMessageReferenceByIDForTenant(ctx context.Context, arg EnsureContactMessageReferenceByIDForTenantParams) (ContactMessage, error)
@@ -4816,11 +4820,12 @@ type Querier interface {
 	// snapshot at its start, so a read that waited for the lock in this statement
 	// would still see the rule as it was before the wait.
 	LockSeriesForFreeAfterRule(ctx context.Context, arg LockSeriesForFreeAfterRuleParams) (uuid.UUID, error)
-	// Serialises the begins of the storefront sign-ins one origin makes on the
-	// tenant for the rest of the transaction, as LockUserWebauthnCeremonies does
-	// an account's, so two begins arriving together cannot each count the same
-	// open ceremonies and both stay within the cap they then exceed together.
-	LockSiteSignInCeremonies(ctx context.Context, arg LockSiteSignInCeremoniesParams) error
+	// Serialises the begins of the sign-ins one origin makes on one of the
+	// tenant's relying parties for the rest of the transaction, as
+	// LockUserWebauthnCeremonies does an account's, so two begins arriving together
+	// cannot each count the same open ceremonies and both stay within the cap they
+	// then exceed together.
+	LockSignInCeremonies(ctx context.Context, arg LockSignInCeremoniesParams) error
 	// Takes the intent a verified transaction names, holding it until the purchase
 	// it becomes is written, so two confirmations of different transactions
 	// cannot both consume it.
@@ -5953,31 +5958,32 @@ type Querier interface {
 	// replay. The expired nonces are dropped in the same statement, so the table
 	// holds only what can still be replayed.
 	SpendPlatformSignInNonce(ctx context.Context, arg SpendPlatformSignInNonceParams) (int64, error)
+	// The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
+	// account's: only the finish whose delete returns the row verifies against it.
+	SpendSignInCeremony(ctx context.Context, arg SpendSignInCeremonyParams) (UserWebauthnCeremony, error)
 	// Records a nonce as spent until the verifier stops accepting the token it
 	// came with. No row is
 	// inserted when the nonce was spent already, which is a replay. The tenant's
 	// expired nonces are dropped in the same statement, so the table holds only
 	// what can still be replayed.
 	SpendSignInNonce(ctx context.Context, arg SpendSignInNonceParams) (int64, error)
-	// The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
-	// account's: only the finish whose delete returns the row verifies against it.
-	SpendSiteSignInCeremony(ctx context.Context, arg SpendSiteSignInCeremonyParams) (UserWebauthnCeremony, error)
 	// The DELETE is the claim on the ceremony: two finishes presenting the same
 	// challenge both look for it, and only the one whose delete returns the row
 	// may verify against it. A ceremony is spent whatever the verification then
 	// answers, so a refused response cannot be retried against the same challenge.
 	SpendUserWebauthnCeremony(ctx context.Context, arg SpendUserWebauthnCeremonyParams) (UserWebauthnCeremony, error)
-	// A storefront sign-in names no account when it begins: the authenticator
-	// picks a discoverable credential, and the credential names the account. The
-	// row is therefore the tenant's rather than an account's, and what bounds the
-	// rows a caller who keeps calling the begin can leave is the origin it calls
-	// from instead: beginning one drops all but the newest that, with this one,
-	// make up max_open of the ceremonies source_digest names on the tenant. It
-	// also drops the tenant's sign-in ceremonies that expired unfinished, so what
-	// the table holds of them is what was begun in the last few minutes.
-	// The caller holds LockSiteSignInCeremonies, so the open ceremonies this
-	// counts are the ones there are.
-	StartSiteSignInCeremony(ctx context.Context, arg StartSiteSignInCeremonyParams) error
+	// A sign-in with a passkey alone names no account when it begins: the
+	// authenticator picks a discoverable credential, and the credential names the
+	// account. The row is therefore the tenant's rather than an account's, and what
+	// bounds the rows a caller who keeps calling the begin can leave is the origin
+	// it calls from instead: beginning one drops all but the newest that, with this
+	// one, make up max_open of the ceremonies source_digest names on the tenant's
+	// relying party. It also drops the tenant's sign-in ceremonies that expired
+	// unfinished, so what the table holds of them is what was begun in the last few
+	// minutes.
+	// The caller holds LockSignInCeremonies, so the open ceremonies this counts are
+	// the ones there are.
+	StartSignInCeremony(ctx context.Context, arg StartSignInCeremonyParams) error
 	// Ceremonies of one account run side by side, so a second tab or device does
 	// not void the first. Beginning one drops the account's expired ceremonies of
 	// the same kind on the same relying party and all but the newest that, with

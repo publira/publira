@@ -789,6 +789,8 @@
         "tenant_site_verification_updated": "更新了搜尋引擎擁有權驗證",
         "admin_identity_signed_in": "使用Google或Microsoft登入",
         "admin_identity_linked": "連結了Google或Microsoft帳戶",
+        "admin_passkey_signed_in": "使用通行金鑰登入",
+        "admin_passkey_sign_in_enabled": "啟用了僅使用通行金鑰登入",
         "admin_mfa_enrolled": "設定了多重要素驗證",
         "admin_mfa_verified": "登入時的多重要素驗證",
         "admin_mfa_recovery_code_used": "使用復原碼登入",

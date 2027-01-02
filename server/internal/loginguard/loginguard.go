@@ -246,6 +246,43 @@ func (a *Attempt) Verified(ctx context.Context) *publiratypesv1.LoginDevice {
 	return &publiratypesv1.LoginDevice{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}
 }
 
+// SourceAttempt is one sign-in the guard let through on its origin's allowance
+// alone.
+type SourceAttempt struct {
+	guard *Guard
+	spent ratelimit.Decision
+}
+
+// BeginFromSource spends the origin's allowance, the one [Guard.Begin] spends
+// first, for a sign-in with a passkey alone. Such a sign-in names no address to
+// charge until its passkey is known, and the account it then names is held by
+// the lock of its second factors.
+//
+// It answers resource_exhausted once there is no allowance left. A handler
+// calls it before it reads anything the request names.
+func (g *Guard) BeginFromSource(ctx context.Context) (*SourceAttempt, error) {
+	policy, err := g.policy.Policy(ctx)
+	if err != nil {
+		g.logger.ErrorContext(ctx, "failed to resolve the login rate limit", "error", err)
+		return nil, connect.NewError(connect.CodeInternal, "internal server error")
+	}
+	decision, err := g.limiter.Allow(ctx, sourceSubject(clientip.RateKeyFromContext(ctx)), hourDayRules(policy.LoginAttemptsPerSource)...)
+	if err != nil {
+		g.logger.ErrorContext(ctx, "failed to charge the login rate limit", "error", err)
+		return nil, connect.NewError(connect.CodeInternal, "internal server error")
+	}
+	if !decision.Allowed {
+		return nil, rpcerrors.NewRateLimitedError(ctx, decision.RetryAfter)
+	}
+	return &SourceAttempt{guard: g, spent: decision}, nil
+}
+
+// Verified gives back what the attempt spent, once the passkey has verified,
+// so that the allowance counts the sign-ins that failed.
+func (a *SourceAttempt) Verified(ctx context.Context) {
+	a.guard.limiter.Refund(ctx, a.spent)
+}
+
 // ChargeStepUp spends one of the allowances standing in front of a password
 // checked on top of a session — or a code of the account's second factor —
 // for accountID within scope, the tenant's id or [PlatformScope], and answers

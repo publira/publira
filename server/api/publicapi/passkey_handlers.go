@@ -252,13 +252,15 @@ func (s *apiServer) startSiteSignInCeremony(ctx context.Context, tenantID uuid.U
 	defer tx.Rollback() //nolint:errcheck
 
 	q := dbmodels.New(tx)
-	if err := q.LockSiteSignInCeremonies(ctx, dbmodels.LockSiteSignInCeremoniesParams{
+	if err := q.LockSignInCeremonies(ctx, dbmodels.LockSignInCeremoniesParams{
+		RelyingParty: tenantwebauthn.KindSite,
 		TenantID:     tenantID,
 		SourceDigest: source,
 	}); err != nil {
 		return s.internalDBError(ctx, "failed to lock passkey sign-in ceremonies", err, "tenant_id", tenantID.String())
 	}
-	if err := q.StartSiteSignInCeremony(ctx, dbmodels.StartSiteSignInCeremonyParams{
+	if err := q.StartSignInCeremony(ctx, dbmodels.StartSignInCeremonyParams{
+		RelyingParty: tenantwebauthn.KindSite,
 		MaxOpen:      siteSignInOpenCeremonies,
 		Challenge:    ceremony.Challenge,
 		TenantID:     tenantID,
@@ -320,7 +322,7 @@ func (s *apiServer) FinishPasskeyLogin(
 	if err != nil {
 		return fail("", "credential_malformed", passkeyLoginRefusedError())
 	}
-	row, err := q.SpendSiteSignInCeremony(ctx, dbmodels.SpendSiteSignInCeremonyParams{TenantID: tenant.ID, Challenge: challenge})
+	row, err := q.SpendSignInCeremony(ctx, dbmodels.SpendSignInCeremonyParams{TenantID: tenant.ID, Challenge: challenge, RelyingParty: tenantwebauthn.KindSite})
 	if errors.Is(err, sql.ErrNoRows) {
 		return fail("", "ceremony_unknown", passkeyLoginRefusedError())
 	}

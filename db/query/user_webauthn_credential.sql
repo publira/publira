@@ -111,6 +111,17 @@ WHERE tenant_id = sqlc.arg('tenant_id')
         )
     );
 
+-- name: EnableUserWebauthnCredentialSignIn :execrows
+-- Lets a console passkey sign its account in alone, for a request that has the
+-- account's password proven as well, for as long as the account stays at the
+-- credentials_version the password was proven at.
+UPDATE user_webauthn_credentials
+SET sign_in_credentials_version = sqlc.arg('credentials_version')::integer
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
+    AND relying_party = 'admin_console'
+    AND sign_in_credentials_version IS DISTINCT FROM sqlc.arg('credentials_version')::integer;
+
 -- name: RenameUserWebauthnCredential :one
 UPDATE user_webauthn_credentials
 SET name = sqlc.arg('name')

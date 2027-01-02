@@ -35,6 +35,12 @@ const (
 	auditActionMfaPasskeyRegistered = "admin_mfa_passkey_registered"
 	auditActionMfaPasskeyRenamed    = "admin_mfa_passkey_renamed"
 	auditActionMfaPasskeyRemoved    = "admin_mfa_passkey_removed"
+	// A sign-in with a passkey alone; one it is the second factor of is
+	// mfaAuditActions.Verified.
+	auditActionPasskeySignedIn = "admin_passkey_signed_in"
+	// A passkey that was a second factor only signs its account in alone from
+	// then on.
+	auditActionPasskeySignInEnabled = "admin_passkey_sign_in_enabled"
 )
 
 var mfaAuditActions = mfaflow.Actions{
@@ -64,6 +70,12 @@ type mfaActor struct {
 	ChallengeID        uuid.UUID
 	ChallengeExpiresAt time.Time
 	SignInProvider     string
+}
+
+// gavePassword is whether the account's password was given for the request: its
+// challenge is one a password earned, and not a provider's sign-in.
+func (a mfaActor) gavePassword() bool {
+	return a.FromChallenge && a.SignInProvider == ""
 }
 
 // mfaAccount is a tenant member's second factor, as mfaflow reaches it: over

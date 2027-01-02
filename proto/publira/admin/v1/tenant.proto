@@ -588,9 +588,9 @@ message TenantConsoleSignInSettings {
   // Version of the settings row these values were read at. It moves with every
   // write. Zero says nothing is saved yet.
   int64 revision = 3;
-  // Whether AdminAuthService.Login is turned off, which leaves Google and
-  // Microsoft as the only ways in to the console. The site signs the same
-  // accounts in as before.
+  // Whether AdminAuthService.Login is turned off, and the sign-in with a passkey
+  // with it, which leaves Google and Microsoft as the only ways in to the
+  // console. The site signs the same accounts in as before.
   bool password_sign_in_disabled = 4;
   // Whether a sign-in through a client above is taken to have asked for a second
   // factor already, so that AdminAuthService.LoginWithIdToken asks for none,

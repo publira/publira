@@ -166,9 +166,10 @@ message AdminAuthServiceRegenerateMfaRecoveryCodesResponse {
   repeated string recovery_codes = 1;
 }
 
-// A passkey or security key the account registered for the console. Only the
-// ones registered for the console's relying party ID are listed: a credential
-// answers no other.
+// A passkey or security key the account registered for the console. It answers
+// the second step of a password sign-in, and signs the account in alone as
+// FinishPasskeyLogin states. Only the ones registered for the console's relying
+// party ID are listed: a credential answers no other.
 message Passkey {
   string id = 1;
   // What its owner called it. Empty until they name it.
@@ -218,6 +219,36 @@ message AdminAuthServiceFinishPasskeyRegistrationResponse {
   // Set when a challenge token finished the login rather than a session.
   publira.types.v1.User user = 3;
   publira.types.v1.AccessToken access_token = 4;
+}
+
+message AdminAuthServiceBeginPasskeyLoginRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message AdminAuthServiceBeginPasskeyLoginResponse {
+  // PublicKeyCredentialRequestOptionsJSON, for
+  // PublicKeyCredential.parseRequestOptionsFromJSON. It allows no credential in
+  // particular, so the browser offers the passkeys it holds for the console's
+  // relying party ID, and user verification is required. The challenge is good
+  // for five minutes and one finish.
+  string request_options_json = 1;
+}
+
+message AdminAuthServiceFinishPasskeyLoginRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The PublicKeyCredential the authenticator asserted with, as its toJSON()
+  // serializes it. unauthenticated with the ErrorInfo reason
+  // MFA_PASSKEY_REFUSED when it does not verify: made on another origin or
+  // without verifying the user, over a challenge BeginPasskeyLogin did not issue
+  // or a finish has spent, with a passkey this tenant's console did not register,
+  // or with a signature counter that did not move forward. An account that is
+  // not active, or holds no console role, is answered the same.
+  string credential_json = 2;
+}
+
+message AdminAuthServiceFinishPasskeyLoginResponse {
+  publira.types.v1.User user = 1;
+  publira.types.v1.AccessToken access_token = 2;
 }
 
 message AdminAuthServiceBeginPasskeyVerificationRequest {
@@ -564,7 +595,8 @@ message AdminAuthServiceSignInProvider {
 message AdminAuthServiceListSignInProvidersResponse {
   // The providers the console has a client for, and no others.
   repeated AdminAuthServiceSignInProvider providers = 1;
-  // Whether Login is turned off, so that the providers are the only ways in.
+  // Whether Login and the passkey sign-in are turned off, so that the providers
+  // are the only ways in.
   bool password_sign_in_disabled = 2;
 }
 
@@ -711,12 +743,44 @@ service AdminAuthService {
   // login stopped at an enroll challenge.
   rpc BeginPasskeyRegistration(AdminAuthServiceBeginPasskeyRegistrationRequest) returns (AdminAuthServiceBeginPasskeyRegistrationResponse) {}
   // Stores the passkey the authenticator created. Under an enroll challenge
-  // it also finishes the login, as ConfirmMfaEnrollment does.
+  // it also finishes the login, as ConfirmMfaEnrollment does, and where that is
+  // a login with the password, the passkey signs the account in alone from then
+  // on, as FinishPasskeyLogin states.
   rpc FinishPasskeyRegistration(AdminAuthServiceFinishPasskeyRegistrationRequest) returns (AdminAuthServiceFinishPasskeyRegistrationResponse) {}
+  // Begins a sign-in with a passkey alone, naming no account: the passkey the
+  // authenticator answers with names it. failed_precondition with the ErrorInfo
+  // reason PASSWORD_SIGN_IN_DISABLED where FinishPasskeyLogin would be.
+  rpc BeginPasskeyLogin(AdminAuthServiceBeginPasskeyLoginRequest) returns (AdminAuthServiceBeginPasskeyLoginResponse) {}
+  // Signs in the member of staff whose passkey made the assertion, with no
+  // password and no challenge. A passkey that verified its user is two factors
+  // by itself, so the session satisfies the platform's requirement of a second
+  // one.
+  //
+  // A passkey does this only once the account's current password has been given
+  // beside it: at a sign-in FinishPasskeyRegistration finished, or at one it
+  // answered through FinishPasskeyVerification. Until then it is a second factor
+  // only, because a session is all an account's first one takes to register, and
+  // a change or a reset of the password makes it one again. A sign-in with a
+  // provider gives no password, so a passkey it asks for stays what it was. The
+  // passkey's own sign-in is then failed_precondition with the ErrorInfo reason
+  // PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with the password and the
+  // passkey settles.
+  //
+  // While a Tenant admin has the password sign-in to the console turned off it
+  // is failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED,
+  // as Login is: the setting leaves the providers as the only ways in, so that an
+  // account the organization closes there has no other.
+  //
+  // A refused assertion counts toward the lock a wrong code does, which refuses
+  // the right one as well, with resource_exhausted and MFA_LOCKED, and toward the
+  // sign-ins the request's origin may fail.
+  rpc FinishPasskeyLogin(AdminAuthServiceFinishPasskeyLoginRequest) returns (AdminAuthServiceFinishPasskeyLoginResponse) {}
   // Starts answering a verify challenge with a passkey.
   rpc BeginPasskeyVerification(AdminAuthServiceBeginPasskeyVerificationRequest) returns (AdminAuthServiceBeginPasskeyVerificationResponse) {}
   // Exchanges a verify challenge and an assertion for the session. A refused
-  // assertion counts toward the same lock a wrong code does.
+  // assertion counts toward the same lock a wrong code does. After a login with
+  // the password, the passkey signs the account in alone from then on, as
+  // FinishPasskeyLogin states.
   rpc FinishPasskeyVerification(AdminAuthServiceFinishPasskeyVerificationRequest) returns (AdminAuthServiceFinishPasskeyVerificationResponse) {}
   // Begins the fresh assertion a signed-in account confirms
   // RegenerateMfaRecoveryCodes, or a request carrying an MfaConfirmation,

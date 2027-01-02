@@ -99,7 +99,7 @@ VALUES (
         $13,
         $14
     )
-RETURNING id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
+RETURNING id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party, sign_in_credentials_version
 `
 
 type CreateUserWebauthnCredentialParams struct {
@@ -160,6 +160,7 @@ func (q *Queries) CreateUserWebauthnCredential(ctx context.Context, arg CreateUs
 		&i.CreatedAt,
 		&i.LastUsedAt,
 		&i.RelyingParty,
+		&i.SignInCredentialsVersion,
 	)
 	return i, err
 }
@@ -208,8 +209,34 @@ func (q *Queries) DeleteUserWebauthnCredentialsByUserID(ctx context.Context, arg
 	return result.RowsAffected()
 }
 
+const EnableUserWebauthnCredentialSignIn = `-- name: EnableUserWebauthnCredentialSignIn :execrows
+UPDATE user_webauthn_credentials
+SET sign_in_credentials_version = $1::integer
+WHERE tenant_id = $2
+    AND id = $3
+    AND relying_party = 'admin_console'
+    AND sign_in_credentials_version IS DISTINCT FROM $1::integer
+`
+
+type EnableUserWebauthnCredentialSignInParams struct {
+	CredentialsVersion int32     `json:"credentials_version"`
+	TenantID           uuid.UUID `json:"tenant_id"`
+	ID                 uuid.UUID `json:"id"`
+}
+
+// Lets a console passkey sign its account in alone, for a request that has the
+// account's password proven as well, for as long as the account stays at the
+// credentials_version the password was proven at.
+func (q *Queries) EnableUserWebauthnCredentialSignIn(ctx context.Context, arg EnableUserWebauthnCredentialSignInParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, EnableUserWebauthnCredentialSignIn, arg.CredentialsVersion, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const GetUserWebauthnCredentialByPublicID = `-- name: GetUserWebauthnCredentialByPublicID :one
-SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
+SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party, sign_in_credentials_version
 FROM user_webauthn_credentials
 WHERE tenant_id = $1
     AND user_id = $2
@@ -252,12 +279,13 @@ func (q *Queries) GetUserWebauthnCredentialByPublicID(ctx context.Context, arg G
 		&i.CreatedAt,
 		&i.LastUsedAt,
 		&i.RelyingParty,
+		&i.SignInCredentialsVersion,
 	)
 	return i, err
 }
 
 const GetUserWebauthnCredentialForSignIn = `-- name: GetUserWebauthnCredentialForSignIn :one
-SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
+SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party, sign_in_credentials_version
 FROM user_webauthn_credentials
 WHERE tenant_id = $1
     AND credential_id = $2
@@ -300,12 +328,13 @@ func (q *Queries) GetUserWebauthnCredentialForSignIn(ctx context.Context, arg Ge
 		&i.CreatedAt,
 		&i.LastUsedAt,
 		&i.RelyingParty,
+		&i.SignInCredentialsVersion,
 	)
 	return i, err
 }
 
 const ListUserWebauthnCredentialsForRPID = `-- name: ListUserWebauthnCredentialsForRPID :many
-SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
+SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party, sign_in_credentials_version
 FROM user_webauthn_credentials
 WHERE tenant_id = $1
     AND user_id = $2
@@ -353,6 +382,7 @@ func (q *Queries) ListUserWebauthnCredentialsForRPID(ctx context.Context, arg Li
 			&i.CreatedAt,
 			&i.LastUsedAt,
 			&i.RelyingParty,
+			&i.SignInCredentialsVersion,
 		); err != nil {
 			return nil, err
 		}
@@ -415,7 +445,7 @@ UPDATE user_webauthn_credentials
 SET name = $1
 WHERE tenant_id = $2
     AND id = $3
-RETURNING id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
+RETURNING id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party, sign_in_credentials_version
 `
 
 type RenameUserWebauthnCredentialParams struct {
@@ -444,6 +474,7 @@ func (q *Queries) RenameUserWebauthnCredential(ctx context.Context, arg RenameUs
 		&i.CreatedAt,
 		&i.LastUsedAt,
 		&i.RelyingParty,
+		&i.SignInCredentialsVersion,
 	)
 	return i, err
 }

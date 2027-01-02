@@ -4160,9 +4160,9 @@ type TenantConsoleSignInSettings struct {
 	// Version of the settings row these values were read at. It moves with every
 	// write. Zero says nothing is saved yet.
 	Revision int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	// Whether AdminAuthService.Login is turned off, which leaves Google and
-	// Microsoft as the only ways in to the console. The site signs the same
-	// accounts in as before.
+	// Whether AdminAuthService.Login is turned off, and the sign-in with a passkey
+	// with it, which leaves Google and Microsoft as the only ways in to the
+	// console. The site signs the same accounts in as before.
 	PasswordSignInDisabled bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
 	// Whether a sign-in through a client above is taken to have asked for a second
 	// factor already, so that AdminAuthService.LoginWithIdToken asks for none,

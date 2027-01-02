@@ -2565,22 +2565,23 @@ type UserWebauthnCeremony struct {
 }
 
 type UserWebauthnCredential struct {
-	ID             uuid.UUID    `json:"id"`
-	PublicID       string       `json:"public_id"`
-	TenantID       uuid.UUID    `json:"tenant_id"`
-	UserID         uuid.UUID    `json:"user_id"`
-	RpID           string       `json:"rp_id"`
-	CredentialID   []byte       `json:"credential_id"`
-	PublicKey      []byte       `json:"public_key"`
-	SignCount      int64        `json:"sign_count"`
-	Aaguid         uuid.UUID    `json:"aaguid"`
-	Transports     []string     `json:"transports"`
-	BackupEligible bool         `json:"backup_eligible"`
-	BackedUp       bool         `json:"backed_up"`
-	Name           string       `json:"name"`
-	CreatedAt      time.Time    `json:"created_at"`
-	LastUsedAt     sql.NullTime `json:"last_used_at"`
-	RelyingParty   string       `json:"relying_party"`
+	ID                       uuid.UUID     `json:"id"`
+	PublicID                 string        `json:"public_id"`
+	TenantID                 uuid.UUID     `json:"tenant_id"`
+	UserID                   uuid.UUID     `json:"user_id"`
+	RpID                     string        `json:"rp_id"`
+	CredentialID             []byte        `json:"credential_id"`
+	PublicKey                []byte        `json:"public_key"`
+	SignCount                int64         `json:"sign_count"`
+	Aaguid                   uuid.UUID     `json:"aaguid"`
+	Transports               []string      `json:"transports"`
+	BackupEligible           bool          `json:"backup_eligible"`
+	BackedUp                 bool          `json:"backed_up"`
+	Name                     string        `json:"name"`
+	CreatedAt                time.Time     `json:"created_at"`
+	LastUsedAt               sql.NullTime  `json:"last_used_at"`
+	RelyingParty             string        `json:"relying_party"`
+	SignInCredentialsVersion sql.NullInt32 `json:"sign_in_credentials_version"`
 }
 
 type Volume struct {
