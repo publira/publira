@@ -193,7 +193,10 @@ const LoginForm = ({
         </Suspense>
       </p>
       <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-        <SignUpPrompt refused={signUpClosed === true} />
+        <SignUpPrompt
+          refused={signUpClosed === true}
+          returnToPath={returnToPath}
+        />
       </Suspense>
     </AuthScreen.Footer>
   </>

@@ -3,18 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
+  mockClearSignUpReturnTo,
   mockReadConsentPageVersionIds,
   mockRedirect,
   mockSetEmailFlashCookie,
   mockSignupPublic,
   mockUpdateTag,
+  mockWriteSignUpReturnTo,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockClearSignUpReturnTo: vi.fn(),
   mockReadConsentPageVersionIds: vi.fn(),
   mockRedirect: vi.fn(),
   mockSetEmailFlashCookie: vi.fn(),
   mockSignupPublic: vi.fn(),
   mockUpdateTag: vi.fn(),
+  mockWriteSignUpReturnTo: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -34,6 +38,11 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 vi.mock("#lib/email-flash-cookie", () => ({
   SIGNUP_PENDING_EMAIL_COOKIE: "publira_web_storefront_signup_pending_email",
   setEmailFlashCookie: mockSetEmailFlashCookie,
+}));
+
+vi.mock("#lib/sign-up-return-cookie", () => ({
+  clearSignUpReturnTo: mockClearSignUpReturnTo,
+  writeSignUpReturnTo: mockWriteSignUpReturnTo,
 }));
 
 vi.mock("#lib/tenant", () => ({
@@ -93,6 +102,41 @@ describe("signupAction", () => {
     );
     expect(mockRedirect).toHaveBeenCalledWith("/signup/pending");
   });
+
+  it("remembers the page the reader signed up from", async () => {
+    mockSignupPublic.mockResolvedValueOnce({ ok: true });
+
+    const { signupAction } = await import("./actions");
+    await signupAction(
+      { message: "", ok: false },
+      formData({ ...validSignupFields, returnTo: "/series/abc" })
+    );
+
+    expect(mockWriteSignUpReturnTo).toHaveBeenCalledWith("/series/abc");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/signup/pending?returnTo=%2Fseries%2Fabc"
+    );
+  });
+
+  it.each([
+    ["names no page", undefined],
+    ["names another site", "https://evil.example"],
+  ])(
+    "forgets the page an earlier sign-up left when the form %s",
+    async (_case, returnTo) => {
+      mockSignupPublic.mockResolvedValueOnce({ ok: true });
+
+      const { signupAction } = await import("./actions");
+      await signupAction(
+        { message: "", ok: false },
+        formData({ ...validSignupFields, returnTo })
+      );
+
+      expect(mockClearSignUpReturnTo).toHaveBeenCalledOnce();
+      expect(mockWriteSignUpReturnTo).not.toHaveBeenCalled();
+      expect(mockRedirect).toHaveBeenCalledWith("/signup/pending");
+    }
+  );
 
   it("sends the versions of the pages the reader agreed to", async () => {
     mockReadConsentPageVersionIds.mockResolvedValueOnce([

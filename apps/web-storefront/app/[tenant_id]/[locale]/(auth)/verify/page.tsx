@@ -10,6 +10,7 @@ import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { TenantIdField } from "#components/tenant-id-field";
+import { withReturnTo } from "#lib/auth-shared";
 import { getMessages } from "#lib/get-messages";
 
 import { AuthHeader } from "../_components/auth-header";
@@ -59,8 +60,10 @@ const VERIFICATION_LINK_CLASS_NAME = cn(
  * until the address is confirmed.
  */
 const VerificationResult = ({
+  returnTo,
   status,
 }: {
+  returnTo: string;
   status: VerifyStatus | "invalid_link";
 }) => {
   if (status === "invalid_link") {
@@ -72,7 +75,7 @@ const VerificationResult = ({
           >
             <LocaleLink
               className={VERIFICATION_LINK_CLASS_NAME}
-              href="/resend-verification"
+              href={withReturnTo("/resend-verification", returnTo)}
             >
               <Message message="storefront.auth.verify.to_resend_verification" />
             </LocaleLink>
@@ -93,7 +96,10 @@ const VerificationResult = ({
           <Suspense
             fallback={<SkeletonLine className="inline-block h-4 w-28" />}
           >
-            <LocaleLink className={VERIFICATION_LINK_CLASS_NAME} href="/login">
+            <LocaleLink
+              className={VERIFICATION_LINK_CLASS_NAME}
+              href={withReturnTo("/login", returnTo)}
+            >
               <Message message="storefront.auth.verify.to_login" />
             </LocaleLink>
           </Suspense>
@@ -112,7 +118,7 @@ const VerificationResult = ({
         <Suspense fallback={<SkeletonLine className="inline-block h-4 w-40" />}>
           <LocaleLink
             className={VERIFICATION_LINK_CLASS_NAME}
-            href="/resend-verification"
+            href={withReturnTo("/resend-verification", returnTo)}
           >
             <Message message="storefront.auth.verify.to_resend_verification" />
           </LocaleLink>
@@ -173,14 +179,16 @@ const VerificationContent = async ({
 }: {
   searchParams: PageProps<"/[tenant_id]/[locale]/verify">["searchParams"];
 }) => {
-  const { status, token } = parseVerifySearchParams(await searchParams);
+  const { returnTo, status, token } = parseVerifySearchParams(
+    await searchParams
+  );
 
   if (status) {
-    return <VerificationResult status={status} />;
+    return <VerificationResult returnTo={returnTo} status={status} />;
   }
 
   if (!token) {
-    return <VerificationResult status="invalid_link" />;
+    return <VerificationResult returnTo={returnTo} status="invalid_link" />;
   }
 
   return <VerificationPrompt token={token} />;

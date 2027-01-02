@@ -3,7 +3,6 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import {
   readEmailFlashCookie,
@@ -12,6 +11,7 @@ import {
 import { getMessages } from "#lib/get-messages";
 
 import { AuthHeader } from "../../_components/auth-header";
+import { ReturnToLink } from "../../_components/return-to-link";
 import { SignInPanel } from "../../_components/sign-in-panel";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -39,7 +39,9 @@ const ResendVerificationRequestedRecipient = async () => {
   );
 };
 
-const ResendVerificationRequestedPage = () => (
+const ResendVerificationRequestedPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/resend-verification/requested">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
@@ -69,12 +71,9 @@ const ResendVerificationRequestedPage = () => (
           <Suspense
             fallback={<SkeletonLine className="inline-block h-4 w-32" />}
           >
-            <LocaleLink
-              href="/login"
-              className="text-primary underline underline-offset-4"
-            >
+            <ReturnToLink href="/login" searchParams={searchParams}>
               <Message message="storefront.auth.fields.to_login" />
-            </LocaleLink>
+            </ReturnToLink>
           </Suspense>
         </p>
       </AuthScreen.Footer>

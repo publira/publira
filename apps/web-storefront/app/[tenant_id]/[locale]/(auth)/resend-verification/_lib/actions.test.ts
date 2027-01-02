@@ -5,11 +5,13 @@ const {
   mockRedirect,
   mockRequestPublicEmailVerification,
   mockSetEmailFlashCookie,
+  mockWriteSignUpReturnTo,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockRedirect: vi.fn(),
   mockRequestPublicEmailVerification: vi.fn(),
   mockSetEmailFlashCookie: vi.fn(),
+  mockWriteSignUpReturnTo: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -26,6 +28,10 @@ vi.mock("#lib/email-flash-cookie", () => ({
   RESEND_VERIFICATION_REQUESTED_EMAIL_COOKIE:
     "publira_web_storefront_resend_verification_email",
   setEmailFlashCookie: mockSetEmailFlashCookie,
+}));
+
+vi.mock("#lib/sign-up-return-cookie", () => ({
+  writeSignUpReturnTo: mockWriteSignUpReturnTo,
 }));
 
 vi.mock("#lib/tenant", () => ({
@@ -71,6 +77,23 @@ describe("requestEmailVerificationAction", () => {
       email
     );
     expect(mockRedirect).toHaveBeenCalledWith("/resend-verification/requested");
+    // The page the sign-up left behind is still where the reader goes back to.
+    expect(mockWriteSignUpReturnTo).not.toHaveBeenCalled();
+  });
+
+  it("remembers the page the reader goes back to for the new link", async () => {
+    mockRequestPublicEmailVerification.mockResolvedValueOnce({ ok: true });
+
+    const { requestEmailVerificationAction } = await import("./actions");
+    await requestEmailVerificationAction(
+      { message: "", ok: false },
+      formData({ email, tenantId, locale: "en", returnTo: "/series/abc" })
+    );
+
+    expect(mockWriteSignUpReturnTo).toHaveBeenCalledWith("/series/abc");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/resend-verification/requested?returnTo=%2Fseries%2Fabc"
+    );
   });
 
   it("asks to check the address when the API refuses it", async () => {

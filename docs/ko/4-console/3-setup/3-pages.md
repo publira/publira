@@ -118,6 +118,7 @@ Publira에는 법적 문서를 위한 특별한 종류의 페이지가 없습니
 | `__Host-publira_web_storefront_auth` | 독자가 로그인할 때 | 사이트만 가진 키로 암호화한 독자의 세션 | 세션이 끝날 때까지. 로그인하고 하루가 지나거나, 독자가 로그아웃할 때 |
 | `__Host-publira_web_storefront_login_device` | 독자가 올바른 비밀번호를 입력할 때 | 사이트가 이 브라우저를 위해 받은 토큰. 다른 사람이 같은 이메일 주소로 틀린 비밀번호를 시도해도 독자가 이 브라우저에서 로그인하지 못하게 되지 않도록 쓰입니다 | 비밀번호로 마지막으로 로그인하고 90일. 로그아웃해도 남습니다 |
 | `publira_web_storefront_signup_pending_email`, `publira_web_storefront_reset_password_email`, `publira_web_storefront_resend_verification_email` | 독자가 회원가입 양식을 제출하거나, 비밀번호 재설정을 요청하거나, 확인 링크를 다시 요청할 때 | 메시지를 보낸 이메일 주소. 페이지 주소에 넣지 않고 다음 페이지에서 그 주소를 보여 주기 위한 것입니다 | 1분 |
+| `publira_web_storefront_sign_up_return` | 사이트의 페이지에서 로그인 화면으로 이동한 독자가 회원가입 양식을 제출하거나 확인 링크를 다시 요청할 때 | 이동하기 전에 보던 페이지의 사이트 내 주소. 이메일 주소를 확인한 뒤 처음 로그인할 때 그 페이지로 돌려보내기 위한 것입니다 | 하루 |
 | `__Host-publira_web_storefront_sign_in` | 독자가 **Apple로 계속하기**, **Google로 계속하기** 또는 **Microsoft로 계속하기**를 선택할 때 | 진행 중인 로그인을 암호화한 것으로, Apple, Google 또는 Microsoft의 응답을 이것과 대조합니다 | 10분 또는 응답이 도착할 때까지 |
 | `__Host-publira_web_storefront_sign_up` | Apple, Google 또는 Microsoft로 처음 로그인하는 독자에게 **회원가입 완료**가 표시될 때 | 독자가 약관에 동의할 때까지, Apple, Google 또는 Microsoft가 독자에 대해 돌려준 내용을 암호화한 것 | 4분 |
 | `__Host-publira_web_storefront_mfa` | 다중 인증을 켠 독자가 비밀번호를 입력하거나 Apple, Google 또는 Microsoft로 로그인한 뒤 코드를 요청받을 때 | 코드 입력을 기다리는 로그인을 암호화한 것 | 5분, 또는 코드가 받아들여질 때까지 |

@@ -6,13 +6,31 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
-import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { TenantIdField } from "#components/tenant-id-field";
 
+import { ReturnToLink } from "../../_components/return-to-link";
+import { readReturnTo } from "../../_lib/return-to";
+import type { ReturnToSearchParams } from "../../_lib/return-to";
 import { requestEmailVerificationAction } from "../_lib/actions";
 
-export const ResendVerificationForm = () => (
+const ReturnToField = async ({
+  searchParams,
+}: {
+  searchParams: ReturnToSearchParams;
+}) => (
+  <input
+    name="returnTo"
+    type="hidden"
+    value={await readReturnTo(searchParams)}
+  />
+);
+
+export const ResendVerificationForm = ({
+  searchParams,
+}: {
+  searchParams: ReturnToSearchParams;
+}) => (
   <>
     <AuthScreen.Body>
       <AuthScreen.Note>
@@ -27,6 +45,9 @@ export const ResendVerificationForm = () => (
       >
         <LocaleField />
         <TenantIdField />
+        <Suspense fallback={null}>
+          <ReturnToField searchParams={searchParams} />
+        </Suspense>
 
         <Field.Root>
           <Field.Label required>
@@ -60,12 +81,9 @@ export const ResendVerificationForm = () => (
     <AuthScreen.Footer>
       <p>
         <Suspense fallback={<SkeletonLine className="inline-block h-4 w-32" />}>
-          <LocaleLink
-            href="/login"
-            className="text-primary underline underline-offset-4"
-          >
+          <ReturnToLink href="/login" searchParams={searchParams}>
             <Message message="storefront.auth.fields.to_login" />
-          </LocaleLink>
+          </ReturnToLink>
         </Suspense>
       </p>
     </AuthScreen.Footer>

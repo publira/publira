@@ -1,7 +1,7 @@
 /**
  * Records created by `db/seeds/scenarios/100_account_lifecycle.sql`.
  *
- * The suite signs up the three addresses below and resets the registered
+ * The suite signs up the four addresses below and resets the registered
  * member's password, so it owns every account it touches. Re-applying the
  * scenario is what puts the member's password back and removes the accounts
  * the sign-ups created.
@@ -57,6 +57,16 @@ export const ACCOUNT_LIFECYCLE_EXPIRED_SIGNUP = {
 export const ACCOUNT_LIFECYCLE_UNCONFIRMED_SIGNUP = {
   email: "account-lifecycle-unconfirmed@example.com",
   name: "Account Lifecycle E2E Unconfirmed Signup",
+  password: "signuppass",
+} as const;
+
+/**
+ * A fourth sign-up, started from a series page, whose first sign-in goes back
+ * to it.
+ */
+export const ACCOUNT_LIFECYCLE_RETURNING_SIGNUP = {
+  email: "account-lifecycle-returning@example.com",
+  name: "Account Lifecycle E2E Returning Signup",
   password: "signuppass",
 } as const;
 

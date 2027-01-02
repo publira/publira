@@ -64,6 +64,18 @@ export const loginHref = (returnTo: string): string =>
   loginPaths.buildLoginPath(returnTo);
 
 /**
+ * A link from one sign-in screen to another that carries `returnTo` along.
+ * The home page is where a sign-in ends without one, so it is left out.
+ */
+export const withReturnTo = (pathname: string, returnTo: string): string => {
+  const path = sanitizeRedirectPath(returnTo);
+
+  return path === "/"
+    ? pathname
+    : `${pathname}?${new URLSearchParams({ returnTo: path }).toString()}`;
+};
+
+/**
  * A session cookie is valid only when it decrypts as this site's session
  * issued on `tenantId`, the tenant the host resolves to, and its local expiry
  * has not elapsed. The proxy uses this before allowing a protected route or

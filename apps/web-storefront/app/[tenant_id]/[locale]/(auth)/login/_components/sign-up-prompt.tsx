@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SignUpClosedNotice } from "#components/sign-up-closed-notice";
+import { withReturnTo } from "#lib/auth-shared";
 import { getTenantSignUp } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
@@ -25,7 +26,13 @@ export const RefusedSignUpNotice = async () => {
  * sign-up is closed. After a refused first sign-in the notice already stands
  * above the form, so it is not said twice.
  */
-export const SignUpPrompt = async ({ refused }: { refused: boolean }) => {
+export const SignUpPrompt = async ({
+  refused,
+  returnToPath,
+}: {
+  refused: boolean;
+  returnToPath: string;
+}) => {
   const signUp = await getTenantSignUp(await getTenantId());
 
   if (!signUp.open) {
@@ -43,7 +50,7 @@ export const SignUpPrompt = async ({ refused }: { refused: boolean }) => {
       </Suspense>{" "}
       <Suspense fallback={<SkeletonLine className="inline-block h-4 w-12" />}>
         <LocaleLink
-          href="/signup"
+          href={withReturnTo("/signup", returnToPath)}
           className="text-primary underline underline-offset-4"
         >
           <Message message="storefront.auth.login.signup" />

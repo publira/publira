@@ -39,9 +39,21 @@ describe("SignUpPrompt", () => {
   it("links to the sign-up screen while the tenant takes new readers", async () => {
     mockGetTenantSignUp.mockResolvedValueOnce({ open: true });
 
-    render(await SignUpPrompt({ refused: false }));
+    render(await SignUpPrompt({ refused: false, returnToPath: "/" }));
 
-    expect(screen.getByRole("link", { name: "Sign up" })).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Sign up" }).getAttribute("href")
+    ).toBe("/en/signup");
+  });
+
+  it("carries the page the reader came from to the sign-up screen", async () => {
+    mockGetTenantSignUp.mockResolvedValueOnce({ open: true });
+
+    render(await SignUpPrompt({ refused: false, returnToPath: "/series/abc" }));
+
+    expect(
+      screen.getByRole("link", { name: "Sign up" }).getAttribute("href")
+    ).toBe("/en/signup?returnTo=%2Fseries%2Fabc");
   });
 
   it("puts the tenant's notice in place of the link while sign-up is closed", async () => {
@@ -50,7 +62,7 @@ describe("SignUpPrompt", () => {
       open: false,
     });
 
-    render(await SignUpPrompt({ refused: false }));
+    render(await SignUpPrompt({ refused: false, returnToPath: "/" }));
 
     expect(screen.getByText("Invitations only for now.")).toBeDefined();
     expect(screen.queryByRole("link", { name: "Sign up" })).toBeNull();
@@ -59,13 +71,17 @@ describe("SignUpPrompt", () => {
   it("says nothing more once a refused sign-in already shows the notice", async () => {
     mockGetTenantSignUp.mockResolvedValueOnce({ open: false });
 
-    await expect(SignUpPrompt({ refused: true })).resolves.toBeNull();
+    await expect(
+      SignUpPrompt({ refused: true, returnToPath: "/" })
+    ).resolves.toBeNull();
   });
 
   it("offers no link to a sign-up the API just refused", async () => {
     mockGetTenantSignUp.mockResolvedValueOnce({ open: true });
 
-    await expect(SignUpPrompt({ refused: true })).resolves.toBeNull();
+    await expect(
+      SignUpPrompt({ refused: true, returnToPath: "/" })
+    ).resolves.toBeNull();
   });
 });
 

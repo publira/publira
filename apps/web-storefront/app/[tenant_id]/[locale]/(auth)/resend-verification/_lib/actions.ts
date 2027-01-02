@@ -8,8 +8,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requestPublicEmailVerification } from "#lib/auth";
-import { emailFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import {
+  emailFormSchema,
+  returnToFormSchema,
+  tenantIdFormSchema,
+} from "#lib/auth-input";
 import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
+import { withReturnTo } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   RESEND_VERIFICATION_REQUESTED_EMAIL_COOKIE,
@@ -17,6 +22,7 @@ import {
 } from "#lib/email-flash-cookie";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { writeSignUpReturnTo } from "#lib/sign-up-return-cookie";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const requestEmailVerificationFormSchema = async (locale: Locale) => {
@@ -25,7 +31,12 @@ const requestEmailVerificationFormSchema = async (locale: Locale) => {
     tenantIdFormSchema(locale),
   ]);
 
-  return z.object({ email, tenantId, locale: localeFormSchema });
+  return z.object({
+    email,
+    tenantId,
+    locale: localeFormSchema,
+    returnTo: returnToFormSchema,
+  });
 };
 
 export const requestEmailVerificationAction = async (
@@ -44,6 +55,7 @@ export const requestEmailVerificationAction = async (
     toFormDataInput(formData, {
       email: "value",
       locale: "value",
+      returnTo: "value",
       tenantId: "value",
     })
   );
@@ -55,7 +67,7 @@ export const requestEmailVerificationAction = async (
     };
   }
 
-  const { email, locale, tenantId } = parsed.data;
+  const { email, locale, returnTo, tenantId } = parsed.data;
   const requested = await requestPublicEmailVerification(email, tenantId);
 
   if (!requested.ok) {
@@ -74,10 +86,16 @@ export const requestEmailVerificationAction = async (
   // says which.
   await setEmailFlashCookie(RESEND_VERIFICATION_REQUESTED_EMAIL_COOKIE, email);
 
+  // Without a path the screen was opened on its own, and the one the sign-up
+  // left still stands.
+  if (returnTo !== "/") {
+    await writeSignUpReturnTo(returnTo);
+  }
+
   const requestedPath = await tenantLocalePath(
     tenantId,
     locale,
-    "/resend-verification/requested"
+    withReturnTo("/resend-verification/requested", returnTo)
   );
 
   redirect(requestedPath);

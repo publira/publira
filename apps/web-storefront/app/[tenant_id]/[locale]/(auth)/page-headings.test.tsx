@@ -93,12 +93,12 @@ const screens: [
   [
     "/resend-verification",
     ResendVerification.generateMetadata,
-    () => ResendVerification.default(),
+    () => ResendVerification.default(props),
   ],
   [
     "/resend-verification/requested",
     ResendVerificationRequested.generateMetadata,
-    () => ResendVerificationRequested.default(),
+    () => ResendVerificationRequested.default(props),
   ],
   [
     "/reset-password",
@@ -120,7 +120,7 @@ const screens: [
     Unsubscribe.generateMetadata,
     () => Unsubscribe.default(props),
   ],
-  ["/signup", Signup.generateMetadata, () => Signup.default()],
+  ["/signup", Signup.generateMetadata, () => Signup.default(props)],
   [
     "/signup/continue",
     SignupContinue.generateMetadata,
@@ -129,7 +129,7 @@ const screens: [
   [
     "/signup/pending",
     SignupPending.generateMetadata,
-    () => SignupPending.default(),
+    () => SignupPending.default(props),
   ],
   ["/verify", Verify.generateMetadata, () => Verify.default(props)],
 ];

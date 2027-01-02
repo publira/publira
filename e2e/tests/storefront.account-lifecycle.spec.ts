@@ -16,6 +16,7 @@ import {
   ACCOUNT_LIFECYCLE_MEMBER,
   ACCOUNT_LIFECYCLE_REPLAY_PASSWORD,
   ACCOUNT_LIFECYCLE_RESET_PASSWORD,
+  ACCOUNT_LIFECYCLE_RETURNING_SIGNUP,
   ACCOUNT_LIFECYCLE_SCENARIO,
   ACCOUNT_LIFECYCLE_SIGNUP,
   ACCOUNT_LIFECYCLE_UNCONFIRMED_SIGNUP,
@@ -161,17 +162,38 @@ const sessionCookie = async (page: Page): Promise<string | undefined> => {
   return sessionCookieValue(cookies, HOST_SESSION_COOKIE_NAME);
 };
 
-/** Fill `/signup` and submit it. */
+interface SignupAccount {
+  email: string;
+  name: string;
+  password: string;
+}
+
+/**
+ * Fill the sign-up form the page shows and submit it. A reader who came by a
+ * link has the sign-in form still in the document, hidden, under the same
+ * labels.
+ */
+const submitSignupForm = async (
+  page: Page,
+  account: SignupAccount
+): Promise<void> => {
+  const field = (label: string) =>
+    page.getByLabel(label, { exact: true }).filter({ visible: true });
+
+  await field("Display name").fill(account.name);
+  await field("Email address").fill(account.email);
+  await field("Password").fill(account.password);
+  await field("Confirm password").fill(account.password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+};
+
+/** Open `/signup`, fill it, and submit it. */
 const submitSignup = async (
   page: Page,
-  account: { email: string; name: string; password: string }
+  account: SignupAccount
 ): Promise<void> => {
   await page.goto(storefrontUrl("/signup"));
-  await page.getByLabel("Display name").fill(account.name);
-  await page.getByLabel("Email address").fill(account.email);
-  await page.getByLabel("Password", { exact: true }).fill(account.password);
-  await page.getByLabel("Confirm password").fill(account.password);
-  await page.getByRole("button", { name: "Sign up" }).click();
+  await submitSignupForm(page, account);
 };
 
 /** Fill `/resend-verification` and submit it. */
@@ -248,6 +270,7 @@ test.describe("web-storefront reader account lifecycle", () => {
     await Promise.all([
       clearMessagesTo(ACCOUNT_LIFECYCLE_SIGNUP.email),
       clearMessagesTo(ACCOUNT_LIFECYCLE_EXPIRED_SIGNUP.email),
+      clearMessagesTo(ACCOUNT_LIFECYCLE_RETURNING_SIGNUP.email),
       clearMessagesTo(ACCOUNT_LIFECYCLE_UNCONFIRMED_SIGNUP.email),
       clearMessagesTo(ACCOUNT_LIFECYCLE_MEMBER.email),
       clearMessagesTo(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL),
@@ -331,6 +354,38 @@ test.describe("web-storefront reader account lifecycle", () => {
     await expect(page.getByText(VERIFIED_MESSAGE)).toBeVisible();
     expect(accountStatus(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe("active");
     expect(isEmailConfirmed(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe(true);
+  });
+
+  test("a reader who signs up from a series page is back on it after the first sign-in", async ({
+    page,
+  }) => {
+    const seriesUrl = storefrontUrl(`/series/${SEED_TENANT.series.publicId}`);
+
+    await page.goto(seriesUrl);
+    await page
+      .getByRole("link", {
+        name: `Sign in to follow ${SEED_TENANT.series.title}`,
+      })
+      .click();
+    await page.getByRole("link", { exact: true, name: "Sign up" }).click();
+    await page.waitForURL(/\/signup\?/u);
+    await submitSignupForm(page, ACCOUNT_LIFECYCLE_RETURNING_SIGNUP);
+    await page.waitForURL(/\/signup\/pending/u);
+
+    const message = await waitForMessageTo(
+      ACCOUNT_LIFECYCLE_RETURNING_SIGNUP.email
+    );
+
+    await confirmAddress(page, tokenFromLink(message, VERIFY_PATH));
+    await expect(page.getByText(VERIFIED_MESSAGE)).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: "Sign in" }).click();
+    await page.waitForURL(/\/login/u);
+    await fillLoginForm(page, ACCOUNT_LIFECYCLE_RETURNING_SIGNUP);
+
+    await expect(page).toHaveURL(seriesUrl);
+    await expect(
+      page.getByRole("button", { name: `Follow ${SEED_TENANT.series.title}` })
+    ).toBeVisible();
   });
 
   /**

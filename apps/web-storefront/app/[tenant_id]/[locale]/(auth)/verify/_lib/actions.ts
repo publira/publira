@@ -11,6 +11,7 @@ import { verifyPublicEmail } from "#lib/auth";
 import { authTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
+import { readSignUpReturnTo } from "#lib/sign-up-return-cookie";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import type { VerifyStatus } from "./search-params";
@@ -58,7 +59,14 @@ export const verifyEmailAction = async (
   const { locale, tenantId, token } = parsed.data;
   const verified = await verifyPublicEmail(token, tenantId);
   const status: VerifyStatus = verified ? "verified" : "failed";
+  const params = new URLSearchParams({ status });
+  const returnTo = await readSignUpReturnTo();
+
+  if (returnTo !== "/") {
+    params.set("returnTo", returnTo);
+  }
+
   const path = await tenantLocalePath(tenantId, locale, "/verify");
 
-  redirect(`${path}?${new URLSearchParams({ status }).toString()}`);
+  redirect(`${path}?${params.toString()}`);
 };
