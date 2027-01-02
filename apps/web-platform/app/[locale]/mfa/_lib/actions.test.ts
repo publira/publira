@@ -6,9 +6,13 @@ import { getMessagesFor } from "#lib/messages";
 
 const {
   mockAssertSameOrigin,
+  mockBeginPlatformPasskeyRegistration,
+  mockBeginPlatformPasskeyVerification,
   mockClearMfaChallenge,
   mockConfirmPlatformMfaEnrollment,
   mockFinishMfaChallenge,
+  mockFinishPlatformPasskeyRegistration,
+  mockFinishPlatformPasskeyVerification,
   mockReadMfaChallenge,
   mockRedirect,
   mockStartPlatformMfaEnrollment,
@@ -18,9 +22,13 @@ const {
   mockWritePlatformSessionCookie,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockBeginPlatformPasskeyRegistration: vi.fn(),
+  mockBeginPlatformPasskeyVerification: vi.fn(),
   mockClearMfaChallenge: vi.fn(),
   mockConfirmPlatformMfaEnrollment: vi.fn(),
   mockFinishMfaChallenge: vi.fn(),
+  mockFinishPlatformPasskeyRegistration: vi.fn(),
+  mockFinishPlatformPasskeyVerification: vi.fn(),
   mockReadMfaChallenge: vi.fn(),
   mockRedirect: vi.fn(),
   mockStartPlatformMfaEnrollment: vi.fn(),
@@ -43,7 +51,12 @@ vi.mock("#lib/locale", async (importOriginal) => {
 });
 
 vi.mock("#lib/mfa", () => ({
+  PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
+  beginPlatformPasskeyRegistration: mockBeginPlatformPasskeyRegistration,
+  beginPlatformPasskeyVerification: mockBeginPlatformPasskeyVerification,
   confirmPlatformMfaEnrollment: mockConfirmPlatformMfaEnrollment,
+  finishPlatformPasskeyRegistration: mockFinishPlatformPasskeyRegistration,
+  finishPlatformPasskeyVerification: mockFinishPlatformPasskeyVerification,
   startPlatformMfaEnrollment: mockStartPlatformMfaEnrollment,
   verifyPlatformMfa: mockVerifyPlatformMfa,
 }));
@@ -66,6 +79,7 @@ const challenge = (kind: "enroll" | "verify") => ({
   kind,
   challengeToken: "challenge-token",
   expiresAt: Temporal.Now.instant().add({ seconds: 300 }).toString(),
+  methods: kind === "verify" ? ["passkey" as const] : [],
   nextPath: "/tenants",
 });
 
@@ -79,6 +93,18 @@ const redirectsTo = (path: string): string => `NEXT_REDIRECT:${path}`;
 const codeForm = (code: string): FormData => {
   const data = new FormData();
   data.set("code", code);
+
+  return data;
+};
+
+const CREDENTIAL = JSON.stringify({ id: "credential-id", type: "public-key" });
+
+const formData = (values: Record<string, string>): FormData => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries(values)) {
+    data.set(name, value);
+  }
 
   return data;
 };
@@ -432,6 +458,218 @@ describe("enrollment Actions", () => {
   );
 });
 
+describe("passkey verification actions", () => {
+  beforeEach(() => {
+    mockReadMfaChallenge.mockResolvedValue(challenge("verify"));
+  });
+
+  it("hands the browser the options the API began the ceremony with", async () => {
+    mockBeginPlatformPasskeyVerification.mockResolvedValueOnce({
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+
+    const { beginPasskeyVerificationAction } = await import("./actions");
+
+    const result = await beginPasskeyVerificationAction();
+
+    expect(mockAssertSameOrigin).toHaveBeenCalledOnce();
+    expect(mockBeginPlatformPasskeyVerification).toHaveBeenCalledWith(
+      "challenge-token",
+      "en"
+    );
+    expect(result).toEqual({
+      message: "",
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+  });
+
+  it("drops a challenge the API no longer honours before any ceremony runs", async () => {
+    mockBeginPlatformPasskeyVerification.mockResolvedValueOnce({
+      challengeExpired: true,
+      message: "This sign-in has expired.",
+      ok: false,
+    });
+
+    const { beginPasskeyVerificationAction } = await import("./actions");
+    await expect(beginPasskeyVerificationAction()).rejects.toThrow(
+      redirectsTo("/login?next=%2Ftenants&reason=session_revoked")
+    );
+
+    expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+  });
+
+  it("refuses an enroll challenge on the verify path", async () => {
+    mockReadMfaChallenge.mockResolvedValue(challenge("enroll"));
+
+    const { beginPasskeyVerificationAction } = await import("./actions");
+    await expect(beginPasskeyVerificationAction()).rejects.toThrow(
+      redirectsTo("/login?next=%2Ftenants&reason=session_revoked")
+    );
+
+    expect(mockBeginPlatformPasskeyVerification).not.toHaveBeenCalled();
+  });
+
+  it("takes the session the assertion earned and resumes the sign-in", async () => {
+    mockFinishPlatformPasskeyVerification.mockResolvedValueOnce({
+      ok: true,
+      session,
+    });
+
+    const { finishPasskeyVerificationAction } = await import("./actions");
+    await expect(
+      finishPasskeyVerificationAction(formData({ credential: CREDENTIAL }))
+    ).rejects.toThrow(redirectsTo("/tenants"));
+
+    expect(mockFinishPlatformPasskeyVerification).toHaveBeenCalledWith(
+      "challenge-token",
+      CREDENTIAL,
+      "en"
+    );
+    expect(mockWritePlatformSessionCookie).toHaveBeenCalledWith(session);
+    expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a refused assertion on the form instead of ending the sign-in", async () => {
+    mockFinishPlatformPasskeyVerification.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "That passkey was not accepted.",
+      ok: false,
+    });
+
+    const { finishPasskeyVerificationAction } = await import("./actions");
+
+    const result = await finishPasskeyVerificationAction(
+      formData({ credential: CREDENTIAL })
+    );
+
+    expect(result).toEqual({
+      message: "That passkey was not accepted.",
+      ok: false,
+    });
+    // The audit log records a refused passkey as well.
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform-mfa-status");
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("refuses a submission carrying no credential without calling the API", async () => {
+    const { finishPasskeyVerificationAction } = await import("./actions");
+
+    const result = await finishPasskeyVerificationAction(new FormData());
+
+    expect(result).toEqual({
+      message:
+        "The passkey could not be used. Try again, or use another way to verify.",
+      ok: false,
+    });
+    expect(mockFinishPlatformPasskeyVerification).not.toHaveBeenCalled();
+  });
+});
+
+describe("passkey enrollment actions", () => {
+  beforeEach(() => {
+    mockReadMfaChallenge.mockResolvedValue(challenge("enroll"));
+  });
+
+  it("hands the browser the options the API began the registration with", async () => {
+    mockBeginPlatformPasskeyRegistration.mockResolvedValueOnce({
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+
+    const { beginPasskeyRegistrationAction } = await import("./actions");
+
+    const result = await beginPasskeyRegistrationAction();
+
+    expect(mockBeginPlatformPasskeyRegistration).toHaveBeenCalledWith(
+      "challenge-token",
+      "en"
+    );
+    expect(result).toEqual({
+      message: "",
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+  });
+
+  it("keeps the recovery codes and signs the operator in, as confirming an authenticator does", async () => {
+    mockFinishPlatformPasskeyRegistration.mockResolvedValueOnce({
+      ok: true,
+      recoveryCodes: ["ABCDE-FGHJK"],
+      session,
+    });
+
+    const { finishPasskeyRegistrationAction } = await import("./actions");
+
+    const result = await finishPasskeyRegistrationAction(
+      formData({ credential: CREDENTIAL })
+    );
+
+    expect(mockFinishPlatformPasskeyRegistration).toHaveBeenCalledWith(
+      "challenge-token",
+      CREDENTIAL,
+      "en"
+    );
+    expect(result).toEqual({
+      message: "",
+      ok: true,
+      recoveryCodes: ["ABCDE-FGHJK"],
+      signedIn: true,
+    });
+    expect(mockFinishMfaChallenge).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "enroll" })
+    );
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+  });
+
+  it("keeps a refused registration on the form", async () => {
+    mockFinishPlatformPasskeyRegistration.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "The passkey could not be registered. Try again.",
+      ok: false,
+    });
+
+    const { finishPasskeyRegistrationAction } = await import("./actions");
+
+    const result = await finishPasskeyRegistrationAction(
+      formData({ credential: CREDENTIAL })
+    );
+
+    expect(result).toEqual({
+      message: "The passkey could not be registered. Try again.",
+      ok: false,
+    });
+    // The audit log records a refused passkey as well.
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform-mfa-status");
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("drops a challenge the API no longer honours and asks for the password again", async () => {
+    mockFinishPlatformPasskeyRegistration.mockResolvedValueOnce({
+      challengeExpired: true,
+      message: "This sign-in has expired.",
+      ok: false,
+    });
+
+    const { finishPasskeyRegistrationAction } = await import("./actions");
+    await expect(
+      finishPasskeyRegistrationAction(formData({ credential: CREDENTIAL }))
+    ).rejects.toThrow(
+      redirectsTo("/login?next=%2Ftenants&reason=session_revoked")
+    );
+
+    expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
+  });
+});
+
 describe("the same-origin check", () => {
   it.each([
     {
@@ -452,6 +690,34 @@ describe("the same-origin check", () => {
       run: async (actions: typeof import("./actions")) =>
         await actions.confirmMfaEnrollmentAction(null, codeForm("123456")),
     },
+    {
+      action: "beginPasskeyVerificationAction",
+      kind: "verify",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.beginPasskeyVerificationAction(),
+    },
+    {
+      action: "finishPasskeyVerificationAction",
+      kind: "verify",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.finishPasskeyVerificationAction(
+          formData({ credential: CREDENTIAL })
+        ),
+    },
+    {
+      action: "beginPasskeyRegistrationAction",
+      kind: "enroll",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.beginPasskeyRegistrationAction(),
+    },
+    {
+      action: "finishPasskeyRegistrationAction",
+      kind: "enroll",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.finishPasskeyRegistrationAction(
+          formData({ credential: CREDENTIAL })
+        ),
+    },
   ] as const)(
     "stops $action before it spends the challenge or writes a cookie",
     async ({ kind, run }) => {
@@ -462,6 +728,10 @@ describe("the same-origin check", () => {
       expect(mockVerifyPlatformMfa).not.toHaveBeenCalled();
       expect(mockStartPlatformMfaEnrollment).not.toHaveBeenCalled();
       expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockBeginPlatformPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockBeginPlatformPasskeyVerification).not.toHaveBeenCalled();
+      expect(mockFinishPlatformPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockFinishPlatformPasskeyVerification).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
       expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
       expect(mockClearMfaChallenge).not.toHaveBeenCalled();

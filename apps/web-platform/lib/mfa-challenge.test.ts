@@ -25,6 +25,7 @@ const challenge = () => ({
   challengeToken: "challenge-token",
   expiresAt: instantFromNow(300),
   kind: "verify" as const,
+  methods: ["totp" as const],
   nextPath: "/series",
 });
 
@@ -126,6 +127,24 @@ describe("readMfaChallenge", () => {
 
     await expect(readMfaChallenge()).resolves.toBeNull();
   });
+
+  it("reads a challenge sealed before the methods were stored as naming none", async () => {
+    const withoutMethods = {
+      challengeToken: "challenge-token",
+      expiresAt: instantFromNow(300),
+      kind: "verify",
+      nextPath: "/series",
+    };
+
+    mockGetCookie.mockReturnValue({ value: await sealed(withoutMethods) });
+
+    const { readMfaChallenge } = await import("./mfa-challenge");
+
+    await expect(readMfaChallenge()).resolves.toEqual({
+      ...withoutMethods,
+      methods: [],
+    });
+  });
 });
 
 describe("writeMfaChallenge", () => {
@@ -188,6 +207,7 @@ describe("finishMfaChallenge", () => {
       expiresAt: stored.expiresAt,
       finished: true,
       kind: stored.kind,
+      methods: stored.methods,
       nextPath: stored.nextPath,
     });
     // Nothing is left for an Action to spend.

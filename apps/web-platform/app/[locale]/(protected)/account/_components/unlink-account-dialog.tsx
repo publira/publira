@@ -6,6 +6,8 @@ import * as Dialog from "@publira/ui-components/dialog";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import { OperatorProofFields } from "#components/operator-proof-fields";
+import { OperatorProofForm } from "#components/operator-proof-form";
+import { OperatorProofPasskey } from "#components/operator-proof-passkey";
 import { OperatorProofProviders } from "#components/operator-proof-providers";
 import type { OperatorProofOptions } from "#lib/operator-proof";
 import { SIGN_IN_PROVIDER_NAMES } from "#lib/sign-in-provider";
@@ -62,15 +64,15 @@ export const UnlinkAccountDialog = ({
                 />
               </Dialog.Description>
             </Dialog.Header>
-            <ActionForm.Root
+            <OperatorProofForm
               action={unlinkIdentityAction}
               className="mt-4 grid gap-4"
-              showSuccess={false}
             >
               <input name="target" type="hidden" value={target} />
               <ActionForm.Fieldset className="grid gap-4">
                 <OperatorProofFields {...proof} />
               </ActionForm.Fieldset>
+              {proof.passkey ? <OperatorProofPasskey /> : null}
               <OperatorProofProviders
                 formAction={startUnlinkAction}
                 providers={proof.providers}
@@ -87,7 +89,7 @@ export const UnlinkAccountDialog = ({
                   </ActionForm.Submit>
                 ) : null}
               </Dialog.Footer>
-            </ActionForm.Root>
+            </OperatorProofForm>
           </Dialog.Popup>
         </Dialog.Viewport>
       </Dialog.Portal>

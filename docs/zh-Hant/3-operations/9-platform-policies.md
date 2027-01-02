@@ -80,11 +80,11 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 平台營運人員的多重要素驗證
 
-**要求平台主控台的所有營運人員使用多重要素驗證**（`--mfa-required-for-platform-operator`）會讓營運人員無法只憑密碼，或只憑Google或Microsoft帳戶登入平台主控台。尚未設定驗證器應用程式的營運人員不會被拒於門外：輸入密碼或透過Google、Microsoft驗證後，主控台會顯示**設定多重要素驗證**，等他們註冊了驗證器並看過自己的復原碼後才會完成登入。在平台[由Google或Microsoft負責多重要素驗證](./1-platform-console.md#由google或microsoft負責多重要素驗證)期間，使用其中任何一種登入時都不會要求多重要素驗證。
+**要求平台主控台的所有營運人員使用多重要素驗證**（`--mfa-required-for-platform-operator`）會讓營運人員無法只憑密碼，或只憑Google或Microsoft帳戶登入平台主控台。驗證器應用程式和通行金鑰都尚未設定的營運人員不會被拒於門外：輸入密碼或透過Google、Microsoft驗證後，主控台會顯示**設定多重要素驗證**，等他們註冊了其中一種並看過自己的復原碼後才會完成登入。在平台[由Google或Microsoft負責多重要素驗證](./1-platform-console.md#由google或microsoft負責多重要素驗證)期間，使用其中任何一種登入時都不會要求多重要素驗證。
 
 ![「安全性」上的「要求平台主控台的所有營運人員使用多重要素驗證」核取方塊。](./platform-policies-operator-mfa-required.png)
 
-由於每位營運人員都能讀取所有租戶的資料，它涵蓋所有角色，包括**稽核員**。它會在每位營運人員下次登入時生效，而不影響已開啟的工作階段。開啟期間，營運人員無法從**帳戶設定**關閉自己的驗證器。需要更換驗證器的營運人員，可以等到此設定關閉，或請人透過`publiractl operator reset-mfa`移除其驗證器，並在下次登入時設定新的。在有人開啟之前，它都是關閉的。`publira server`沒有`PUBLIRA_SECRET_ENCRYPTION_KEYS`的安裝實例會拒絕開啟它，因為在那裡沒有營運人員能設定驗證器，也沒有人能登入將它再次關閉。
+由於每位營運人員都能讀取所有租戶的資料，它涵蓋所有角色，包括**稽核員**。它會在每位營運人員下次登入時生效，而不影響已開啟的工作階段。開啟期間，營運人員無法從**帳戶設定**移除最後一個第二道驗證方式。需要更換唯一的驗證器應用程式的營運人員，可以先新增[通行金鑰](./1-platform-console.md#使用通行金鑰登入)，或請人透過`publiractl operator reset-mfa`移除其驗證器，並在下次登入時設定新的。在有人開啟之前，它都是關閉的。`publira server`沒有`PUBLIRA_SECRET_ENCRYPTION_KEYS`的安裝實例會拒絕開啟它，因為在那裡沒有營運人員能設定驗證器，也沒有人能登入將它再次關閉。
 
 ### 租戶發行的代幣
 

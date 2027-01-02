@@ -3,7 +3,7 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
-import { MfaChallengeKind } from "@publira/api-client/platform/auth";
+import { MfaChallengeKind, MfaMethod } from "@publira/api-client/platform/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -119,6 +119,7 @@ describe("loginPlatform", () => {
       mfaChallenge: {
         expiresAt: "2026-03-22T00:05:00Z",
         kind: MfaChallengeKind.VERIFY,
+        methods: [],
         token: "challenge-token",
       },
     });
@@ -144,6 +145,7 @@ describe("loginPlatform", () => {
         mfaChallenge: {
           kind,
           expiresAt: "2026-03-22T00:05:00Z",
+          methods: [MfaMethod.PASSKEY],
           token: " challenge-token ",
         },
       });
@@ -154,6 +156,7 @@ describe("loginPlatform", () => {
         device: null,
         expiresAt: Temporal.Instant.from("2026-03-22T00:05:00Z"),
         kind: "challenge",
+        methods: ["passkey"],
         ok: true,
       });
     }

@@ -8,6 +8,7 @@ import {
 import {
   IdentityProvider,
   MfaChallengeKind,
+  MfaMethod,
 } from "@publira/api-client/platform/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -261,6 +262,7 @@ describe("signing in", () => {
         mfaChallenge: {
           expiresAt: "2099-01-01T00:05:00Z",
           kind: rpcKind,
+          methods: [MfaMethod.PASSKEY],
           token: "challenge",
         },
       });
@@ -273,6 +275,7 @@ describe("signing in", () => {
         kind,
         challengeToken: "challenge",
         expiresAt: "2099-01-01T00:05:00Z",
+        methods: ["passkey"],
         nextPath: "/tenants",
       });
       expect([...cookieJar.keys()]).toEqual([MFA_CHALLENGE_COOKIE_NAME]);

@@ -15,6 +15,7 @@ import {
   startMfaEnrollmentAction,
 } from "../_lib/actions";
 import * as MfaEnrollSteps from "./mfa-enroll-steps";
+import { PasskeyEnrollForm } from "./passkey-forms";
 
 interface MfaEnrollFlowProps {
   /** Whether the challenge has already been spent. */
@@ -26,6 +27,10 @@ interface MfaEnrollFlowProps {
 /**
  * Starting is a submission rather than something the page does while it
  * renders, because it mints and stores a secret.
+ *
+ * A passkey is offered beside it. It needs no second step of its own: the
+ * browser's prompt is the whole of it, and its answer is the one confirming
+ * an authenticator gives, so it goes straight on to the recovery codes.
  */
 const MfaEnrollStart = () => (
   <>
@@ -59,6 +64,21 @@ const MfaEnrollStart = () => (
           </ActionForm.Submit>
         </Suspense>
       </ActionForm.Root>
+
+      <PasskeyEnrollForm>
+        <MfaEnrollSteps.Confirmed />
+
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit className="justify-self-start" variant="outline">
+            <ActionForm.Idle>
+              <Message message="platform.auth.mfa.passkey_enroll_submit" />
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <Message message="platform.auth.mfa.passkey_waiting" />
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
+      </PasskeyEnrollForm>
     </AuthScreen.Body>
 
     <AuthScreen.Footer>
@@ -87,7 +107,7 @@ const MfaEnrollConfirm = () => (
     >
       <MfaEnrollSteps.Confirmed />
 
-      <MfaCodeField allowRecoveryCode={false} />
+      <MfaCodeField accepts="authenticator" />
 
       <Suspense fallback={<SkeletonButton className="w-40" />}>
         <ActionForm.Submit className="justify-self-start">

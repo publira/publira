@@ -33,6 +33,9 @@ import { getMessagesFor } from "./messages";
 /** Paths in `next` can carry a query string; 255 would clip real ones. */
 const NEXT_PATH_MAX_LENGTH = 2048;
 
+/** `passkeyNameMaxLength` in `server/api/platformapi/passkey_handlers.go`. */
+const PASSKEY_NAME_MAX_LENGTH = 64;
+
 /** 32-byte token encoded as hex (`server/api/platformapi/auth_handlers.go`). */
 const AUTH_TOKEN_PATTERN = /^[0-9a-fA-F]{64}$/u;
 
@@ -128,3 +131,34 @@ export const newPasswordFormSchema = async (locale: Locale) => {
  * which it is, so the only rule here is that something short was typed.
  */
 export const mfaCodeFormSchema = z.string().trim().min(1).max(64);
+
+/**
+ * The `PublicKeyCredential` a passkey ceremony produced, as its `toJSON()`
+ * serialized it. Only its presence and size are checked here: the API parses
+ * and verifies it against the ceremony it began. An attestation with a
+ * certificate chain runs to a few kilobytes, so the bound only stops a body
+ * no authenticator writes.
+ */
+export const passkeyCredentialFormSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64 * 1024);
+
+/**
+ * What an operator calls one of their passkeys. An empty field leaves it
+ * unnamed, but a missing field or a file is refused rather than read as empty:
+ * renaming with an empty name clears the one the passkey has. The API bounds it
+ * in characters rather than UTF-16 units, so the length is counted the same way
+ * here.
+ */
+export const passkeyNameFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z
+    .string({ error: t("platform.settings.mfa.passkey_rename_failed") })
+    .trim()
+    .refine((value) => [...value].length <= PASSKEY_NAME_MAX_LENGTH, {
+      error: t("platform.settings.mfa.validation.passkey_name_too_long"),
+    });
+};

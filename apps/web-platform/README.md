@@ -109,9 +109,19 @@ The buttons follow the clients a Super admin registers on `/services/sign-in`, a
 | Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[locale]/reauthenticated/` |
 | The platform's clients, the second factor left to the providers, and the password sign-in turned off and on | `lib/sign-in-settings.ts` and `app/[locale]/(protected)/services/sign-in/` |
 
+### Signing in with a passkey
+
+**Sign in with a passkey** and the suggestions of the email field sign an operator in with a passkey alone, without the challenge the next section describes. The screen offers neither in a browser without WebAuthn, or while the password sign-in is turned off. The API refuses a passkey that has not been used together with the account's current password yet, and the screen then asks for that.
+
+| Part | Where it lives |
+| --- | --- |
+| The RPCs, and what the screen says when one is refused | `lib/passkey-login.ts` |
+| The button, and the passkeys among the email field's suggestions | `app/[locale]/login/_components/passkey-sign-in.tsx` |
+| The Actions | `app/[locale]/login/_lib/passkey-actions.ts` |
+
 ### Second factor (MFA)
 
-While the account still owes a second factor, a password that is accepted, or a sign-in with Google or Microsoft, earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factor from the Multi-factor authentication card on `/account`.
+While the account still owes a second factor, a password that is accepted, or a sign-in with Google or Microsoft, earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it, with a code or a passkey — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factors, the authenticator app and the passkeys, from the Multi-factor authentication card on `/account`. The console leaves passkeys out while `publira server` has no `PUBLIRA_PLATFORM_APP_URL` to bind them to.
 
 | Part | Where it lives |
 | --- | --- |
@@ -119,5 +129,8 @@ While the account still owes a second factor, a password that is accepted, or a 
 | The session cookie both sign-in steps write | `lib/session-cookie.ts` |
 | The console's MFA RPCs | `lib/mfa.ts` |
 | The `verify` and `enroll` screens | `app/[locale]/mfa/` |
-| The operator's own factor | `app/[locale]/(protected)/account/_components/mfa-settings-card.tsx` |
+| The browser's side of registering and using a passkey | `components/passkey-ceremony.ts` |
+| The operator's own factors | `app/[locale]/(protected)/account/_components/mfa-settings-card.tsx` |
+| The operator's passkeys: adding, naming, renaming, removing | `app/[locale]/(protected)/account/_components/passkey-settings.tsx` |
+| A passkey as the answer where a change asks for a factor | `lib/passkey-confirmation-actions.ts` and `components/operator-proof-passkey.tsx` |
 | The enrollment QR code | `components/mfa-enrollment-secret.tsx`, drawn by `@publira/ui-components/qr-code` |

@@ -9474,7 +9474,10 @@
         "reset_request_invalid_email": "Check the email address.",
         "setup_already_completed": "Setup is already complete. Sign in from the sign-in screen.",
         "setup_currency_locked": "A tenant that sells in the saved default currency has had a purchase, so the currency cannot change. Reload the page and try again.",
-        "password_sign_in_off": "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft."
+        "password_sign_in_off": "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft.",
+        "passkey_cancelled": "The passkey request was cancelled or timed out. Try again, or sign in with your email address and password.",
+        "passkey_sign_in_not_enabled": "This passkey cannot sign you in on its own yet. Sign in with your email address and password, then use this passkey when you are asked for it. From then on, it signs you in on its own.",
+        "passkeys_unavailable": "Passkeys cannot be used to sign in to this console. Sign in with your email address and password."
       },
       "validation": {
         "new_password_required": "Enter a new password.",
@@ -9503,7 +9506,10 @@
         "session_revoked": "Your session has expired. Please sign in again.",
         "setup_done": "Your administrator account has been created. Sign in with it.",
         "submit": "Sign in",
-        "title": "Sign in"
+        "title": "Sign in",
+        "passkey_failed": "Could not sign in with this passkey. Try again, or sign in with your email address and password.",
+        "passkey_pending": "Waiting for your passkey…",
+        "passkey_submit": "Sign in with a passkey"
       },
       "providers": {
         "continue": "Continue with {$provider}",
@@ -9531,8 +9537,8 @@
         "back_to_login": "Back to sign-in",
         "continue_to_console": "Continue to the Platform Console",
         "enroll_required_title": "Set up multi-factor authentication",
-        "enroll_required_description": "This platform requires multi-factor authentication for every operator. Register an authenticator app to finish signing in.",
-        "enroll_start": "Start setup",
+        "enroll_required_description": "This platform requires multi-factor authentication for every operator. Register an authenticator app or a passkey to finish signing in.",
+        "enroll_start": "Set up an authenticator app",
         "enroll_starting": "Preparing…",
         "enroll_scan_title": "Scan the QR code",
         "enroll_scan_description": "Scan this code with your authenticator app, then enter the 6-digit code it shows.",
@@ -9547,13 +9553,31 @@
         "recovery_used_description": ".input {$count :integer}\n.match $count\none {{{$count} recovery code is left. Regenerate your codes from your account settings once your authenticator is back.}}\n* {{{$count} recovery codes are left. Regenerate them from your account settings once your authenticator is back.}}",
         "errors": {
           "invalid_code": "The code is incorrect. Check your authenticator app and try again.",
-          "locked": "Too many incorrect codes. Wait a while before trying again.",
+          "locked": "Too many failed attempts. Wait a while before trying again.",
           "not_enabled": "Multi-factor authentication is not set up for this account. Set it up from account settings.",
           "already_enabled": "Multi-factor authentication is already set up for this account. Sign in with your authenticator.",
-          "expired": "This sign-in has expired. Sign in again."
+          "expired": "This sign-in has expired. Sign in again.",
+          "passkey_unsupported": "This browser cannot use a passkey. Use another way to verify.",
+          "passkey_cancelled": "The passkey request was cancelled or timed out. Try again.",
+          "passkey_refused": "That passkey was not accepted. Use a passkey registered to this account.",
+          "passkey_not_registered": "No passkey is registered to this account. Enter a code instead.",
+          "passkey_already_registered": "This passkey is already registered to your account.",
+          "passkey_registration_refused": "The passkey could not be registered. Try again.",
+          "passkeys_unavailable": "Passkeys cannot be set up in this console. Set up an authenticator app instead."
         },
         "verify_failed": "Could not verify the code. Please try again later.",
-        "enroll_failed": "Could not set up multi-factor authentication. Please try again later."
+        "enroll_failed": "Could not set up multi-factor authentication. Please try again later.",
+        "verify_recovery_description": "Enter one of your recovery codes to finish signing in.",
+        "passkey_verify_description": "Use the passkey or security key you registered for this account to finish signing in.",
+        "passkey_verify_submit": "Use a passkey",
+        "passkey_waiting": "Waiting for your passkey…",
+        "use_code_instead": "Enter a code instead",
+        "use_recovery_code_instead": "Enter a recovery code instead",
+        "use_passkey_instead": "Use a passkey instead",
+        "recovery_code_label": "Recovery code",
+        "code_help_recovery_only": "Enter one of the recovery codes you saved when you registered your passkey.",
+        "passkey_enroll_submit": "Set up a passkey",
+        "passkey_failed": "The passkey could not be used. Try again, or use another way to verify."
       },
       "reset_password": {
         "description": "We will send a reset link to your registered email address.",
@@ -9965,8 +9989,7 @@
       },
       "mfa": {
         "title": "Multi-factor authentication",
-        "description": "Ask for a code from an authenticator app as a second step when you sign in.",
-        "status_enabled": "Multi-factor authentication is on.",
+        "description": "Ask for a code from an authenticator app or a passkey as a second step when you sign in.",
         "status_disabled": "Multi-factor authentication is off.",
         "status_required": "This platform requires multi-factor authentication for every operator.",
         "remaining_recovery_codes": ".input {$count :integer}\n.match $count\none {{{$count} recovery code left}}\n* {{{$count} recovery codes left}}",
@@ -9981,11 +10004,55 @@
         "disable_description": "Enter the current code from your authenticator app, or one of your recovery codes.",
         "disable_submit": "Turn off",
         "disable_submitting": "Turning off…",
-        "disable_done": "Multi-factor authentication has been turned off.",
+        "disable_done": "The authenticator app has been turned off.",
         "errors": {
-          "disable_required": "Multi-factor authentication cannot be turned off while this platform requires it."
+          "disable_required": "This platform requires multi-factor authentication for every operator, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first.",
+          "regenerate_passkey_missing": "No passkey is registered to your account any more. Reload the page.",
+          "passkey_last_factor": "This is the last second factor on your account, and this platform requires multi-factor authentication for every operator. Add another passkey or set up an authenticator app before removing it.",
+          "disable_required_without_passkeys": "Multi-factor authentication cannot be turned off while this platform requires it."
         },
-        "load_failed": "Could not read the multi-factor authentication status. Please try again later."
+        "load_failed": "Could not read the multi-factor authentication status. Please try again later.",
+        "status_authenticator": "Multi-factor authentication is on with an authenticator app.",
+        "status_passkey": "Multi-factor authentication is on with a passkey.",
+        "status_both": "Multi-factor authentication is on with an authenticator app and a passkey.",
+        "authenticator_title": "Authenticator app",
+        "regenerate_passkey_description": "Replaces every code you hold, used or not. Confirm with one of your passkeys.",
+        "regenerate_passkey_submit": "Regenerate with a passkey",
+        "disable_description_with_passkeys": "Removes the authenticator app; your passkeys keep multi-factor authentication on. Enter the current code from your authenticator app, or one of your recovery codes.",
+        "passkeys_title": "Passkeys",
+        "passkeys_description": "Sign in with your device's screen lock, a password manager, or a security key instead of typing a code. Once you have used a passkey right after your password, it signs you in on its own.",
+        "passkeys_empty": "No passkeys are registered.",
+        "passkey_unnamed": "Unnamed passkey",
+        "passkey_added_at": "Added {$date}",
+        "passkey_last_used_at": "Last used {$date}",
+        "passkey_never_used": "Not used yet",
+        "passkey_add_submit": "Add a passkey",
+        "passkey_added": "The passkey has been added.",
+        "passkey_add_failed": "Could not add the passkey. Please try again later.",
+        "passkey_name_title": "Name the passkey",
+        "passkey_name_description": "Name it after the device or password manager that keeps it, to tell your passkeys apart.",
+        "passkey_name_label": "Name",
+        "validation": {
+          "passkey_name_too_long": "Use 64 characters or fewer for the name.",
+          "passkey_not_found": "That passkey is no longer registered to your account."
+        },
+        "passkey_name_submit": "Save",
+        "passkey_name_submitting": "Saving…",
+        "passkey_name_skip": "Skip",
+        "passkey_named": "The passkey's name has been saved.",
+        "passkey_rename": "Rename",
+        "passkey_rename_failed": "Could not rename the passkey. Please try again later.",
+        "passkey_remove": "Remove",
+        "passkey_removing": "Removing…",
+        "passkey_remove_confirm_title": "Remove this passkey?",
+        "passkey_remove_confirm_description": "This passkey will no longer sign you in to the console. It stays on your device or in your password manager until you delete it there.",
+        "passkey_remove_confirm_action": "Remove",
+        "passkey_removed": "The passkey has been removed.",
+        "passkey_remove_failed": "Could not remove the passkey. Please try again later.",
+        "confirmation_help_totp": "Changing your second factors asks for one you already have. Enter the 6-digit code from your authenticator app, or one of your recovery codes.",
+        "confirmation_help_totp_or_passkey": "Changing your second factors asks for one you already have. Enter the 6-digit code from your authenticator app or a recovery code, or leave this empty to confirm with one of your passkeys.",
+        "confirmation_help_passkey": "Changing your second factors asks for one you already have. Leave this empty to confirm with one of your passkeys, or enter a recovery code if you no longer have them.",
+        "confirmation_help_recovery": "Changing your second factors asks for one you already have. Enter one of your recovery codes."
       },
       "linked": {
         "title": "Linked accounts",
@@ -10726,7 +10793,8 @@
         "confirmed": "It is confirmed that it's you. Close this window and go back to the console.",
         "unconfirmed": "It was not confirmed that it's you. Close this window and try again in the console."
       },
-      "failed": "It could not be confirmed that it's you. Try again."
+      "failed": "It could not be confirmed that it's you. Try again.",
+      "use_passkey": "Use a passkey"
     }
   }
 }

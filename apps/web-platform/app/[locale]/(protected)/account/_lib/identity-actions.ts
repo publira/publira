@@ -108,7 +108,7 @@ type ChangeOutcome =
   | { kind: "proof"; refusal: ProofRefusal }
   | { kind: "refused"; reason: IdentityChangeRefusal };
 
-/** Link the account waiting, with the password or code the operator typed. */
+/** Link the account waiting, with the proof the operator gave in the form. */
 export const linkIdentityAction = async (
   _prevState: ActionForm.State,
   formData: FormData
@@ -164,7 +164,7 @@ export const linkIdentityAction = async (
   );
 };
 
-/** Unlink a provider account, with the password or code the operator typed. */
+/** Unlink a provider account, with the proof the operator gave in the form. */
 export const unlinkIdentityAction = async (
   _prevState: ActionForm.State,
   formData: FormData

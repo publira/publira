@@ -10,18 +10,20 @@ import type { OperatorProofOptions } from "#lib/operator-proof";
 
 /**
  * What an operator types to prove who they are while signed in, posted as
- * `password` and `code`. One of them is enough. The field of a proof the
+ * `password` and `code`. One of them is enough, and `OperatorProofPasskey` and
+ * `OperatorProofProviders` are the ways to prove it without typing. The field of a proof the
  * operator does not have is left out, and an operator with no proof at all,
  * whose only provider the platform no longer has a client for, is told how to
  * get one.
  */
 export const OperatorProofFields = ({
   authenticator,
+  passkey,
   password,
   providers,
 }: OperatorProofOptions) => (
   <>
-    {password || authenticator || providers.length > 0 ? null : (
+    {password || authenticator || passkey || providers.length > 0 ? null : (
       <p className="text-sm text-muted-foreground">
         <ClientMessage message="platform.reauthentication.no_proof" />
       </p>

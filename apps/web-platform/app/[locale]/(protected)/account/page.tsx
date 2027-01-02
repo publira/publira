@@ -17,9 +17,11 @@ import {
 } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getMyIdentities } from "#lib/identities";
+import { getLocale } from "#lib/locale";
 import { getPlatformMfaStatus } from "#lib/mfa";
 import { getOperatorProofOptions } from "#lib/operator-proof";
 import { readPendingLink } from "#lib/pending-link";
+import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { getSignInOptions } from "#lib/sign-in-providers";
 
@@ -56,7 +58,11 @@ const MfaSectionSkeleton = () => (
 );
 
 const MfaSection = async () => {
-  const result = await getPlatformMfaStatus();
+  const [result, locale, timeZone] = await Promise.all([
+    getPlatformMfaStatus(),
+    getLocale(),
+    getPlatformDisplayTimeZone(),
+  ]);
 
   if (!result.ok) {
     await redirectToLoginIfSessionRejected(result);
@@ -79,7 +85,13 @@ const MfaSection = async () => {
     );
   }
 
-  return <MfaSettingsCard status={result.status} />;
+  return (
+    <MfaSettingsCard
+      locale={locale}
+      status={result.status}
+      timeZone={timeZone}
+    />
+  );
 };
 
 /**

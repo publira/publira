@@ -18,6 +18,12 @@ vi.mock("#lib/locale", async () => {
 // here at all.
 vi.mock("./_lib/actions", () => ({ loginAction: vi.fn() }));
 
+// The control renders nothing until it is hydrated, which this markup never
+// is; its own tests cover what it does then.
+vi.mock("./_components/passkey-sign-in", () => ({
+  PasskeySignIn: () => <button type="button">Sign in with a passkey</button>,
+}));
+
 vi.mock("./_lib/provider-actions", () => ({
   startProviderLoginAction: vi.fn(),
 }));
@@ -71,6 +77,9 @@ describe("LoginPage", () => {
     await renderPage({});
 
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Sign in with a passkey" })
+    ).toBeDefined();
     expect(screen.queryByText(SETUP_DONE)).toBeNull();
   });
 
@@ -97,6 +106,9 @@ describe("LoginPage", () => {
     ).toBeDefined();
     expect(screen.getByText(/^Your session has expired/u)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Sign in with a passkey" })
+    ).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("link", { name: /Forgot/u })).toBeNull();
   });

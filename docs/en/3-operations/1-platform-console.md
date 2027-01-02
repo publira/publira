@@ -1,6 +1,6 @@
 ---
 title: The Platform Console and publiractl
-description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, let them sign in with Google or Microsoft, and remove a multi-factor authentication an operator lost.
+description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, let them sign in with Google, Microsoft, or a passkey, and remove a multi-factor authentication an operator lost.
 published: 2026-10-06
 updated: 2027-01-02
 ---
@@ -96,7 +96,7 @@ Neither can be done to your own account.
 
 Operators can sign in with the Google or Microsoft account they already use at work, as well as with a password. The sign-in screen shows **Continue with Google** and **Continue with Microsoft**, each once a Super admin has registered the platform's client for it under **Sign-in**, in the **Services** group of the sidebar.
 
-![The sign-in screen once both clients are registered: Continue with Google and Continue with Microsoft below Email address, Password, and Sign in.](./platform-console-sign-in-providers.png)
+![The sign-in screen once both clients are registered: Continue with Google, Continue with Microsoft, and Sign in with a passkey below Email address, Password, and Sign in.](./platform-console-sign-in-providers.png)
 
 Neither button creates an operator. An account signs in only once an operator has linked it to theirs, from the link they were mailed when they were added or from [Account settings](#linked-accounts). Signing in this way asks for the operator's second factor as a password does, and for one to be set up where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators), unless the platform [leaves multi-factor authentication to Google and Microsoft](#leaving-multi-factor-authentication-to-google-and-microsoft).
 
@@ -128,7 +128,7 @@ Enter the new values and choose **Save** to replace a client. Linked Google acco
 
 ### Leaving multi-factor authentication to Google and Microsoft
 
-**Leave multi-factor authentication to Google and Microsoft**, on **Sign-in** as well, decides whether an operator who signs in with one of them is still asked for the Platform Console's own second factor. It is off until a Super admin turns it on. While it is on, a sign-in with Google or Microsoft goes straight to the Platform Console, for an operator who has set up an authenticator app and where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators) alike. A sign-in with a password asks for the second factor as before.
+**Leave multi-factor authentication to Google and Microsoft**, on **Sign-in** as well, decides whether an operator who signs in with one of them is still asked for the Platform Console's own second factor. It is off until a Super admin turns it on. While it is on, a sign-in with Google or Microsoft goes straight to the Platform Console, for an operator who has set up an authenticator app or a passkey and where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators) alike. A sign-in with a password asks for the second factor as before.
 
 ![Leave multi-factor authentication to Google and Microsoft on Sign-in while it is off: the status, what it relies on, and Turn on.](./platform-console-provider-mfa.png)
 
@@ -138,7 +138,7 @@ Google and Microsoft do not tell the Platform Console whether they asked for a s
 
 ### Turning password sign-in off
 
-**Password sign-in**, on **Sign-in** as well, decides whether an email address and a password sign an operator in to the Platform Console. Once every operator signs in with Google or Microsoft, turn it off, and a stolen password no longer signs anyone in.
+**Password sign-in**, on **Sign-in** as well, decides whether an operator can sign in to the Platform Console with an email address and a password, or with [a passkey alone](#signing-in-with-a-passkey). Once every operator signs in with Google or Microsoft, turn it off, and a stolen password no longer signs anyone in.
 
 ![Password sign-in on Sign-in while it is on: the status, what it decides, and Turn off.](./platform-console-password-sign-in.png)
 
@@ -149,7 +149,7 @@ Before you choose **Turn off**:
 
 While it is off:
 
-- The sign-in screen shows only **Continue with Google** and **Continue with Microsoft**, each if its client is registered, without the password form and **Forgot your password?**
+- The sign-in screen shows only **Continue with Google** and **Continue with Microsoft**, each if its client is registered, without the password form, **Forgot your password?**, and **Sign in with a passkey**.
 - Nobody who is signed in is signed out, and a password still answers [Confirm it's you](#confirming-its-you).
 - An operator you add sets their account up with Google or Microsoft from the link they are mailed, not with a password.
 
@@ -179,7 +179,7 @@ The bell in the console's header counts the notifications addressed to you that 
 
 If you have forgotten the current password, sign out, choose **Forgot your password?** on the sign-in screen, and set a new one from the link you are mailed; the link is valid for 24 hours. The sign-in screen does not show **Forgot your password?** while [password sign-in is off](#turning-password-sign-in-off).
 
-![The Platform Console's sign-in screen: Email address, Password, Sign in, and Forgot your password?](./platform-console-sign-in.png)
+![The Platform Console's sign-in screen: Email address, Password, Sign in, Sign in with a passkey, and Forgot your password?](./platform-console-sign-in.png)
 
 ### Linked accounts
 
@@ -187,23 +187,41 @@ If you have forgotten the current password, sign out, choose **Forgot your passw
 
 ![Linked accounts on Account settings: a Google account with its address, the date it was linked, and Unlink, and Microsoft, not linked, with Link.](./platform-console-linked-accounts.png)
 
-- **Link** sends you to the provider to sign in, then asks you to confirm it's you: with your password, with a code from your authenticator app, or with an account you have already linked. The account is linked once you have.
+- **Link** sends you to the provider to sign in, then asks you to confirm it's you: with your password, with a code from your authenticator app, with a passkey, or with an account you have already linked. The account is linked once you have.
 - **Unlink** asks you to confirm it's you in the same ways. An account without a password keeps its last linked account; set a password first, by choosing **Forgot your password?** on the sign-in screen, to unlink it. While [password sign-in is off](#turning-password-sign-in-off), an account with a password keeps its last linked account too.
 
 An account that is already linked to another operator cannot be linked to yours.
 
 ### Multi-factor authentication
 
-**Multi-factor authentication**, on the same page, asks for a code from an authenticator app each time you sign in, after your password or after Google or Microsoft. A sign-in with Google or Microsoft does not ask for it while the platform [leaves it to them](#leaving-multi-factor-authentication-to-google-and-microsoft). **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on multi-factor authentication**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
+**Multi-factor authentication**, on the same page, asks for a code from an authenticator app, or for a passkey, each time you sign in, after your password or after Google or Microsoft. A sign-in with Google or Microsoft does not ask for it while the platform [leaves it to them](#leaving-multi-factor-authentication-to-google-and-microsoft). To use an authenticator app, choose **Set up**, which shows a QR code to scan with the app, and the same key as text for an app that cannot scan. Enter the six-digit code the app then shows, and choose **Turn on multi-factor authentication**. To use a passkey instead of the app, or beside it, see [Signing in with a passkey](#signing-in-with-a-passkey).
 
-![Multi-factor authentication on Account settings while it is off: the status and Set up.](./platform-console-account-multi-factor-authentication.png)
+When you set up the first of them, the page shows ten recovery codes, once: keep them somewhere safe, apart from your phone. Each one signs you in a single time while the authenticator or the passkey is out of reach. The app and every passkey on the account share the ten codes.
 
-From then on, signing in stops after the password at **Multi-factor authentication** and asks for the code. A sign-in with a recovery code says how many are left. While it is on, the same card has two forms:
+![Multi-factor authentication on Account settings while it is off: the status, Set up under Authenticator app, and Add a passkey under Passkeys.](./platform-console-account-multi-factor-authentication.png)
 
-- **Regenerate recovery codes** replaces every code you hold, used or not, with ten new ones. It takes a code from the authenticator, not a recovery code.
-- **Turn off multi-factor authentication** takes a code from the authenticator or a recovery code. You can set it up again at any time, with a new authenticator if you have one.
+From then on, signing in stops after the password at **Multi-factor authentication** and asks for the code, or for a passkey if you have one. A sign-in with a recovery code says how many are left. Once an authenticator app is set up, the same card has two forms:
 
-The platform can require it of every operator, as [Security](./12-security/2-multi-factor-authentication.md#platform-operators) describes. You are then asked to set it up the next time you sign in, and signing in finishes once you have. While it is required, it cannot be turned off.
+- **Regenerate recovery codes** replaces every code you hold, used or not, with ten new ones. It takes a code from the authenticator, not a recovery code. If passkeys are your only second factor, it is under **Passkeys** instead: choose **Regenerate with a passkey** and unlock one of them.
+- **Turn off multi-factor authentication** removes the authenticator app. It takes a code from the authenticator or a recovery code. Your passkeys stay, and multi-factor authentication stays on while you have any. You can set the app up again at any time, with a new authenticator if you have one.
+
+The platform can require it of every operator, as [Security](./12-security/2-multi-factor-authentication.md#platform-operators) describes. You are then asked to set it up the next time you sign in, with **Set up an authenticator app** or **Set up a passkey**, and signing in finishes once you have. While it is required, your last second factor cannot be removed: add another one first.
+
+### Signing in with a passkey
+
+A passkey signs you in with your device's screen lock, a password manager, or a security key. To add one, choose **Add a passkey** under **Passkeys**, on the same card as the authenticator app, and confirm it when the browser asks. The page then asks for a name, such as the device that keeps it, so that you can tell your passkeys apart. Each one is listed with when it was added and last used, and **Rename** and **Remove** beside it.
+
+Adding a passkey, removing one, and setting up the authenticator app each ask for a second factor you already have. Enter a code from the authenticator app or a recovery code in the field, or leave it empty to confirm with one of your passkeys. Adding your first second factor asks for none.
+
+From then on, the screen after your password offers **Use a passkey** first. **Enter a code instead** brings up the field for a code, and reads **Enter a recovery code instead** if a passkey is the only second factor you have. A passkey the console refuses counts toward the same lock as a wrong code.
+
+**Sign in with a passkey**, below the form on the sign-in screen, signs you in with the passkey alone: you type no email address, password, or code. Browsers that support it also offer your passkey among the suggestions of the **Email address** field. A passkey proves both that you hold it and that you can unlock it, so the console asks for nothing more, even where the platform requires multi-factor authentication. The button is not there in a browser that cannot use a passkey, or while [password sign-in is off](#turning-password-sign-in-off).
+
+A passkey signs you in by itself once you have signed in with your password and that passkey together. One you set up right after your password, because the platform required it, already has. One you added from **Account settings** has not, and the sign-in screen tells you so when you try it: sign in with your email address and password, and choose **Use a passkey** on the next screen. Using it after Google or Microsoft does not do this, since you give no password there. Changing or resetting your password asks for this once more of each passkey.
+
+If you have lost a device that holds a passkey, sign in with what you have left and remove that passkey as soon as you can: a passkey that signs you in by itself lets in anyone who can get past the device's screen lock.
+
+Passkeys work only once the install gives `publira server` the address operators open the Platform Console at, in `PUBLIRA_PLATFORM_APP_URL`, as [Installing](../2-deployments/2-installing.md#the-platform-console-with-web-platform) describes. Without it, or where the address is an IP address rather than a host name, **Passkeys** is not on the card.
 
 ### Confirming it's you
 
@@ -220,23 +238,24 @@ The first of them you make shows **Confirm it's you**. Answer it in one of these
 
 - Enter your **Password** and choose **Continue**.
 - If you have turned on multi-factor authentication, leave the password empty, enter a code from the authenticator app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
+- If you have a passkey, choose **Use a passkey** and unlock it.
 - If you have linked a Google or Microsoft account, choose **Continue with Google** or **Continue with Microsoft**, and sign in with that account in the window that opens. The window closes by itself. If your browser blocks it, allow pop-ups for the Platform Console and choose the button again.
 
 An account that has no password is not asked for one.
 
 ![Confirm it's you, opened by Add on the Add operator form: the Password field above Cancel and Continue.](./platform-console-confirm-its-you.png)
 
-The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out or change your password. A wrong password counts toward the same limit as the one **Change email address** and **Change password** ask for, and a wrong code toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
+The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out or change your password. A wrong password counts toward the same limit as the one **Change email address** and **Change password** ask for, and a wrong code or a refused passkey toward the same lock as at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
 
 ### Lost multi-factor authentication
 
-An operator who turned on multi-factor authentication and has since lost both the authenticator and every recovery code cannot sign in to the Platform Console, and no other operator can remove it from their account there. Remove it with `publiractl`:
+An operator who turned on multi-factor authentication and has since lost every second factor, the authenticator and their passkeys, and every recovery code cannot sign in to the Platform Console, and no other operator can remove it from their account there. Remove it with `publiractl`:
 
 ```bash
 publiractl operator reset-mfa --email operator@example.com
 ```
 
-`--user <public ID>` names the account instead of `--email`. The command removes the account's authenticator and every recovery code, and nothing else: its password, its role, and its status stay as they were. The operator then signs in with their password alone and sets multi-factor authentication up again from **Account settings**. If the platform requires it of every operator, the sign-in asks them to set it up before it finishes.
+`--user <public ID>` names the account instead of `--email`. The command removes the account's authenticator, its passkeys, and every recovery code, and nothing else: its password, its role, and its status stay as they were. The operator then signs in with their password alone and sets multi-factor authentication up again from **Account settings**. If the platform requires it of every operator, the sign-in asks them to set it up before it finishes.
 
 This is also the way back in when the operator who lost it is the install's only **Super admin**, since `publiractl` needs no account to run.
 

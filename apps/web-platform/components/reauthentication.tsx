@@ -17,6 +17,8 @@ import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
 import { OperatorProofFields } from "#components/operator-proof-fields";
+import { OperatorProofForm } from "#components/operator-proof-form";
+import { OperatorProofPasskey } from "#components/operator-proof-passkey";
 import type { ReauthenticationRequiredState } from "#lib/reauthentication";
 import {
   reauthenticateAction,
@@ -240,15 +242,15 @@ const ReauthenticationForm = ({
   const typed = request.password || request.authenticator;
 
   return (
-    <ActionForm.Root
+    <OperatorProofForm
       action={reauthenticateAction}
       className="mt-4 grid gap-4"
-      showSuccess={false}
     >
       <ReauthenticationConfirmed onConfirmed={onConfirmed} />
       <ActionForm.Fieldset className="grid gap-4">
         <OperatorProofFields {...request} />
       </ActionForm.Fieldset>
+      {request.passkey ? <OperatorProofPasskey /> : null}
       <ReauthenticationProviders
         onConfirmed={onConfirmed}
         providers={request.providers}
@@ -268,14 +270,14 @@ const ReauthenticationForm = ({
           </ActionForm.Submit>
         ) : null}
       </Dialog.Footer>
-    </ActionForm.Root>
+    </OperatorProofForm>
   );
 };
 
 /**
  * Where a refusal for want of a re-authentication is answered: a dialog that
- * asks the operator for their password, a code, or a sign-in to a linked
- * provider, and then sends the refused submission again, as it was sent, with
+ * asks the operator for their password, a code, a passkey, or a sign-in to a
+ * linked provider, and then sends the refused submission again, as it was sent, with
  * the step-up token the proof earned. It is the submission rather than the
  * form as it now stands, so a field a dialog held is sent even once that
  * dialog has closed.

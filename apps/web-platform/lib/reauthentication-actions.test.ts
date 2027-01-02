@@ -85,6 +85,22 @@ describe("reauthenticateAction", () => {
     );
   });
 
+  it("sends the passkey's assertion ahead of anything typed", async () => {
+    mockReauthenticatePlatform.mockResolvedValueOnce({ ok: true });
+
+    await submit({
+      code: "123456",
+      confirmation_credential: '{"id":"assertion"}',
+      password: "correct horse",
+    });
+
+    expect(mockReauthenticatePlatform).toHaveBeenCalledWith(
+      { passkeyCredentialJson: '{"id":"assertion"}' },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform:audit-logs");
+  });
+
   it("asks for the password without calling the API when neither is sent", async () => {
     await expect(submit({ password: "" })).resolves.toMatchObject({
       fieldErrors: { password: "Enter your password." },

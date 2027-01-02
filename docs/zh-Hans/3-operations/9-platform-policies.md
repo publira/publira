@@ -80,11 +80,11 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 平台运营人员的多因素认证
 
-**要求平台控制台的所有运营人员使用多因素认证**（`--mfa-required-for-platform-operator`）会阻止运营人员仅凭密码，或仅凭Google或Microsoft账户登录平台控制台。尚未设置身份验证器应用的运营人员不会被拒之门外：输入密码或通过Google、Microsoft认证后，控制台会显示**设置多因素认证**，只有在注册了身份验证器并看到恢复码之后才能完成登录。在平台[由Google或Microsoft负责多因素认证](./1-platform-console.md#由google或microsoft负责多因素认证)期间，使用其中任何一种登录时都不会要求多因素认证。
+**要求平台控制台的所有运营人员使用多因素认证**（`--mfa-required-for-platform-operator`）会阻止运营人员仅凭密码，或仅凭Google或Microsoft账户登录平台控制台。身份验证器应用和通行密钥都未设置的运营人员不会被拒之门外：输入密码或通过Google、Microsoft认证后，控制台会显示**设置多因素认证**，只有在注册了其中一种并看到恢复码之后才能完成登录。在平台[由Google或Microsoft负责多因素认证](./1-platform-console.md#由google或microsoft负责多因素认证)期间，使用其中任何一种登录时都不会要求多因素认证。
 
 ![安全页面上的“要求平台控制台的所有运营人员使用多因素认证”复选框。](./platform-policies-operator-mfa-required.png)
 
-它适用于所有角色，包括**审计员**，因为每位运营人员都能读取所有租户的数据。它在每位运营人员下次登录时生效，不影响已打开的会话。开启期间，运营人员无法在**账户设置**中关闭身份验证器。需要更换身份验证器的运营人员，可以等到此设置关闭，或者请人通过`publiractl operator reset-mfa`移除其身份验证器，并在下次登录时设置新的。在有人开启之前，它处于关闭状态。如果安装实例的`publira server`没有`PUBLIRA_SECRET_ENCRYPTION_KEYS`，将拒绝开启它，因为在那里没有运营人员能够设置身份验证器，也就没有人能登录去再次关闭它。
+它适用于所有角色，包括**审计员**，因为每位运营人员都能读取所有租户的数据。它在每位运营人员下次登录时生效，不影响已打开的会话。开启期间，运营人员无法在**账户设置**中移除最后一个第二重验证方式。需要更换唯一的身份验证器应用的运营人员，可以先添加[通行密钥](./1-platform-console.md#使用通行密钥登录)，或者请人通过`publiractl operator reset-mfa`移除其身份验证器，并在下次登录时设置新的。在有人开启之前，它处于关闭状态。如果安装实例的`publira server`没有`PUBLIRA_SECRET_ENCRYPTION_KEYS`，将拒绝开启它，因为在那里没有运营人员能够设置身份验证器，也就没有人能登录去再次关闭它。
 
 ### 租户发行的代币
 

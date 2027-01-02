@@ -34,7 +34,11 @@ test.describe("web-platform signed-out screenshots", () => {
           page.getByRole("heading", { level: 1, name: "Publira" })
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Sign in" })
+          page.getByRole("button", { exact: true, name: "Sign in" })
+        ).toBeVisible();
+        // Offered only once the page has hydrated.
+        await expect(
+          page.getByRole("button", { name: "Sign in with a passkey" })
         ).toBeVisible();
 
         await expectScreenshot(page, viewport, "login");
