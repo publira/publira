@@ -1231,6 +1231,9 @@ describe("toEpisodeEntitlementSource", () => {
     expect(toEpisodeEntitlementSource(EpisodeEntitlementSource.STAFF)).toBe(
       "staff"
     );
+    expect(
+      toEpisodeEntitlementSource(EpisodeEntitlementSource.SUBSCRIPTION)
+    ).toBe("subscription");
   });
 
   it("reports no grant when the API names none", () => {

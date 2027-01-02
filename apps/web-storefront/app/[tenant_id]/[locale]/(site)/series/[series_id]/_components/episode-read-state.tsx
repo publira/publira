@@ -16,7 +16,7 @@ import { resolveContinueOffer } from "../_lib/continue-offer";
  * that it could not say.
  *
  * Only that answer ends here. A failure `getMySeriesProgress` could not
- * classify is thrown on, to the `EpisodeReadStateErrorCatch` the page puts
+ * classify is thrown on, to the `EpisodeRowErrorCatch` the page puts
  * around each mark with the empty mark as its fallback. Every row of the
  * episode list reads the same request-memoized answer, so the catch keeps the
  * failure to the decoration on each row rather than taking the list down,

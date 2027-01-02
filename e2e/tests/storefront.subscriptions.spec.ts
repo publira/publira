@@ -175,6 +175,21 @@ test.describe("web-storefront subscriptions", () => {
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
 
+    // The series' list says so as well, where it quoted the price.
+    await page.goto(
+      storefrontUrl(
+        `/series/${STOREFRONT_SUBSCRIPTIONS_SERIES.publicId}`,
+        WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL
+      )
+    );
+
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: STOREFRONT_SUBSCRIPTIONS_EPISODE.title });
+
+    await expect(row.getByText("Included in your plan")).toBeVisible();
+    await expect(row.getByText("¥300", { exact: true })).toHaveCount(0);
+
     // One reader holds one plan, so the plan page offers no second one.
     await page.goto(
       storefrontUrl("/plans", WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)

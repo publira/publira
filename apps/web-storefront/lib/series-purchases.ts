@@ -13,6 +13,8 @@ import {
   buildClientAddressHeaders,
   buildSessionHeaders,
 } from "./api-client";
+import { toEpisodeEntitlementSource } from "./catalog";
+import type { EpisodeEntitlementSourceState } from "./catalog";
 import { getMessagesFor } from "./messages";
 import { resolveAccessToken } from "./session";
 
@@ -34,6 +36,13 @@ export interface SeriesRemainderQuote {
 
 export type SeriesPurchaseStateResult =
   | {
+      /**
+       * Which grant opens each episode of the series to the reader, by episode
+       * id. An episode nothing opens to them has no entry, and neither does one
+       * open to everyone: a free reading period hides a grant from here, while
+       * `ownedEpisodeIds` keeps an owned episode through it.
+       */
+      entitlementSources: ReadonlyMap<string, EpisodeEntitlementSourceState>;
       /**
        * The ids of the episodes of the series the reader owns for good: bought
        * on their own, in a volume, or with the rest of the series. A rental or
@@ -79,6 +88,7 @@ const toRemainderQuote = (
 };
 
 const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
+  entitlementSources: new Map(),
   ok: true,
   ownedEpisodeIds: new Set(),
   remainder: null,
@@ -88,7 +98,7 @@ const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
 /**
  * What the reader owns of one series and what the rest of it would cost them:
  * the episodes they hold for good, which says whether a volume is already
- * theirs, and the quote for every episode left.
+ * theirs, what opens the others to them, and the quote for every episode left.
  *
  * A guest is asked about as well, without a session, and is quoted the whole
  * series as a reader who holds nothing; a session the API rejects is answered
@@ -104,8 +114,9 @@ const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
  * stored answer could be dropped, and a reader coming back from the checkout
  * has to be told what they now hold rather than offered it again.
  *
- * Memoized with React's request cache because every volume card, the remainder
- * offer, and the notice of a checkout read it from a `<Suspense>` of their own.
+ * Memoized with React's request cache because every episode row, every volume
+ * card, the remainder offer, and the notice of a checkout read it from a
+ * `<Suspense>` of their own.
  */
 export const getMySeriesPurchaseState = cache(
   async (
@@ -125,6 +136,17 @@ export const getMySeriesPurchaseState = cache(
       );
 
       return {
+        entitlementSources: new Map(
+          (response.episodes ?? []).flatMap((episode) => {
+            const source = toEpisodeEntitlementSource(
+              episode.entitlementSource
+            );
+
+            return source && episode.episodeId
+              ? [[episode.episodeId, source] as const]
+              : [];
+          })
+        ),
         ok: true,
         ownedEpisodeIds: new Set(
           (response.episodes ?? []).flatMap((episode) =>

@@ -548,15 +548,16 @@ export const isPublicEpisodeBody = (access: EpisodeAccessState): boolean =>
 
 /**
  * Which grant opens an entitled body, from `EpisodeEntitlementSource`. A
- * purchase, a creator's own episode, and a staff role are all `entitled`, so
- * this is what tells the author and the staff apart from a reader who bought
- * the episode.
+ * purchase, a creator's own episode, a subscription, and a staff role are all
+ * `entitled`, so this is what tells the author, the subscriber, and the staff
+ * apart from a reader who bought the episode.
  */
 export type EpisodeEntitlementSourceState =
   | "access_ticket"
   | "creator"
   | "purchase"
-  | "staff";
+  | "staff"
+  | "subscription";
 
 export const toEpisodeEntitlementSource = (
   source: EpisodeEntitlementSource | number | undefined
@@ -575,6 +576,10 @@ export const toEpisodeEntitlementSource = (
 
   if (source === EpisodeEntitlementSource.STAFF) {
     return "staff";
+  }
+
+  if (source === EpisodeEntitlementSource.SUBSCRIPTION) {
+    return "subscription";
   }
 
   return undefined;

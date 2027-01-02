@@ -179,6 +179,15 @@ test.describe("web-storefront wait-for-free", () => {
     // The reader's own end, apart from the viewing period a purchase gives.
     await expect(page.getByText(/^Readable until /u)).toBeVisible();
 
+    await page.goto(waitFreeUrl(`/series/${WAIT_FREE_SERIES.publicId}`));
+
+    const openedRow = page.getByRole("link", {
+      name: new RegExp(WAIT_FREE_EPISODES.first.title, "u"),
+    });
+
+    await expect(openedRow.getByText("Open with a ticket")).toBeVisible();
+    await expect(openedRow.getByText(/^¥/u)).toBeVisible();
+
     // The ticket is spent, so the next episode counts down to the moment the
     // next one is ready, 23 hours from now.
     await page.goto(
