@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -454,6 +455,87 @@ func TestDBBuyingTheRestOfASeriesOpensEveryEpisodeTheReaderDidNotHold(t *testing
 	access, _ = env.access(t, ctx)
 	if access[env.second.ID] != publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED || access[env.owned.ID] != publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED {
 		t.Fatalf("after a full refund = second %s, owned %s; want LOCKED and ENTITLED", access[env.second.ID], access[env.owned.ID])
+	}
+}
+
+// The library names the episodes a purchase of the rest of a series sold, in
+// the order they were sold, titled in the reader's language, whether or not
+// they are still published. It leaves out one the calling surface may not show,
+// as it does a purchase of that episode alone.
+func TestDBLibraryNamesTheEpisodesOfTheRestOfASeriesBought(t *testing.T) {
+	t.Parallel()
+
+	env := newSeriesRemainderEnv(t, "REMAINNAM", "remainder-name.example.com")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	if err := env.startRemainderCheckout(ctx, env.series.ID); err != nil {
+		t.Fatalf("StartSeriesRemainderCheckout: %v", err)
+	}
+	env.pay(t, ctx, "cs_remainder_names")
+	env.pg.SeedEpisodeTranslation(t, env.tenant.ID, env.lent.ID, "en", "Lent in English")
+
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := env.pg.DB.ExecContext(ctx, query, args...); err != nil {
+			t.Fatalf("%s: %v", query, err)
+		}
+	}
+	// titles answers the titles of the bundle's episodes, and checks that no
+	// other purchase carries a bundle.
+	titles := func(req *publirav1.ListMyPurchasesRequest) []string {
+		t.Helper()
+		req.Tenant = tenantContext(env.tenant)
+		library, err := env.purchases.ListMyPurchases(testutil.WithBearer(ctx, env.token), req)
+		if err != nil {
+			t.Fatalf("ListMyPurchases: %v", err)
+		}
+		if len(library.Purchases) != 2 {
+			t.Fatalf("library = %v, want the episode and the rest of the series", library.Purchases)
+		}
+		var named []string
+		for _, item := range library.Purchases {
+			if item.Episode != nil {
+				if item.SeriesBundle != nil {
+					t.Fatalf("purchase of an episode = %v, want no series bundle", item)
+				}
+				continue
+			}
+			if got := item.GetSeriesBundle().GetEpisodeCount(); got != 2 {
+				t.Fatalf("episode_count = %d, want the 2 episodes sold", got)
+			}
+			for _, episode := range item.GetSeriesBundle().GetEpisodes() {
+				want, orderIndex := env.second, int32(2)
+				if episode.Id == env.lent.ID.String() {
+					want, orderIndex = env.lent, 3
+				}
+				if episode.Id != want.ID.String() || episode.PublicId != want.PublicID || episode.OrderIndex != orderIndex || episode.Locale == "" {
+					t.Fatalf("bundle episode = %v, want %+v at %d with the locale of its title", episode, want, orderIndex)
+				}
+				named = append(named, episode.Title)
+			}
+		}
+		return named
+	}
+
+	if got, want := titles(&publirav1.ListMyPurchasesRequest{}), []string{"Second", "Lent"}; !slices.Equal(got, want) {
+		t.Fatalf("episodes in the default locale = %q, want %q", got, want)
+	}
+	if got, want := titles(&publirav1.ListMyPurchasesRequest{Locale: "en"}), []string{"Second", "Lent in English"}; !slices.Equal(got, want) {
+		t.Fatalf("episodes in en = %q, want %q", got, want)
+	}
+
+	exec(`UPDATE episode_listings SET status = 'draft', published_at = NULL WHERE episode_id = $1`, env.second.ID)
+	if got, want := titles(&publirav1.ListMyPurchasesRequest{}), []string{"Second", "Lent"}; !slices.Equal(got, want) {
+		t.Fatalf("episodes after one was unpublished = %q, want %q", got, want)
+	}
+
+	exec(`UPDATE episodes SET availability = 'web' WHERE id = $1`, env.lent.ID)
+	if got, want := titles(&publirav1.ListMyPurchasesRequest{Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP}), []string{"Second"}; !slices.Equal(got, want) {
+		t.Fatalf("episodes in the app = %q, want %q without the one only the site shows", got, want)
+	}
+	if got, want := titles(&publirav1.ListMyPurchasesRequest{Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB}), []string{"Second", "Lent"}; !slices.Equal(got, want) {
+		t.Fatalf("episodes on the site = %q, want %q", got, want)
 	}
 }
 

@@ -118,6 +118,36 @@ episodes AS (
 SELECT id
 FROM bundle;
 
+-- name: ListSeriesBundleEpisodes :many
+-- The episodes of each bundle named, in the bundle's order, titled in locale,
+-- or in the tenant's default locale when it is empty. Publication is not
+-- checked, so a purchase still names an episode taken down since. A surface
+-- leaves out the episodes that surface may not show, as the reader's library
+-- does; NULL, the console's read, names them all.
+SELECT sbe.series_bundle_id,
+    e.id,
+    e.public_id,
+    e.order_index,
+    COALESCE(et.title, '')::text AS title,
+    COALESCE(et.locale, '')::text AS title_locale
+FROM series_bundle_episodes sbe
+    JOIN episodes e ON e.tenant_id = sbe.tenant_id
+    AND e.id = sbe.episode_id
+    LEFT JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et ON TRUE
+WHERE sbe.tenant_id = sqlc.arg('tenant_id')
+    AND sbe.series_bundle_id = ANY(sqlc.arg('series_bundle_ids')::uuid[])
+    AND (
+        sqlc.narg('surface')::text IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM episode_surfaces es
+            WHERE es.episode_id = e.id
+                AND es.surface = sqlc.narg('surface')::text
+        )
+    )
+ORDER BY sbe.series_bundle_id,
+    sbe."position";
+
 -- name: GetSeriesBundleIDByIdempotencyKey :one
 SELECT id
 FROM series_bundles

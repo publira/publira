@@ -4091,6 +4091,12 @@ type Querier interface {
 	// and is read only for the rows of the page, after the limit, because each one
 	// reads the series' whole history in content_daily_stats.
 	ListSeriesAudienceDesc(ctx context.Context, arg ListSeriesAudienceDescParams) ([]ListSeriesAudienceDescRow, error)
+	// The episodes of each bundle named, in the bundle's order, titled in locale,
+	// or in the tenant's default locale when it is empty. Publication is not
+	// checked, so a purchase still names an episode taken down since. A surface
+	// leaves out the episodes that surface may not show, as the reader's library
+	// does; NULL, the console's read, names them all.
+	ListSeriesBundleEpisodes(ctx context.Context, arg ListSeriesBundleEpisodesParams) ([]ListSeriesBundleEpisodesRow, error)
 	ListSeriesByTenantAsc(ctx context.Context, arg ListSeriesByTenantAscParams) ([]ListSeriesByTenantAscRow, error)
 	// Admin ListSeries is (created_at, id) DESC. Forward uses the DESC query;
 	// backward uses ASC so idx_series_tenant_created_at can be scanned in

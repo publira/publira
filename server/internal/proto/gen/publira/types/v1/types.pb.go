@@ -4622,8 +4622,15 @@ type SeriesBundle struct {
 	// The series' bundle discount the checkout took off, in whole percent; 0
 	// when it took none.
 	DiscountPercent int32 `protobuf:"varint,3,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The episodes the checkout sold, in the order the series listed them then.
+	// Each carries its id, public_id, title, and order_index, and on the public
+	// reads the locale the title was served in. One that is no longer published
+	// is still named, since it is part of what was paid for. The public reads
+	// leave out an episode the calling surface may not show, so this may name
+	// fewer than episode_count.
+	Episodes      []*Episode `protobuf:"bytes,4,rep,name=episodes,proto3" json:"episodes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SeriesBundle) Reset() {
@@ -4675,6 +4682,13 @@ func (x *SeriesBundle) GetDiscountPercent() int32 {
 		return x.DiscountPercent
 	}
 	return 0
+}
+
+func (x *SeriesBundle) GetEpisodes() []*Episode {
+	if x != nil {
+		return x.Episodes
+	}
+	return nil
 }
 
 // A pack of the tenant's coins as a purchase bought it: the coins and the bonus
@@ -5207,11 +5221,12 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\x0fbookstore_links\x18\t \x03(\v2\x1f.publira.types.v1.BookstoreLinkR\x0ebookstoreLinks\"7\n" +
 	"\rBookstoreLink\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x10\n" +
-	"\x03url\x18\x02 \x01(\tR\x03url\"n\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\"\xa5\x01\n" +
 	"\fSeriesBundle\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12#\n" +
 	"\repisode_count\x18\x02 \x01(\x05R\fepisodeCount\x12)\n" +
-	"\x10discount_percent\x18\x03 \x01(\x05R\x0fdiscountPercent\"w\n" +
+	"\x10discount_percent\x18\x03 \x01(\x05R\x0fdiscountPercent\x125\n" +
+	"\bepisodes\x18\x04 \x03(\v2\x19.publira.types.v1.EpisodeR\bepisodes\"w\n" +
 	"\x11PurchasedCoinPack\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tpublic_id\x18\x02 \x01(\tR\bpublicId\x12\x14\n" +
@@ -5433,12 +5448,13 @@ var file_publira_types_v1_types_proto_depIdxs = []int32{
 	41, // 31: publira.types.v1.TenantBrandMark.image_variants:type_name -> publira.types.v1.TenantImageVariant
 	27, // 32: publira.types.v1.Volume.cover_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
 	49, // 33: publira.types.v1.Volume.bookstore_links:type_name -> publira.types.v1.BookstoreLink
-	21, // 34: publira.types.v1.ReaderIconPreset.variants:type_name -> publira.types.v1.UserIconVariant
-	35, // [35:35] is the sub-list for method output_type
-	35, // [35:35] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	33, // 34: publira.types.v1.SeriesBundle.episodes:type_name -> publira.types.v1.Episode
+	21, // 35: publira.types.v1.ReaderIconPreset.variants:type_name -> publira.types.v1.UserIconVariant
+	36, // [36:36] is the sub-list for method output_type
+	36, // [36:36] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_publira_types_v1_types_proto_init() }

@@ -864,6 +864,13 @@ message SeriesBundle {
   // The series' bundle discount the checkout took off, in whole percent; 0
   // when it took none.
   int32 discount_percent = 3;
+  // The episodes the checkout sold, in the order the series listed them then.
+  // Each carries its id, public_id, title, and order_index, and on the public
+  // reads the locale the title was served in. One that is no longer published
+  // is still named, since it is part of what was paid for. The public reads
+  // leave out an episode the calling surface may not show, so this may name
+  // fewer than episode_count.
+  repeated Episode episodes = 4;
 }
 
 // A pack of the tenant's coins as a purchase bought it: the coins and the bonus
