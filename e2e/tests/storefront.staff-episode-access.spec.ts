@@ -63,6 +63,7 @@ test.describe("web-storefront staff episode access", () => {
     await expect(paidFirstPage(page)).toBeVisible();
     // The page says why the episode is open in one place, which streams in
     // apart from the viewer. Once it says how long, it has given its answer.
+    await expect(page.getByText("Purchased", { exact: true })).toBeVisible();
     await expect(page.getByText("Readable with no expiry")).toBeVisible();
     await expect(page.getByText(STAFF_ACCESS)).toHaveCount(0);
     await expect(page.getByText(READING_PERIOD)).toHaveCount(0);

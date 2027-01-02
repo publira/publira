@@ -6,6 +6,7 @@ import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type React from "react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EpisodeNeighborItem, EpisodeSeriesSummary } from "#lib/catalog";
@@ -39,6 +40,23 @@ vi.mock("#components/locale-context", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, ...props }: React.ComponentProps<"a">) => (
     <a {...props}>{children}</a>
+  ),
+}));
+
+// What the reader holds takes the price's place in
+// `reader-episode-price.test.tsx`; what this file asserts is that the offer
+// asks about the next episode, and hands over the price every reader sees.
+vi.mock("../../../_components/reader-episode-price", () => ({
+  ReaderEpisodePrice: ({
+    children,
+    episodePublicId,
+  }: {
+    children: ReactNode;
+    episodePublicId: string;
+  }) => (
+    <span data-episode={episodePublicId} data-testid="reader-price">
+      {children}
+    </span>
   ),
 }));
 
@@ -92,6 +110,7 @@ const renderOffer = async (
         taxIncluded: false,
         web: true,
       },
+      tenantId: "TENANT_001",
       timeZone: "Asia/Tokyo",
     })
   );
@@ -137,6 +156,14 @@ describe("EpisodeNextEpisodeOffer", () => {
     const facts = nextEpisodeFacts();
     expect(facts.textContent).toContain("¥500");
     expect(facts.textContent).not.toContain("Free");
+  });
+
+  it("asks what the reader holds of the next episode", async () => {
+    await renderOffer(paidNextEpisode, laterFreeEpisode);
+
+    const price = screen.getByTestId("reader-price");
+    expect(price.dataset.episode).toBe("EPISODE_003");
+    expect(price.textContent).toBe("¥500");
   });
 
   it("quotes the campaign price open on the next episode beside its own, and until when", async () => {

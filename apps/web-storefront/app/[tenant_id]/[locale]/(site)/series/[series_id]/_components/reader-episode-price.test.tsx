@@ -44,7 +44,7 @@ vi.mock("#components/message", () => ({
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-const EPISODE_ID = "EPISODE_ID_1";
+const EPISODE_PUBLIC_ID = "EPISODE_001";
 
 const holding = ({
   owned = false,
@@ -53,9 +53,9 @@ const holding = ({
   owned?: boolean;
   source?: EpisodeEntitlementSourceState;
 }) => ({
-  entitlementSources: new Map(source ? [[EPISODE_ID, source]] : []),
+  holds: new Map([[EPISODE_PUBLIC_ID, { entitlementSource: source, owned }]]),
   ok: true,
-  ownedEpisodeIds: new Set(owned ? [EPISODE_ID] : []),
+  ownedEpisodeIds: new Set(),
   remainder: null,
   signedIn: true,
 });
@@ -72,7 +72,7 @@ const renderPrice = async ({
     await ReaderEpisodePrice({
       isFreePeriodOpen,
       children: <span>{price}</span>,
-      episodeId: EPISODE_ID,
+      episodePublicId: EPISODE_PUBLIC_ID,
       seriesId: "SERIES_ID",
       tenantId: "TENANT_ID",
     })

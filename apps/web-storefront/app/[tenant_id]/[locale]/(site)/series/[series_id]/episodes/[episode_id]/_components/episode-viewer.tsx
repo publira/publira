@@ -186,6 +186,7 @@ export const EpisodeViewer = async ({
                 nextEpisode={nextEpisode}
                 nextFreeEpisode={nextFreeEpisode}
                 series={series}
+                tenantId={tenantId}
                 timeZone={timeZone}
               />
             ) : null}

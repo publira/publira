@@ -45,6 +45,7 @@ describe("getMySeriesPurchaseState", () => {
           access: EpisodeAccess.ENTITLED,
           entitlementSource: EpisodeEntitlementSource.PURCHASE,
           episodeId: "EPISODE_ID_1",
+          episodePublicId: "EPISODE_001",
           owned: true,
         },
         { access: EpisodeAccess.FREE, episodeId: "EPISODE_ID_2", owned: false },
@@ -52,12 +53,14 @@ describe("getMySeriesPurchaseState", () => {
           access: EpisodeAccess.ENTITLED,
           entitlementSource: EpisodeEntitlementSource.SUBSCRIPTION,
           episodeId: "EPISODE_ID_3",
+          episodePublicId: "EPISODE_003",
           owned: false,
         },
         {
           access: EpisodeAccess.FREE,
           entitlementSource: EpisodeEntitlementSource.UNSPECIFIED,
           episodeId: "EPISODE_ID_4",
+          episodePublicId: "EPISODE_004",
           owned: true,
         },
       ],
@@ -80,9 +83,10 @@ describe("getMySeriesPurchaseState", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(result).toEqual({
-      entitlementSources: new Map([
-        ["EPISODE_ID_1", "purchase"],
-        ["EPISODE_ID_3", "subscription"],
+      holds: new Map([
+        ["EPISODE_001", { entitlementSource: "purchase", owned: true }],
+        ["EPISODE_003", { entitlementSource: "subscription", owned: false }],
+        ["EPISODE_004", { entitlementSource: undefined, owned: true }],
       ]),
       ok: true,
       ownedEpisodeIds: new Set(["EPISODE_ID_1", "EPISODE_ID_4"]),
@@ -103,6 +107,7 @@ describe("getMySeriesPurchaseState", () => {
         {
           access: EpisodeAccess.LOCKED,
           episodeId: "EPISODE_ID_1",
+          episodePublicId: "EPISODE_001",
           owned: false,
         },
       ],
@@ -137,7 +142,7 @@ describe("getMySeriesPurchaseState", () => {
     await expect(
       getMySeriesPurchaseState(TENANT_ID, SERIES_ID, "en")
     ).resolves.toEqual({
-      entitlementSources: new Map(),
+      holds: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: null,

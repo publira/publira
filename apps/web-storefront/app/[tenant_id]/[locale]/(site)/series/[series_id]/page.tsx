@@ -380,7 +380,7 @@ const EpisodeRowPrice = ({
     <EpisodeRowErrorCatch fallback={price}>
       <Suspense fallback={price}>
         <ReaderEpisodePrice
-          episodeId={episode.id}
+          episodePublicId={episode.publicId}
           isFreePeriodOpen={Boolean(episode.freeUntil)}
           seriesId={seriesId}
           tenantId={tenantId}

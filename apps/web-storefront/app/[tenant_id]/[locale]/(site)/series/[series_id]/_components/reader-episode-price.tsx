@@ -8,12 +8,12 @@ import { getMySeriesPurchaseState } from "#lib/series-purchases";
 import { resolveAccessToken } from "#lib/session";
 
 /**
- * One row's price as this reader should see it: what already opens the episode
- * to them, in place of a price they will not be charged, or `children`, the
- * price every reader sees.
+ * The price of an episode a page links to as this reader should see it: what
+ * already opens the episode to them, in place of a price they will not be
+ * charged, or `children`, the price every reader sees.
  *
  * A ticket is said beside the price, because it runs out and the price is what
- * the episode costs again then. A member of staff sees the list as the readers
+ * the episode costs again then. A member of staff sees the price as the readers
  * it is sold to do.
  *
  * Member-specific, so the caller holds `children` as the fallback of the
@@ -21,14 +21,14 @@ import { resolveAccessToken } from "#lib/session";
  */
 export const ReaderEpisodePrice = async ({
   children,
-  episodeId,
+  episodePublicId,
   isFreePeriodOpen,
   seriesId,
   tenantId,
 }: {
   children: ReactNode;
-  episodeId: string;
-  /** Whether `children` says until when the episode is free to everyone. */
+  episodePublicId: string;
+  /** Whether `children` says a priced episode is free to everyone for now. */
   isFreePeriodOpen: boolean;
   seriesId: string;
   tenantId: string;
@@ -45,7 +45,9 @@ export const ReaderEpisodePrice = async ({
     return children;
   }
 
-  if (state.ownedEpisodeIds.has(episodeId)) {
+  const hold = state.holds.get(episodePublicId);
+
+  if (hold?.owned) {
     return (
       <>
         {isFreePeriodOpen ? children : null}
@@ -58,7 +60,7 @@ export const ReaderEpisodePrice = async ({
     );
   }
 
-  const source = state.entitlementSources.get(episodeId);
+  const source = hold?.entitlementSource;
 
   if (source === "creator") {
     return (

@@ -3,7 +3,6 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
-import { EpisodePrice } from "#components/episode-price";
 import { EyeCatchFrame } from "#components/eye-catch-frame";
 import {
   FollowControlSkeleton,
@@ -28,6 +27,7 @@ import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 
 import { laterFreeEpisode } from "../_lib/next-free-episode";
+import { EpisodeNeighborPrice } from "./episode-neighbor-price";
 
 /**
  * Three covers, one row on a phone. The panel sits under the pages a reader
@@ -50,6 +50,7 @@ const EpisodeNeighborRow = ({
   locale,
   sales,
   series,
+  tenantId,
   timeZone,
 }: {
   /** `EpisodeNeighborDirection`. */
@@ -58,6 +59,7 @@ const EpisodeNeighborRow = ({
   locale: Locale;
   sales: TenantSales;
   series: EpisodeSeriesSummary;
+  tenantId: string;
   /** The tenant's time zone, which the end of a campaign is written in. */
   timeZone: string;
 }) => (
@@ -92,13 +94,13 @@ const EpisodeNeighborRow = ({
             </span>
           </span>
         </span>
-        <span className="mt-1 block text-sm text-muted-foreground tabular-nums sm:mt-0 sm:w-56 sm:shrink-0">
-          <EpisodePrice
-            campaign={episode.campaign}
-            sales={sales}
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums sm:mt-0 sm:w-56 sm:shrink-0">
+          <EpisodeNeighborPrice
+            episode={episode}
             locale={locale}
-            price={episode.isFree ? 0 : episode.price}
-            purchaseSurface={episode.purchaseSurface}
+            sales={sales}
+            seriesId={series.id}
+            tenantId={tenantId}
             timeZone={timeZone}
           />
         </span>
@@ -205,6 +207,7 @@ export const EpisodeEndPanel = async ({
                 episode={previousEpisode}
                 locale={locale}
                 series={series}
+                tenantId={tenantId}
                 timeZone={timeZone}
               >
                 <EpisodeNeighborDirection>
@@ -220,6 +223,7 @@ export const EpisodeEndPanel = async ({
                 episode={nextEpisode}
                 locale={locale}
                 series={series}
+                tenantId={tenantId}
                 timeZone={timeZone}
               >
                 <EpisodeNeighborDirection>
@@ -235,6 +239,7 @@ export const EpisodeEndPanel = async ({
                 episode={freeEpisode}
                 locale={locale}
                 series={series}
+                tenantId={tenantId}
                 timeZone={timeZone}
               >
                 <EpisodeNeighborDirection>

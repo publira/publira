@@ -177,6 +177,7 @@ test.describe("web-storefront wait-for-free", () => {
     ).toBeVisible();
     await expect(ticketButton(page)).toHaveCount(0);
     // The reader's own end, apart from the viewing period a purchase gives.
+    await expect(page.getByText("Open with a ticket")).toBeVisible();
     await expect(page.getByText(/^Readable until /u)).toBeVisible();
 
     await page.goto(waitFreeUrl(`/series/${WAIT_FREE_SERIES.publicId}`));

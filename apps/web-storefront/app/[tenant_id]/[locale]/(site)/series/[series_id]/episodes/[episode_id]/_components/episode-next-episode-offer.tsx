@@ -2,7 +2,6 @@ import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
-import { EpisodePrice } from "#components/episode-price";
 import { EyeCatchFrame } from "#components/eye-catch-frame";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
@@ -12,6 +11,7 @@ import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 
 import { laterFreeEpisode } from "../_lib/next-free-episode";
+import { EpisodeNeighborPrice } from "./episode-neighbor-price";
 
 /**
  * The next episode, offered on the page after the last one as the reading
@@ -33,6 +33,7 @@ export const EpisodeNextEpisodeOffer = async ({
   nextFreeEpisode,
   sales,
   series,
+  tenantId,
   timeZone,
 }: {
   nextEpisode: EpisodeNeighborItem;
@@ -44,6 +45,7 @@ export const EpisodeNextEpisodeOffer = async ({
   /** Where the tenant can sell an episode right now. */
   sales: TenantSales;
   series: EpisodeSeriesSummary;
+  tenantId: string;
   /** The tenant's time zone, which the end of a campaign is written in. */
   timeZone: string;
 }) => {
@@ -63,7 +65,7 @@ export const EpisodeNextEpisodeOffer = async ({
         variants={series.eyeCatchImageVariants}
       />
       <span className="grid max-w-64 gap-1" id={factsId}>
-        <span className="flex justify-center gap-3 text-sm text-muted-foreground tabular-nums">
+        <span className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums">
           <span>
             <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
               <Message
@@ -72,13 +74,13 @@ export const EpisodeNextEpisodeOffer = async ({
               />
             </Suspense>
           </span>
-          <span>
-            <EpisodePrice
-              campaign={nextEpisode.campaign}
-              sales={sales}
+          <span className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+            <EpisodeNeighborPrice
+              episode={nextEpisode}
               locale={locale}
-              price={nextEpisode.isFree ? 0 : nextEpisode.price}
-              purchaseSurface={nextEpisode.purchaseSurface}
+              sales={sales}
+              seriesId={series.id}
+              tenantId={tenantId}
               timeZone={timeZone}
             />
           </span>

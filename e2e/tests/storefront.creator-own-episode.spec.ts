@@ -46,6 +46,11 @@ test.describe("web-storefront creator's own episode", () => {
 
     await expect(paidFirstPage(page)).toBeVisible();
     await expect(page.getByText(CREATOR_ACCESS)).toBeVisible();
+    await expect(
+      page
+        .locator("header", { has: page.getByRole("heading", { level: 1 }) })
+        .getByText(/^¥/u)
+    ).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Buy\b/u })).toHaveCount(0);
   });
 
@@ -67,7 +72,7 @@ test.describe("web-storefront creator's own episode", () => {
     await expect(row.getByText(/^¥/u)).toHaveCount(0);
   });
 
-  test("a reader holding a ticket is not told they are its author", async ({
+  test("a reader who bought the episode is not told they are its author", async ({
     page,
   }) => {
     await signInAsMember(
@@ -80,6 +85,7 @@ test.describe("web-storefront creator's own episode", () => {
     await expect(paidFirstPage(page)).toBeVisible();
     // The page says why the episode is open in one place, which streams in
     // apart from the viewer. Once it says how long, it has given its answer.
+    await expect(page.getByText("Purchased", { exact: true })).toBeVisible();
     await expect(page.getByText("Readable with no expiry")).toBeVisible();
     await expect(page.getByText(CREATOR_ACCESS)).toHaveCount(0);
   });
