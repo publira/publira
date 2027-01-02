@@ -289,13 +289,13 @@ func (s stubTenantQueries) GetEpisodeImagePublicAccessByIDForTenant(context.Cont
 	return s.public, s.publicErr
 }
 
-// GetEpisodePreviewImageByIDForTenant answers for the one page it holds and
-// for no other, which is what the real query does for a page past the opening
-// ones: that page is no row at all.
 func (stubTenantQueries) GetPreviewedEpisodeOpening(context.Context, dbmodels.GetPreviewedEpisodeOpeningParams) (dbmodels.GetPreviewedEpisodeOpeningRow, error) {
 	return dbmodels.GetPreviewedEpisodeOpeningRow{}, nil
 }
 
+// GetEpisodePreviewImageByIDForTenant answers for the one page it holds and
+// for no other, which is what the real query does for a page past the opening
+// ones: that page is no row at all.
 func (s stubTenantQueries) GetEpisodePreviewImageByIDForTenant(_ context.Context, arg dbmodels.GetEpisodePreviewImageByIDForTenantParams) (dbmodels.GetEpisodePreviewImageByIDForTenantRow, error) {
 	if s.previewErr != nil {
 		return dbmodels.GetEpisodePreviewImageByIDForTenantRow{}, s.previewErr

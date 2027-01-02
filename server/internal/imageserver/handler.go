@@ -426,7 +426,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
-		if !(publicAccess.IsPublished || opening.IsShown) || !(publicAccess.HasPublicAccess || opening.IsFree) {
+		if (!publicAccess.IsPublished && !opening.IsShown) || (!publicAccess.HasPublicAccess && !opening.IsFree) {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
@@ -631,7 +631,7 @@ func (h *Handler) grantedEpisodeImage(
 	if err != nil {
 		return nil, err
 	}
-	if !(access.IsPublished || opening.IsShown) || !(access.HasAccess || opening.IsFree) {
+	if (!access.IsPublished && !opening.IsShown) || (!access.HasAccess && !opening.IsFree) {
 		return nil, nil
 	}
 	// The token names the reader, so the rule is checked against the account it
