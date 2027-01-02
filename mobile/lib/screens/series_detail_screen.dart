@@ -303,9 +303,10 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// latest one's answer is shown.
   var _ticketReads = 0;
 
-  /// Whether nothing covers this screen. The ticket is read each time it comes
-  /// back on top rather than when [_openEpisode] returns: a link straight to an
-  /// episode puts this screen under the viewer without opening it from here.
+  /// Whether this screen is the one on show. The ticket is read each time it
+  /// comes back rather than when [_openEpisode] returns: a link straight to an
+  /// episode puts this screen under the viewer without opening it from here,
+  /// and another tab can hold the same series and use the ticket there.
   var _onTop = false;
 
   CatalogRepository? _catalog;
@@ -458,7 +459,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final readerId = AuthScope.of(context).session?.userPublicId ?? '';
-    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    final onTop =
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        AppTabScope.isActive(context);
     final uncovered = onTop && !_onTop;
     _onTop = onTop;
     final catalog = CatalogScope.of(context);

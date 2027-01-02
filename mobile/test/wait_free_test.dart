@@ -601,6 +601,22 @@ void main() {
       expect(ticketReady, findsNothing);
     });
 
+    testWidgets('says when the next ticket is ready after one is used on '
+        'another tab', (tester) async {
+      offerWaitFree();
+      await pumpSeries(tester, session: fakeSession);
+      await pumpUntilFound(tester, ticketReady);
+
+      await tester.tap(find.byKey(const ValueKey('tab-search')));
+      await pumpUntilGone(tester, ticketReady);
+      await waitFree.useTicket(paidInternalId);
+      await tester.tap(find.byKey(const ValueKey('tab-home')));
+      await pumpUntilFound(tester, ticketNext);
+
+      expect(ticketReady, findsNothing);
+      expect(waitFree.stateReads, hasLength(2));
+    });
+
     testWidgets('keeps the rule when the ticket cannot be checked', (
       tester,
     ) async {
