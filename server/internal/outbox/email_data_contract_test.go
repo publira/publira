@@ -132,11 +132,11 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	requests["staff_episode_review_returned with the longest comment"] = staffEpisodeReviewReturnedEmailRequest(delivery.mailTenant, notice, "https://admin.aoto.example.test/series/S/episodes/E")
 
 	for name, purchase := range emailDataContractPurchases(at) {
-		requests["purchase_receipt of "+name] = purchaseReceiptEmailRequest(delivery, purchase, "https://aoto.example.test/library")
-		requests["purchase_refund_notice of "+name] = purchaseRefundNoticeEmailRequest(delivery, purchase,
+		requests["purchase_receipt of "+name] = purchaseReceiptEmailRequest(delivery, purchase, emailDataContractEpisodes(purchase), "https://aoto.example.test/library")
+		requests["purchase_refund_notice of "+name] = purchaseRefundNoticeEmailRequest(delivery, purchase, emailDataContractEpisodes(purchase),
 			PurchaseRefundNoticePayload{RefundedAmount: 100, RefundedTotal: 100, Currency: purchase.Currency}, "https://aoto.example.test/library")
 	}
-	requests["purchase_refund_notice that closes the purchase"] = purchaseRefundNoticeEmailRequest(delivery, emailDataContractPurchases(at)["an episode"],
+	requests["purchase_refund_notice that closes the purchase"] = purchaseRefundNoticeEmailRequest(delivery, emailDataContractPurchases(at)["an episode"], nil,
 		PurchaseRefundNoticePayload{RefundedAmount: 200, RefundedTotal: 300, Currency: "JPY", Closed: true}, "https://aoto.example.test/library")
 
 	payment := dbmodels.GetSubscriptionPaymentMailForTenantRow{Amount: 980, Currency: "JPY", PeriodStart: at, PeriodEnd: at.AddDate(0, 1, 0), PlanName: "Monthly 📚"}
@@ -200,7 +200,7 @@ func emailDataContractPurchases(at time.Time) map[string]dbmodels.GetPurchaseRec
 	volume.InvoiceLegalName = sql.NullString{String: "Aoto Press LLC", Valid: true}
 	volume.InvoiceRegistrationNumber = sql.NullString{String: "T1234567890123", Valid: true}
 	bundle := base
-	bundle.SeriesBundleEpisodeCount = 12
+	bundle.SeriesBundleEpisodeCount = 2
 	bundle.IsTest = true
 	pack := base
 	pack.SeriesTitle = ""
@@ -217,6 +217,18 @@ func emailDataContractPurchases(at time.Time) map[string]dbmodels.GetPurchaseRec
 		"the rest of a series": bundle,
 		"a pack of coins":      pack,
 		"a tip":                tip,
+	}
+}
+
+// emailDataContractEpisodes is the episodes purchase covered, where it is of
+// the rest of a series.
+func emailDataContractEpisodes(purchase dbmodels.GetPurchaseReceiptForTenantRow) []dbmodels.ListPurchaseReceiptEpisodesForTenantRow {
+	if purchase.SeriesBundleEpisodeCount == 0 {
+		return nil
+	}
+	return []dbmodels.ListPurchaseReceiptEpisodesForTenantRow{
+		{OrderIndex: 2, Title: "Chapter 2\nThe Storm"},
+		{OrderIndex: 3, Title: "Chapter 3"},
 	}
 }
 

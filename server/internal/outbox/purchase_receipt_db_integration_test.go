@@ -428,3 +428,29 @@ func TestDBPurchaseReceiptEmailNamesTheCoinsAPackBought(t *testing.T) {
 		t.Errorf("data = %v, want the pack's coins, the en name, their expiry, and no series", data)
 	}
 }
+
+// A purchase of the rest of a series names every episode it covered, and not
+// the one the reader had already.
+func TestDBPurchaseReceiptEmailNamesTheEpisodesOfTheRestOfASeries(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newPurchaseReceiptEnv(t, ctx)
+	purchase := env.seriesBundlePurchase(t, ctx, "cs_receipt_bundle")
+
+	mailer := &recordingMailer{}
+	renderer := &recordingRenderer{}
+	if err := env.handler(mailer, renderer)(ctx, env.event(t, purchase.ID)); err != nil {
+		t.Fatalf("purchase receipt handler: %v", err)
+	}
+	if len(mailer.sent) != 1 {
+		t.Fatalf("sent %d mails, want 1", len(mailer.sent))
+	}
+	text := mailer.sent[0].email.Text
+	assertNamesTheBundle(t, text, renderer.requests[0].Data)
+	if strings.Contains(text, "The First Night") {
+		t.Errorf("the mail names an episode the purchase did not cover:\n%s", text)
+	}
+}

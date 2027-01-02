@@ -1,6 +1,7 @@
 package outbox
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -146,15 +147,44 @@ func (c *emailComposer) fromPlatformConsole() {
 // and a header holds one, so each break and the spaces around it become one
 // space; the lines of the mail keep the title as it was written.
 func (c *emailComposer) setSubject(key string, values map[string]any) {
-	lines := strings.FieldsFunc(c.message(key, values), func(r rune) bool { return r == '\r' || r == '\n' })
+	c.subject = onOneLine(c.message(key, values))
+}
+
+// onOneLine is text with each line break and the spaces around it made one
+// space.
+func onOneLine(text string) string {
+	lines := strings.FieldsFunc(text, func(r rune) bool { return r == '\r' || r == '\n' })
 	for i, line := range lines {
 		lines[i] = strings.TrimSpace(line)
 	}
-	c.subject = strings.Join(lines, " ")
+	return strings.Join(lines, " ")
 }
 
 func (c *emailComposer) line(key string, values map[string]any) {
 	c.lines = append(c.lines, c.message(key, values))
+}
+
+// seriesBundle says how many episodes a purchase of the rest of a series
+// covered, under countKey, and names each on a line of its own below it, under
+// episodeKey. The list is one block of the mail, and a title written over
+// several lines takes one of it, so that a line is an episode.
+func (c *emailComposer) seriesBundle(countKey, episodeKey string, count int64) {
+	lines := []string{c.message(countKey, map[string]any{"count": int(count)})}
+	episodes, ok := c.data["series_bundle_episodes"].([]any)
+	if !ok {
+		c.fail(errors.New("series_bundle_episodes is missing or is not a list"))
+	}
+	for _, item := range episodes {
+		episode, _ := item.(map[string]any)
+		number, hasNumber := episode["number"].(int64)
+		title, hasTitle := episode["title"].(string)
+		if !hasNumber || !hasTitle {
+			c.fail(errors.New("series_bundle_episodes holds an episode with no number or title"))
+			return
+		}
+		lines = append(lines, onOneLine(c.message(episodeKey, map[string]any{"number": int(number), "episode_title": title})))
+	}
+	c.lines = append(c.lines, strings.Join(lines, "\n"))
 }
 
 // text is a line nobody here worded: a reader's own message, quoted to the
@@ -236,11 +266,12 @@ func formatBasisPoints(bps int64) string {
 // which the documented setup asks an operator to make, says it charged nothing,
 // so its "price paid" is not read as money taken. A purchase of a volume names
 // the volume where a purchase of an episode names the episode, and a purchase
-// of the rest of a series how many episodes it bought. A purchase of a pack of
-// coins names no series, since it is of none: it says how many of the tenant's
-// coins it bought, under the tenant's word for them, and until when they can
-// be spent, which a prepaid instrument has to state. A tip to the Authors of an
-// episode is worded as a tip throughout, since the reader bought nothing.
+// of the rest of a series how many episodes it bought and which. A purchase of
+// a pack of coins names no series, since it is of none: it says how many of the
+// tenant's coins it bought, under the tenant's word for them, and until when
+// they can be spent, which a prepaid instrument has to state. A tip to the
+// Authors of an episode is worded as a tip throughout, since the reader bought
+// nothing.
 func purchaseReceiptCopy(c *emailComposer) {
 	brand := c.value("tenant_name")
 	libraryURL := c.value("library_url")
@@ -273,7 +304,7 @@ func purchaseReceiptCopy(c *emailComposer) {
 	case c.value("volume_title") != "":
 		c.line("email.purchase_receipt.volume", map[string]any{"volume_title": c.value("volume_title")})
 	case count > 0:
-		c.line("email.purchase_receipt.series_bundle", map[string]any{"count": int(count)})
+		c.seriesBundle("email.purchase_receipt.series_bundle", "email.purchase_receipt.series_bundle_episode", count)
 	default:
 		c.line("email.purchase_receipt.episode", map[string]any{"episode_title": c.value("episode_title")})
 	}
@@ -440,7 +471,7 @@ func purchaseRefundNoticeCopy(c *emailComposer) {
 	case c.value("volume_title") != "":
 		c.line("email.purchase_refund_notice.volume", map[string]any{"volume_title": c.value("volume_title")})
 	case count > 0:
-		c.line("email.purchase_refund_notice.series_bundle", map[string]any{"count": int(count)})
+		c.seriesBundle("email.purchase_refund_notice.series_bundle", "email.purchase_refund_notice.series_bundle_episode", count)
 	default:
 		c.line("email.purchase_refund_notice.episode", map[string]any{"episode_title": c.value("episode_title")})
 	}

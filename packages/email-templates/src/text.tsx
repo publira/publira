@@ -34,6 +34,16 @@ const detailStyle: CSSProperties = {
   wordBreak: "break-all",
 };
 
+const detailListStyle: CSSProperties = {
+  color: emailColors.foreground,
+  fontSize: "14px",
+  lineHeight: "22px",
+  listStyleType: "none",
+  margin: "4px 0 0",
+  padding: "0 0 0 16px",
+  wordBreak: "break-word",
+};
+
 const metaStyle: CSSProperties = {
   color: emailColors.muted,
   fontSize: "13px",
@@ -96,6 +106,11 @@ export const EmailBody = ({ children }: EmailTextProps): JSX.Element => (
 /** One labelled value, such as an email address the mail talks about. */
 export const EmailDetail = ({ children }: EmailTextProps): JSX.Element => (
   <Text style={detailStyle}>{children}</Text>
+);
+
+/** The things an `EmailDetail` above it counts, one `<li>` each. */
+export const EmailDetailList = ({ children }: EmailTextProps): JSX.Element => (
+  <ul style={detailListStyle}>{children}</ul>
 );
 
 /** A closing remark: an expiry, or what to do about an unexpected mail. */

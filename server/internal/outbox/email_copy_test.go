@@ -722,7 +722,11 @@ var emailCopyCases = []emailCopyCase{
 				"series_title":                "The Lighthouse Keeper",
 				"tenant_name":                 "Aoto Press",
 				"volume_title":                "",
-				"series_bundle_episode_count": int64(12),
+				"series_bundle_episode_count": int64(2),
+				"series_bundle_episodes": []any{
+					map[string]any{"number": int64(2), "title": "The Storm"},
+					map[string]any{"number": int64(3), "title": "The Lamp\nGoes Out"},
+				},
 				"coin_pack_coins":             int64(0),
 				"coin_pack_bonus_coins":       int64(0),
 				"coin_name":                   "",
@@ -775,7 +779,11 @@ var emailCopyCases = []emailCopyCase{
 			Template: "purchase_refund_notice",
 			Data: refundNoticeData(map[string]any{
 				"episode_title":               "",
-				"series_bundle_episode_count": int64(12),
+				"series_bundle_episode_count": int64(2),
+				"series_bundle_episodes": []any{
+					map[string]any{"number": int64(2), "title": "The Storm"},
+					map[string]any{"number": int64(3), "title": "The Lamp\nGoes Out"},
+				},
 			}),
 		},
 	},
@@ -1075,6 +1083,8 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 		episodeTitle string
 		volumeTitle  string
 		bundleCount  int64
+		// bundleEpisodes is the episodes of the rest of a series.
+		bundleEpisodes []any
 		// coins, bonusCoins, coinName, and coinsExpireAt describe a pack.
 		coins         int64
 		bonusCoins    int64
@@ -1229,10 +1239,15 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 			locale:      "en",
 			amount:      2700,
 			currency:    "JPY",
-			bundleCount: 12,
+			bundleCount: 2,
+			bundleEpisodes: []any{
+				map[string]any{"number": int64(2), "title": "The Storm"},
+				map[string]any{"number": int64(3), "title": "The Lamp\nGoes Out"},
+			},
 			wantText: "Aoto Press\n\nThank you for your purchase\n\n" +
 				"Here is the receipt for your purchase on Aoto Press.\n\n" +
-				"Series: The Lighthouse Keeper\n\nRemaining episodes: 12 episodes\n\n" +
+				"Series: The Lighthouse Keeper\n\nRemaining episodes: 2 episodes\n" +
+				"Episode 2: The Storm\nEpisode 3: The Lamp Goes Out\n\n" +
 				"Price paid: ¥2,700 (JPY)\n\n" +
 				"Purchased: Jan 15, 2030, 9:00 PM\n\n" +
 				"Open your purchases https://reader.example.test/my/library\n\n" +
@@ -1244,10 +1259,15 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 			locale:      "ja",
 			amount:      2700,
 			currency:    "JPY",
-			bundleCount: 12,
+			bundleCount: 2,
+			bundleEpisodes: []any{
+				map[string]any{"number": int64(2), "title": "The Storm"},
+				map[string]any{"number": int64(3), "title": "The Lamp\nGoes Out"},
+			},
 			wantText: "Aoto Press\n\nご購入ありがとうございます\n\n" +
 				"Aoto Pressでのご購入内容をお知らせします。\n\n" +
-				"シリーズ「The Lighthouse Keeper」\n\n残りのエピソード12話\n\n" +
+				"シリーズ「The Lighthouse Keeper」\n\n残りのエピソード2話\n" +
+				"第2話「The Storm」\n第3話「The Lamp Goes Out」\n\n" +
 				"購入価格は￥2,700 (JPY) です。\n\n" +
 				"購入日時は2030/01/15 21:00です。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
@@ -1309,6 +1329,7 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 					"tenant_name":                 "Aoto Press",
 					"volume_title":                testCase.volumeTitle,
 					"series_bundle_episode_count": testCase.bundleCount,
+					"series_bundle_episodes":      testCase.bundleEpisodes,
 					"coin_pack_coins":             testCase.coins,
 					"coin_pack_bonus_coins":       testCase.bonusCoins,
 					"coin_name":                   testCase.coinName,
@@ -1425,11 +1446,16 @@ func TestEmailCopyWritesAPurchaseRefundNotice(t *testing.T) {
 				"refunded_total":              int64(2700),
 				"price":                       int64(2700),
 				"episode_title":               "",
-				"series_bundle_episode_count": int64(12),
+				"series_bundle_episode_count": int64(2),
+				"series_bundle_episodes": []any{
+					map[string]any{"number": int64(2), "title": "The Storm"},
+					map[string]any{"number": int64(3), "title": "The Lamp\nGoes Out"},
+				},
 			},
 			wantText: "Aoto Press\n\nYour payment was refunded\n\n" +
 				"Aoto Press has refunded a payment you made.\n\n" +
-				"Series: The Lighthouse Keeper\n\nRemaining episodes: 12 episodes\n\n" +
+				"Series: The Lighthouse Keeper\n\nRemaining episodes: 2 episodes\n" +
+				"Episode 2: The Storm\nEpisode 3: The Lamp Goes Out\n\n" +
 				"Amount refunded: ¥2,700 (JPY)\n\n" +
 				"The purchase is refunded in full, so the episodes it opened are closed to you. You can buy them again on the site.\n\n" +
 				links,

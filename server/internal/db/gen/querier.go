@@ -3722,6 +3722,12 @@ type Querier interface {
 	// and ListPurchasesForTenantByIDs reads what the page shows. Cursor rules:
 	// proto/README.md.
 	ListPurchaseIDsForTenantDesc(ctx context.Context, arg ListPurchaseIDsForTenantDescParams) ([]ListPurchaseIDsForTenantDescRow, error)
+	// The episodes a purchase of the rest of a series covered, in the order the
+	// series listed them at the sale, for the mails GetPurchaseReceiptForTenant is
+	// read for. Publication is not checked: the mail names what the reader paid
+	// for, an episode taken down since included. No row is a purchase of anything
+	// else.
+	ListPurchaseReceiptEpisodesForTenant(ctx context.Context, arg ListPurchaseReceiptEpisodesForTenantParams) ([]ListPurchaseReceiptEpisodesForTenantRow, error)
 	// Every purchase, oldest first, with what ListMyPurchasesDesc answers for a
 	// row: an episode, a volume, the rest of a series, or a pack of coins. Unlike
 	// the library, no surface leaves a purchase out.

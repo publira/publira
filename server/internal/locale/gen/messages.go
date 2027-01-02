@@ -929,6 +929,13 @@ var Messages = map[string]map[string]string{
 		"zh-Hans": "剩余章节：{$count :integer}章",
 		"zh-Hant": "剩餘章節：{$count :integer}章",
 	},
+	"email.purchase_receipt.series_bundle_episode": {
+		"ja":      "第{$number :integer}話「{$episode_title}」",
+		"en":      "Episode {$number :integer}: {$episode_title}",
+		"ko":      "{$number :integer}화: {$episode_title}",
+		"zh-Hans": "第{$number :integer}章：{$episode_title}",
+		"zh-Hant": "第{$number :integer}章：{$episode_title}",
+	},
 	"email.purchase_receipt.subject": {
 		"ja":      "{$tenant_name}購入完了",
 		"en":      "{$tenant_name} purchase receipt",
@@ -1103,6 +1110,13 @@ var Messages = map[string]map[string]string{
 		"ko":      "남은 에피소드: {$count :integer}화",
 		"zh-Hans": "剩余章节：{$count :integer}章",
 		"zh-Hant": "剩餘章節：{$count :integer}章",
+	},
+	"email.purchase_refund_notice.series_bundle_episode": {
+		"ja":      "第{$number :integer}話「{$episode_title}」",
+		"en":      "Episode {$number :integer}: {$episode_title}",
+		"ko":      "{$number :integer}화: {$episode_title}",
+		"zh-Hans": "第{$number :integer}章：{$episode_title}",
+		"zh-Hant": "第{$number :integer}章：{$episode_title}",
 	},
 	"email.purchase_refund_notice.subject": {
 		"ja":      "{$tenant_name}返金のお知らせ",

@@ -320,6 +320,27 @@ LEFT JOIN tenant_config tc
 WHERE p.tenant_id = sqlc.arg('tenant_id')::uuid
     AND p.id = sqlc.arg('id')::uuid;
 
+-- name: ListPurchaseReceiptEpisodesForTenant :many
+-- The episodes a purchase of the rest of a series covered, in the order the
+-- series listed them at the sale, for the mails GetPurchaseReceiptForTenant is
+-- read for. Publication is not checked: the mail names what the reader paid
+-- for, an episode taken down since included. No row is a purchase of anything
+-- else.
+SELECT
+    e.order_index,
+    COALESCE(et.title, '')::text AS title
+FROM purchases p
+JOIN series_bundle_episodes sbe
+    ON sbe.tenant_id = p.tenant_id
+    AND sbe.series_bundle_id = p.series_bundle_id
+JOIN episodes e
+    ON e.tenant_id = sbe.tenant_id
+    AND e.id = sbe.episode_id
+LEFT JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et ON TRUE
+WHERE p.tenant_id = sqlc.arg('tenant_id')::uuid
+    AND p.id = sqlc.arg('id')::uuid
+ORDER BY sbe."position";
+
 -- The console's purchase list is (purchased_at, id) DESC. A forward page reads
 -- ListPurchaseIDsForTenantDesc and a backward one ListPurchaseIDsForTenantAsc,
 -- both over idx_purchases_tenant_purchased_at_id_sales_tax, or over
