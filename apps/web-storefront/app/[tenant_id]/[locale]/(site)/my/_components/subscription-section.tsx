@@ -158,12 +158,14 @@ const StoreBilling = ({ store }: { store: SubscriptionItem["store"] }) => {
  * the billing portal.
  */
 const ManageSubscription = ({
-  store,
+  subscription,
   tenantId,
 }: {
-  store: SubscriptionItem["store"];
+  subscription: SubscriptionItem;
   tenantId: string;
 }) => {
+  const { store } = subscription;
+
   if (store === "app_store") {
     return (
       <Suspense fallback={<SkeletonButton className="w-48" />}>
@@ -194,8 +196,14 @@ const ManageSubscription = ({
     );
   }
 
+  const cancelable =
+    holdsSubscription(subscription) && !subscription.cancelAtPeriodEnd;
+
   return (
-    <form action={openBillingPortalAction}>
+    <form
+      action={openBillingPortalAction}
+      className="flex flex-wrap items-center gap-3"
+    >
       <LocaleField />
       <input name="tenantId" type="hidden" value={tenantId} />
       {/* Changing a card or reading an invoice is occasional, so the
@@ -205,6 +213,13 @@ const ManageSubscription = ({
           <Message message="storefront.my.manage_billing" />
         </Button>
       </Suspense>
+      {cancelable ? (
+        <p className="text-sm text-muted-foreground">
+          <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+            <Message message="storefront.my.manage_billing_cancels" />
+          </Suspense>
+        </p>
+      ) : null}
     </form>
   );
 };
@@ -299,7 +314,7 @@ export const SubscriptionSection = async () => {
           <StoreBilling store={subscription.store} />
         </div>
         <div className="flex flex-wrap gap-3">
-          <ManageSubscription store={subscription.store} tenantId={tenantId} />
+          <ManageSubscription subscription={subscription} tenantId={tenantId} />
           {over ? <SeePlansLink /> : null}
         </div>
       </div>

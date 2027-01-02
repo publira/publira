@@ -176,6 +176,31 @@ const HeldPlan = ({
 };
 
 /**
+ * What a reader agrees to by subscribing. How a cancellation takes effect, at
+ * once or at the end of the period, is the tenant's setting in Stripe's
+ * customer portal, which this site cannot read, so the copy leaves it out.
+ */
+const SubscriptionTerms = () => (
+  <ul className="grid list-disc gap-1 pl-5 text-sm">
+    <li>
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.plans.terms_renewal" />
+      </Suspense>
+    </li>
+    <li>
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.plans.terms_cancel" />
+      </Suspense>
+    </li>
+    <li>
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.plans.terms_purchases" />
+      </Suspense>
+    </li>
+  </ul>
+);
+
+/**
  * The plans with the one control each offers this reader: a subscribe button,
  * the way to sign in first, or nothing while they already hold a plan or the
  * site cannot sell one.
@@ -257,6 +282,7 @@ export const PlanList = async () => {
           </Suspense>
         </p>
       ) : null}
+      {sells && !held ? <SubscriptionTerms /> : null}
       {sells ? null : (
         <p className="text-sm text-muted-foreground">
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>

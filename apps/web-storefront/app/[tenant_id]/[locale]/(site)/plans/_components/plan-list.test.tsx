@@ -16,10 +16,12 @@ const {
   mockGetMySubscription,
   mockGetTenantSiteInfo,
   mockListSubscriptionPlans,
+  mockResolveAccessToken,
 } = vi.hoisted(() => ({
   mockGetMySubscription: vi.fn(),
   mockGetTenantSiteInfo: vi.fn(),
   mockListSubscriptionPlans: vi.fn(),
+  mockResolveAccessToken: vi.fn(),
 }));
 
 vi.mock("#lib/tenant-id", () => ({
@@ -31,7 +33,7 @@ vi.mock("#lib/locale", () => ({
 }));
 
 vi.mock("#lib/session", () => ({
-  resolveAccessToken: () => Promise.resolve("session-token"),
+  resolveAccessToken: mockResolveAccessToken,
 }));
 
 vi.mock("#lib/subscriptions", async () => {
@@ -105,6 +107,7 @@ beforeEach(() => {
     invoice: { taxRateBps: null },
     paymentProviders: [],
   });
+  mockResolveAccessToken.mockResolvedValue("session-token");
   mockGetMySubscription.mockReset();
   mockListSubscriptionPlans.mockReset();
   mockListSubscriptionPlans.mockResolvedValue({
@@ -135,7 +138,53 @@ const subscribe = () => screen.queryByRole("button", { name: "Subscribe" });
 const signInToSubscribe = () =>
   screen.queryByRole("link", { name: "Sign in to subscribe" });
 
+const terms = () =>
+  [
+    "A plan renews automatically, and you are charged every period until you cancel it.",
+    "To cancel or to change your payment method, choose Manage billing on My Page.",
+    "Episodes you bought apart from a plan are not affected when the plan ends.",
+  ].map((copy) => screen.queryByText(copy));
+
+const expectTermsBefore = (control: HTMLElement | null) => {
+  for (const term of terms()) {
+    expect(control && term?.compareDocumentPosition(control)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  }
+};
+
 describe("PlanList", () => {
+  it("tells a guest how a plan renews and is canceled before the way to sign in", async () => {
+    mockResolveAccessToken.mockResolvedValue(null);
+
+    await renderList();
+
+    expectTermsBefore(signInToSubscribe());
+    expect(mockGetMySubscription).not.toHaveBeenCalled();
+  });
+
+  it("tells a signed-in reader how a plan renews and is canceled before Subscribe", async () => {
+    mockGetMySubscription.mockResolvedValue({ ok: true, subscription: null });
+
+    await renderList();
+
+    expectTermsBefore(subscribe());
+  });
+
+  it.each([null, "app_store", "google_play"] as const)(
+    "leaves the terms of subscribing out for a reader who holds a plan (store: %s)",
+    async (store) => {
+      mockGetMySubscription.mockResolvedValue({
+        ok: true,
+        subscription: held(store),
+      });
+
+      await renderList();
+
+      expect(terms()).toEqual([null, null, null]);
+    }
+  );
+
   it("names the store when the reader already holds its plan", async () => {
     mockGetMySubscription.mockResolvedValue({
       ok: true,
@@ -219,6 +268,7 @@ describe("PlanList", () => {
     expect(
       screen.getByText("This site cannot take subscriptions at the moment.")
     ).toBeTruthy();
+    expect(terms()).toEqual([null, null, null]);
   });
 
   it("says a plan's price includes tax while the tenant states a rate", async () => {
