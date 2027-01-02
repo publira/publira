@@ -153,7 +153,7 @@ The site shows two pages side by side only in a viewer at least 768 pixels wide 
 
 **Preview**, at the bottom of the episode's edit screen, shows the episode's pages in the viewer the site uses: in their saved order, turned in the episode's reading direction, and paired into spreads from the page its layout starts them at. A draft or a scheduled episode previews the same way as a published one, so the pages can be checked before readers see them.
 
-Turn the pages as a reader does on the site: with the arrow keys, by clicking near either edge of the viewer, or by clicking the middle of it to show **Previous page**, **Next page**, and the reading progress slider under the pages. The preview follows the same rule for spreads as the site, so a wide enough window shows two pages side by side.
+Turn the pages as a reader does on the site: with the arrow keys, by clicking near either edge of the viewer, or by clicking the middle of it to show **Previous page**, **Next page**, and the reading progress slider under the pages. From the keyboard, press Tab until the viewer has focus: the same controls show, and stay on screen until focus leaves the viewer. The preview follows the same rule for spreads as the site, so a wide enough window shows two pages side by side.
 
 ![The Preview section of an episode: the first page alone on the viewer, as the episode's spreads start from the second.](./episodes-preview.png)
 

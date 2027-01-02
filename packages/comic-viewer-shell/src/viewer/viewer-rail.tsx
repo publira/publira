@@ -14,6 +14,7 @@ import { memo, useCallback, useMemo, useSyncExternalStore } from "react";
 import type { JSX, ReactNode } from "react";
 
 import { PageStateContext, usePageLoad, usePageStore } from "./page-context";
+import { RailKeyboardFocus } from "./viewer-keyboard";
 
 /**
  * One page of the rail, which keeps the page loaded while it is mounted. The memo
@@ -127,10 +128,10 @@ export const ViewerRail = ({
   );
 
   return (
-    <div className="contents" ref={describeRegion}>
+    <RailKeyboardFocus ref={describeRegion}>
       <Viewport
         aria-label={ariaLabel}
-        className="group relative flex size-full min-h-0 min-w-0 flex-1 touch-pan-y items-stretch overflow-hidden data-[pannable]:cursor-grab data-[pannable]:touch-none data-[panning]:cursor-grabbing"
+        className="group peer relative flex size-full min-h-0 min-w-0 flex-1 touch-pan-y items-stretch overflow-hidden outline-none data-[pannable]:cursor-grab data-[pannable]:touch-none data-[panning]:cursor-grabbing"
         doublePageThreshold={Math.max(DOUBLE_PAGE_THRESHOLD, boxHeight)}
         gestures={gestures}
         renderPage={renderPage}
@@ -145,6 +146,6 @@ export const ViewerRail = ({
           </ViewportPageSet>
         </ViewportTrack>
       </Viewport>
-    </div>
+    </RailKeyboardFocus>
   );
 };

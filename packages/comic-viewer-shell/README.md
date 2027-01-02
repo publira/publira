@@ -11,11 +11,11 @@ The parts are the `Viewer` namespace of `@publira/comic-viewer-shell/viewer`, im
 From `@publira/comic-viewer-shell/viewer`:
 
 - The root: `Viewer.Root`, which takes the pages, the resolved reading direction and spread start, and the page to open on, and loads the pages the rail holds: each in the narrowest rendition of its `srcset` that covers it on screen, and a wider one once it is drawn larger or a pinch that zooms it has ended, with the `Accept` header image-server resizes by. It asks for each page with `aes=1`, decrypts one delivered encrypted by the algorithm the response names, `aes-256-ctr-v1` or `xor-hmac-sha256-v1`, and fetches a page whose URL was renewed at the width being loaded
-- The rail: `Viewer.Rail`, holding the page template, which takes as `boxHeight` the height `useBoxHeight` measures, so that a box taller than it is wide shows one page at a time, passes `gestures` on to the library's `Viewport`, and sets `aria-describedby` on the region the pages are read in
+- The rail: `Viewer.Rail`, holding the page template, which takes as `boxHeight` the height `useBoxHeight` measures, so that a box taller than it is wide shows one page at a time, passes `gestures` on to the library's `Viewport`, and sets `aria-describedby` on the region the pages are read in. Keyboard focus in it shows the toolbar and the page-turn buttons until it leaves the viewer
 - The page template: `Viewer.Page`, one image named by the page's title, whose `data-page-status` is `loading`, `loaded`, or `error`, with `Viewer.PageLoading` and `Viewer.PageError` (`Viewer.PageErrorMessage`, `Viewer.PageRetryButton`) inside it
 - An episode with no pages: `Viewer.Empty`
 - The toolbar: `Viewer.Toolbar`, `Viewer.Progress` with `Viewer.ProgressSlider` and `Viewer.PageStatus`, and `Viewer.ToolbarActions` for the app's own controls
-- The page-turn buttons: `Viewer.PageNavigation`, `Viewer.PreviousPageButton`, `Viewer.NextPageButton`, and the chevrons they draw, `Viewer.BackwardIcon` and `Viewer.ForwardIcon`, for a control an app puts in their place
+- The page-turn buttons: `Viewer.PageNavigation`, `Viewer.PreviousPageButton`, `Viewer.NextPageButton`, and the chevrons they draw, `Viewer.BackwardIcon` and `Viewer.ForwardIcon`, for a control an app puts in their place. ← and → turn the pages from a button or a link here and in the toolbar
 
 From `@publira/comic-viewer-shell/page-thumbnail`:
 

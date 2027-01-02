@@ -12,9 +12,10 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as Viewer from ".";
 import { describeVisiblePages } from "../page-status";
@@ -538,6 +539,232 @@ describe("Viewer.Toolbar", () => {
     rerender(<Shell actions={<button type="button">Full screen</button>} />);
 
     expect(toolbar()?.textContent).toBe("Full screen");
+  });
+});
+
+const region = () => screen.getByRole("region", { name: "Episode pages" });
+
+/** Whether the page region is marked for its focus ring. */
+const isRingDrawn = () =>
+  region().closest("[data-keyboard-focus]") !== null &&
+  document.activeElement === region();
+
+const queryNextPageButton = () =>
+  screen.queryByRole("button", { name: "Next page" });
+
+/** Longer than the controls stay once nothing keeps them. */
+const waitOutCountdown = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+
+/** Focuses the region as a press of the pointer on a page does. */
+const clickPage = () => {
+  // jsdom takes any focus for one a key brought.
+  vi.spyOn(Element.prototype, "matches").mockReturnValue(false);
+  fireEvent.pointerDown(region());
+  act(() => region().focus());
+  vi.mocked(Element.prototype.matches).mockRestore();
+
+  vi.spyOn(region(), "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 1000, 500)
+  );
+  fireEvent.click(region(), { clientX: 500 });
+};
+
+/** The page-turn control an app swaps for a link at the last page. */
+const NextControl = () => {
+  const { currentIndex } = useViewerContext();
+
+  return currentIndex >= 2 ? (
+    <a href="https://example.test/next">Next episode</a>
+  ) : (
+    <Viewer.NextPageButton aria-label="Next page" />
+  );
+};
+
+describe("Keyboard focus in the viewer", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", pendingFetch());
+  });
+
+  it("shows the controls on the page region and keeps them until it leaves the viewer", async () => {
+    render(
+      <>
+        <Shell />
+        <button type="button">After</button>
+      </>
+    );
+    expect(queryNextPageButton()).toBeNull();
+
+    act(() => region().focus());
+    expect(isRingDrawn()).toBe(true);
+    await waitOutCountdown();
+    expect(queryNextPageButton()).not.toBeNull();
+
+    act(() => screen.getByRole("slider", { name: "Reading progress" }).focus());
+    await waitOutCountdown();
+    expect(queryNextPageButton()).not.toBeNull();
+
+    act(() => screen.getByRole("button", { name: "After" }).focus());
+    await waitOutCountdown();
+    expect(queryNextPageButton()).toBeNull();
+  });
+
+  it("draws no ring for a click, and leaves the controls it shows to hide on their own", async () => {
+    render(<Shell />);
+
+    clickPage();
+    expect(queryNextPageButton()).not.toBeNull();
+
+    fireEvent.keyDown(region(), { key: "ArrowLeft" });
+    await waitOutCountdown();
+    expect(queryNextPageButton()).toBeNull();
+    expect(isRingDrawn()).toBe(false);
+  });
+
+  it("keeps the controls Enter shows after a click", async () => {
+    render(<Shell />);
+
+    clickPage();
+    await waitOutCountdown();
+    pressViewer();
+    await waitOutCountdown();
+
+    expect(queryNextPageButton()).not.toBeNull();
+    expect(isRingDrawn()).toBe(true);
+  });
+
+  it("hides the controls on Enter, and shows them as Tab leaves the page region for them", () => {
+    render(<Shell />);
+    act(() => region().focus());
+
+    pressViewer();
+    expect(queryNextPageButton()).toBeNull();
+
+    fireEvent.keyDown(region(), { key: "Tab", shiftKey: true });
+    expect(queryNextPageButton()).toBeNull();
+
+    fireEvent.keyDown(region(), { key: "Tab" });
+    expect(queryNextPageButton()).not.toBeNull();
+  });
+
+  it("starts the countdown again once the pointer is pressed on a page", async () => {
+    render(<Shell />);
+    act(() => region().focus());
+
+    fireEvent.pointerDown(region());
+    await waitOutCountdown();
+
+    expect(queryNextPageButton()).toBeNull();
+  });
+
+  it.each([
+    { back: "ArrowRight", on: "ArrowLeft", readingDirection: "rtl" },
+    { back: "ArrowLeft", on: "ArrowRight", readingDirection: "ltr" },
+  ] as const)(
+    "turns the pages of a $readingDirection episode with the arrow keys from a button",
+    ({ back, on, readingDirection }) => {
+      render(
+        <Shell
+          actions={<button type="button">Full screen</button>}
+          readingDirection={readingDirection}
+          spreadStartIndex={0}
+        >
+          <LayoutProbe />
+        </Shell>
+      );
+      act(() => region().focus());
+
+      for (const name of ["Full screen", "Next page"]) {
+        const button = screen.getByRole("button", { name });
+
+        fireEvent.keyDown(button, { altKey: true, key: on });
+        expect(screen.getByText(`${readingDirection}:0:0`)).toBeDefined();
+
+        fireEvent.keyDown(button, { key: on });
+        expect(screen.getByText(`${readingDirection}:0:2`)).toBeDefined();
+
+        fireEvent.keyDown(button, { key: back });
+        expect(screen.getByText(`${readingDirection}:0:0`)).toBeDefined();
+      }
+    }
+  );
+
+  it("leaves the arrow keys on the slider to it", () => {
+    render(
+      <Shell spreadStartIndex={0}>
+        <LayoutProbe />
+      </Shell>
+    );
+    act(() => region().focus());
+
+    const isLeftToBrowser = fireEvent.keyDown(
+      screen.getByRole("slider", { name: "Reading progress" }),
+      { key: "ArrowLeft" }
+    );
+
+    expect(isLeftToBrowser).toBe(true);
+    expect(screen.getByText("rtl:0:0")).toBeDefined();
+  });
+
+  it("moves to the page region from a button the last page disables", () => {
+    render(<Shell spreadStartIndex={0} />);
+    act(() => region().focus());
+
+    const button = screen.getByRole("button", { name: "Next page" });
+    act(() => button.focus());
+    fireEvent.click(button);
+
+    expect(document.activeElement).toBe(region());
+  });
+
+  it("moves to the page region from a button the last page replaces, and lets the controls hide after it leaves", async () => {
+    render(
+      <>
+        <Viewer.Root pages={pages} readingDirection="rtl" spreadStartIndex={0}>
+          <Viewer.Rail aria-label="Episode pages" boxHeight={0}>
+            <Viewer.Page />
+          </Viewer.Rail>
+          <Viewer.PageNavigation aria-label="Page navigation">
+            <NextControl />
+          </Viewer.PageNavigation>
+        </Viewer.Root>
+        <button type="button">After</button>
+      </>
+    );
+    act(() => region().focus());
+
+    const button = screen.getByRole("button", { name: "Next page" });
+    act(() => button.focus());
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(region());
+    expect(screen.getByRole("link", { name: "Next episode" })).toBeDefined();
+
+    act(() => screen.getByRole("button", { name: "After" }).focus());
+    await waitOutCountdown();
+    expect(screen.queryByRole("link", { name: "Next episode" })).toBeNull();
+  });
+
+  it("moves to the page region from the reload control, which leaves with the error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() =>
+        Promise.resolve(new Response(null, { status: 503 }))
+      )
+    );
+    render(<Shell />);
+    await waitOutCountdown();
+
+    const button = within(
+      pageImage("Page 1").parentElement ?? region()
+    ).getByRole("button", { name: "Reload" });
+
+    act(() => button.focus());
+    fireEvent.click(button);
+
+    expect(document.activeElement).toBe(region());
   });
 });
 

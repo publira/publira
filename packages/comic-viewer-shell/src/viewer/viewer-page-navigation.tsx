@@ -11,6 +11,8 @@ import { buttonVariants } from "@publira/ui-components/button";
 import { cn } from "@publira/utils";
 import type { JSX, ReactNode } from "react";
 
+import { ControlsKeyboard } from "./viewer-keyboard";
+
 /**
  * The page-turn pair, drawn and hidden with the controls a tap reveals.
  * `children` are {@link ViewerPreviousPageButton} and
@@ -27,7 +29,7 @@ export const ViewerPageNavigation = ({
     aria-label={ariaLabel}
     className="pointer-events-none absolute inset-0 z-10 transition duration-state ease-state aria-hidden:translate-y-2 aria-hidden:opacity-0"
   >
-    {children}
+    <ControlsKeyboard>{children}</ControlsKeyboard>
   </PageNavigation>
 );
 
