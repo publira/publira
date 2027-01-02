@@ -8,6 +8,7 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/tip_creators_button.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/viewer/episode_end_access.dart';
 import 'package:publira/viewer/episode_end_related_series.dart';
 import 'package:publira/viewer/episode_reaction_control.dart';
 import 'package:publira/viewer/episode_reader.dart';
@@ -85,31 +86,6 @@ class EpisodeEndPanel extends StatelessWidget {
       final free? when free.id != next?.id => free,
       _ => null,
     };
-    // A purchase, the reader's own credit, and a plan open the body alike, so
-    // the author and the subscriber are told which this is. A purchase and a
-    // ticket say until when they open it: the reader's own end, which the
-    // terms the episode is sold on today do not tell. One whose end the read
-    // does not name says nothing, since a server that does not say and a copy
-    // read off the device leave it unnamed as well as a grant with no end.
-    final endsAt = detail.entitlementEndsAt;
-    final access = switch (detail.entitlementSource) {
-      EpisodeEntitlementSource.creator => (
-        'episode-end-creator-access',
-        messages.viewerCreatorAccess,
-      ),
-      EpisodeEntitlementSource.subscription => (
-        'episode-end-plan-access',
-        messages.purchaseIncludedInPlan,
-      ),
-      EpisodeEntitlementSource.purchase ||
-      EpisodeEntitlementSource.accessTicket when endsAt != null => (
-        'episode-end-access-until',
-        messages.viewerAccessUntil(
-          date: messages.formatDateTimeWithWeekday(endsAt),
-        ),
-      ),
-      _ => null,
-    };
     // A tip is given by the payment the app can take, in the tenant's
     // currency. The API refuses one from a reader the episode credits, which
     // the reaction control below is what finds out.
@@ -159,17 +135,7 @@ class EpisodeEndPanel extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 24),
-            if (access case (final key, final text)) ...[
-              AutospacedText(
-                key: ValueKey(key),
-                text,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
-              ),
-              const SizedBox(height: 24),
-            ],
+            EpisodeEndAccess(detail: detail),
             EpisodeReactionControl(
               episode: detail.episode,
               uncreditedOffer: tips

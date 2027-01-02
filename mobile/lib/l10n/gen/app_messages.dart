@@ -3407,6 +3407,16 @@ final class AppMessages {
     return _format('mobile.purchase.included_in_plan');
   }
 
+  /// `mobile.purchase.open_with_ticket`
+  String get purchaseOpenWithTicket {
+    return _format('mobile.purchase.open_with_ticket');
+  }
+
+  /// `mobile.purchase.owned`
+  String get purchaseOwned {
+    return _format('mobile.purchase.owned');
+  }
+
   /// `mobile.purchase.payment_not_applied`
   String get purchasePaymentNotApplied {
     return _format('mobile.purchase.payment_not_applied');
@@ -5968,6 +5978,8 @@ const _jaSources = <String, String>{
   'mobile.purchase.errors.subscription_unavailable':
       '現在このプランはアプリで購読できません。時間をおいて再試行してください。',
   'mobile.purchase.included_in_plan': 'プランに含まれています',
+  'mobile.purchase.open_with_ticket': 'チケットで閲覧可能',
+  'mobile.purchase.owned': '購入済み',
   'mobile.purchase.payment_not_applied':
       'ストアでの決済は完了しましたが、反映できませんでした。サイトにお問い合わせください。',
   'mobile.purchase.payment_provider.continue': '決済ページへ進む',
@@ -7260,6 +7272,8 @@ const _enSources = <String, String>{
   'mobile.purchase.errors.subscription_unavailable':
       'This plan cannot be subscribed to in the app right now. Try again later.',
   'mobile.purchase.included_in_plan': 'Included in your plan',
+  'mobile.purchase.open_with_ticket': 'Open with a ticket',
+  'mobile.purchase.owned': 'Purchased',
   'mobile.purchase.payment_not_applied':
       'The store charged you, but the payment could not be applied. Contact this site for help.',
   'mobile.purchase.payment_provider.continue': 'Go to the payment page',
@@ -8504,6 +8518,8 @@ const _koSources = <String, String>{
   'mobile.purchase.errors.subscription_unavailable':
       '현재 이 플랜은 앱에서 구독할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchase.included_in_plan': '플랜에 포함됨',
+  'mobile.purchase.open_with_ticket': '이용권으로 열람 가능',
+  'mobile.purchase.owned': '구매함',
   'mobile.purchase.payment_not_applied':
       '스토어 결제는 완료되었지만 반영하지 못했습니다. 사이트에 문의해 주세요.',
   'mobile.purchase.payment_provider.continue': '결제 페이지로 이동',
@@ -9586,6 +9602,8 @@ const _zhHansSources = <String, String>{
   'mobile.purchase.errors.store_unavailable': '此设备无法进行购买。请确认已登录商店且未限制购买。',
   'mobile.purchase.errors.subscription_unavailable': '此方案目前无法在应用内订阅。请稍后再试。',
   'mobile.purchase.included_in_plan': '已包含在您的方案中',
+  'mobile.purchase.open_with_ticket': '可凭阅读券阅读',
+  'mobile.purchase.owned': '已购买',
   'mobile.purchase.payment_not_applied': '商店已向您扣款，但付款未能生效。请联系本站点。',
   'mobile.purchase.payment_provider.continue': '前往付款页面',
   'mobile.purchase.payment_provider.label': '支付方式',
@@ -10629,6 +10647,8 @@ const _zhHantSources = <String, String>{
   'mobile.purchase.errors.store_unavailable': '此裝置無法進行購買。請確認已登入商店且未限制購買。',
   'mobile.purchase.errors.subscription_unavailable': '此方案目前無法在應用程式內訂閱。請稍後再試。',
   'mobile.purchase.included_in_plan': '已包含在您的方案中',
+  'mobile.purchase.open_with_ticket': '可憑閱讀券閱讀',
+  'mobile.purchase.owned': '已購買',
   'mobile.purchase.payment_not_applied': '商店已向您扣款，但付款未能生效。請聯絡本網站。',
   'mobile.purchase.payment_provider.continue': '前往付款頁面',
   'mobile.purchase.payment_provider.label': '付款方式',

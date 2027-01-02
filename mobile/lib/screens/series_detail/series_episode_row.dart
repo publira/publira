@@ -69,6 +69,15 @@ class SeriesEpisodeRow extends StatelessWidget {
     final rental = offers.rentalOffer(messages, episode, now);
     final buyable = offers.buyable(episode);
     final price = campaign?.price ?? episode.price;
+    final hold = offers.holdOn(episode);
+    // The hold stands where the price would, except beside the free window's
+    // badge, beside the price a ticket leaves on the row, and for an Author,
+    // whose words are long enough there to fold the title over three lines.
+    final holdUnderTitle = switch (hold) {
+      EpisodeHold.owned => freeUntil != null,
+      EpisodeHold.creator || EpisodeHold.ticket => true,
+      EpisodeHold.plan || null => false,
+    };
     return ListTile(
       contentPadding: EdgeInsets.zero,
       // A finished row steps back, so the episodes still ahead are the ones
@@ -84,7 +93,11 @@ class SeriesEpisodeRow extends StatelessWidget {
       // Any subtitle makes the row two lines tall, so a row with nothing to
       // say under its title is given none.
       subtitle:
-          freeUntil == null && campaign == null && rental == null && !finished
+          freeUntil == null &&
+              campaign == null &&
+              rental == null &&
+              !holdUnderTitle &&
+              !finished
           ? null
           : _EpisodeSubtitle(
               episodeId: episode.id,
@@ -101,17 +114,19 @@ class SeriesEpisodeRow extends StatelessWidget {
                       endsAt: campaign.endsAt,
                     ),
               rental: rental,
+              hold: holdUnderTitle ? hold : null,
             ),
       trailing: _EpisodeTrailing(
         // An open window makes the episode free to read, so the row shows
-        // until when in its subtitle rather than a price nobody is charged.
-        price: freeUntil == null ? price : 0,
+        // until when in its subtitle rather than a price nobody is charged,
+        // and a hold that replaces the price leaves none to show.
+        price: freeUntil == null && !(hold?.replacesPrice ?? false) ? price : 0,
         currency: terms.currency,
         taxIncluded: terms.taxIncluded,
         soldOnWeb:
             terms.acceptsPayments &&
             episode.purchaseSurface == EpisodePurchaseSurface.web,
-        includedInPlan: offers.includedInPlan(episode),
+        hold: holdUnderTitle || freeUntil != null ? null : hold,
         saved: saved,
         download: downloader == null
             ? null
@@ -151,6 +166,34 @@ class SeriesEpisodeRow extends StatelessWidget {
   }
 }
 
+/// What already opens an episode to this reader, in words.
+class _HoldMark extends StatelessWidget {
+  const _HoldMark(this.hold);
+
+  final EpisodeHold hold;
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
+    final (key, text) = switch (hold) {
+      EpisodeHold.owned => ('episode-owned', messages.purchaseOwned),
+      EpisodeHold.creator => (
+        'episode-creator-access',
+        messages.viewerCreatorAccess,
+      ),
+      EpisodeHold.plan => (
+        'episode-included-in-plan',
+        messages.purchaseIncludedInPlan,
+      ),
+      EpisodeHold.ticket => (
+        'episode-ticket-access',
+        messages.purchaseOpenWithTicket,
+      ),
+    };
+    return AutospacedText(key: ValueKey(key), text);
+  }
+}
+
 /// The mark on an episode row this reader has finished, in words as well as
 /// ink, so a screen reader says it too.
 class _FinishedMark extends StatelessWidget {
@@ -173,8 +216,8 @@ class _FinishedMark extends StatelessWidget {
 }
 
 /// What stands under an episode's title: until when a free window keeps it
-/// free, or a campaign undercuts its price, what renting it costs, and whether
-/// the reader has finished it.
+/// free, or a campaign undercuts its price, what renting it costs, what already
+/// opens it to the reader, and whether the reader has finished it.
 class _EpisodeSubtitle extends StatelessWidget {
   const _EpisodeSubtitle({
     required this.episodeId,
@@ -182,6 +225,7 @@ class _EpisodeSubtitle extends StatelessWidget {
     required this.freeUntil,
     required this.campaign,
     required this.rental,
+    required this.hold,
   });
 
   final String episodeId;
@@ -196,6 +240,10 @@ class _EpisodeSubtitle extends StatelessWidget {
 
   /// The rental the reader could take, worded, or `null` when there is none.
   final String? rental;
+
+  /// What already opens the episode to the reader, or `null` when the subtitle
+  /// is not where the row says it.
+  final EpisodeHold? hold;
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +263,7 @@ class _EpisodeSubtitle extends StatelessWidget {
           ?campaign,
           if (rental case final rental?)
             AutospacedText(key: ValueKey('episode-rental-$episodeId'), rental),
+          if (hold case final hold?) _HoldMark(hold),
           if (finished) _FinishedMark(episodeId: episodeId),
         ],
       ),
@@ -232,7 +281,7 @@ class _EpisodeTrailing extends StatelessWidget {
     required this.currency,
     required this.taxIncluded,
     required this.soldOnWeb,
-    required this.includedInPlan,
+    required this.hold,
     required this.saved,
     required this.download,
     required this.buy,
@@ -251,9 +300,9 @@ class _EpisodeTrailing extends StatelessWidget {
   /// place of a price the app cannot take.
   final bool soldOnWeb;
 
-  /// Whether the reader's plan opens the episode, which the row says in place
-  /// of a price they are not charged.
-  final bool includedInPlan;
+  /// What already opens the episode to the reader, where it stands in place of
+  /// a price they are not charged, or `null` when it does not.
+  final EpisodeHold? hold;
   final bool saved;
 
   /// The way to save the episode, which stands in for the mark where there is
@@ -268,7 +317,8 @@ class _EpisodeTrailing extends StatelessWidget {
   Widget build(BuildContext context) {
     final buy = this.buy;
     final download = this.download;
-    if (!saved && download == null && price <= 0) {
+    final hold = this.hold;
+    if (!saved && download == null && hold == null && price <= 0) {
       return const SizedBox.shrink();
     }
     final messages = AppMessages.of(context);
@@ -279,13 +329,10 @@ class _EpisodeTrailing extends StatelessWidget {
           download
         else if (saved)
           const _SavedOfflineMark(),
-        if (buy != null)
+        if (hold != null)
+          _HoldMark(hold)
+        else if (buy != null)
           buy
-        else if (price > 0 && includedInPlan)
-          AutospacedText(
-            key: const ValueKey('episode-included-in-plan'),
-            messages.purchaseIncludedInPlan,
-          )
         else if (price > 0 && soldOnWeb)
           AutospacedText(
             key: const ValueKey('episode-sold-on-web'),

@@ -8461,6 +8461,8 @@
       "check_again": "再次確認",
       "confirming": "我們正在確認您的付款。購買生效後即可開啟該章節。",
       "included_in_plan": "已包含在您的方案中",
+      "open_with_ticket": "可憑閱讀券閱讀",
+      "owned": "已購買",
       "payment_not_applied": "商店已向您扣款，但付款未能生效。請聯絡本網站。",
       "payment_provider": {
         "continue": "前往付款頁面",
