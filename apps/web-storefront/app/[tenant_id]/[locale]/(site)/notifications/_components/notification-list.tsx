@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import * as ListPagination from "#components/list-pagination";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
+import { NotificationLink } from "#components/notification-link";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { NotificationItem } from "#lib/notification";
@@ -28,11 +29,22 @@ interface NotificationListProps {
   unreadCount: number;
 }
 
-const NotificationTitle = ({ item }: { item: NotificationItem }) => {
+const NotificationTitle = ({
+  item,
+  tenantId,
+}: {
+  item: NotificationItem;
+  tenantId: string;
+}) => {
   const title = item.href ? (
-    <LocaleLink className="hover:underline" href={item.href}>
+    <NotificationLink
+      className="hover:underline"
+      href={item.href}
+      notification={item}
+      tenantId={tenantId}
+    >
       {item.title}
-    </LocaleLink>
+    </NotificationLink>
   ) : (
     item.title
   );
@@ -149,7 +161,7 @@ export const NotificationList = async ({
                 key={item.id}
               >
                 <div className="mb-2 flex items-center justify-between gap-3">
-                  <NotificationTitle item={item} />
+                  <NotificationTitle item={item} tenantId={tenantId} />
                   <div className="flex items-center gap-2">
                     <span
                       className={

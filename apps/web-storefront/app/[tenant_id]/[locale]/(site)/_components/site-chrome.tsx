@@ -59,8 +59,7 @@ const StorefrontNotificationBell = async ({
 }) => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [defaultLocale, list, unread] = await Promise.all([
-    getTenantLinkDefaultLocale(tenantId),
+  const [list, unread] = await Promise.all([
     listNotifications(tenantId, { limit: notificationMenuLimit, locale }),
     countUnreadNotifications(tenantId, locale),
   ]);
@@ -95,13 +94,9 @@ const StorefrontNotificationBell = async ({
       <NotificationBell.List>
         {list.notifications.map((notification) => (
           <NotificationBell.Item
-            href={
-              notification.href
-                ? withLocalePrefix(locale, defaultLocale, notification.href)
-                : undefined
-            }
-            isRead={notification.isRead}
             key={notification.id}
+            notification={notification}
+            tenantId={tenantId}
           >
             <NotificationBell.ItemState>
               <Suspense fallback={null}>
