@@ -9109,7 +9109,7 @@
         "page_description": "管理两步验证、租户发行代币和一次性邮件域名列表。",
         "title": "安全与滥用防护",
         "description": "这些设置用于保护运营人员和租户的账户。更改无需重启即可生效。可重复操作的次数在“速率限制”中设置。",
-        "mfa_required": "要求租户管理员使用多因素认证",
+        "mfa_required": "要求租户管理员使用两步验证",
         "mfa_required_for_platform_operator": "要求平台控制台的所有运营人员使用两步验证",
         "errors": {
           "mfa_required_for_platform_operator_unavailable": "在服务器能够加密身份验证器的密钥之前，无法要求运营人员使用两步验证。请先为publira server设置PUBLIRA_SECRET_ENCRYPTION_KEYS。"

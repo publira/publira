@@ -9109,7 +9109,7 @@
         "page_description": "管理兩步驟驗證、租戶發行代幣與一次性郵件網域清單。",
         "title": "安全性與濫用防護",
         "description": "這些設定用於保護營運人員與租戶的帳戶。變更無須重新啟動即可生效。可重複操作的次數請在「速率限制」中設定。",
-        "mfa_required": "要求租戶管理員使用多重要素驗證",
+        "mfa_required": "要求租戶管理員使用兩步驟驗證",
         "mfa_required_for_platform_operator": "要求平台主控台的所有營運人員使用兩步驟驗證",
         "errors": {
           "mfa_required_for_platform_operator_unavailable": "在伺服器能夠加密驗證器的金鑰之前，無法要求營運人員使用兩步驟驗證。請先為publira server設定PUBLIRA_SECRET_ENCRYPTION_KEYS。"

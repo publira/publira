@@ -2,7 +2,7 @@
 title: Two-step verification
 description: Require two-step verification of tenant staff and of Platform Console operators, know how readers turn it on for themselves, and recover an account that lost its second factor.
 published: 2026-10-21
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 This page is for the operator: how tenant staff, readers, and Platform Console operators protect their accounts with a second factor, how to require it of staff and operators, and what to do when one is lost.
@@ -15,13 +15,13 @@ Staff can also answer two-step verification with a passkey or a security key, as
 
 A passkey is bound to the console's host, wherever that host is served, and never to the tenant's domain, even when the console is under it as `admin.<domain>` is. [Moving the console to another host](../2-tenants.md#moving-a-tenant-to-another-host-name) — giving it a new admin domain, or changing the domain of a tenant whose console is on `admin.<domain>` — therefore leaves every passkey its staff registered unusable. Staff with an authenticator app or a recovery code sign in with that. One whose only second factor was a passkey is asked to set two-step verification up again if the requirement covers their role, and signs in on their password alone if it does not. Moving the console back makes the old passkeys usable again.
 
-You can require it of every Tenant admin on the install: tick **Require multi-factor authentication for tenant administrators** on **Security**, under **Policies** in the Platform Console, and choose **Save security policy**, or run:
+You can require it of every Tenant admin on the install: tick **Require two-step verification for tenant administrators** on **Security**, under **Policies** in the Platform Console, and choose **Save security policy**, or run:
 
 ```bash
 publiractl policy set --mfa-required-for-tenant-admin
 ```
 
-![The end of the Security policy page: Require multi-factor authentication for tenant administrators, Disposable email domain list URL, and Save security policy.](./two-step-verification-mfa-required.png)
+![The end of the Security policy page: Require two-step verification for tenant administrators, Disposable email domain list URL, and Save security policy.](./two-step-verification-mfa-required.png)
 
 `--mfa-required-for-tenant-admin=false` stops requiring it. The requirement is checked when a Tenant admin signs in, so it applies from each one's next sign-in rather than to sessions already open; what it does, and whom it covers, is in [Platform defaults and policies](../9-platform-policies.md#two-step-verification-for-tenant-administrators). It covers signing in with a password. A sign-in to the tenant console with [Google or Microsoft](../../4-console/7-sign-in.md#signing-in-to-the-console) never asks for the code, so have the tenant require a second factor of those accounts at the provider as well.
 

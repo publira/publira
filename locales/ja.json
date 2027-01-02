@@ -9109,8 +9109,8 @@
         "page_description": "2段階認証、テナントによるコインの発行、使い捨てメールのドメインのリストを管理します。",
         "title": "セキュリティと悪用対策",
         "description": "これらの設定はオペレーターとテナントのアカウントを保護します。変更は再起動なしで反映されます。操作を繰り返せる回数は「レート制限」で設定します。",
-        "mfa_required": "テナント管理者に多要素認証を必須にする",
-        "mfa_required_for_platform_operator": "Platform Consoleのすべてのオペレーターに2段階認証を必須にする",
+        "mfa_required": "テナント管理者に2段階認証を必須にする",
+        "mfa_required_for_platform_operator": "プラットフォーム管理画面のすべてのオペレーターに2段階認証を必須にする",
         "errors": {
           "mfa_required_for_platform_operator_unavailable": "サーバーが認証アプリの秘密鍵を暗号化できる状態になるまで、オペレーターに2段階認証を必須にすることはできません。先にpublira serverにPUBLIRA_SECRET_ENCRYPTION_KEYSを設定してください。"
         },
@@ -9466,7 +9466,7 @@
         "verify_submit": "確認",
         "verify_submitting": "確認中…",
         "back_to_login": "ログインに戻る",
-        "continue_to_console": "Platform Consoleへ進む",
+        "continue_to_console": "プラットフォーム管理画面へ進む",
         "enroll_required_title": "2段階認証を設定する",
         "enroll_required_description": "このプラットフォームはすべてのオペレーターに2段階認証を必須にしています。認証アプリを登録するとログインが完了します。",
         "enroll_start": "設定を開始",

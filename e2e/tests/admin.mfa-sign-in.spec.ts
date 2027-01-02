@@ -30,8 +30,7 @@ const NEXT_PATH = "/series";
 
 const SECURITY_POLICY_PATH = "/policies/security";
 
-const REQUIRE_MFA =
-  "Require multi-factor authentication for tenant administrators";
+const REQUIRE_MFA = "Require two-step verification for tenant administrators";
 
 /**
  * Tick or clear the platform's MFA requirement. The server rereads the policy

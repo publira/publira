@@ -69,9 +69,9 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### Two-step verification for tenant administrators
 
-**Require multi-factor authentication for tenant administrators** (`--mfa-required-for-tenant-admin`) stops a tenant administrator from signing in to the tenant console with a password alone. An administrator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up two-step verification**, and signing in finishes only once they have registered one. The screen tells them the tenant requires it, although the requirement is the platform's and a tenant cannot turn it off.
+**Require two-step verification for tenant administrators** (`--mfa-required-for-tenant-admin`) stops a tenant administrator from signing in to the tenant console with a password alone. An administrator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up two-step verification**, and signing in finishes only once they have registered one. The screen tells them the tenant requires it, although the requirement is the platform's and a tenant cannot turn it off.
 
-![The Require multi-factor authentication for tenant administrators checkbox on Security.](./platform-policies-mfa-required.png)
+![The Require two-step verification for tenant administrators checkbox on Security.](./platform-policies-mfa-required.png)
 
 It applies to every tenant at once and only to the **Tenant admin** role; editors and auditors are never asked. It takes effect at each administrator's next sign-in, not on sessions already open. An administrator cannot turn their authenticator off while it is their last second factor: they add a passkey in the tenant console first. The tenant's site does not turn it off for them at all, since it cannot see their passkeys, so they turn it off in the console.
 
