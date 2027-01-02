@@ -8579,6 +8579,7 @@
       "time_left_hours_minutes": "{$hours :integer}시간 {$minutes :integer}분 남음",
       "time_left_minutes": "{$minutes :integer}분 남음",
       "title": "구매 목록",
+      "series_bundle_show_all": "{$count :integer}화 모두 보기",
       "series_bundle_title": "남은 {$count :integer}화",
       "tip": "팁",
       "refund_requested": "환불 요청됨",

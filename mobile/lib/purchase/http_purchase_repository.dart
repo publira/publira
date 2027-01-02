@@ -885,6 +885,15 @@ class HttpPurchaseRepository implements PurchaseRepository {
       orderIndex: ofEpisode ? episode.orderIndex : 0,
       volumeTitle: purchase.volume.title.trim(),
       remainingEpisodeCount: purchase.seriesBundle.episodeCount,
+      remainingEpisodes: List.unmodifiable([
+        for (final episode in purchase.seriesBundle.episodes)
+          PurchasedEpisode(
+            id: episode.publicId.trim(),
+            title: episode.title.trim(),
+            orderIndex: episode.orderIndex,
+            locale: episode.locale.trim(),
+          ),
+      ]),
       coins: purchase.coinPack.coins,
       bonusCoins: purchase.coinPack.bonusCoins,
       coinsSpent: purchase.coinsSpent,

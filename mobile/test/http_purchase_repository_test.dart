@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/api/error_details.dart';
@@ -1654,7 +1655,60 @@ void main() {
       expect(volume.episodeId, isEmpty);
       expect(rest.item, PurchasedItem.remainingEpisodes);
       expect(rest.remainingEpisodeCount, 4);
+      expect(rest.remainingEpisodes, isEmpty);
       expect(rest.seriesId, seriesId);
+    });
+
+    test('names the episodes of the rest of a series in the order the API '
+        'answers them', () async {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server.myPurchases = [
+        pb.MyPurchase(
+          id: 'purchase-rest',
+          series: pb.Series(publicId: seriesId, title: 'Seed Series 001'),
+          seriesBundle: pb.SeriesBundle(
+            id: 'bundle-1',
+            episodeCount: 3,
+            episodes: [
+              pb.Episode(
+                publicId: 'EPISODE00002',
+                title: 'Lantern',
+                orderIndex: 2,
+                locale: 'en',
+              ),
+              pb.Episode(
+                publicId: 'EPISODE00004',
+                title: 'Tide',
+                orderIndex: 4,
+                locale: 'ja',
+              ),
+            ],
+          ),
+          priceAtPurchase: 810,
+          currency: 'JPY',
+          isActive: true,
+        ),
+      ];
+
+      final [rest] = (await repository().listMyPurchases(
+        locale: 'en',
+      )).purchases;
+
+      expect(rest.remainingEpisodeCount, 3);
+      expect(
+        rest.remainingEpisodes.map(
+          (episode) => (
+            episode.id,
+            episode.orderIndex,
+            episode.title,
+            episode.textLocale,
+          ),
+        ),
+        [
+          ('EPISODE00002', 2, 'Lantern', const Locale('en')),
+          ('EPISODE00004', 4, 'Tide', const Locale('ja')),
+        ],
+      );
     });
 
     test('names a pack by its coins and the tenant\'s word for them', () async {

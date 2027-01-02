@@ -3760,6 +3760,11 @@ final class AppMessages {
     return _format('mobile.purchases.revoked_note');
   }
 
+  /// `mobile.purchases.series_bundle_show_all`
+  String purchasesSeriesBundleShowAll({required num count}) {
+    return _format('mobile.purchases.series_bundle_show_all', {'count': count});
+  }
+
   /// `mobile.purchases.series_bundle_title`
   String purchasesSeriesBundleTitle({required num count}) {
     return _format('mobile.purchases.series_bundle_title', {'count': count});
@@ -6096,6 +6101,7 @@ const _jaSources = <String, String>{
   'mobile.purchases.rental': 'レンタル',
   'mobile.purchases.revoked_note':
       'この購入ではもう閲覧できません。もう一度読むには、改めて購入するか、閲覧できるチケットや購読を利用してください。',
+  'mobile.purchases.series_bundle_show_all': '{\$count :integer}話をすべて見る',
   'mobile.purchases.series_bundle_title': '残りの{\$count :integer}話',
   'mobile.purchases.sign_in_prompt': 'ログインすると、購入したエピソードを確認できます。',
   'mobile.purchases.store_receipt_app_store': 'この購入の領収書はApp Storeが発行しています。',
@@ -7411,6 +7417,8 @@ const _enSources = <String, String>{
   'mobile.purchases.rental': 'Rental',
   'mobile.purchases.revoked_note':
       'This purchase no longer opens anything to read. To read again, buy it again, or use a ticket or a subscription that opens it.',
+  'mobile.purchases.series_bundle_show_all':
+      'Show all {\$count :integer} episodes',
   'mobile.purchases.series_bundle_title':
       'Remaining episodes ({\$count :integer})',
   'mobile.purchases.sign_in_prompt': 'Sign in to see the episodes you bought.',
@@ -8658,6 +8666,7 @@ const _koSources = <String, String>{
   'mobile.purchases.rental': '대여',
   'mobile.purchases.revoked_note':
       '이 구매로는 더 이상 열람할 수 없습니다. 다시 읽으려면 다시 구매하거나, 열람할 수 있는 이용권이나 구독을 이용해 주세요.',
+  'mobile.purchases.series_bundle_show_all': '{\$count :integer}화 모두 보기',
   'mobile.purchases.series_bundle_title': '남은 {\$count :integer}화',
   'mobile.purchases.sign_in_prompt': '로그인하면 구매한 에피소드를 볼 수 있습니다.',
   'mobile.purchases.store_receipt_app_store': '이 구매의 영수증은 App Store에서 발행했습니다.',
@@ -9744,6 +9753,7 @@ const _zhHansSources = <String, String>{
   'mobile.purchases.registration_number': '登记编号{\$registration_number}',
   'mobile.purchases.rental': '租阅',
   'mobile.purchases.revoked_note': '此购买已无法用于阅读。如需再次阅读，请重新购买，或使用可阅读的阅读券或订阅。',
+  'mobile.purchases.series_bundle_show_all': '查看全部{\$count :integer}章',
   'mobile.purchases.series_bundle_title': '剩余的{\$count :integer}章',
   'mobile.purchases.sign_in_prompt': '登录后即可查看您购买的章节。',
   'mobile.purchases.store_receipt_app_store': '此购买的收据由App Store开具。',
@@ -10798,6 +10808,7 @@ const _zhHantSources = <String, String>{
   'mobile.purchases.registration_number': '登記編號{\$registration_number}',
   'mobile.purchases.rental': '租閱',
   'mobile.purchases.revoked_note': '此購買已無法用於閱讀。如需再次閱讀，請重新購買，或使用可閱讀的閱讀券或訂閱。',
+  'mobile.purchases.series_bundle_show_all': '查看全部{\$count :integer}章',
   'mobile.purchases.series_bundle_title': '剩餘的{\$count :integer}章',
   'mobile.purchases.sign_in_prompt': '登入後即可查看您購買的章節。',
   'mobile.purchases.store_receipt_app_store': '此購買的收據由App Store開立。',

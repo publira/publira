@@ -8579,6 +8579,7 @@
       "time_left_hours_minutes": "剩餘{$hours :integer}小時{$minutes :integer}分鐘",
       "time_left_minutes": "剩餘{$minutes :integer}分鐘",
       "title": "已購買",
+      "series_bundle_show_all": "查看全部{$count :integer}章",
       "series_bundle_title": "剩餘的{$count :integer}章",
       "tip": "打賞",
       "refund_requested": "已申請退款",

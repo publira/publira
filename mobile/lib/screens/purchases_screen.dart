@@ -28,7 +28,8 @@ import 'package:publira/typography/autospaced_tooltip.dart';
 ///
 /// A row opens its episode, or the series of a volume or of the rest of a
 /// series, whether or not the purchase still opens it; a pack's row opens
-/// nothing. The app bar exports the whole list as the CSV file the site
+/// nothing. Under the rest of a series, each episode it covered is listed and
+/// opens on its own. The app bar exports the whole list as the CSV file the site
 /// downloads.
 ///
 /// A purchase that recorded tax states it, with the tenant's legal name and
@@ -439,7 +440,7 @@ class _PurchaseRow extends StatelessWidget {
           ? null
           : _PurchaseState(purchase: purchase),
     );
-    return MergeSemantics(
+    final row = MergeSemantics(
       child: InkWell(
         key: ValueKey('purchase-row-${purchase.id}'),
         // A volume and the rest of a series open several episodes, which the
@@ -463,6 +464,89 @@ class _PurchaseRow extends StatelessWidget {
             _PurchaseNotes(purchase: purchase),
           ],
         ),
+      ),
+    );
+    if (purchase.remainingEpisodes.isEmpty) {
+      return row;
+    }
+    // Beside the row rather than in it, whose merged semantics would read
+    // every episode out as one label and leave none of them to open.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        _RemainingEpisodes(
+          key: ValueKey('purchase-episodes-${purchase.id}'),
+          purchase: purchase,
+        ),
+      ],
+    );
+  }
+}
+
+/// The episodes a purchase of the rest of a series covered, each opening its
+/// own. The title above counts them.
+class _RemainingEpisodes extends StatefulWidget {
+  const _RemainingEpisodes({super.key, required this.purchase});
+
+  final MyPurchase purchase;
+
+  @override
+  State<_RemainingEpisodes> createState() => _RemainingEpisodesState();
+}
+
+class _RemainingEpisodesState extends State<_RemainingEpisodes> {
+  /// How many episodes are listed until the reader asks for all of them. The
+  /// rest of a long series runs to a hundred or more, which would push the
+  /// purchases below it out of reach.
+  static const _listedAtFirst = 5;
+
+  static const _padding = EdgeInsets.only(left: 32, right: 16);
+
+  var _showsAll = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
+    final purchase = widget.purchase;
+    final episodes = purchase.remainingEpisodes;
+    final showsAll = _showsAll || episodes.length <= _listedAtFirst;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final episode
+              in showsAll ? episodes : episodes.take(_listedAtFirst))
+            ListTile(
+              key: ValueKey('purchase-episode-${purchase.id}-${episode.id}'),
+              dense: true,
+              contentPadding: _padding,
+              title: AutospacedText(
+                [
+                  messages.commonEpisodeNumber(number: episode.orderIndex),
+                  if (episode.title.isNotEmpty) episode.title,
+                ].join(' '),
+                locale: episode.textLocale,
+              ),
+              onTap: () => context.pushInTab(
+                AppRoutes.episodeViewerPath(purchase.seriesId, episode.id),
+              ),
+            ),
+          if (!showsAll)
+            ListTile(
+              key: ValueKey('purchase-episodes-show-all-${purchase.id}'),
+              dense: true,
+              contentPadding: _padding,
+              textColor: Theme.of(context).colorScheme.primary,
+              title: AutospacedText(
+                messages.purchasesSeriesBundleShowAll(count: episodes.length),
+              ),
+              onTap: () => setState(() => _showsAll = true),
+            ),
+        ],
       ),
     );
   }

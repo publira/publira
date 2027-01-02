@@ -8579,6 +8579,7 @@
       "time_left_hours_minutes": "残り{$hours :integer}時間{$minutes :integer}分",
       "time_left_minutes": "残り{$minutes :integer}分",
       "title": "購入済み一覧",
+      "series_bundle_show_all": "{$count :integer}話をすべて見る",
       "series_bundle_title": "残りの{$count :integer}話",
       "tip": "チップ",
       "refund_requested": "返金依頼済み",

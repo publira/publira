@@ -8579,6 +8579,7 @@
       "time_left_hours_minutes": "{$hours :integer} hr {$minutes :integer} min left",
       "time_left_minutes": "{$minutes :integer} min left",
       "title": "Purchases",
+      "series_bundle_show_all": "Show all {$count :integer} episodes",
       "series_bundle_title": "Remaining episodes ({$count :integer})",
       "tip": "Tip",
       "refund_requested": "Refund requested",
