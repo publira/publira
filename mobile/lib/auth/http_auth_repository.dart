@@ -813,7 +813,7 @@ class HttpAuthRepository implements AuthRepository {
       }
     } on ConnectException catch (error) {
       throw _toEmailRefusalFailure(error, 'email') ??
-          _toPasswordLengthFailure(error, 'password') ??
+          _toPasswordRefusalFailure(error, 'password') ??
           _toMailFailure(error);
     }
   }
@@ -894,7 +894,8 @@ class HttpAuthRepository implements AuthRepository {
         );
       }
     } on ConnectException catch (error) {
-      if (_toPasswordLengthFailure(error, 'new_password') case final failure?) {
+      if (_toPasswordRefusalFailure(error, 'new_password')
+          case final failure?) {
         throw failure;
       }
       // The screen never sends an empty token, so what the API calls missing
@@ -1393,7 +1394,7 @@ class HttpAuthRepository implements AuthRepository {
         expiresAt: DateTime.tryParse(accessToken.expiresAt.trim())?.toUtc(),
       );
     } on ConnectException catch (error) {
-      throw _toPasswordLengthFailure(error, 'new_password') ??
+      throw _toPasswordRefusalFailure(error, 'new_password') ??
           _toAccountFailure(error);
     }
   }
@@ -1852,10 +1853,9 @@ class HttpAuthRepository implements AuthRepository {
     },
   );
 
-  /// The refusal of a new password the API would not set for its length,
-  /// named on [field], the request field that carried it; `null` for any
-  /// other refusal.
-  AuthFailure? _toPasswordLengthFailure(ConnectException error, String field) {
+  /// The refusal of a new password the API would not set, named on [field],
+  /// the request field that carried it; `null` for any other refusal.
+  AuthFailure? _toPasswordRefusalFailure(ConnectException error, String field) {
     if (error.code != 'invalid_argument') {
       return null;
     }
@@ -1868,6 +1868,12 @@ class HttpAuthRepository implements AuthRepository {
     if (error.refusedField(field, passwordTooLongReason)) {
       return AuthFailure(
         AuthFailureKind.passwordTooLong,
+        message: error.message,
+      );
+    }
+    if (error.refusedField(field, passwordTooCommonReason)) {
+      return AuthFailure(
+        AuthFailureKind.passwordTooCommon,
         message: error.message,
       );
     }

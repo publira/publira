@@ -386,6 +386,32 @@ void main() {
       });
     });
 
+    testWidgets('a new password the API refused as too common is said on its '
+        'field', (tester) async {
+      repository.accountFailure = const AuthFailure(
+        AuthFailureKind.passwordTooCommon,
+      );
+      await openFromAccount(
+        tester,
+        'account-change-password',
+        'change-password-current',
+      );
+
+      await fillPasswords(tester, next: 'password', confirm: 'password');
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('change-password-new')),
+          matching: find.text(
+            'This password is too common to use, or is your email address. '
+            'Enter a different one.',
+          ),
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('change-password-error')), findsNothing);
+    });
+
     testWidgets('a session the API has dropped signs the reader out', (
       tester,
     ) async {

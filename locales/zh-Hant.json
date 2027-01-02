@@ -8745,6 +8745,7 @@
         "password_confirm_required": "請再次輸入密碼以確認。",
         "password_mismatch": "兩次輸入的密碼不一致。",
         "password_required": "請輸入密碼。",
+        "password_too_common": "此密碼過於常見或與您的電子郵件地址相同，無法使用。請輸入其他密碼。",
         "password_too_long": "密碼過長。僅含英文字母、數字和符號時最多{$max :integer}個字元，含其他字元時請更短。",
         "password_too_short": "密碼過短。請至少輸入{$min :integer}個字元。"
       },

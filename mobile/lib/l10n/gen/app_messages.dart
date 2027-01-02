@@ -920,6 +920,11 @@ final class AppMessages {
     return _format('mobile.auth.validation.password_required');
   }
 
+  /// `mobile.auth.validation.password_too_common`
+  String get authValidationPasswordTooCommon {
+    return _format('mobile.auth.validation.password_too_common');
+  }
+
   /// `mobile.auth.validation.password_too_long`
   String authValidationPasswordTooLong({required num max}) {
     return _format('mobile.auth.validation.password_too_long', {'max': max});
@@ -5406,6 +5411,8 @@ const _jaSources = <String, String>{
   'mobile.auth.validation.password_mismatch':
       'パスワード確認が一致しません。同じパスワードを入力してください。',
   'mobile.auth.validation.password_required': 'パスワードを入力してください',
+  'mobile.auth.validation.password_too_common':
+      'このパスワードは、よく使われているか、メールアドレスと同じため、使用できません。別のパスワードを入力してください。',
   'mobile.auth.validation.password_too_long':
       'パスワードが長すぎます。半角の英数字と記号だけなら{\$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。',
   'mobile.auth.validation.password_too_short':
@@ -6602,6 +6609,8 @@ const _enSources = <String, String>{
   'mobile.auth.validation.password_mismatch':
       'The passwords do not match. Enter the same password in both fields.',
   'mobile.auth.validation.password_required': 'Enter your password.',
+  'mobile.auth.validation.password_too_common':
+      'This password is too common to use, or is your email address. Enter a different one.',
   'mobile.auth.validation.password_too_long':
       'This password is too long. Use up to {\$max :integer} characters if it has only unaccented letters, digits, and symbols, and fewer if it has any other character.',
   'mobile.auth.validation.password_too_short':
@@ -7918,6 +7927,8 @@ const _koSources = <String, String>{
   'mobile.auth.validation.password_confirm_required': '비밀번호 확인을 입력해 주세요.',
   'mobile.auth.validation.password_mismatch': '비밀번호가 일치하지 않습니다.',
   'mobile.auth.validation.password_required': '비밀번호를 입력해 주세요.',
+  'mobile.auth.validation.password_too_common':
+      '너무 흔한 비밀번호이거나 이메일 주소와 같아서 사용할 수 없습니다. 다른 비밀번호를 입력해 주세요.',
   'mobile.auth.validation.password_too_long':
       '비밀번호가 너무 깁니다. 영문, 숫자, 기호만 쓰면 {\$max :integer}자까지이며, 그 밖의 문자가 들어가면 더 짧게 입력해 주세요.',
   'mobile.auth.validation.password_too_short':
@@ -9064,6 +9075,8 @@ const _zhHansSources = <String, String>{
   'mobile.auth.validation.password_confirm_required': '请再次输入密码进行确认。',
   'mobile.auth.validation.password_mismatch': '两次输入的密码不一致。',
   'mobile.auth.validation.password_required': '请输入密码。',
+  'mobile.auth.validation.password_too_common':
+      '该密码过于常见或与您的邮箱地址相同，无法使用。请输入其他密码。',
   'mobile.auth.validation.password_too_long':
       '密码过长。仅含英文字母、数字和符号时最多{\$max :integer}个字符，含其他字符时请更短。',
   'mobile.auth.validation.password_too_short': '密码过短。请至少输入{\$min :integer}个字符。',
@@ -10099,6 +10112,8 @@ const _zhHantSources = <String, String>{
   'mobile.auth.validation.password_confirm_required': '請再次輸入密碼以確認。',
   'mobile.auth.validation.password_mismatch': '兩次輸入的密碼不一致。',
   'mobile.auth.validation.password_required': '請輸入密碼。',
+  'mobile.auth.validation.password_too_common':
+      '此密碼過於常見或與您的電子郵件地址相同，無法使用。請輸入其他密碼。',
   'mobile.auth.validation.password_too_long':
       '密碼過長。僅含英文字母、數字和符號時最多{\$max :integer}個字元，含其他字元時請更短。',
   'mobile.auth.validation.password_too_short': '密碼過短。請至少輸入{\$min :integer}個字元。',

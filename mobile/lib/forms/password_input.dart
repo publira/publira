@@ -12,22 +12,21 @@ const minPasswordLength = 8;
 /// in `server/internal/auth`: bcrypt hashes no more than that.
 const maxPasswordBytes = 72;
 
-/// A new password the API refused for its length, kept with the password it
-/// refused so the field says why for as long as it still holds that one.
-typedef PasswordLengthRefusal = ({String password, AuthFailureKind kind});
+/// A new password the API refused, kept with the password it refused so the
+/// field says why for as long as it still holds that one.
+typedef PasswordRefusal = ({String password, AuthFailureKind kind});
 
 /// The refusal [failure] is for [password], or `null` when [failure] is not
-/// one the API makes for a password's length.
-PasswordLengthRefusal? passwordLengthRefusal(
-  AuthFailureKind? failure,
-  String password,
-) => switch (failure) {
-  final kind?
-      when kind == AuthFailureKind.passwordTooShort ||
-          kind == AuthFailureKind.passwordTooLong =>
-    (password: password, kind: kind),
-  _ => null,
-};
+/// one the API makes for the password itself.
+PasswordRefusal? passwordRefusal(AuthFailureKind? failure, String password) =>
+    switch (failure) {
+      final kind?
+          when kind == AuthFailureKind.passwordTooShort ||
+              kind == AuthFailureKind.passwordTooLong ||
+              kind == AuthFailureKind.passwordTooCommon =>
+        (password: password, kind: kind),
+      _ => null,
+    };
 
 /// What a field that sets a new password says beneath it before anything is
 /// typed: the length the API takes.
@@ -40,11 +39,11 @@ String newPasswordRequirement(AppMessages messages) =>
 /// The API takes a password of whitespace alone as missing, and counts the
 /// length of any other as typed, untrimmed. [refused] is the API's own
 /// refusal of a password, given again for as long as the field holds that
-/// password.
+/// password; only the API knows which passwords are too common.
 String? validateNewPassword(
   AppMessages messages,
   String value, {
-  PasswordLengthRefusal? refused,
+  PasswordRefusal? refused,
 }) {
   if (value.trim().isEmpty) {
     return messages.authValidationPasswordRequired;
@@ -57,6 +56,9 @@ String? validateNewPassword(
   if (utf8.encode(value).length > maxPasswordBytes ||
       refusedKind == AuthFailureKind.passwordTooLong) {
     return messages.authValidationPasswordTooLong(max: maxPasswordBytes);
+  }
+  if (refusedKind == AuthFailureKind.passwordTooCommon) {
+    return messages.authValidationPasswordTooCommon;
   }
   return null;
 }

@@ -8745,6 +8745,7 @@
         "password_confirm_required": "Confirm your password.",
         "password_mismatch": "The passwords do not match. Enter the same password in both fields.",
         "password_required": "Enter your password.",
+        "password_too_common": "This password is too common to use, or is your email address. Enter a different one.",
         "password_too_long": "This password is too long. Use up to {$max :integer} characters if it has only unaccented letters, digits, and symbols, and fewer if it has any other character.",
         "password_too_short": "This password is too short. Use at least {$min :integer} characters."
       },

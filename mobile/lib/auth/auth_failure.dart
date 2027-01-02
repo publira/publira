@@ -37,6 +37,11 @@ enum AuthFailureKind {
   /// field violation with the reason `PASSWORD_TOO_LONG`.
   passwordTooLong,
 
+  /// The API would not set a new password that is among the most common ones,
+  /// or is the account's own email address: a field violation with the reason
+  /// `PASSWORD_TOO_COMMON`.
+  passwordTooCommon,
+
   /// The tenant does not accept the address, which its email rejection
   /// settings list or whose domain they list: a field violation with the
   /// reason `EMAIL_REFUSED` on the field that carried it. The reader gives

@@ -232,6 +232,32 @@ void main() {
     });
   });
 
+  testWidgets('a password the API refused as too common is said on its field, '
+      'and the form stays for another', (tester) async {
+    repository.confirmResetFailure = const AuthFailure(
+      AuthFailureKind.passwordTooCommon,
+    );
+    await pumpApp(tester, initialLocation: '/confirm-password?token=$token');
+
+    await fillNewPassword(tester, password: 'password');
+    await pumpUntilFound(
+      tester,
+      find.descendant(
+        of: find.byKey(const ValueKey('confirm-password-password')),
+        matching: find.text(
+          'This password is too common to use, or is your email address. '
+          'Enter a different one.',
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('confirm-password-error')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('confirm-password-submit')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an expired link leads to a fresh reset request', (tester) async {
     repository.confirmResetFailure = const AuthFailure(
       AuthFailureKind.linkExpired,
