@@ -14,6 +14,7 @@ import {
 } from "#components/age-rated-visibility";
 import { AgeRatingBadge } from "#components/age-rating-badge";
 import { CreatorCredits } from "#components/creator-credits";
+import { EpisodePrice } from "#components/episode-price";
 import { EyeCatchFrame } from "#components/eye-catch-frame";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
@@ -21,7 +22,12 @@ import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getCatalogTopFeaturedWork } from "#lib/catalog-top";
 import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
-import { getTenantDisplayTimeZone, getTenantSiteLabel } from "#lib/tenant";
+import {
+  getTenantDisplayTimeZone,
+  getTenantSiteInfo,
+  getTenantSiteLabel,
+  tenantSales,
+} from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 const FeaturedWorkSkeleton = () => (
@@ -60,9 +66,10 @@ const SiteHeading = async () => {
 const FeaturedWork = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [result, timeZone] = await Promise.all([
+  const [result, timeZone, tenant] = await Promise.all([
     getCatalogTopFeaturedWork(tenantId, { locale }),
     getTenantDisplayTimeZone(tenantId),
+    getTenantSiteInfo(tenantId),
   ]);
 
   if (!result.ok) {
@@ -133,31 +140,44 @@ const FeaturedWork = async () => {
           )}
           {latestEpisode && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-              <p className="text-sm text-muted-foreground">
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                  <Message message="storefront.top.latest_update" />
-                </Suspense>{" "}
-                <span className="text-foreground tabular-nums">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                    <Message message="storefront.top.latest_update" />
+                  </Suspense>{" "}
+                  <span className="text-foreground tabular-nums">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                      <Message
+                        message="storefront.common.episode_number"
+                        values={{ number: latestEpisode.orderIndex }}
+                      />
+                    </Suspense>
+                  </span>{" "}
+                  <span className="text-foreground">{latestEpisode.title}</span>{" "}
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
                     <Message
-                      message="storefront.common.episode_number"
-                      values={{ number: latestEpisode.orderIndex }}
+                      message="storefront.top.published_on"
+                      values={{
+                        date: formatDate(latestEpisode.publishedAt, {
+                          fallback: "",
+                          locale,
+                          timeZone,
+                        }),
+                      }}
                     />
                   </Suspense>
-                </span>{" "}
-                <span className="text-foreground">{latestEpisode.title}</span>{" "}
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                  <Message
-                    message="storefront.top.published_on"
-                    values={{
-                      date: formatDate(latestEpisode.publishedAt, {
-                        fallback: "",
-                        locale,
-                        timeZone,
-                      }),
-                    }}
+                </span>
+                <span className="tabular-nums">
+                  <EpisodePrice
+                    campaign={latestEpisode.campaign}
+                    freeUntil={latestEpisode.freeUntil}
+                    locale={locale}
+                    price={latestEpisode.price}
+                    purchaseSurface={latestEpisode.purchaseSurface}
+                    sales={tenantSales(tenant)}
+                    timeZone={timeZone}
                   />
-                </Suspense>
+                </span>
               </p>
               <Suspense
                 fallback={<SkeletonButton className="w-40" size="lg" />}

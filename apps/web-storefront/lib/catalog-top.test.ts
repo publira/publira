@@ -559,14 +559,63 @@ describe("catalog-top section loaders", () => {
         eyeCatchImageVariants: undefined,
         // The newest published episode, not the last one the detail listed.
         latestEpisode: {
+          campaign: undefined,
           episodeId: "EP_1_2",
+          freeUntil: undefined,
           orderIndex: 2,
+          price: 0,
           publishedAt: "2026-03-15T00:00:00Z",
           title: "Episode 2",
         },
         seriesId: "SERIES_1",
         seriesTitle: "Series 1",
       },
+    });
+  });
+
+  it("getCatalogTopFeaturedWork names the later of two episodes published together", async () => {
+    mockListRecommendedSeries.mockResolvedValue({
+      ok: true,
+      value: {
+        nextToken: "",
+        previousToken: "",
+        series: [seriesFixture[0]],
+      },
+    });
+    mockGetSeriesDetail.mockResolvedValue({
+      ok: true,
+      value: {
+        episodes: [
+          ...detailSeries1.episodes,
+          {
+            campaign: { endsAt: "2026-04-01T00:00:00Z", price: 80 },
+            freeUntil: "2026-03-20T00:00:00Z",
+            orderIndex: 3,
+            price: 120,
+            publicId: "EP_1_3",
+            publishedAt: "2026-03-15T00:00:00Z",
+            purchaseSurface: "all",
+            status: "published",
+            title: "Episode 3",
+          },
+        ],
+        series: detailSeries1.series,
+      },
+    });
+
+    const result = await getCatalogTopFeaturedWork("TENANT_001", {
+      locale: "en",
+    });
+
+    expect(result.ok && result.value?.latestEpisode).toEqual({
+      campaign: { endsAt: "2026-04-01T00:00:00Z", price: 80 },
+      episodeId: "EP_1_3",
+      freeUntil: "2026-03-20T00:00:00Z",
+      orderIndex: 3,
+      price: 120,
+      publishedAt: "2026-03-15T00:00:00Z",
+      purchaseSurface: "all",
+      title: "Episode 3",
     });
   });
 
