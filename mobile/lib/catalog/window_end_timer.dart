@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:publira/models/series_item.dart';
 
 /// The longest a [windowEndTimer] waits in one step.
 ///
@@ -10,6 +11,27 @@ import 'package:clock/clock.dart';
 /// read again in a loop. A day stays well below that limit and costs one
 /// wake-up a day on a screen left open.
 const windowEndTimerStep = Duration(hours: 24);
+
+/// When the soonest free window or campaign still open at [now] on one of
+/// [episodes] closes, or `null` when no episode has one. A window the
+/// free-after-publication rule opened never closes on its own, so it is no
+/// candidate.
+DateTime? soonestWindowEnd(Iterable<EpisodeItem> episodes, DateTime now) {
+  DateTime? soonest;
+  for (final episode in episodes) {
+    for (final end in [
+      if (!episode.freeWindowIsOpenEnded) episode.freeUntil,
+      episode.campaign?.endsAt,
+    ]) {
+      if (end != null &&
+          end.isAfter(now) &&
+          (soonest == null || end.isBefore(soonest))) {
+        soonest = end;
+      }
+    }
+  }
+  return soonest;
+}
 
 /// Arms a timer that calls [onEnd] once [end] has passed, or [onStep] after
 /// [windowEndTimerStep] when [end] is further off than that.

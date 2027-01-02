@@ -3,6 +3,7 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/campaign_price_note.dart';
 import 'package:publira/catalog/episode_cover.dart';
+import 'package:publira/catalog/episode_finished_mark.dart';
 import 'package:publira/catalog/free_until_badge.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -201,27 +202,6 @@ class _HoldMark extends StatelessWidget {
   }
 }
 
-/// The mark on an episode row this reader has finished, in words as well as
-/// ink, so a screen reader says it too.
-class _FinishedMark extends StatelessWidget {
-  const _FinishedMark({required this.episodeId});
-
-  final String episodeId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      key: ValueKey('episode-finished-$episodeId'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.check_circle_outline, size: 16),
-        const SizedBox(width: 4),
-        AutospacedText(AppMessages.of(context).seriesEpisodeFinished),
-      ],
-    );
-  }
-}
-
 /// What stands under an episode's title: until when a free window keeps it
 /// free, or a campaign undercuts its price, what renting it costs, what already
 /// opens it to the reader, whether a wait-for-free ticket is kept off it, and
@@ -278,7 +258,8 @@ class _EpisodeSubtitle extends StatelessWidget {
             WaitFreeExcludedBadge(
               key: ValueKey('episode-wait-free-excluded-$episodeId'),
             ),
-          if (finished) _FinishedMark(episodeId: episodeId),
+          if (finished)
+            EpisodeFinishedMark(key: ValueKey('episode-finished-$episodeId')),
         ],
       ),
     );

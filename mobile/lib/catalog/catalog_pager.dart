@@ -5,6 +5,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+/// The most rows the API answers one page with. It takes a higher limit for its
+/// own default instead.
+const maxPageLimit = 100;
+
 /// One cursor page as a [CatalogPager] reads it.
 class CatalogPageRead<T, H> {
   const CatalogPageRead({
@@ -94,6 +98,16 @@ class CatalogPager<T, H, F extends Object> extends ChangeNotifier {
   /// Completed once the first page [restart] asked for has answered, or once
   /// nothing waits for it any more.
   Completer<void>? _firstPage;
+
+  /// How many rows the page [token] names is asked for, in a list that reads
+  /// [pageSize] at a time.
+  ///
+  /// The first page of a [reread] asks for every row on screen, so that the
+  /// page taking their place leaves the reader where they were, up to
+  /// [maxPageLimit].
+  int limitFor(String token, {required int pageSize}) => token.isEmpty
+      ? (_items?.length ?? 0).clamp(pageSize, maxPageLimit)
+      : pageSize;
 
   /// Reads the first page again, through [reader] when one is given, and drops
   /// every row read before.

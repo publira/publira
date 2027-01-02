@@ -3589,6 +3589,25 @@ void main() {
       );
     });
 
+    test('listRecentSeries reads what the reader may do', () async {
+      final recent = server.recentSeries.single;
+      server.recentSeries = [
+        recent.deepCopy()..access = pb.EpisodeAccess.EPISODE_ACCESS_FREE,
+        // What a server from before the field answers.
+        recent.deepCopy()..clearAccess(),
+      ];
+
+      final items = (await signedIn.listRecentSeries(
+        limit: 6,
+        locale: 'en',
+      )).series;
+
+      expect(
+        [for (final item in items) item.access],
+        [EpisodeAccess.free, EpisodeAccess.unknown],
+      );
+    });
+
     test(
       'listRecentSeries tells an opened episode from the next one',
       () async {
@@ -4048,6 +4067,26 @@ void main() {
       expect(
         request.headers['authorization'],
         'Bearer ${ConnectFixtureServer.memberAccessToken}',
+      );
+    });
+
+    test('reads the access and whether the episode is finished', () async {
+      server.followUpdates = [
+        arrival('series-a', 'episode-a')
+          ..access = pb.EpisodeAccess.EPISODE_ACCESS_LOCKED
+          ..finished = true,
+        // What a server from before the two fields answers.
+        arrival('series-b', 'episode-b'),
+      ];
+
+      final updates = (await signedIn.listFollowUpdates(
+        limit: 20,
+        locale: 'en',
+      )).updates;
+
+      expect(
+        [for (final update in updates) (update.access, update.finished)],
+        [(EpisodeAccess.locked, true), (EpisodeAccess.unknown, false)],
       );
     });
 

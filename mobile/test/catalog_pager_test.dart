@@ -291,6 +291,26 @@ void main() {
       expect(pager.nextToken, isEmpty);
     });
 
+    test('asks for every row on screen, up to what one page holds', () async {
+      final limits = <int>[];
+      late final CatalogPager<int, Null, CatalogFailure> pager;
+      pager = CatalogPager((token) async {
+        final limit = pager.limitFor(token, pageSize: 40);
+        limits.add(limit);
+        return CatalogPageRead(items: List.filled(limit, 0), nextToken: 'next');
+      });
+      addTearDown(pager.dispose);
+      await pager.refresh();
+      pager.readMore();
+      await pumpEventQueue();
+      await pager.reread();
+      pager.readMore();
+      await pumpEventQueue();
+      await pager.reread();
+
+      expect(limits, [40, 40, 80, 40, maxPageLimit]);
+    });
+
     test('keeps the rows when the page fails', () async {
       var fails = false;
       final pager = CatalogPager<int, Null, CatalogFailure>(
