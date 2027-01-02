@@ -2,6 +2,7 @@ package imageserver
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,6 +13,8 @@ import (
 	"github.com/publira/publira/server/internal/ageverification"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/readguard"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -28,14 +31,35 @@ type previewDBEnv struct {
 func newPreviewDBEnv(t *testing.T) *previewDBEnv {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	publicDB := pg.OpenPublicDB(t)
 	site := SiteDB{Pool: publicDB, Tenants: NewDBTenantScopedFactory(publicDB, nil)}
 	store := &countingStore{objects: map[string]storedObject{}}
-	srv := newTestServerWithSites(t, dbmodels.New(publicDB), site, site, store, testutil.TokenManager())
+	srv := newParallelTestServer(dbmodels.New(publicDB), site, store)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	return &previewDBEnv{pg: pg, srv: srv, store: store, tenant: tenant}
+}
+
+// newParallelTestServer serves every image route of site, on the storefront's
+// host and the console's alike. Not a server of newTestServerWithSites, which
+// sets an environment variable and so keeps a test from running in parallel.
+func newParallelTestServer(resolver ResolverQuerier, site SiteDB, store ObjectStore) *Server {
+	site.Resolver, site.Objects = resolver, store
+	h := &Handler{
+		public:          site,
+		admin:           site,
+		tenantURLScheme: tenantorigin.HTTPS,
+		logger:          slog.New(slog.DiscardHandler),
+		tokens:          testutil.TokenManager(),
+		cache:           newMemoryCache(time.Hour, defaultMemoryMaxBytes),
+		reads:           readguard.NewDefault(),
+		conversions:     newConversionSlots(),
+	}
+	mux := http.NewServeMux()
+	for _, route := range h.routes() {
+		mux.HandleFunc(route.pattern, route.handle)
+	}
+	return &Server{mux: mux}
 }
 
 // seedPage seeds one page of the episode and stores its bytes under the key

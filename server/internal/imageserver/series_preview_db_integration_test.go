@@ -36,6 +36,8 @@ func previewedTokenQuery(t *testing.T, tenantID, episodeID uuid.UUID, user *test
 // able to open once it is public, out of every shared cache, and nothing of
 // another.
 func TestDBEpisodeImageServesAnUnpublishedEpisodeToAPreviewedToken(t *testing.T) {
+	t.Parallel()
+
 	env := newPreviewDBEnv(t)
 	series := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Unpublished"})
 	free := env.pg.SeedEpisode(t, env.tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPFREEDRAFT1", Title: "Free"})
@@ -76,6 +78,8 @@ func TestDBEpisodeImageServesAnUnpublishedEpisodeToAPreviewedToken(t *testing.T)
 // A previewed token naming a reader is held to that reader's grants and age,
 // as their own media token is on a published episode.
 func TestDBEpisodeImageHoldsAPreviewedTokenToItsReader(t *testing.T) {
+	t.Parallel()
+
 	env := newPreviewDBEnv(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -129,6 +133,8 @@ func TestDBEpisodeImageHoldsAPreviewedTokenToItsReader(t *testing.T) {
 // public, as the API says of it, and not on those of today: an episode already
 // published inside a series still to come has a free window of its own running.
 func TestDBEpisodeImageJudgesAPreviewedTokenAtTheOpening(t *testing.T) {
+	t.Parallel()
+
 	env := newPreviewDBEnv(t)
 	now := time.Now()
 	opensAt := now.Add(7 * 24 * time.Hour)
@@ -176,6 +182,8 @@ func (f *countingFactory) ForTenant(ctx context.Context, tenantID uuid.UUID) (Te
 // The blurred preview may be answered on the replica, except under a previewed
 // token: staff preview what they have just saved.
 func TestDBEpisodePreviewReadsAPreviewedTokenOnThePrimary(t *testing.T) {
+	t.Parallel()
+
 	env := newPreviewDBEnv(t)
 	series := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Published", Published: true})
 	episode := env.pg.SeedEpisode(t, env.tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEPAY01", Title: "Paid", Status: testutil.EpisodeStatusPublished, Price: 500})
@@ -185,7 +193,7 @@ func TestDBEpisodePreviewReadsAPreviewedTokenOnThePrimary(t *testing.T) {
 	primary := &countingFactory{TenantScopedQuerierFactory: NewDBTenantScopedFactory(publicDB, nil)}
 	replica := &countingFactory{TenantScopedQuerierFactory: NewDBTenantScopedFactory(publicDB, nil)}
 	site := SiteDB{Pool: publicDB, Tenants: primary, Reads: replica}
-	env.srv = newTestServerWithSites(t, dbmodels.New(publicDB), site, site, env.store, testutil.TokenManager())
+	env.srv = newParallelTestServer(dbmodels.New(publicDB), site, env.store)
 
 	for _, tc := range []struct {
 		name             string
