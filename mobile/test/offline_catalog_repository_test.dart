@@ -1365,25 +1365,75 @@ void main() {
       },
     );
 
+    Future<void> save(OfflineCatalogRepository catalog) =>
+        catalog.saveReadingPosition(
+          _seriesId,
+          _episodeId,
+          3,
+          episodeInternalId: 'internal-$_episodeId',
+        );
+
+    /// Clears the history while [underWay] is held by [gate], and expects
+    /// nothing of it to be left on the device or at the API.
+    Future<void> expectClearedAfter(
+      OfflineCatalogRepository catalog,
+      Future<void> underWay,
+      Completer<void> gate,
+    ) async {
+      final clearing = catalog.clearReadingHistory();
+      await pumpEventQueue();
+      gate.complete();
+      await underWay;
+      await clearing;
+      await pumpEventQueue();
+
+      expect(origin.readingPositions, isEmpty);
+      expect(library.positions, isEmpty);
+      expect(await unsent(), isEmpty);
+    }
+
     test('a page on its way when it is cleared does not outlive it', () async {
       readerId = _reader;
       final catalog = build();
       final gate = origin.readingPositionSaveGate = Completer<void>();
-      final saving = catalog.saveReadingPosition(
+      final saving = save(catalog);
+      await pumpEventQueue();
+
+      await expectClearedAfter(catalog, saving, gate);
+    });
+
+    test('a page the device is still writing does not outlive it', () async {
+      readerId = _reader;
+      final catalog = build();
+      final gate = library.progressWriteGate = Completer<void>();
+
+      await expectClearedAfter(catalog, save(catalog), gate);
+    });
+
+    test('a page about to be queued does not outlive it', () async {
+      readerId = _reader;
+      final catalog = build();
+      origin.readingPositionError = _network;
+      final saving = save(catalog);
+      final gate = library.progressWriteGate = Completer<void>();
+      await pumpEventQueue();
+
+      await expectClearedAfter(catalog, saving, gate);
+    });
+
+    test('a position being read does not outlive it', () async {
+      readerId = _reader;
+      final catalog = build();
+      await save(catalog);
+      final gate = origin.readingPositionAnswerGate = Completer<void>();
+      final reading = catalog.getReadingPosition(
         _seriesId,
         _episodeId,
-        3,
         episodeInternalId: 'internal-$_episodeId',
       );
       await pumpEventQueue();
-      final clearing = catalog.clearReadingHistory();
-      await pumpEventQueue();
-      gate.complete();
-      await saving;
-      await clearing;
 
-      expect(origin.readingPositions, isEmpty);
-      expect(await resumed(_episodeId), isNull);
+      await expectClearedAfter(catalog, reading, gate);
     });
 
     test('a reader signed in before its turn keeps their own', () async {

@@ -392,7 +392,7 @@ class OfflineCatalogRepository implements CatalogRepository {
     String seriesPublicId,
     String episodePublicId, {
     required String episodeInternalId,
-  }) async {
+  }) => outbox.beforeErasure(() async {
     final reader = _readerId();
     // A position belongs to a member, so there is neither one to ask for nor
     // one to answer with while nobody is signed in.
@@ -435,7 +435,7 @@ class OfflineCatalogRepository implements CatalogRepository {
         readerId: reader,
       );
     }
-  }
+  });
 
   /// Records the page on the device first, then at the API, and queues it for
   /// [outbox] to send when the API cannot be reached.
@@ -449,7 +449,7 @@ class OfflineCatalogRepository implements CatalogRepository {
     String episodePublicId,
     int pageIndex, {
     required String episodeInternalId,
-  }) async {
+  }) => outbox.beforeErasure(() async {
     final reader = _readerId();
     if (reader.isEmpty) {
       return;
@@ -487,7 +487,7 @@ class OfflineCatalogRepository implements CatalogRepository {
       return;
     }
     _reached();
-  }
+  });
 
   /// Sends the finish to the API, and queues it for [outbox] to send when the
   /// API cannot be reached.
@@ -495,7 +495,7 @@ class OfflineCatalogRepository implements CatalogRepository {
   Future<void> markEpisodeAsRead(
     String episodePublicId, {
     required String episodeInternalId,
-  }) async {
+  }) => outbox.beforeErasure(() async {
     final reader = _readerId();
     // A guest's finish is recorded nowhere, and the API is asked nothing.
     if (reader.isEmpty) {
@@ -526,7 +526,7 @@ class OfflineCatalogRepository implements CatalogRepository {
       return;
     }
     _reached();
-  }
+  });
 
   /// Takes the episode out of the history at the API, then off the device,
   /// which would otherwise resume it where the reader stopped or send a page

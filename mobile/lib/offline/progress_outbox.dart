@@ -36,6 +36,9 @@ class ProgressOutbox {
   /// being replayed can never reach the API after a newer one the viewer sent.
   Future<void> _sending = Future<void>.value();
 
+  /// What [beforeErasure] is running now.
+  final _underWay = <Future<void>>{};
+
   /// Bumped by every [queue], so a flush that found nothing can tell whether
   /// something arrived while it was reading.
   var _queued = 0;
@@ -65,9 +68,25 @@ class ProgressOutbox {
     });
   }
 
+  /// Runs [action], which reads or records a reader's progress, so that an
+  /// [erase] asked for while it runs waits for all of it: what it writes to the
+  /// device before its send or queues after one would otherwise outlive the
+  /// erasure.
+  Future<T> beforeErasure<T>(Future<T> Function() action) async {
+    final done = Completer<void>();
+    _underWay.add(done.future);
+    try {
+      return await action();
+    } finally {
+      _underWay.remove(done.future);
+      done.complete();
+    }
+  }
+
   /// Erases what [readerId] read, [atApi] first and [onDevice] once the API has
-  /// accepted it, in turn with every send: a page or a finish on its way when
-  /// the reader asked lands before the erasure rather than after it.
+  /// accepted it, after everything [beforeErasure] is running and in turn with
+  /// every send: a page or a finish on its way when the reader asked lands
+  /// before the erasure rather than after it.
   ///
   /// Throws [CatalogFailure] without asking the API when another reader holds
   /// the session by the time its turn comes, whose reading it would erase.
@@ -75,7 +94,8 @@ class ProgressOutbox {
     String readerId, {
     required Future<void> Function() atApi,
     required Future<void> Function() onDevice,
-  }) {
+  }) async {
+    await Future.wait(_underWay.toList());
     return _inTurn(() async {
       if (_readerId() != readerId) {
         throw const CatalogFailure(

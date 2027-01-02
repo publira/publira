@@ -309,6 +309,10 @@ class FakeCatalogRepository implements CatalogRepository {
   /// landed: [saveReadingPosition] records the page only once it completes.
   Completer<void>? readingPositionSaveGate;
 
+  /// Holds the answer of [getReadingPosition], settled when the request was
+  /// made, until it completes.
+  Completer<void>? readingPositionAnswerGate;
+
   Map<String, EpisodeReaction> reactions;
 
   /// The locale of every read that takes one, in the order they were made.
@@ -814,7 +818,10 @@ class FakeCatalogRepository implements CatalogRepository {
     if (error != null) {
       throw error;
     }
-    return readingPositions[episodeKey(seriesPublicId, episodePublicId)];
+    final position =
+        readingPositions[episodeKey(seriesPublicId, episodePublicId)];
+    await readingPositionAnswerGate?.future;
+    return position;
   }
 
   @override
