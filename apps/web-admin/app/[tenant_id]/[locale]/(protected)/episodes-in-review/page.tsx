@@ -62,10 +62,24 @@ const EpisodesInReviewData = async ({
     getLocale(),
   ]);
 
-  const [result, timeZone] = await Promise.all([
+  const [settings, result, timeZone] = await Promise.all([
+    getTenantEpisodeReviewSettings(),
     listEpisodesInReview(parseCursorSearchParams(sp)),
     getTenantDisplayTimeZone(tenantId),
   ]);
+
+  // Turning review off leaves the open rounds in the list, so without the
+  // setting nothing says that what it holds still waits for a decision.
+  if (!settings.ok) {
+    return (
+      <EpisodesInReviewList
+        episodes={[]}
+        listErrorMessage={settings.message}
+        locale={locale}
+        timeZone={timeZone}
+      />
+    );
+  }
 
   if (!result.ok) {
     return (

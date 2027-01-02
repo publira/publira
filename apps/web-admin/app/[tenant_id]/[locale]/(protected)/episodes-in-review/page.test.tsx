@@ -114,10 +114,28 @@ describe("EpisodesInReviewPage", () => {
     });
   });
 
-  it("reports an outage rather than a missing screen when the setting cannot be read", async () => {
+  it("reports a setting that could not be read, rather than a missing screen or a list that may wait for nothing", async () => {
     vi.mocked(getTenantEpisodeReviewSettings).mockResolvedValue({
-      message: "Could not connect.",
+      message: "Could not load the setting.",
       ok: false,
+    });
+    vi.mocked(listEpisodesInReview).mockResolvedValue({
+      episodes: [],
+      nextToken: "NEXT",
+      ok: true,
+      previousToken: "",
+    });
+
+    await renderPage();
+
+    expect(screen.getByText("Could not load the setting.")).toBeTruthy();
+    expect(screen.queryByText("next ?token=NEXT")).toBeNull();
+  });
+
+  it("reports a list that could not be read", async () => {
+    vi.mocked(getTenantEpisodeReviewSettings).mockResolvedValue({
+      episodeReviewRequired: true,
+      ok: true,
     });
     vi.mocked(listEpisodesInReview).mockResolvedValue({
       message: "Could not connect.",
