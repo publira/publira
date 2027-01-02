@@ -9479,7 +9479,10 @@
         "reset_request_invalid_email": "メールアドレスを確認してください。",
         "setup_already_completed": "セットアップは既に完了しています。ログイン画面からログインしてください。",
         "setup_currency_locked": "保存済みの既定通貨で販売するテナントに購入があったため、通貨は変更できません。ページを再読み込みして再試行してください。",
-        "password_sign_in_off": "このコンソールでは、パスワードでのログインがオフになっています。画面を再読み込みして、GoogleまたはMicrosoftで続けてください。"
+        "password_sign_in_off": "このコンソールでは、パスワードでのログインがオフになっています。画面を再読み込みして、GoogleまたはMicrosoftで続けてください。",
+        "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでログインしてください。",
+        "passkey_sign_in_not_enabled": "このパスキーだけでは、まだログインできません。メールアドレスとパスワードを入力し、続けてこのパスキーで確認してください。次からは、このパスキーだけでログインできます。",
+        "passkeys_unavailable": "このコンソールではパスキーでログインできません。メールアドレスとパスワードでログインしてください。"
       },
       "validation": {
         "new_password_required": "新しいパスワードを入力してください。",
@@ -9508,7 +9511,10 @@
         "session_revoked": "セッションの有効期限が切れました。もう一度ログインしてください。",
         "setup_done": "管理ユーザーを作成しました。作成したアカウントでログインしてください。",
         "submit": "ログイン",
-        "title": "ログイン"
+        "title": "ログイン",
+        "passkey_failed": "このパスキーではログインできませんでした。もう一度試すか、メールアドレスとパスワードでログインしてください。",
+        "passkey_pending": "パスキーを待っています…",
+        "passkey_submit": "パスキーでログイン"
       },
       "providers": {
         "continue": "{$provider}で続ける",
@@ -9536,8 +9542,8 @@
         "back_to_login": "ログインに戻る",
         "continue_to_console": "プラットフォーム管理画面へ進む",
         "enroll_required_title": "多要素認証を設定する",
-        "enroll_required_description": "このプラットフォームはすべてのオペレーターに多要素認証を必須にしています。認証アプリを登録するとログインが完了します。",
-        "enroll_start": "設定を開始",
+        "enroll_required_description": "このプラットフォームはすべてのオペレーターに多要素認証を必須にしています。認証アプリかパスキーを登録するとログインが完了します。",
+        "enroll_start": "認証アプリを設定",
         "enroll_starting": "準備中…",
         "enroll_scan_title": "QRコードを読み取る",
         "enroll_scan_description": "認証アプリでこのコードを読み取り、表示された6桁のコードを入力してください。",
@@ -9552,13 +9558,31 @@
         "recovery_used_description": "残りのリカバリーコードは{$count :integer}個です。認証アプリを使えるようになったら、アカウント設定で再発行してください。",
         "errors": {
           "invalid_code": "コードが正しくありません。認証アプリを確認して、もう一度入力してください。",
-          "locked": "コードの誤りが続いたため、一時的にロックされています。しばらく待ってから再試行してください。",
+          "locked": "認証の失敗が続いたため、一時的にロックされています。しばらく待ってから再試行してください。",
           "not_enabled": "このアカウントでは多要素認証が設定されていません。アカウント設定から設定してください。",
           "already_enabled": "このアカウントでは多要素認証がすでに設定されています。認証アプリでログインしてください。",
-          "expired": "ログインの有効期限が切れました。もう一度ログインしてください。"
+          "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+          "passkey_unsupported": "このブラウザーではパスキーを使えません。別の方法で認証してください。",
+          "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
+          "passkey_refused": "このパスキーは受け付けられませんでした。このアカウントに登録したパスキーを使ってください。",
+          "passkey_not_registered": "このアカウントにはパスキーが登録されていません。代わりにコードを入力してください。",
+          "passkey_already_registered": "このパスキーはすでにアカウントに登録されています。",
+          "passkey_registration_refused": "パスキーを登録できませんでした。もう一度お試しください。",
+          "passkeys_unavailable": "このコンソールではパスキーを設定できません。代わりに認証アプリを設定してください。"
         },
         "verify_failed": "コードを確認できませんでした。時間をおいて再試行してください。",
-        "enroll_failed": "多要素認証を設定できませんでした。時間をおいて再試行してください。"
+        "enroll_failed": "多要素認証を設定できませんでした。時間をおいて再試行してください。",
+        "verify_recovery_description": "リカバリーコードを1つ入力して、ログインを完了してください。",
+        "passkey_verify_description": "このアカウントに登録したパスキーまたはセキュリティキーを使って、ログインを完了してください。",
+        "passkey_verify_submit": "パスキーを使う",
+        "passkey_waiting": "パスキーを待っています…",
+        "use_code_instead": "代わりにコードを入力",
+        "use_recovery_code_instead": "代わりにリカバリーコードを入力",
+        "use_passkey_instead": "代わりにパスキーを使う",
+        "recovery_code_label": "リカバリーコード",
+        "code_help_recovery_only": "パスキーを登録したときに保管したリカバリーコードを1つ入力します。",
+        "passkey_enroll_submit": "パスキーを設定",
+        "passkey_failed": "パスキーを使用できませんでした。もう一度試すか、別の方法で認証してください。"
       },
       "reset_password": {
         "description": "登録済みのメールアドレス宛てに、再設定リンクを送信します。",
@@ -9970,8 +9994,7 @@
       },
       "mfa": {
         "title": "多要素認証",
-        "description": "ログインのときに、認証アプリのコードの入力も求めます。",
-        "status_enabled": "多要素認証は有効です。",
+        "description": "ログインのときに、認証アプリのコードかパスキーによる確認も求めます。",
         "status_disabled": "多要素認証は無効です。",
         "status_required": "このプラットフォームはすべてのオペレーターに多要素認証を必須にしています。",
         "remaining_recovery_codes": "残りのリカバリーコードは{$count :integer}個です",
@@ -9986,11 +10009,55 @@
         "disable_description": "認証アプリの現在のコード、またはリカバリーコードを入力してください。",
         "disable_submit": "無効にする",
         "disable_submitting": "無効化中…",
-        "disable_done": "多要素認証を無効にしました。",
+        "disable_done": "認証アプリを解除しました。",
         "errors": {
-          "disable_required": "このプラットフォームが多要素認証を必須にしているあいだは、無効にできません。"
+          "disable_required": "このプラットフォームはすべてのオペレーターに多要素認証を必須にしているため、認証アプリが唯一の多要素認証の手段であるあいだは無効にできません。先にパスキーを追加してください。",
+          "regenerate_passkey_missing": "このアカウントにはパスキーが登録されていません。ページを再読み込みしてください。",
+          "passkey_last_factor": "アカウントに残る最後の多要素認証の手段です。このプラットフォームはすべてのオペレーターに多要素認証を必須にしているため、別のパスキーを追加するか認証アプリを設定してから削除してください。",
+          "disable_required_without_passkeys": "このプラットフォームが多要素認証を必須にしているあいだは、無効にできません。"
         },
-        "load_failed": "多要素認証の状態を取得できませんでした。時間をおいて再試行してください。"
+        "load_failed": "多要素認証の状態を取得できませんでした。時間をおいて再試行してください。",
+        "status_authenticator": "多要素認証は認証アプリで有効です。",
+        "status_passkey": "多要素認証はパスキーで有効です。",
+        "status_both": "多要素認証は認証アプリとパスキーで有効です。",
+        "authenticator_title": "認証アプリ",
+        "regenerate_passkey_description": "使用済みかどうかにかかわらず、保持しているコードをすべて置き換えます。登録済みのパスキーで確認してください。",
+        "regenerate_passkey_submit": "パスキーで再発行",
+        "disable_description_with_passkeys": "認証アプリを解除します。多要素認証はパスキーで引き続き有効です。認証アプリの現在のコード、またはリカバリーコードを入力してください。",
+        "passkeys_title": "パスキー",
+        "passkeys_description": "コードを入力する代わりに、端末の画面ロック、パスワードマネージャー、またはセキュリティキーでログインします。パスワードの入力に続けて一度使ったパスキーは、次からそれだけでログインできます。",
+        "passkeys_empty": "登録済みのパスキーはありません。",
+        "passkey_unnamed": "名前のないパスキー",
+        "passkey_added_at": "{$date}に追加",
+        "passkey_last_used_at": "{$date}に最終使用",
+        "passkey_never_used": "未使用",
+        "passkey_add_submit": "パスキーを追加",
+        "passkey_added": "パスキーを追加しました。",
+        "passkey_add_failed": "パスキーを追加できませんでした。時間をおいて再試行してください。",
+        "passkey_name_title": "パスキーの名前",
+        "passkey_name_description": "保存先の端末やパスワードマネージャーの名前を付けておくと、パスキーを見分けられます。",
+        "passkey_name_label": "名前",
+        "validation": {
+          "passkey_name_too_long": "名前は64文字以内で入力してください。",
+          "passkey_not_found": "そのパスキーはアカウントに登録されていません。"
+        },
+        "passkey_name_submit": "保存",
+        "passkey_name_submitting": "保存中…",
+        "passkey_name_skip": "スキップ",
+        "passkey_named": "パスキーの名前を保存しました。",
+        "passkey_rename": "名前を変更",
+        "passkey_rename_failed": "パスキーの名前を変更できませんでした。時間をおいて再試行してください。",
+        "passkey_remove": "削除",
+        "passkey_removing": "削除中…",
+        "passkey_remove_confirm_title": "このパスキーを削除しますか？",
+        "passkey_remove_confirm_description": "このパスキーではコンソールにログインできなくなります。端末やパスワードマネージャーのパスキーは、そちらで削除するまで残ります。",
+        "passkey_remove_confirm_action": "削除",
+        "passkey_removed": "パスキーを削除しました。",
+        "passkey_remove_failed": "パスキーを削除できませんでした。時間をおいて再試行してください。",
+        "confirmation_help_totp": "多要素認証の方法を変更するには、登録済みの方法で確認する必要があります。認証アプリの6桁のコード、またはリカバリーコードを入力してください。",
+        "confirmation_help_totp_or_passkey": "多要素認証の方法を変更するには、登録済みの方法で確認する必要があります。認証アプリの6桁のコードかリカバリーコードを入力するか、空欄のままにして登録済みのパスキーで確認してください。",
+        "confirmation_help_passkey": "多要素認証の方法を変更するには、登録済みの方法で確認する必要があります。空欄のままにして登録済みのパスキーで確認するか、パスキーが手元にない場合はリカバリーコードを入力してください。",
+        "confirmation_help_recovery": "多要素認証の方法を変更するには、登録済みの方法で確認する必要があります。リカバリーコードを1つ入力してください。"
       },
       "linked": {
         "title": "連携アカウント",
@@ -10731,7 +10798,8 @@
         "confirmed": "本人確認ができました。このウィンドウを閉じて、コンソールに戻ってください。",
         "unconfirmed": "本人確認ができていません。このウィンドウを閉じて、コンソールでもう一度お試しください。"
       },
-      "failed": "本人確認ができませんでした。もう一度お試しください。"
+      "failed": "本人確認ができませんでした。もう一度お試しください。",
+      "use_passkey": "パスキーを使う"
     }
   }
 }

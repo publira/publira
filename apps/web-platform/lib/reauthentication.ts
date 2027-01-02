@@ -185,8 +185,8 @@ const earnStepUp = async (
 };
 
 /**
- * Prove the operator again, with their password or a code from their
- * authenticator, and keep the step-up token it earns for the operations that
+ * Prove the operator again, with their password, a code from their
+ * authenticator, or one of their passkeys, and keep the step-up token it earns for the operations that
  * ask for one.
  *
  * **Server Actions only**, since it writes the cookie.

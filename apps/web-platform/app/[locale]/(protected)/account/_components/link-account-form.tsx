@@ -4,6 +4,8 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { OperatorProofFields } from "#components/operator-proof-fields";
+import { OperatorProofForm } from "#components/operator-proof-form";
+import { OperatorProofPasskey } from "#components/operator-proof-passkey";
 import { OperatorProofProviders } from "#components/operator-proof-providers";
 import type { OperatorProofOptions } from "#lib/operator-proof";
 import { SIGN_IN_PROVIDER_NAMES } from "#lib/sign-in-provider";
@@ -50,10 +52,9 @@ export const LinkAccountForm = ({
   proof: OperatorProofOptions;
   provider: SignInProvider;
 }) => (
-  <ActionForm.Root
+  <OperatorProofForm
     action={linkIdentityAction}
     className="grid gap-4 border border-border p-4"
-    showSuccess={false}
   >
     <div className="grid gap-1">
       <h3 className="text-sm font-medium text-foreground">
@@ -74,6 +75,7 @@ export const LinkAccountForm = ({
     <ActionForm.Fieldset className="grid gap-4">
       <OperatorProofFields {...proof} />
     </ActionForm.Fieldset>
+    {proof.passkey ? <OperatorProofPasskey /> : null}
     <OperatorProofProviders
       formAction={startLinkConfirmAction}
       providers={proof.providers}
@@ -92,5 +94,5 @@ export const LinkAccountForm = ({
         </Suspense>
       ) : null}
     </div>
-  </ActionForm.Root>
+  </OperatorProofForm>
 );

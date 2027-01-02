@@ -12,7 +12,7 @@
  * window.
  */
 
-import { MfaChallengeKind } from "@publira/api-client/platform/auth";
+import { MfaChallengeKind, MfaMethod } from "@publira/api-client/platform/auth";
 import type { PlatformAuthServiceMfaChallenge } from "@publira/api-client/platform/auth";
 import {
   hostCookieDeletion,
@@ -48,11 +48,21 @@ export const MFA_CHALLENGE_KINDS = ["verify", "enroll"] as const;
 
 export type MfaChallengeKindName = (typeof MFA_CHALLENGE_KINDS)[number];
 
+/**
+ * The second factors a verify challenge can be answered with, which decide
+ * what `/mfa` offers first. A recovery code answers the challenge whichever
+ * of them the operator holds.
+ */
+export const MFA_METHODS = ["totp", "passkey"] as const;
+
+export type MfaMethodName = (typeof MFA_METHODS)[number];
+
 /** A challenge a sign-in just earned, before it is stored. */
 export interface IssuedMfaChallenge {
   challengeKind: MfaChallengeKindName;
   challengeToken: string;
   expiresAt: Temporal.Instant;
+  methods: MfaMethodName[];
 }
 
 /**
@@ -74,11 +84,29 @@ const toChallengeKindName = (
   return null;
 };
 
+/**
+ * The factors a challenge can be answered with, as the console names them. A
+ * method this build has no screen for is left out rather than refused: the
+ * recovery codes still answer the challenge on the code form.
+ */
+const toMethodNames = (methods: readonly MfaMethod[]): MfaMethodName[] =>
+  methods.flatMap((method): MfaMethodName[] => {
+    if (method === MfaMethod.TOTP) {
+      return ["totp"];
+    }
+
+    if (method === MfaMethod.PASSKEY) {
+      return ["passkey"];
+    }
+
+    return [];
+  });
+
 /** The challenge the API answered, or `null` for one the console cannot finish. */
 export const toIssuedMfaChallenge = (
   challenge: Pick<
     PlatformAuthServiceMfaChallenge,
-    "expiresAt" | "kind" | "token"
+    "expiresAt" | "kind" | "methods" | "token"
   >
 ): IssuedMfaChallenge | null => {
   const challengeKind = toChallengeKindName(challenge.kind);
@@ -90,6 +118,7 @@ export const toIssuedMfaChallenge = (
         challengeKind,
         challengeToken,
         expiresAt,
+        methods: toMethodNames(challenge.methods),
       }
     : null;
 };
@@ -103,6 +132,9 @@ const mfaChallengeSchema = z.object({
     .trim()
     .refine((value) => parseInstant(value) !== null),
   kind: z.enum(MFA_CHALLENGE_KINDS),
+  // A cookie sealed before the console read the methods carries none, which
+  // `/mfa` answers with the code form it always offered.
+  methods: z.array(z.enum(MFA_METHODS)).default([]),
   nextPath: z.string().transform(sanitizeRedirectPath),
 });
 

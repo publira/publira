@@ -80,11 +80,11 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### 플랫폼 운영자의 다중 인증
 
-**플랫폼 콘솔의 모든 운영자에게 다중 인증 필수**(`--mfa-required-for-platform-operator`)를 켜면 운영자가 비밀번호만으로도, Google이나 Microsoft 계정만으로도 플랫폼 콘솔에 로그인할 수 없습니다. 인증 앱을 설정하지 않은 운영자를 돌려보내지는 않습니다. 비밀번호를 입력하거나 Google 또는 Microsoft로 인증하면 콘솔이 **다중 인증 설정**을 표시하며, 인증 앱을 등록하고 복구 코드를 확인해야만 로그인이 완료됩니다. 플랫폼이 [다중 인증을 Google과 Microsoft에 맡기는](./1-platform-console.md#다중-인증을-google과-microsoft에-맡기기) 동안에는 Google이나 Microsoft로 하는 로그인에 다중 인증을 요구하지 않습니다.
+**플랫폼 콘솔의 모든 운영자에게 다중 인증 필수**(`--mfa-required-for-platform-operator`)를 켜면 운영자가 비밀번호만으로도, Google이나 Microsoft 계정만으로도 플랫폼 콘솔에 로그인할 수 없습니다. 인증 앱도 패스키도 설정하지 않은 운영자를 돌려보내지는 않습니다. 비밀번호를 입력하거나 Google 또는 Microsoft로 인증하면 콘솔이 **다중 인증 설정**을 표시하며, 둘 중 하나를 등록하고 복구 코드를 확인해야만 로그인이 완료됩니다. 플랫폼이 [다중 인증을 Google과 Microsoft에 맡기는](./1-platform-console.md#다중-인증을-google과-microsoft에-맡기기) 동안에는 Google이나 Microsoft로 하는 로그인에 다중 인증을 요구하지 않습니다.
 
 ![보안의 플랫폼 콘솔의 모든 운영자에게 다중 인증 필수 체크박스.](./platform-policies-operator-mfa-required.png)
 
-모든 운영자가 모든 테넌트의 데이터를 읽을 수 있으므로, 이 설정은 **감사 담당**을 포함한 모든 역할에 적용됩니다. 이미 열려 있는 세션이 아니라 각 운영자의 다음 로그인부터 적용됩니다. 이 설정이 켜져 있는 동안 운영자는 **계정 설정**에서 인증 앱을 끌 수 없습니다. 인증 앱을 바꿔야 하는 운영자는 이 설정이 꺼질 때까지 기다리거나, `publiractl operator reset-mfa`로 인증 앱을 제거받은 뒤 다음 로그인 때 새 인증 앱을 설정합니다. 누군가 켜기 전까지는 꺼져 있습니다. `publira server`에 `PUBLIRA_SECRET_ENCRYPTION_KEYS`가 없는 설치 환경에서는 켤 수 없습니다. 그곳에서는 어떤 운영자도 인증 앱을 설정할 수 없어, 다시 끄기 위해 로그인할 수 있는 사람이 없어지기 때문입니다.
+모든 운영자가 모든 테넌트의 데이터를 읽을 수 있으므로, 이 설정은 **감사 담당**을 포함한 모든 역할에 적용됩니다. 이미 열려 있는 세션이 아니라 각 운영자의 다음 로그인부터 적용됩니다. 이 설정이 켜져 있는 동안 운영자는 **계정 설정**에서 마지막으로 남은 두 번째 인증 수단을 제거할 수 없습니다. 하나뿐인 인증 앱을 바꿔야 하는 운영자는 먼저 [패스키](./1-platform-console.md#패스키로-로그인)를 추가하거나, `publiractl operator reset-mfa`로 인증 앱을 제거받은 뒤 다음 로그인 때 새 인증 앱을 설정합니다. 누군가 켜기 전까지는 꺼져 있습니다. `publira server`에 `PUBLIRA_SECRET_ENCRYPTION_KEYS`가 없는 설치 환경에서는 켤 수 없습니다. 그곳에서는 어떤 운영자도 인증 앱을 설정할 수 없어, 다시 끄기 위해 로그인할 수 있는 사람이 없어지기 때문입니다.
 
 ### 테넌트가 발행하는 코인
 

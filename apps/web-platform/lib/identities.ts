@@ -314,7 +314,7 @@ export type IdentityChangeRefusal =
 
 /**
  * Why the API refused to link or unlink a provider account, once a refused
- * password or code has been ruled out with `proofRefusal`. A session that is
+ * password, code, or passkey has been ruled out with `proofRefusal`. A session that is
  * gone and a failure no copy describes are rethrown.
  */
 export const identityChangeRefusal = (

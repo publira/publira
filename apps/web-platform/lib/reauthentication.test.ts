@@ -12,6 +12,7 @@ const {
   mockGetPlatformCurrentOperator,
   mockGetSignInClients,
   mockHasStepUpToken,
+  mockListPasskeys,
   mockReauthenticate,
   mockResolveAccessToken,
   mockWriteStepUpCookie,
@@ -21,6 +22,7 @@ const {
   mockGetPlatformCurrentOperator: vi.fn(),
   mockGetSignInClients: vi.fn(),
   mockHasStepUpToken: vi.fn(),
+  mockListPasskeys: vi.fn(),
   mockReauthenticate: vi.fn(),
   mockResolveAccessToken: vi.fn(),
   mockWriteStepUpCookie: vi.fn(),
@@ -39,6 +41,7 @@ vi.mock("./api-client", () => ({
   apiClient: {
     auth: {
       getMfaStatus: mockGetMfaStatus,
+      listPasskeys: mockListPasskeys,
       reauthenticate: mockReauthenticate,
     },
   },
@@ -76,6 +79,7 @@ beforeEach(() => {
   vi.resetModules();
   mockResolveAccessToken.mockResolvedValue("session-token");
   mockHasStepUpToken.mockResolvedValue(true);
+  mockListPasskeys.mockResolvedValue({ passkeys: [] });
   mockGetMyIdentities.mockResolvedValue({
     hasPassword: true,
     identities: [],
@@ -118,11 +122,66 @@ describe("withReauthentication", () => {
     expect(result).toEqual({
       message: "Confirm it's you to make this change.",
       ok: false,
-      reauthentication: { authenticator: true, password: true, providers: [] },
+      reauthentication: {
+        authenticator: true,
+        passkey: false,
+        password: true,
+        providers: [],
+      },
     });
     expect(isReauthenticationRequired(result)).toBe(true);
     expect(mockGetMfaStatus).toHaveBeenCalledWith({}, SESSION_HEADERS);
   });
+
+  it("offers a passkey to an operator who holds one", async () => {
+    mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
+    mockListPasskeys.mockResolvedValueOnce({
+      passkeys: [
+        {
+          createdAt: "2026-10-01T09:30:00Z",
+          id: "PASSKEY00001",
+          lastUsedAt: "",
+          name: "Work laptop",
+        },
+      ],
+    });
+    const { withReauthentication } = await import("./reauthentication");
+
+    await expect(
+      withReauthentication("en", "platform_operator", () =>
+        Promise.reject(
+          refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
+        )
+      )
+    ).resolves.toMatchObject({
+      reauthentication: { authenticator: false, passkey: true },
+    });
+  });
+
+  it.each([
+    ["cannot be read", new ConnectError("busy", Code.Unavailable)],
+    [
+      "are not ones this console can use",
+      refused(Code.FailedPrecondition, "PASSKEYS_NOT_CONFIGURED"),
+    ],
+  ])(
+    "still offers the password when the passkeys %s",
+    async (_case, failure) => {
+      mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
+      mockListPasskeys.mockRejectedValueOnce(failure);
+      const { withReauthentication } = await import("./reauthentication");
+
+      await expect(
+        withReauthentication("en", "platform_operator", () =>
+          Promise.reject(
+            refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
+          )
+        )
+      ).resolves.toMatchObject({
+        reauthentication: { passkey: false, password: true },
+      });
+    }
+  );
 
   it("still offers the password when the authenticator cannot be read", async () => {
     mockGetMfaStatus.mockRejectedValueOnce(
@@ -181,7 +240,12 @@ describe("withReauthentication", () => {
     ).resolves.toEqual({
       message: "Confirm it's you to make this change.",
       ok: false,
-      reauthentication: { authenticator: false, password: true, providers: [] },
+      reauthentication: {
+        authenticator: false,
+        passkey: false,
+        password: true,
+        providers: [],
+      },
     });
     expect(run).not.toHaveBeenCalled();
   });
@@ -266,13 +330,14 @@ describe("reauthenticatePlatform", () => {
     expect(mockWriteStepUpCookie).not.toHaveBeenCalled();
   });
 
-  // A refused code is `unauthenticated`, as a session that is gone is, and
+  // A refused code or passkey is `unauthenticated`, as a session that is gone is, and
   // must not sign the operator out.
   it.each([
     ["MFA_INVALID_CODE", "The code is incorrect."],
-    ["MFA_LOCKED", "Too many incorrect codes."],
+    ["MFA_PASSKEY_REFUSED", "That passkey was not accepted."],
+    ["MFA_LOCKED", "Too many failed attempts."],
   ])(
-    "answers a code refused with %s with a message rather than a sign-out",
+    "answers a proof refused with %s with a message rather than a sign-out",
     async (reason, message) => {
       mockReauthenticate.mockRejectedValueOnce(
         refused(Code.Unauthenticated, reason)

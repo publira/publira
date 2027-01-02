@@ -5,6 +5,10 @@ import type * as LocaleModule from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 
 const {
+  mockBeginPlatformPasskeyRegistration,
+  mockDeletePlatformPasskey,
+  mockFinishPlatformPasskeyRegistration,
+  mockRenamePlatformPasskey,
   mockAssertSameOrigin,
   mockConfirmPlatformMfaEnrollment,
   mockDisablePlatformMfa,
@@ -13,6 +17,10 @@ const {
   mockToQrCodePath,
   mockUpdateTag,
 } = vi.hoisted(() => ({
+  mockBeginPlatformPasskeyRegistration: vi.fn(),
+  mockDeletePlatformPasskey: vi.fn(),
+  mockFinishPlatformPasskeyRegistration: vi.fn(),
+  mockRenamePlatformPasskey: vi.fn(),
   mockAssertSameOrigin: vi.fn(),
   mockConfirmPlatformMfaEnrollment: vi.fn(),
   mockDisablePlatformMfa: vi.fn(),
@@ -38,6 +46,10 @@ vi.mock("#lib/locale", async (importOriginal) => {
 
 vi.mock("#lib/mfa", () => ({
   PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
+  beginPlatformPasskeyRegistration: mockBeginPlatformPasskeyRegistration,
+  deletePlatformPasskey: mockDeletePlatformPasskey,
+  finishPlatformPasskeyRegistration: mockFinishPlatformPasskeyRegistration,
+  renamePlatformPasskey: mockRenamePlatformPasskey,
   confirmPlatformMfaEnrollment: mockConfirmPlatformMfaEnrollment,
   disablePlatformMfa: mockDisablePlatformMfa,
   regeneratePlatformMfaRecoveryCodes: mockRegeneratePlatformMfaRecoveryCodes,
@@ -54,6 +66,20 @@ const codeForm = (code: string): FormData => {
 
   return data;
 };
+
+const formWith = (fields: Record<string, string>): FormData => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries(fields)) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+const PASSKEY_ID = "SeedPSKYAAA1";
+
+const NO_CONFIRMATION = { code: "", passkeyCredentialJson: "" };
 
 const refused = { message: "The code is incorrect.", ok: false } as const;
 
@@ -158,6 +184,41 @@ describe("account MFA Actions", () => {
       run: async (actions: typeof import("./mfa-actions")) =>
         await actions.disableAccountMfaAction(null, codeForm("123456")),
     },
+    {
+      action: "regenerateAccountMfaRecoveryCodesWithPasskeyAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.regenerateAccountMfaRecoveryCodesWithPasskeyAction(
+          formWith({ credential: "{}" })
+        ),
+    },
+    {
+      action: "beginAccountPasskeyRegistrationAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.beginAccountPasskeyRegistrationAction(),
+    },
+    {
+      action: "finishAccountPasskeyRegistrationAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.finishAccountPasskeyRegistrationAction(
+          formWith({ credential: "{}" })
+        ),
+    },
+    {
+      action: "renameAccountPasskeyAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.renameAccountPasskeyAction(
+          null,
+          formWith({ name: "Phone", passkey_id: PASSKEY_ID })
+        ),
+    },
+    {
+      action: "deleteAccountPasskeyAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.deleteAccountPasskeyAction(
+          null,
+          formWith({ passkey_id: PASSKEY_ID })
+        ),
+    },
   ])(
     "$action refuses a cross-origin submission before calling the API",
     async ({ run }) => {
@@ -170,6 +231,10 @@ describe("account MFA Actions", () => {
       expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();
       expect(mockRegeneratePlatformMfaRecoveryCodes).not.toHaveBeenCalled();
       expect(mockDisablePlatformMfa).not.toHaveBeenCalled();
+      expect(mockBeginPlatformPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockDeletePlatformPasskey).not.toHaveBeenCalled();
+      expect(mockFinishPlatformPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockRenamePlatformPasskey).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
   );
@@ -198,7 +263,11 @@ describe("what the account MFA Actions send and show", () => {
       qr: { path: "M0 0", size: 21 },
       secret: "SECRET",
     });
-    expect(mockStartPlatformMfaEnrollment).toHaveBeenCalledWith("", "en");
+    expect(mockStartPlatformMfaEnrollment).toHaveBeenCalledWith(
+      "",
+      "en",
+      NO_CONFIRMATION
+    );
     expect(mockToQrCodePath).toHaveBeenCalledWith("otpauth://totp/x");
   });
 
@@ -259,7 +328,7 @@ describe("what the account MFA Actions send and show", () => {
       recoveryCodes: ["code-3", "code-4"],
     });
     expect(mockRegeneratePlatformMfaRecoveryCodes).toHaveBeenCalledWith(
-      "654321",
+      { code: "654321" },
       "en"
     );
   });
@@ -277,4 +346,208 @@ describe("what the account MFA Actions send and show", () => {
     });
     expect(mockDisablePlatformMfa).toHaveBeenCalledWith("abcd-efgh", "en");
   });
+});
+
+const expectAuditedReadsCleared = () => {
+  expect(mockUpdateTag).toHaveBeenCalledWith("platform-mfa-status");
+  expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+};
+
+describe("the passkey Actions", () => {
+  it("sends the confirmation with the start of an authenticator app beside a passkey", async () => {
+    mockStartPlatformMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "Refused.",
+      ok: false,
+    });
+
+    const { startAccountMfaEnrollmentAction } = await import("./mfa-actions");
+    await startAccountMfaEnrollmentAction(
+      null,
+      formWith({ confirmation_credential: '{"id":"assertion"}' })
+    );
+
+    expect(mockStartPlatformMfaEnrollment).toHaveBeenCalledWith("", "en", {
+      code: "",
+      passkeyCredentialJson: '{"id":"assertion"}',
+    });
+    // A refused confirmation is recorded in the audit log too.
+    expectAuditedReadsCleared();
+  });
+
+  it("regenerates the recovery codes with the assertion", async () => {
+    mockRegeneratePlatformMfaRecoveryCodes.mockResolvedValueOnce({
+      ok: true,
+      recoveryCodes: ["code-5"],
+    });
+
+    const { regenerateAccountMfaRecoveryCodesWithPasskeyAction } =
+      await import("./mfa-actions");
+
+    await expect(
+      regenerateAccountMfaRecoveryCodesWithPasskeyAction(
+        formWith({ credential: '{"id":"assertion"}' })
+      )
+    ).resolves.toEqual({
+      message: "New recovery codes have been issued.",
+      ok: true,
+      recoveryCodes: ["code-5"],
+    });
+    expect(mockRegeneratePlatformMfaRecoveryCodes).toHaveBeenCalledWith(
+      { passkeyCredentialJson: '{"id":"assertion"}' },
+      "en"
+    );
+    expectAuditedReadsCleared();
+  });
+
+  it("answers the creation options for the signed-in operator", async () => {
+    mockBeginPlatformPasskeyRegistration.mockResolvedValueOnce({
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+
+    const { beginAccountPasskeyRegistrationAction } =
+      await import("./mfa-actions");
+
+    await expect(beginAccountPasskeyRegistrationAction()).resolves.toEqual({
+      message: "",
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+    // An empty challenge is what makes the call carry the session.
+    expect(mockBeginPlatformPasskeyRegistration).toHaveBeenCalledWith("", "en");
+  });
+
+  it("answers the stored passkey and its recovery codes", async () => {
+    mockFinishPlatformPasskeyRegistration.mockResolvedValueOnce({
+      ok: true,
+      passkeyId: "SeedPSKYAAA2",
+      recoveryCodes: ["code-6"],
+      session: null,
+    });
+
+    const { finishAccountPasskeyRegistrationAction } =
+      await import("./mfa-actions");
+
+    await expect(
+      finishAccountPasskeyRegistrationAction(
+        formWith({
+          confirmation_code: "123456",
+          credential: '{"id":"credential"}',
+        })
+      )
+    ).resolves.toEqual({
+      message: "The passkey has been added.",
+      ok: true,
+      passkeyId: "SeedPSKYAAA2",
+      recoveryCodes: ["code-6"],
+    });
+    expect(mockFinishPlatformPasskeyRegistration).toHaveBeenCalledWith(
+      "",
+      '{"id":"credential"}',
+      "en",
+      { code: "123456", passkeyCredentialJson: "" }
+    );
+    expectAuditedReadsCleared();
+  });
+
+  it("names the passkey", async () => {
+    mockRenamePlatformPasskey.mockResolvedValueOnce({ ok: true });
+
+    const { renameAccountPasskeyAction } = await import("./mfa-actions");
+
+    await expect(
+      renameAccountPasskeyAction(
+        null,
+        formWith({ name: " Phone ", passkey_id: PASSKEY_ID })
+      )
+    ).resolves.toEqual({
+      message: "The passkey's name has been saved.",
+      ok: true,
+    });
+    expect(mockRenamePlatformPasskey).toHaveBeenCalledWith(
+      PASSKEY_ID,
+      "Phone",
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform-mfa-status");
+  });
+
+  it("removes the passkey with its confirmation", async () => {
+    mockDeletePlatformPasskey.mockResolvedValueOnce({ ok: true });
+
+    const { deleteAccountPasskeyAction } = await import("./mfa-actions");
+
+    await expect(
+      deleteAccountPasskeyAction(
+        null,
+        formWith({
+          confirmation_credential: '{"id":"assertion"}',
+          passkey_id: PASSKEY_ID,
+        })
+      )
+    ).resolves.toEqual({ message: "The passkey has been removed.", ok: true });
+    expect(mockDeletePlatformPasskey).toHaveBeenCalledWith(
+      PASSKEY_ID,
+      { code: "", passkeyCredentialJson: '{"id":"assertion"}' },
+      "en"
+    );
+  });
+
+  it("keeps a refused removal on the row and clears the audit log", async () => {
+    mockDeletePlatformPasskey.mockResolvedValueOnce(refused);
+
+    const { deleteAccountPasskeyAction } = await import("./mfa-actions");
+
+    await expect(
+      deleteAccountPasskeyAction(
+        null,
+        formWith({ confirmation_code: "000000", passkey_id: PASSKEY_ID })
+      )
+    ).resolves.toEqual(refused);
+    expectAuditedReadsCleared();
+  });
+
+  it.each([
+    [
+      "a ceremony with no credential",
+      "finishAccountPasskeyRegistrationAction",
+      {},
+      "The passkey could not be used. Try again, or use another way to verify.",
+    ],
+    [
+      "a rename of no passkey",
+      "renameAccountPasskeyAction",
+      { name: "Phone" },
+      "That passkey is no longer registered to your account.",
+    ],
+    [
+      "a name longer than the API keeps",
+      "renameAccountPasskeyAction",
+      { name: "x".repeat(65), passkey_id: PASSKEY_ID },
+      "Use 64 characters or fewer for the name.",
+    ],
+    [
+      "a removal of no passkey",
+      "deleteAccountPasskeyAction",
+      {},
+      "That passkey is no longer registered to your account.",
+    ],
+  ] as const)(
+    "refuses %s before calling the API",
+    async (_case, name, fields, message) => {
+      const actions = await import("./mfa-actions");
+      const form = formWith(fields);
+
+      await expect(
+        name === "finishAccountPasskeyRegistrationAction"
+          ? actions.finishAccountPasskeyRegistrationAction(form)
+          : actions[name](null, form)
+      ).resolves.toEqual({ message, ok: false });
+      expect(mockFinishPlatformPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockRenamePlatformPasskey).not.toHaveBeenCalled();
+      expect(mockDeletePlatformPasskey).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });

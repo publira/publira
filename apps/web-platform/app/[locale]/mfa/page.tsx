@@ -52,7 +52,11 @@ const MfaPageContent = async () => {
   return challenge.kind === "enroll" ? (
     <MfaEnrollFlow finished={finished} nextPath={challenge.nextPath} />
   ) : (
-    <MfaVerifyForm finished={finished} nextPath={challenge.nextPath} />
+    <MfaVerifyForm
+      finished={finished}
+      methods={challenge.methods}
+      nextPath={challenge.nextPath}
+    />
   );
 };
 

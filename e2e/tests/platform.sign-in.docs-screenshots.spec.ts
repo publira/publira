@@ -71,6 +71,12 @@ const openSignIn = async (
     ).toBeVisible();
     await expect(buttons).toHaveCount(offered ? 2 : 0, { timeout: 1000 });
   }).toPass();
+  // Offered only once the page has hydrated.
+  await expect(
+    page.getByRole("button", {
+      name: docsText(locale, "platform.auth.login.passkey_submit"),
+    })
+  ).toBeVisible();
 };
 
 const removeClients = async (): Promise<void> => {

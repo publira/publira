@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { bindMessages } from "@publira/i18n";
-import type { MessageKey, MessageValues } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
+import type {
+  AuthenticationResponseJSON,
+  StartAuthenticationOpts,
+} from "@simplewebauthn/browser";
 import {
   cleanup,
   fireEvent,
@@ -14,20 +16,33 @@ import {
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PlatformMessagesTestProvider } from "#components/platform-messages-test-provider";
+import type { PasskeyCeremonyStartState } from "#lib/mfa-action-state";
 import type { ReauthenticationRequiredState } from "#lib/reauthentication";
 import { REAUTHENTICATION_CHANNEL } from "#lib/reauthentication-channel";
 import type { ReauthenticationReport } from "#lib/reauthentication-channel";
 
-import en from "../../../locales/en.json";
 import * as Reauthentication from "./reauthentication";
 
-const { reauthenticate, startReauthentication } = vi.hoisted(() => ({
+const {
+  beginConfirmation,
+  reauthenticate,
+  startAuthentication,
+  startReauthentication,
+} = vi.hoisted(() => ({
+  beginConfirmation: vi.fn<() => Promise<PasskeyCeremonyStartState>>(),
   reauthenticate:
     vi.fn<
       (
         previousState: ActionForm.State,
         formData: FormData
       ) => Promise<ActionForm.State>
+    >(),
+  startAuthentication:
+    vi.fn<
+      (
+        options: StartAuthenticationOpts
+      ) => Promise<Pick<AuthenticationResponseJSON, "id">>
     >(),
   startReauthentication:
     vi.fn<
@@ -42,14 +57,15 @@ vi.mock("#lib/reauthentication-actions", () => ({
   startReauthenticationAction: startReauthentication,
 }));
 
-vi.mock("#components/client-message", () => ({
-  ClientMessage: ({
-    message,
-    values,
-  }: {
-    message: MessageKey<typeof en>;
-    values?: MessageValues;
-  }) => bindMessages(en, "en")(message, values),
+vi.mock("#lib/passkey-confirmation-actions", () => ({
+  beginPasskeyConfirmationAction: beginConfirmation,
+}));
+
+// jsdom has no WebAuthn; the browser's half of the ceremony is what this
+// stands in for.
+vi.mock("@simplewebauthn/browser", () => ({
+  browserSupportsWebAuthn: () => true,
+  startAuthentication,
 }));
 
 afterEach(() => {
@@ -64,6 +80,7 @@ const refusal = (
   ok: false,
   reauthentication: {
     authenticator: false,
+    passkey: false,
     password: true,
     providers: [],
     ...proof,
@@ -86,13 +103,15 @@ const renderRefusedForm = (first: ReauthenticationRequiredState) => {
     .mockResolvedValue({ message: "Saved.", ok: true });
 
   render(
-    <Reauthentication.Root>
-      <ActionForm.Root action={save}>
-        <Reauthentication.Request />
-        <input aria-label="Tenant name" defaultValue="Comics" name="name" />
-        <ActionForm.Submit>Save</ActionForm.Submit>
-      </ActionForm.Root>
-    </Reauthentication.Root>
+    <PlatformMessagesTestProvider locale="en">
+      <Reauthentication.Root>
+        <ActionForm.Root action={save}>
+          <Reauthentication.Request />
+          <input aria-label="Tenant name" defaultValue="Comics" name="name" />
+          <ActionForm.Submit>Save</ActionForm.Submit>
+        </ActionForm.Root>
+      </Reauthentication.Root>
+    </PlatformMessagesTestProvider>
   );
 
   return save;
@@ -112,6 +131,7 @@ describe("Reauthentication", () => {
     expect(
       screen.queryByLabelText("Or a code from your authenticator app")
     ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use a passkey" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "correct horse" },
@@ -143,27 +163,29 @@ describe("Reauthentication", () => {
       .mockResolvedValue({ message: "Deleted.", ok: true });
 
     const DeleteForm = ({ dialogOpen }: { dialogOpen: boolean }) => (
-      <Reauthentication.Root>
-        <ActionForm.Root action={remove} id="delete-form">
-          <Reauthentication.Request />
-          {dialogOpen
-            ? createPortal(
-                <>
-                  <input
-                    aria-label="Tenant name"
-                    defaultValue="Comics"
-                    form="delete-form"
-                    name="tenant_name_confirmation"
-                  />
-                  <ActionForm.Submit form="delete-form">
-                    Delete
-                  </ActionForm.Submit>
-                </>,
-                document.body
-              )
-            : null}
-        </ActionForm.Root>
-      </Reauthentication.Root>
+      <PlatformMessagesTestProvider locale="en">
+        <Reauthentication.Root>
+          <ActionForm.Root action={remove} id="delete-form">
+            <Reauthentication.Request />
+            {dialogOpen
+              ? createPortal(
+                  <>
+                    <input
+                      aria-label="Tenant name"
+                      defaultValue="Comics"
+                      form="delete-form"
+                      name="tenant_name_confirmation"
+                    />
+                    <ActionForm.Submit form="delete-form">
+                      Delete
+                    </ActionForm.Submit>
+                  </>,
+                  document.body
+                )
+              : null}
+          </ActionForm.Root>
+        </Reauthentication.Root>
+      </PlatformMessagesTestProvider>
     );
 
     const { rerender } = render(<DeleteForm dialogOpen />);
@@ -206,6 +228,66 @@ describe("Reauthentication", () => {
     expect(
       screen.getByRole("dialog", { name: "Confirm it's you" })
     ).toBeTruthy();
+  });
+
+  it("proves an operator who holds a passkey with it", async () => {
+    beginConfirmation.mockResolvedValueOnce({
+      message: "",
+      ok: true,
+      optionsJson: JSON.stringify({ challenge: "Y2hhbGxlbmdl" }),
+    });
+    startAuthentication.mockResolvedValueOnce({ id: "credential-id" });
+    reauthenticate.mockResolvedValueOnce({ message: "", ok: true });
+    const save = renderRefusedForm(refusal({ passkey: true }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("dialog", { name: "Confirm it's you" });
+    fireEvent.click(screen.getByRole("button", { name: "Use a passkey" }));
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(2);
+    });
+    expect(
+      reauthenticate.mock.calls[0]?.[1].get("confirmation_credential")
+    ).toBe(JSON.stringify({ id: "credential-id" }));
+  });
+
+  // The passkey's control asks for one only as it is pressed, so a closed
+  // prompt must not turn the next Continue into another prompt.
+  it("takes the password after the passkey's prompt was closed", async () => {
+    beginConfirmation.mockResolvedValueOnce({
+      message: "",
+      ok: true,
+      optionsJson: "{}",
+    });
+    startAuthentication.mockRejectedValueOnce(
+      Object.assign(new Error("closed"), { name: "NotAllowedError" })
+    );
+    reauthenticate.mockResolvedValueOnce({ message: "", ok: true });
+    const save = renderRefusedForm(refusal({ passkey: true }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("dialog", { name: "Confirm it's you" });
+    fireEvent.click(screen.getByRole("button", { name: "Use a passkey" }));
+    expect(
+      await screen.findByText(
+        "The passkey request was cancelled or timed out. Try again."
+      )
+    ).toBeDefined();
+    expect(reauthenticate).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "correct horse" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(2);
+    });
+    expect(reauthenticate.mock.calls[0]?.[1].get("password")).toBe(
+      "correct horse"
+    );
+    expect(beginConfirmation).toHaveBeenCalledOnce();
   });
 
   it("offers a code to an operator who holds an authenticator", async () => {

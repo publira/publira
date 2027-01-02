@@ -9479,7 +9479,10 @@
         "reset_request_invalid_email": "请检查邮箱地址。",
         "setup_already_completed": "初始设置已完成。请从登录页面登录。",
         "setup_currency_locked": "以已保存的默认货币销售的租户产生了购买，因此无法更改货币。请重新加载页面后再试。",
-        "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。"
+        "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。",
+        "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。",
+        "passkey_sign_in_not_enabled": "此通行密钥还不能单独用于登录。请先输入邮箱地址和密码，再按提示使用此通行密钥。之后即可仅用此通行密钥登录。",
+        "passkeys_unavailable": "此控制台无法使用通行密钥登录。请使用邮箱地址和密码登录。"
       },
       "validation": {
         "new_password_required": "请输入新密码。",
@@ -9508,7 +9511,10 @@
         "session_revoked": "您的会话已过期。请重新登录。",
         "setup_done": "管理员账户已创建。请使用该账户登录。",
         "submit": "登录",
-        "title": "登录"
+        "title": "登录",
+        "passkey_failed": "无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。",
+        "passkey_pending": "正在等待通行密钥…",
+        "passkey_submit": "使用通行密钥登录"
       },
       "providers": {
         "continue": "通过{$provider}继续",
@@ -9536,8 +9542,8 @@
         "back_to_login": "返回登录",
         "continue_to_console": "继续前往平台控制台",
         "enroll_required_title": "设置多因素认证",
-        "enroll_required_description": "该平台要求所有运营人员启用多因素认证。请注册身份验证器应用以完成登录。",
-        "enroll_start": "开始设置",
+        "enroll_required_description": "该平台要求所有运营人员启用多因素认证。请注册身份验证器应用或通行密钥以完成登录。",
+        "enroll_start": "设置身份验证器应用",
         "enroll_starting": "正在准备…",
         "enroll_scan_title": "扫描二维码",
         "enroll_scan_description": "请使用身份验证器应用扫描此二维码，然后输入它显示的6位验证码。",
@@ -9552,13 +9558,31 @@
         "recovery_used_description": "还剩{$count :integer}个恢复码。身份验证器恢复可用后，请在账户设置中重新生成。",
         "errors": {
           "invalid_code": "验证码不正确。请检查身份验证器应用后重试。",
-          "locked": "验证码错误次数过多。请稍候再试。",
+          "locked": "验证失败次数过多。请稍候再试。",
           "not_enabled": "该账户尚未设置多因素认证。",
           "already_enabled": "该账户已设置多因素认证。",
-          "expired": "本次登录已过期。请重新登录。"
+          "expired": "本次登录已过期。请重新登录。",
+          "passkey_unsupported": "此浏览器无法使用通行密钥。请改用其他方式验证。",
+          "passkey_cancelled": "通行密钥请求已取消或超时。请重试。",
+          "passkey_refused": "该通行密钥未被接受。请使用为此账户注册的通行密钥。",
+          "passkey_not_registered": "此账户尚未注册通行密钥。请改为输入验证码。",
+          "passkey_already_registered": "此通行密钥已注册到您的账户。",
+          "passkey_registration_refused": "无法注册该通行密钥。请重试。",
+          "passkeys_unavailable": "此控制台无法设置通行密钥。请改为设置身份验证器应用。"
         },
         "verify_failed": "无法验证该验证码。请稍后再试。",
-        "enroll_failed": "无法设置多因素认证。请稍后再试。"
+        "enroll_failed": "无法设置多因素认证。请稍后再试。",
+        "verify_recovery_description": "请输入一个恢复码以完成登录。",
+        "passkey_verify_description": "请使用您为此账户注册的通行密钥或安全密钥完成登录。",
+        "passkey_verify_submit": "使用通行密钥",
+        "passkey_waiting": "正在等待通行密钥…",
+        "use_code_instead": "改为输入验证码",
+        "use_recovery_code_instead": "改为输入恢复码",
+        "use_passkey_instead": "改为使用通行密钥",
+        "recovery_code_label": "恢复码",
+        "code_help_recovery_only": "请输入您注册通行密钥时保存的某个恢复码。",
+        "passkey_enroll_submit": "设置通行密钥",
+        "passkey_failed": "无法使用该通行密钥。请重试，或改用其他方式验证。"
       },
       "reset_password": {
         "description": "我们会向您注册的邮箱地址发送重设链接。",
@@ -9970,8 +9994,7 @@
       },
       "mfa": {
         "title": "多因素认证",
-        "description": "登录时，再要求输入身份验证器应用中的验证码。",
-        "status_enabled": "多因素认证已开启。",
+        "description": "登录时，再要求输入身份验证器应用中的验证码或使用通行密钥确认。",
         "status_disabled": "多因素认证已关闭。",
         "status_required": "该平台要求所有运营人员启用多因素认证。",
         "remaining_recovery_codes": "还剩{$count :integer}个恢复码",
@@ -9986,11 +10009,55 @@
         "disable_description": "请输入身份验证器应用当前显示的验证码，或您的某个恢复码。",
         "disable_submit": "关闭",
         "disable_submitting": "正在关闭…",
-        "disable_done": "多因素认证已关闭。",
+        "disable_done": "已移除身份验证器应用。",
         "errors": {
-          "disable_required": "在该平台要求启用多因素认证期间，无法关闭多因素认证。"
+          "disable_required": "该平台要求所有运营人员启用多因素认证，因此当身份验证器应用是您唯一的多因素认证方式时，无法将其关闭。请先添加通行密钥。",
+          "regenerate_passkey_missing": "您的账户已不再注册任何通行密钥。请重新加载页面。",
+          "passkey_last_factor": "这是您账户上最后一个多因素认证方式，而该平台要求所有运营人员启用多因素认证。请先添加其他通行密钥或设置身份验证器应用，再移除它。",
+          "disable_required_without_passkeys": "在该平台要求启用多因素认证期间，无法关闭多因素认证。"
         },
-        "load_failed": "无法读取多因素认证的状态。"
+        "load_failed": "无法读取多因素认证的状态。",
+        "status_authenticator": "多因素认证已通过身份验证器应用开启。",
+        "status_passkey": "多因素认证已通过通行密钥开启。",
+        "status_both": "多因素认证已通过身份验证器应用和通行密钥开启。",
+        "authenticator_title": "身份验证器应用",
+        "regenerate_passkey_description": "无论是否使用过，您持有的所有恢复码都会被替换。请使用您的一个通行密钥进行确认。",
+        "regenerate_passkey_submit": "使用通行密钥重新生成",
+        "disable_description_with_passkeys": "将移除身份验证器应用，多因素认证仍由您的通行密钥保持开启。请输入身份验证器应用当前显示的验证码，或您的某个恢复码。",
+        "passkeys_title": "通行密钥",
+        "passkeys_description": "使用设备的屏幕锁、密码管理器或安全密钥登录，无需输入验证码。在输入密码后使用过一次的通行密钥，之后可单独用于登录。",
+        "passkeys_empty": "尚未注册通行密钥。",
+        "passkey_unnamed": "未命名的通行密钥",
+        "passkey_added_at": "添加于{$date}",
+        "passkey_last_used_at": "上次使用于{$date}",
+        "passkey_never_used": "尚未使用",
+        "passkey_add_submit": "添加通行密钥",
+        "passkey_added": "已添加通行密钥。",
+        "passkey_add_failed": "无法添加通行密钥。请稍后再试。",
+        "passkey_name_title": "为通行密钥命名",
+        "passkey_name_description": "以保存它的设备或密码管理器命名，便于区分您的通行密钥。",
+        "passkey_name_label": "名称",
+        "validation": {
+          "passkey_name_too_long": "名称不能超过64个字符。",
+          "passkey_not_found": "该通行密钥已不再注册到您的账户。"
+        },
+        "passkey_name_submit": "保存",
+        "passkey_name_submitting": "正在保存…",
+        "passkey_name_skip": "跳过",
+        "passkey_named": "已保存通行密钥的名称。",
+        "passkey_rename": "重命名",
+        "passkey_rename_failed": "无法重命名通行密钥。请稍后再试。",
+        "passkey_remove": "移除",
+        "passkey_removing": "正在移除…",
+        "passkey_remove_confirm_title": "要移除此通行密钥吗？",
+        "passkey_remove_confirm_description": "移除后将无法再使用此通行密钥登录控制台。设备或密码管理器中的通行密钥会保留，直到您在那里删除它。",
+        "passkey_remove_confirm_action": "移除",
+        "passkey_removed": "已移除通行密钥。",
+        "passkey_remove_failed": "无法移除通行密钥。请稍后再试。",
+        "confirmation_help_totp": "更改多因素认证方式时，需要使用您已有的方式进行确认。请输入身份验证器应用显示的6位验证码，或您的某个恢复码。",
+        "confirmation_help_totp_or_passkey": "更改多因素认证方式时，需要使用您已有的方式进行确认。请输入身份验证器应用显示的6位验证码或恢复码，或者留空以使用您的一个通行密钥进行确认。",
+        "confirmation_help_passkey": "更改多因素认证方式时，需要使用您已有的方式进行确认。请留空以使用您的一个通行密钥进行确认；如果您已无法使用通行密钥，请输入恢复码。",
+        "confirmation_help_recovery": "更改多因素认证方式时，需要使用您已有的方式进行确认。请输入您的一个恢复码。"
       },
       "linked": {
         "title": "关联账户",
@@ -10731,7 +10798,8 @@
         "confirmed": "身份已确认。请关闭此窗口并返回控制台。",
         "unconfirmed": "身份未确认。请关闭此窗口，并在控制台中重试。"
       },
-      "failed": "无法确认身份。请重试。"
+      "failed": "无法确认身份。请重试。",
+      "use_passkey": "使用通行密钥"
     }
   }
 }

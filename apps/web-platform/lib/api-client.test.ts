@@ -65,7 +65,7 @@ describe("multi-factor authentication functions without a session", () => {
     [
       "regeneratePlatformMfaRecoveryCodes",
       "regenerateMfaRecoveryCodes",
-      () => regeneratePlatformMfaRecoveryCodes("123456", "en"),
+      () => regeneratePlatformMfaRecoveryCodes({ code: "123456" }, "en"),
     ],
   ] as const)(
     "%s sends no RPC and throws for the caller's reauthentication",

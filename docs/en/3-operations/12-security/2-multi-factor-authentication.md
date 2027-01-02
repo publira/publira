@@ -49,19 +49,23 @@ A reader's authenticator secret is sealed with the encryption keys, as the staff
 
 ## Platform operators
 
-Every operator can protect their Platform Console account the same way, with an authenticator app and ten recovery codes, from **Multi-factor authentication** on **Account settings**, as [An operator's own account](../1-platform-console.md#an-operators-own-account) describes.
+Every operator can protect their Platform Console account the same way, with an authenticator app, a passkey, or both, and ten recovery codes, from **Multi-factor authentication** on **Account settings**, as [An operator's own account](../1-platform-console.md#an-operators-own-account) describes.
 
-You can require it of every operator, whatever their role: tick **Require multi-factor authentication for every Platform Console operator** on **Security**, under **Policies**, and choose **Save security policy**, or run:
+Once an operator has signed in with their password and a passkey together, that passkey also signs them in by itself, from **Sign in with a passkey** on the sign-in screen, as [Signing in with a passkey](../1-platform-console.md#signing-in-with-a-passkey) describes. This meets the requirement below with no further step, and a refused passkey counts toward the same lock as a wrong code.
+
+A passkey is bound to the host name operators open the Platform Console at, which `publira server` reads from `PUBLIRA_PLATFORM_APP_URL`. Without that variable, operators can add no passkey and sign in with none. Moving the Platform Console to another host name leaves every passkey its operators registered unusable: an operator with an authenticator app signs in with that, and one whose only second factor was a passkey is asked to set multi-factor authentication up again if you require it, and signs in on their password alone if you do not. Moving the console back makes the old passkeys usable again.
+
+You can require a second factor of every operator, whatever their role: tick **Require multi-factor authentication for every Platform Console operator** on **Security**, under **Policies**, and choose **Save security policy**, or run:
 
 ```bash
 publiractl policy set --mfa-required-for-platform-operator
 ```
 
-`--mfa-required-for-platform-operator=false` stops requiring it. It is checked when an operator signs in, so it applies from each one's next sign-in rather than to sessions already open, yours included; what an operator who has not set one up sees is in [Platform defaults and policies](../9-platform-policies.md#multi-factor-authentication-for-platform-operators). It covers signing in with a password and with [Google or Microsoft](../1-platform-console.md#signing-in-with-google-or-microsoft). If you already require a second factor of those accounts at the provider, you can [leave multi-factor authentication to Google and Microsoft](../1-platform-console.md#leaving-multi-factor-authentication-to-google-and-microsoft), and a sign-in with either then asks for no code. Set up your own authenticator before you require it, so you are not the first to find out what the sign-in asks for.
+`--mfa-required-for-platform-operator=false` stops requiring it. It is checked when an operator signs in, so it applies from each one's next sign-in rather than to sessions already open, yours included; what an operator who has not set one up sees is in [Platform defaults and policies](../9-platform-policies.md#multi-factor-authentication-for-platform-operators). An operator asked to set up multi-factor authentication as they sign in can register a passkey instead of an authenticator app. The requirement covers signing in with a password and with [Google or Microsoft](../1-platform-console.md#signing-in-with-google-or-microsoft). If you already require a second factor of those accounts at the provider, you can [leave multi-factor authentication to Google and Microsoft](../1-platform-console.md#leaving-multi-factor-authentication-to-google-and-microsoft), and a sign-in with either then asks for no code. Set up your own authenticator or passkey before you require it, so you are not the first to find out what the sign-in asks for.
 
-An operator who has lost both the authenticator and every recovery code cannot sign in again, and no other operator can remove it from their account in the Platform Console. You can, with `publiractl operator reset-mfa`, as [Lost multi-factor authentication](../1-platform-console.md#lost-multi-factor-authentication) describes. It needs no account, so it works when the operator who lost it is the install's only **Super admin**.
+An operator who has lost every second factor, the authenticator and their passkeys, and every recovery code cannot sign in again, and no other operator can remove it from their account in the Platform Console. You can, with `publiractl operator reset-mfa`, as [Lost multi-factor authentication](../1-platform-console.md#lost-multi-factor-authentication) describes. It needs no account, so it works when the operator who lost it is the install's only **Super admin**.
 
-Each authenticator's secret is sealed with the encryption keys, as the tenant staff's are, so [removing an old key](./1-rotating-secrets.md#4-remove-the-old-key-only-when-nothing-uses-it) can lock operators out too.
+Each authenticator's secret is sealed with the encryption keys, as the tenant staff's are, so [removing an old key](./1-rotating-secrets.md#4-remove-the-old-key-only-when-nothing-uses-it) can lock operators out too. Passkeys are not sealed, and keep working when a key is rotated or removed.
 
 Whether or not you require multi-factor authentication:
 

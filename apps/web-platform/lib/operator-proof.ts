@@ -1,10 +1,11 @@
 /**
  * How an operator proves who they are again while signed in: with their
- * password, a code from their authenticator, or a fresh sign-in to a provider
- * account linked to theirs.
+ * password, a code from their authenticator, one of their passkeys, or a fresh
+ * sign-in to a provider account linked to theirs.
  */
 
 import {
+  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
@@ -15,9 +16,10 @@ import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
-import { mfaCodeFormSchema } from "./auth-input";
+import { mfaCodeFormSchema, passkeyCredentialFormSchema } from "./auth-input";
 import { getMyIdentities } from "./identities";
 import { getMessagesFor } from "./messages";
+import { listPlatformPasskeys } from "./mfa";
 import type { SignInProvider } from "./sign-in-provider";
 import { getSignInClients } from "./sign-in-providers";
 import type { ProviderIdToken } from "./sign-in-providers";
@@ -25,6 +27,8 @@ import type { ProviderIdToken } from "./sign-in-providers";
 export type OperatorProof =
   | { password: string }
   | { code: string }
+  /** An assertion `usePasskeyConfirmation` had a passkey make. */
+  | { passkeyCredentialJson: string }
   | { identity: ProviderIdToken };
 
 /** What a form can carry; a sign-in to a provider arrives at its callback instead. */
@@ -42,6 +46,7 @@ export interface ProofRefusal {
 /** The proofs an operator can give, for a form to offer. */
 export interface OperatorProofOptions {
   authenticator: boolean;
+  passkey: boolean;
   password: boolean;
   /** The linked providers the platform still has a client for. */
   providers: SignInProvider[];
@@ -59,6 +64,23 @@ const holdsAuthenticator = async (accessToken: string): Promise<boolean> => {
     );
 
     return status.enabled;
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return false;
+  }
+};
+
+/**
+ * Whether the operator holds a passkey this console can ask for. A read that
+ * fails is answered as {@link holdsAuthenticator} answers one.
+ */
+const holdsPasskey = async (accessToken: string): Promise<boolean> => {
+  try {
+    const passkeys = await listPlatformPasskeys(accessToken);
+
+    return passkeys !== null && passkeys.length > 0;
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
@@ -87,18 +109,20 @@ export const linkedProviders = (
 export const getOperatorProofOptions = async (
   accessToken: string
 ): Promise<OperatorProofOptions> => {
-  const [authenticator, clients, identities] = await Promise.all([
+  const [authenticator, passkey, clients, identities] = await Promise.all([
     holdsAuthenticator(accessToken),
+    holdsPasskey(accessToken),
     getSignInClients(),
     getMyIdentities(),
   ]);
 
   if (!identities.ok) {
-    return { authenticator, password: true, providers: [] };
+    return { authenticator, passkey, password: true, providers: [] };
   }
 
   return {
     authenticator,
+    passkey,
     password: identities.hasPassword,
     providers: linkedProviders(identities.identities, clients),
   };
@@ -107,12 +131,21 @@ export const getOperatorProofOptions = async (
 const passwordFieldSchema = z.string().max(1024).catch("");
 
 /**
- * The one proof a form carries: the password typed in, or else the code typed
- * in. `null` when it carries neither.
+ * The one proof a form carries: the assertion a passkey made, which only the
+ * button for it asks for, or else the password typed in, or else the code typed
+ * in. `null` when it carries none.
  */
 export const parseTypedProof = (
   formData: FormData
 ): TypedOperatorProof | null => {
+  const credential = passkeyCredentialFormSchema.safeParse(
+    formData.get("confirmation_credential")
+  );
+
+  if (credential.success) {
+    return { passkeyCredentialJson: credential.data };
+  }
+
   const password = passwordFieldSchema.parse(formData.get("password") ?? "");
 
   if (password !== "") {
@@ -147,9 +180,9 @@ export const missingProofMessage = async (
  * What a form says of a proof the API refused, and `null` when that is not why
  * the call failed.
  *
- * Read before anything classifies the error by `Code` alone: a refused code is
- * `unauthenticated`, as a session that is gone is, and only the reason keeps a
- * mistyped digit from signing the operator out.
+ * Read before anything classifies the error by `Code` alone: a refused code or
+ * passkey is `unauthenticated`, as a session that is gone is, and only the
+ * reason keeps a mistyped digit from signing the operator out.
  */
 export const proofRefusal = async (
   cause: unknown,
@@ -167,6 +200,16 @@ export const proofRefusal = async (
     const message = t("platform.auth.mfa.errors.invalid_code");
 
     return { fieldErrors: { code: message }, message };
+  }
+
+  if (
+    rpcErrorHasReason(cause, RPC_ERROR_REASON.mfaPasskeyRefused) &&
+    isUnauthenticatedRpcError(cause)
+  ) {
+    return {
+      fieldErrors: {},
+      message: t("platform.auth.mfa.errors.passkey_refused"),
+    };
   }
 
   if (rpcErrorHasFieldViolation(cause, "password")) {
