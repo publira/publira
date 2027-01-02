@@ -5104,14 +5104,16 @@ type Querier interface {
 	// events have committed ahead of its own.
 	LockWebhookPublishedEpisodesOfSeries(ctx context.Context, arg LockWebhookPublishedEpisodesOfSeriesParams) ([]LockWebhookPublishedEpisodesOfSeriesRow, error)
 	// Inserts a read row for every announcement listed to the caller that lacks
-	// one.
-	MarkAllAnnouncementsAsRead(ctx context.Context, arg MarkAllAnnouncementsAsReadParams) (int64, error)
+	// one, and for the caller's notification of each of them. Answers how many
+	// announcements it marked.
+	MarkAllAnnouncementsAsRead(ctx context.Context, arg MarkAllAnnouncementsAsReadParams) (int32, error)
 	MarkAllNotificationsAsRead(ctx context.Context, arg MarkAllNotificationsAsReadParams) (int64, error)
 	MarkAllPlatformNotificationsAsRead(ctx context.Context, platformUserID uuid.UUID) (int64, error)
 	// Upserts, so marking an already-read announcement refreshes read_at instead
 	// of failing. The SELECT confines the insert to the caller's own tenant and to
-	// an announcement listed to the caller.
-	MarkAnnouncementAsRead(ctx context.Context, arg MarkAnnouncementAsReadParams) (AnnouncementRead, error)
+	// an announcement listed to the caller. The caller's notification of the
+	// announcement is read along with it, and one read before keeps its read_at.
+	MarkAnnouncementAsRead(ctx context.Context, arg MarkAnnouncementAsReadParams) (uuid.UUID, error)
 	// The ticker job's write, in the transaction that queues the announcement's
 	// event. It is what makes the row stop being due, so a worker that was down
 	// over the time still delivers it on its next pass. The time is checked again

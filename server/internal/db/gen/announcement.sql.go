@@ -1305,89 +1305,112 @@ func (q *Queries) ListPinnedAnnouncementsDueAcrossTenants(ctx context.Context) (
 	return items, nil
 }
 
-const MarkAllAnnouncementsAsRead = `-- name: MarkAllAnnouncementsAsRead :execrows
-INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
-SELECT n.id, n.tenant_id, $2, NOW()
-FROM announcements n
-WHERE n.tenant_id = $1
-    AND n.delivered_at IS NOT NULL
-    AND (
-        n.audience IS NULL
-        OR EXISTS (
-            SELECT 1
-            FROM notifications nt
-            WHERE nt.tenant_id = n.tenant_id
-                AND nt.notification_type = 'announcement_posted'
-                AND nt.subject_key = 'announcement:' || n.id::text
-                AND nt.user_id = $2
+const MarkAllAnnouncementsAsRead = `-- name: MarkAllAnnouncementsAsRead :one
+WITH marked AS (
+    INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
+    SELECT n.id, n.tenant_id, $1, NOW()
+    FROM announcements n
+    WHERE n.tenant_id = $2
+        AND n.delivered_at IS NOT NULL
+        AND (
+            n.audience IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM notifications nt
+                WHERE nt.tenant_id = n.tenant_id
+                    AND nt.notification_type = 'announcement_posted'
+                    AND nt.subject_key = 'announcement:' || n.id::text
+                    AND nt.user_id = $1
+            )
         )
-    )
-    AND NOT EXISTS (
-        SELECT 1
-        FROM announcement_reads nr
-        WHERE nr.announcement_id = n.id
-            AND nr.user_id = $2
-    )
-ON CONFLICT (announcement_id, user_id) DO NOTHING
+        AND NOT EXISTS (
+            SELECT 1
+            FROM announcement_reads nr
+            WHERE nr.announcement_id = n.id
+                AND nr.user_id = $1
+        )
+    ON CONFLICT (announcement_id, user_id) DO NOTHING
+    RETURNING announcement_id, tenant_id, user_id, read_at
+), marked_notifications AS (
+    INSERT INTO notification_reads (notification_id, user_id, tenant_id, read_at)
+    SELECT nt.id, nt.user_id, nt.tenant_id, marked.read_at
+    FROM marked
+        JOIN notifications nt ON nt.tenant_id = marked.tenant_id
+            AND nt.user_id = marked.user_id
+            AND nt.notification_type = 'announcement_posted'
+            AND nt.subject_key = 'announcement:' || marked.announcement_id::text
+    ON CONFLICT (notification_id, user_id) DO NOTHING
+)
+SELECT COUNT(*)::int AS marked_count
+FROM marked
 `
 
 type MarkAllAnnouncementsAsReadParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
 	UserID   uuid.UUID `json:"user_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
 }
 
 // Inserts a read row for every announcement listed to the caller that lacks
-// one.
-func (q *Queries) MarkAllAnnouncementsAsRead(ctx context.Context, arg MarkAllAnnouncementsAsReadParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkAllAnnouncementsAsRead, arg.TenantID, arg.UserID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
+// one, and for the caller's notification of each of them. Answers how many
+// announcements it marked.
+func (q *Queries) MarkAllAnnouncementsAsRead(ctx context.Context, arg MarkAllAnnouncementsAsReadParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, MarkAllAnnouncementsAsRead, arg.UserID, arg.TenantID)
+	var marked_count int32
+	err := row.Scan(&marked_count)
+	return marked_count, err
 }
 
 const MarkAnnouncementAsRead = `-- name: MarkAnnouncementAsRead :one
-INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
-SELECT n.id, n.tenant_id, $3, NOW()
-FROM announcements n
-WHERE n.id = $1
-    AND n.tenant_id = $2
-    AND n.delivered_at IS NOT NULL
-    AND (
-        n.audience IS NULL
-        OR EXISTS (
-            SELECT 1
-            FROM notifications nt
-            WHERE nt.tenant_id = n.tenant_id
-                AND nt.notification_type = 'announcement_posted'
-                AND nt.subject_key = 'announcement:' || n.id::text
-                AND nt.user_id = $3
+WITH marked AS (
+    INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
+    SELECT n.id, n.tenant_id, $1, NOW()
+    FROM announcements n
+    WHERE n.id = $2
+        AND n.tenant_id = $3
+        AND n.delivered_at IS NOT NULL
+        AND (
+            n.audience IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM notifications nt
+                WHERE nt.tenant_id = n.tenant_id
+                    AND nt.notification_type = 'announcement_posted'
+                    AND nt.subject_key = 'announcement:' || n.id::text
+                    AND nt.user_id = $1
+            )
         )
-    )
-ON CONFLICT (announcement_id, user_id) DO UPDATE
-SET read_at = EXCLUDED.read_at
-RETURNING announcement_id, user_id, read_at, tenant_id
+    ON CONFLICT (announcement_id, user_id) DO UPDATE
+    SET read_at = EXCLUDED.read_at
+    RETURNING announcement_id, tenant_id, user_id, read_at
+), marked_notifications AS (
+    INSERT INTO notification_reads (notification_id, user_id, tenant_id, read_at)
+    SELECT nt.id, nt.user_id, nt.tenant_id, marked.read_at
+    FROM marked
+        JOIN notifications nt ON nt.tenant_id = marked.tenant_id
+            AND nt.user_id = marked.user_id
+            AND nt.notification_type = 'announcement_posted'
+            AND nt.subject_key = 'announcement:' || marked.announcement_id::text
+    ON CONFLICT (notification_id, user_id) DO NOTHING
+)
+SELECT announcement_id
+FROM marked
 `
 
 type MarkAnnouncementAsReadParams struct {
+	UserID   uuid.UUID `json:"user_id"`
 	ID       uuid.UUID `json:"id"`
 	TenantID uuid.UUID `json:"tenant_id"`
-	UserID   uuid.UUID `json:"user_id"`
 }
 
 // Upserts, so marking an already-read announcement refreshes read_at instead
 // of failing. The SELECT confines the insert to the caller's own tenant and to
-// an announcement listed to the caller.
-func (q *Queries) MarkAnnouncementAsRead(ctx context.Context, arg MarkAnnouncementAsReadParams) (AnnouncementRead, error) {
-	row := q.db.QueryRowContext(ctx, MarkAnnouncementAsRead, arg.ID, arg.TenantID, arg.UserID)
-	var i AnnouncementRead
-	err := row.Scan(
-		&i.AnnouncementID,
-		&i.UserID,
-		&i.ReadAt,
-		&i.TenantID,
-	)
-	return i, err
+// an announcement listed to the caller. The caller's notification of the
+// announcement is read along with it, and one read before keeps its read_at.
+func (q *Queries) MarkAnnouncementAsRead(ctx context.Context, arg MarkAnnouncementAsReadParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, MarkAnnouncementAsRead, arg.UserID, arg.ID, arg.TenantID)
+	var announcement_id uuid.UUID
+	err := row.Scan(&announcement_id)
+	return announcement_id, err
 }
 
 const MarkAnnouncementDelivered = `-- name: MarkAnnouncementDelivered :one

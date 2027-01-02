@@ -344,54 +344,83 @@ WHERE n.id = sqlc.arg('id')
 -- name: MarkAnnouncementAsRead :one
 -- Upserts, so marking an already-read announcement refreshes read_at instead
 -- of failing. The SELECT confines the insert to the caller's own tenant and to
--- an announcement listed to the caller.
-INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
-SELECT n.id, n.tenant_id, $3, NOW()
-FROM announcements n
-WHERE n.id = $1
-    AND n.tenant_id = $2
-    AND n.delivered_at IS NOT NULL
-    AND (
-        n.audience IS NULL
-        OR EXISTS (
-            SELECT 1
-            FROM notifications nt
-            WHERE nt.tenant_id = n.tenant_id
-                AND nt.notification_type = 'announcement_posted'
-                AND nt.subject_key = 'announcement:' || n.id::text
-                AND nt.user_id = $3
+-- an announcement listed to the caller. The caller's notification of the
+-- announcement is read along with it, and one read before keeps its read_at.
+WITH marked AS (
+    INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
+    SELECT n.id, n.tenant_id, sqlc.arg('user_id'), NOW()
+    FROM announcements n
+    WHERE n.id = sqlc.arg('id')
+        AND n.tenant_id = sqlc.arg('tenant_id')
+        AND n.delivered_at IS NOT NULL
+        AND (
+            n.audience IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM notifications nt
+                WHERE nt.tenant_id = n.tenant_id
+                    AND nt.notification_type = 'announcement_posted'
+                    AND nt.subject_key = 'announcement:' || n.id::text
+                    AND nt.user_id = sqlc.arg('user_id')
+            )
         )
-    )
-ON CONFLICT (announcement_id, user_id) DO UPDATE
-SET read_at = EXCLUDED.read_at
-RETURNING *;
+    ON CONFLICT (announcement_id, user_id) DO UPDATE
+    SET read_at = EXCLUDED.read_at
+    RETURNING announcement_id, tenant_id, user_id, read_at
+), marked_notifications AS (
+    INSERT INTO notification_reads (notification_id, user_id, tenant_id, read_at)
+    SELECT nt.id, nt.user_id, nt.tenant_id, marked.read_at
+    FROM marked
+        JOIN notifications nt ON nt.tenant_id = marked.tenant_id
+            AND nt.user_id = marked.user_id
+            AND nt.notification_type = 'announcement_posted'
+            AND nt.subject_key = 'announcement:' || marked.announcement_id::text
+    ON CONFLICT (notification_id, user_id) DO NOTHING
+)
+SELECT announcement_id
+FROM marked;
 
--- name: MarkAllAnnouncementsAsRead :execrows
+-- name: MarkAllAnnouncementsAsRead :one
 -- Inserts a read row for every announcement listed to the caller that lacks
--- one.
-INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
-SELECT n.id, n.tenant_id, $2, NOW()
-FROM announcements n
-WHERE n.tenant_id = $1
-    AND n.delivered_at IS NOT NULL
-    AND (
-        n.audience IS NULL
-        OR EXISTS (
-            SELECT 1
-            FROM notifications nt
-            WHERE nt.tenant_id = n.tenant_id
-                AND nt.notification_type = 'announcement_posted'
-                AND nt.subject_key = 'announcement:' || n.id::text
-                AND nt.user_id = $2
+-- one, and for the caller's notification of each of them. Answers how many
+-- announcements it marked.
+WITH marked AS (
+    INSERT INTO announcement_reads (announcement_id, tenant_id, user_id, read_at)
+    SELECT n.id, n.tenant_id, sqlc.arg('user_id'), NOW()
+    FROM announcements n
+    WHERE n.tenant_id = sqlc.arg('tenant_id')
+        AND n.delivered_at IS NOT NULL
+        AND (
+            n.audience IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM notifications nt
+                WHERE nt.tenant_id = n.tenant_id
+                    AND nt.notification_type = 'announcement_posted'
+                    AND nt.subject_key = 'announcement:' || n.id::text
+                    AND nt.user_id = sqlc.arg('user_id')
+            )
         )
-    )
-    AND NOT EXISTS (
-        SELECT 1
-        FROM announcement_reads nr
-        WHERE nr.announcement_id = n.id
-            AND nr.user_id = $2
-    )
-ON CONFLICT (announcement_id, user_id) DO NOTHING;
+        AND NOT EXISTS (
+            SELECT 1
+            FROM announcement_reads nr
+            WHERE nr.announcement_id = n.id
+                AND nr.user_id = sqlc.arg('user_id')
+        )
+    ON CONFLICT (announcement_id, user_id) DO NOTHING
+    RETURNING announcement_id, tenant_id, user_id, read_at
+), marked_notifications AS (
+    INSERT INTO notification_reads (notification_id, user_id, tenant_id, read_at)
+    SELECT nt.id, nt.user_id, nt.tenant_id, marked.read_at
+    FROM marked
+        JOIN notifications nt ON nt.tenant_id = marked.tenant_id
+            AND nt.user_id = marked.user_id
+            AND nt.notification_type = 'announcement_posted'
+            AND nt.subject_key = 'announcement:' || marked.announcement_id::text
+    ON CONFLICT (notification_id, user_id) DO NOTHING
+)
+SELECT COUNT(*)::int AS marked_count
+FROM marked;
 
 -- name: GetPinnedAnnouncementForTenant :one
 -- What the site shows as a banner: the newest delivered announcement still

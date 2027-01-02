@@ -620,14 +620,18 @@ type AuthServiceClient interface {
 	GetPinnedAnnouncement(context.Context, *v1.GetPinnedAnnouncementRequest) (*v1.GetPinnedAnnouncementResponse, error)
 	// Authentication: optional.
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
-	// resource_exhausted once the reader has spent the allowance
+	// Marks the announcement read, and with it the caller's notification that it
+	// was posted, so NotificationService's CountUnreadNotifications counts
+	// neither. resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
 	// NotificationService's MarkNotificationAsRead and
 	// MarkAllNotificationsAsRead spend as well.
 	// Authentication: required.
 	MarkAnnouncementAsRead(context.Context, *v1.MarkAnnouncementAsReadRequest) (*v1.MarkAnnouncementAsReadResponse, error)
-	// resource_exhausted once the reader has spent the allowance
-	// MarkAnnouncementAsRead spends.
+	// Marks every unread announcement listed to the caller read, and with each
+	// the caller's notification that it was posted. marked_count counts the
+	// announcements alone. resource_exhausted once the reader has spent the
+	// allowance MarkAnnouncementAsRead spends.
 	// Authentication: required.
 	MarkAllAnnouncementsAsRead(context.Context, *v1.MarkAllAnnouncementsAsReadRequest) (*v1.MarkAllAnnouncementsAsReadResponse, error)
 	// Which of the tenant's terms of service and privacy policy the signed-in
@@ -821,14 +825,18 @@ type AuthServiceHandler interface {
 	GetPinnedAnnouncement(context.Context, *v1.GetPinnedAnnouncementRequest) (*v1.GetPinnedAnnouncementResponse, error)
 	// Authentication: optional.
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
-	// resource_exhausted once the reader has spent the allowance
+	// Marks the announcement read, and with it the caller's notification that it
+	// was posted, so NotificationService's CountUnreadNotifications counts
+	// neither. resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
 	// NotificationService's MarkNotificationAsRead and
 	// MarkAllNotificationsAsRead spend as well.
 	// Authentication: required.
 	MarkAnnouncementAsRead(context.Context, *v1.MarkAnnouncementAsReadRequest) (*v1.MarkAnnouncementAsReadResponse, error)
-	// resource_exhausted once the reader has spent the allowance
-	// MarkAnnouncementAsRead spends.
+	// Marks every unread announcement listed to the caller read, and with each
+	// the caller's notification that it was posted. marked_count counts the
+	// announcements alone. resource_exhausted once the reader has spent the
+	// allowance MarkAnnouncementAsRead spends.
 	// Authentication: required.
 	MarkAllAnnouncementsAsRead(context.Context, *v1.MarkAllAnnouncementsAsReadRequest) (*v1.MarkAllAnnouncementsAsReadResponse, error)
 	// Which of the tenant's terms of service and privacy policy the signed-in

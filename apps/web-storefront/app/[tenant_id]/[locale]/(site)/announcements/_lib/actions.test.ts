@@ -52,6 +52,11 @@ vi.mock("#lib/auth-session", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
+vi.mock("#lib/notification", () => ({
+  notificationsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:notifications`,
+}));
+
 vi.mock("#lib/session", () => ({
   resolveAccessToken: () => Promise.resolve("access-token"),
 }));
@@ -68,6 +73,7 @@ vi.mock("#lib/tenant-locale-path", () => ({
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const announcementId = "ANN_001";
 const announcementsTag = `tenant:${tenantId}:announcements`;
+const notificationsTag = `tenant:${tenantId}:notifications`;
 
 const formData = (values: Record<string, string>): FormData => {
   const data = new FormData();
@@ -137,7 +143,10 @@ describe("markAnnouncementAsReadAction", () => {
       "en",
       "session-token"
     );
-    expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [announcementsTag],
+      [notificationsTag],
+    ]);
   });
 
   it("sends a reader without a session to sign in before marking anything", async () => {
@@ -228,7 +237,10 @@ describe("markAllAnnouncementsAsReadAction", () => {
       "en",
       "session-token"
     );
-    expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [announcementsTag],
+      [notificationsTag],
+    ]);
   });
 
   it("sends a reader without a session to sign in before marking anything", async () => {
@@ -317,7 +329,10 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
       "en",
       "session-token"
     );
-    expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [announcementsTag],
+      [notificationsTag],
+    ]);
   });
 
   it("opens an external link unchanged", async () => {
@@ -352,7 +367,10 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
         markAnnouncementAsReadAndNavigateAction(null, announcementForm())
       ).resolves.toEqual({ message: "", ok: true });
       expect(mockMarkAnnouncementAsRead).toHaveBeenCalledOnce();
-      expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
+      expect(mockUpdateTag.mock.calls).toEqual([
+        [announcementsTag],
+        [notificationsTag],
+      ]);
       expect(mockRedirect).not.toHaveBeenCalled();
     }
   );

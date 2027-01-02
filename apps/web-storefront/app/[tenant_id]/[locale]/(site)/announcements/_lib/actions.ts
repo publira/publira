@@ -25,6 +25,7 @@ import {
   requireFormLocale,
 } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { notificationsCacheTag } from "#lib/notification";
 import { toSafeOperatorLinkUrl } from "#lib/operator-link";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
@@ -32,6 +33,12 @@ const ANNOUNCEMENTS_RETURN_TO = "/announcements";
 
 /** No copy: the page's unread marks and count show the write went through. */
 const MARKED_AS_READ: ActionForm.State = { message: "", ok: true };
+
+/** The API marks the announcement's notification read too, which the bell counts. */
+const dropReadStateCaches = (tenantId: string): void => {
+  updateTag(announcementsCacheTag(tenantId));
+  updateTag(notificationsCacheTag(tenantId));
+};
 
 const announcementIdFormSchema = z.string().trim().min(1).max(64);
 
@@ -90,7 +97,7 @@ export const markAnnouncementAsReadAction = async (
     return result;
   }
 
-  updateTag(announcementsCacheTag(tenantId));
+  dropReadStateCaches(tenantId);
 
   return MARKED_AS_READ;
 };
@@ -129,7 +136,7 @@ export const markAllAnnouncementsAsReadAction = async (
     return result;
   }
 
-  updateTag(announcementsCacheTag(tenantId));
+  dropReadStateCaches(tenantId);
 
   return MARKED_AS_READ;
 };
@@ -191,7 +198,7 @@ export const markAnnouncementAsReadAndNavigateAction = async (
     return result;
   }
 
-  updateTag(announcementsCacheTag(tenantId));
+  dropReadStateCaches(tenantId);
 
   const linkUrl = toSafeOperatorLinkUrl(announcement.linkUrl);
 

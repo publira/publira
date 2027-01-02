@@ -531,9 +531,8 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		expectNoSavedPlatformPolicy(mock)
 		expectMemberScope(mock, userID)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAnnouncementAsRead)).
-			WithArgs(announcementID, tenantID, userID).
-			WillReturnRows(sqlmock.NewRows([]string{"announcement_id", "user_id", "read_at", "tenant_id"}).
-				AddRow(announcementID, userID, now, tenantID))
+			WithArgs(userID, announcementID, tenantID).
+			WillReturnRows(sqlmock.NewRows([]string{"announcement_id"}).AddRow(announcementID))
 
 		client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		resp, err := client.MarkAnnouncementAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAnnouncementAsReadRequest{
@@ -588,8 +587,8 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		expectNoSavedPlatformPolicy(mock)
 		expectMemberScope(mock, userID)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAnnouncementAsRead)).
-			WithArgs(announcementID, tenantID, userID).
-			WillReturnRows(sqlmock.NewRows([]string{"announcement_id", "user_id", "read_at", "tenant_id"}))
+			WithArgs(userID, announcementID, tenantID).
+			WillReturnRows(sqlmock.NewRows([]string{"announcement_id"}))
 
 		client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.MarkAnnouncementAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAnnouncementAsReadRequest{
@@ -616,9 +615,9 @@ func TestAuthMarkAllAnnouncementsAsRead(t *testing.T) {
 	expectLegalPagesAgreed(mock, tenantID, userID)
 	expectNoSavedPlatformPolicy(mock)
 	expectMemberScope(mock, userID)
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllAnnouncementsAsRead)).
-		WithArgs(tenantID, userID).
-		WillReturnResult(sqlmock.NewResult(0, 3))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAllAnnouncementsAsRead)).
+		WithArgs(userID, tenantID).
+		WillReturnRows(sqlmock.NewRows([]string{"marked_count"}).AddRow(3))
 
 	client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.MarkAllAnnouncementsAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAllAnnouncementsAsReadRequest{

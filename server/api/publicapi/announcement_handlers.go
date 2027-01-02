@@ -349,5 +349,5 @@ func (s *apiServer) MarkAllAnnouncementsAsRead(
 		return nil, s.internalDBError(ctx, "failed to mark all announcements as read", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
-	return &publirav1.MarkAllAnnouncementsAsReadResponse{MarkedCount: int32(marked)}, nil
+	return &publirav1.MarkAllAnnouncementsAsReadResponse{MarkedCount: marked}, nil
 }
