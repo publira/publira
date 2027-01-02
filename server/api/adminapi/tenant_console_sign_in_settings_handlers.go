@@ -32,6 +32,7 @@ func tenantConsoleSignInSettingsToProto(config dbmodels.TenantConsoleSignInConfi
 		},
 		Revision:               config.Revision,
 		PasswordSignInDisabled: config.PasswordSignInDisabled,
+		ProviderMfaAccepted:    config.ProviderMfaAccepted,
 	}
 }
 
@@ -69,7 +70,12 @@ func (s *adminServer) UpdateTenantConsoleSignInSettings(
 	if err != nil {
 		return nil, err
 	}
-	params := consolesignin.SaveParams{TenantID: tenant.ID, PasswordDisabled: req.PasswordSignInDisabled, ExpectedRevision: req.GetExpectedRevision()}
+	params := consolesignin.SaveParams{
+		TenantID:            tenant.ID,
+		PasswordDisabled:    req.PasswordSignInDisabled,
+		ProviderMfaAccepted: req.ProviderMfaAccepted,
+		ExpectedRevision:    req.GetExpectedRevision(),
+	}
 	if google := req.GetGoogle(); google != nil {
 		params.Google = &signin.ConsoleGoogleClient{
 			ClientID:         google.GetClientId(),
@@ -103,6 +109,8 @@ func (s *adminServer) UpdateTenantConsoleSignInSettings(
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 		case errors.Is(err, consolesignin.ErrClientRequired):
 			return nil, signInClientRequiredError(err)
+		case errors.Is(err, consolesignin.ErrOwnClientRequired):
+			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonProviderMfaClientRequired)
 		case errors.Is(err, secretcrypto.ErrUnavailable):
 			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 		}

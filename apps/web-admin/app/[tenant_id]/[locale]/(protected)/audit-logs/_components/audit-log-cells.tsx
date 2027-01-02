@@ -992,6 +992,18 @@ const integrationActionName = (action: string) => {
       );
     }
 
+    case "tenant_console_provider_mfa_accepted": {
+      return (
+        <Message message="admin.audit.actions.tenant_console_provider_mfa_accepted" />
+      );
+    }
+
+    case "tenant_console_provider_mfa_not_accepted": {
+      return (
+        <Message message="admin.audit.actions.tenant_console_provider_mfa_not_accepted" />
+      );
+    }
+
     default: {
       return null;
     }

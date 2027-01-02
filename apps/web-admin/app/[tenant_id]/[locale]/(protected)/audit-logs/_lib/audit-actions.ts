@@ -163,6 +163,8 @@ export const auditActions = [
   "tenant_console_sign_in_settings_updated",
   "tenant_console_password_sign_in_disabled",
   "tenant_console_password_sign_in_enabled",
+  "tenant_console_provider_mfa_accepted",
+  "tenant_console_provider_mfa_not_accepted",
   "api_key_created",
   "api_key_revoked",
   "webhook_endpoint_created",

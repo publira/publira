@@ -222,13 +222,13 @@ func (s *platformServer) Login(
 	// The password is right, but it is only half of what this operator owes.
 	// A challenge is handed out instead of a session, so nothing signed by
 	// this request can act on the platform until the factor is settled.
-	challengeKind, err := s.operatorMfaChallengeKindFor(ctx, platformUser)
+	challengeKind, err := s.operatorMfaChallengeKindFor(ctx, s.queriesFor(ctx), platformUser)
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_state_lookup_failed")
 		return nil, err
 	}
 	if challengeKind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
-		challenge, err := s.operatorMfaChallengeFor(ctx, platformUser, challengeKind)
+		challenge, err := s.operatorMfaChallengeFor(ctx, platformUser, challengeKind, "")
 		if err != nil {
 			auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_challenge_issue_failed")
 			return nil, err

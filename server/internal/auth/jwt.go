@@ -46,9 +46,9 @@ const (
 	// for a request that carries no token at all.
 	FreeEpisodeMediaSubject = "anonymous-free-episode"
 
-	// MFAChallengeTTL bounds the half-finished session a correct password
-	// earns while the second factor is still owed. It has to outlast reaching
-	// for an authenticator and no longer.
+	// MFAChallengeTTL bounds the half-finished session a correct password or a
+	// provider's sign-in earns while the second factor is still owed. It has to
+	// outlast reaching for an authenticator and no longer.
 	MFAChallengeTTL = 5 * time.Minute
 
 	// LoginDeviceTTL is how long the device a password sign-in was made from is
@@ -92,10 +92,10 @@ const (
 	MediaTokenQueryParam = "t"
 
 	// AudienceAdminMFAVerify and AudienceAdminMFAEnroll mark the half-finished
-	// admin session a correct password earns while a second factor is still
-	// owed. They are separate audiences rather than a claim on AudienceAdmin
-	// because every verifier already compares the audience exactly: a
-	// challenge cannot be presented as a session, a session cannot be spent as
+	// admin session a correct password or a provider's sign-in earns while a
+	// second factor is still owed. They are separate audiences rather than a
+	// claim on AudienceAdmin because every verifier already compares the
+	// audience exactly: a challenge cannot be presented as a session, a session cannot be spent as
 	// a challenge, and the token that may only complete an enrollment cannot
 	// answer a verification challenge for an account that already has one.
 	AudienceAdminMFAVerify = "admin-mfa-verify"
@@ -157,6 +157,10 @@ type AccessTokenClaims struct {
 	// notification category whose email cell it turns off. Every other token
 	// leaves it empty.
 	EmailCategory string `json:"cat,omitempty"`
+	// LinkedIdentityID names, on the MFA challenge of a console, the link to
+	// the provider account whose sign-in earned it. One a password earned
+	// leaves it empty, and so does every other token.
+	LinkedIdentityID string `json:"lid,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -291,15 +295,19 @@ func (m *TokenManager) IssueFreeEpisodeMediaToken(
 }
 
 // IssueMFAChallengeToken creates the short-lived token that stands in for the
-// session between a correct password and the second factor. audience picks
-// what the challenge may complete: AudienceAdminMFAVerify for an account that
+// session between a correct password, or a provider's sign-in, and the second
+// factor. audience picks what the challenge may complete: AudienceAdminMFAVerify for an account that
 // owes a code, AudienceAdminMFAEnroll for one that owes an enrollment, and
 // AudiencePlatformMFAVerify and AudiencePlatformMFAEnroll for an operator of
 // the platform console, and AudiencePublicMFAVerify for a reader signing in
 // to the site. An admin or a site challenge names its tenant and a platform
 // one names none, because an operator belongs to no tenant. It carries no role,
 // so nothing that authorizes on one can act on it, and it carries the
-// credentials version, so a password change ends it.
+// credentials version, so a password change ends it. linkedIdentityID is the
+// link to the provider account whose sign-in a console's challenge continues,
+// and empty for one a password earned. It is the link's rather than the
+// provider's name, so another account of the provider linked in its place does
+// not take the challenge over.
 //
 // Every challenge gets a `jti`. Nothing about a signed token changes when it
 // is exchanged, so a single-use challenge needs a name the server can record
@@ -308,6 +316,7 @@ func (m *TokenManager) IssueMFAChallengeToken(
 	subjectPublicID string,
 	audience string,
 	tenantID string,
+	linkedIdentityID string,
 	credentialsVersion int32,
 	now time.Time,
 ) (token string, expiresAt time.Time, err error) {
@@ -335,6 +344,7 @@ func (m *TokenManager) IssueMFAChallengeToken(
 	return m.sign(AccessTokenClaims{
 		TenantID:           tenantID,
 		CredentialsVersion: credentialsVersion,
+		LinkedIdentityID:   linkedIdentityID,
 	}, subjectPublicID, strings.TrimSpace(audience), tokenID.String(), MFAChallengeTTL, now)
 }
 

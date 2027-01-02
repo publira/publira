@@ -84,6 +84,7 @@ export const RPC_ERROR_REASON = {
   promotionCodeNoStoreProduct: "PROMOTION_CODE_NO_STORE_PRODUCT",
   promotionCodeNotApplicable: "PROMOTION_CODE_NOT_APPLICABLE",
   providerAlreadyLinked: "PROVIDER_ALREADY_LINKED",
+  providerMfaClientRequired: "PROVIDER_MFA_CLIENT_REQUIRED",
   readerCreditedOnEpisode: "READER_CREDITED_ON_EPISODE",
   readerIconNotAllowed: "READER_ICON_NOT_ALLOWED",
   readerIconPresetLimit: "READER_ICON_PRESET_LIMIT",

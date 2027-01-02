@@ -106,6 +106,9 @@ type providerAccount struct {
 	field string
 	// hasSession says the token came on a request that carries a session.
 	hasSession bool
+	// mfaAccepted says the console accepts the second factor the provider asked
+	// for in place of its own.
+	mfaAccepted bool
 }
 
 // verifyProviderAccount checks the token of the request's field against the
@@ -122,10 +125,10 @@ func (s *adminServer) verifyProviderAccount(ctx context.Context, tenantID uuid.U
 	if rawToken == "" || strings.TrimSpace(nonce) == "" {
 		return providerAccount{}, refused("invalid_input", connect.NewError(connect.CodeInvalidArgument, field+".id_token and "+field+".nonce are required"))
 	}
-	claims, err := consolesignin.Verify(ctx, s.queriesFor(ctx), s.idTokens, tenantID, provider, rawToken, nonce)
+	claims, mfaAccepted, err := consolesignin.Verify(ctx, s.queriesFor(ctx), s.idTokens, tenantID, provider, rawToken, nonce)
 	switch {
 	case err == nil:
-		return providerAccount{provider: provider, claims: claims, field: field, hasSession: hasSession}, nil
+		return providerAccount{provider: provider, claims: claims, field: field, hasSession: hasSession, mfaAccepted: mfaAccepted}, nil
 	case errors.Is(err, signin.ErrNoClient):
 		return providerAccount{}, refused("provider_not_registered", connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err))
 	case errors.Is(err, signin.ErrKeysUnavailable):
@@ -293,6 +296,29 @@ func (s *adminServer) LoginWithIdToken(
 		return fail(err)
 	}
 	actor := mfaActor{Tenant: tenant, User: user, Role: role}
+	owed, methods := publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, []publiraadminv1.MfaMethod(nil)
+	if !account.mfaAccepted {
+		if owed, methods, err = s.mfaChallengeKindFor(ctx, txq, tenant, user, role); err != nil {
+			return fail(err)
+		}
+	}
+	if owed != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
+		if req.GetAcceptsMfaChallenge() {
+			challenge, err := s.mfaChallengeFor(ctx, tenant, user, owed, methods, current.ID.String())
+			if err != nil {
+				return fail(err)
+			}
+			if err := tx.Commit(); err != nil {
+				return fail(s.internalDBError(ctx, "failed to commit id token sign-in", err, "user_id", user.ID.String()))
+			}
+			auth.AuditEvent(ctx, action, "success", tenant.PublicID, userPublicID, "mfa_challenge_issued")
+			return &publiraadminv1.AdminAuthServiceLoginWithIdTokenResponse{MfaChallenge: challenge}, nil
+		}
+		// The console of the release before reads an answer without a session as
+		// a failure, so it is still let in.
+		s.logger.WarnContext(ctx, "signed in to the tenant console without the second factor the account owes, because web-admin is of a release that cannot ask for it after a provider sign-in",
+			"tenant_id", tenant.ID.String(), "user_id", user.ID.String(), "provider", account.provider)
+	}
 	if err := s.writeChangeAudit(ctx, txq, mfaAuditEntry(ctx, actor, auditActionIdentitySignedIn, auditlog.OutcomeSuccess, account.provider)); err != nil {
 		return fail(err)
 	}
@@ -380,7 +406,8 @@ func (s *adminServer) linkForConsole(ctx context.Context, q dbmodels.Querier, ac
 
 // refuseHeldSecondFactor refuses to link a provider account by an invitation to
 // an account that holds a second factor. The invitation proves who reads the
-// mailbox, and the link would sign in without the factor from then on.
+// mailbox, and the link would sign in without the factor from then on where the
+// console accepts the provider's own.
 func (s *adminServer) refuseHeldSecondFactor(ctx context.Context, q dbmodels.Querier, member mfaActor) error {
 	factors, err := mfaflow.FactorsOf(ctx, s.mfaAccount(member), q)
 	if err != nil {
@@ -428,8 +455,9 @@ func (s *adminServer) ListMyIdentities(
 }
 
 // LinkIdentity links a provider account to the signed-in member for what
-// signing in again would take, since the account signs in without either the
-// password or the second factor from then on.
+// signing in again would take, since the account signs in without the password
+// from then on, and without the second factor where the console accepts the
+// provider's own.
 func (s *adminServer) LinkIdentity(
 	ctx context.Context,
 	req *publiraadminv1.AdminAuthServiceLinkIdentityRequest,

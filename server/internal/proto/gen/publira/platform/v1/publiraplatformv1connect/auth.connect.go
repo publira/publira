@@ -261,7 +261,8 @@ type PlatformAuthServiceClient interface {
 	// Signs in with a password. While a Super admin has the password sign-in
 	// turned off it is failed_precondition with the ErrorInfo reason
 	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
-	// so is each MFA RPC given the challenge of a sign-in begun before that.
+	// so is each MFA RPC given the challenge of a password sign-in begun before
+	// that.
 	// Minimum role: none.
 	Login(context.Context, *v1.PlatformAuthServiceLoginRequest) (*v1.PlatformAuthServiceLoginResponse, error)
 	// Ends the session the request's access token holds: that token is refused
@@ -312,12 +313,12 @@ type PlatformAuthServiceClient interface {
 	// What the sign-in screen offers.
 	// Minimum role: none.
 	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
-	// Signs in the operator a provider account is linked to. It asks for no
-	// second factor of the console's own, whatever the operator holds and the
-	// platform policy requires: the provider's own sign-in is where the
-	// organization asks for one. It creates no account and links none, so a
-	// provider account no active operator with a role has linked is
-	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	// Signs in the operator a provider account is linked to. The provider's
+	// sign-in stands in for the password, not for the second factor, which
+	// mfa_challenge asks for as Login's does. Unlinking the provider account ends
+	// a pending challenge. It creates no account and links none, so a provider
+	// account no active operator with a role has linked is failed_precondition
+	// with the ErrorInfo reason IDENTITY_NOT_LINKED.
 	// Minimum role: none.
 	LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error)
 	// Links a provider account to an operator who has just been added, in place
@@ -358,7 +359,8 @@ type PlatformAuthServiceHandler interface {
 	// Signs in with a password. While a Super admin has the password sign-in
 	// turned off it is failed_precondition with the ErrorInfo reason
 	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
-	// so is each MFA RPC given the challenge of a sign-in begun before that.
+	// so is each MFA RPC given the challenge of a password sign-in begun before
+	// that.
 	// Minimum role: none.
 	Login(context.Context, *v1.PlatformAuthServiceLoginRequest) (*v1.PlatformAuthServiceLoginResponse, error)
 	// Ends the session the request's access token holds: that token is refused
@@ -409,12 +411,12 @@ type PlatformAuthServiceHandler interface {
 	// What the sign-in screen offers.
 	// Minimum role: none.
 	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
-	// Signs in the operator a provider account is linked to. It asks for no
-	// second factor of the console's own, whatever the operator holds and the
-	// platform policy requires: the provider's own sign-in is where the
-	// organization asks for one. It creates no account and links none, so a
-	// provider account no active operator with a role has linked is
-	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	// Signs in the operator a provider account is linked to. The provider's
+	// sign-in stands in for the password, not for the second factor, which
+	// mfa_challenge asks for as Login's does. Unlinking the provider account ends
+	// a pending challenge. It creates no account and links none, so a provider
+	// account no active operator with a role has linked is failed_precondition
+	// with the ErrorInfo reason IDENTITY_NOT_LINKED.
 	// Minimum role: none.
 	LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error)
 	// Links a provider account to an operator who has just been added, in place

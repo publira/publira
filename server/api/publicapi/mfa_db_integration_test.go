@@ -380,7 +380,7 @@ func TestDBMfaChallengeRefusals(t *testing.T) {
 	other := env.seedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
 	issue := func(t *testing.T, reader testutil.TenantUser, audience string, tenantID uuid.UUID, now time.Time) string {
 		t.Helper()
-		token, _, err := testutil.TokenManager().IssueMFAChallengeToken(reader.PublicID, audience, tenantID.String(), reader.CredentialsVersion, now)
+		token, _, err := testutil.TokenManager().IssueMFAChallengeToken(reader.PublicID, audience, tenantID.String(), "", reader.CredentialsVersion, now)
 		if err != nil {
 			t.Fatalf("IssueMFAChallengeToken: %v", err)
 		}

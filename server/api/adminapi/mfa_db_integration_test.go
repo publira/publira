@@ -327,7 +327,7 @@ func TestDBAdminMfaChallengeRefusals(t *testing.T) {
 			name:     "a challenge signed for another tenant",
 			publicID: "MFAMEMBER002",
 			refuse: func(t *testing.T, member adminDBTenant, _ string) (string, adminDBTenant) {
-				token, _, err := testutil.TokenManager().IssueMFAChallengeToken(member.User.PublicID, auth.AudienceAdminMFAVerify, other.Tenant.ID.String(), member.User.CredentialsVersion, time.Now())
+				token, _, err := testutil.TokenManager().IssueMFAChallengeToken(member.User.PublicID, auth.AudienceAdminMFAVerify, other.Tenant.ID.String(), "", member.User.CredentialsVersion, time.Now())
 				if err != nil {
 					t.Fatalf("IssueMFAChallengeToken: %v", err)
 				}

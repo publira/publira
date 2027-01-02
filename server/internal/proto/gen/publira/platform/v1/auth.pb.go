@@ -157,8 +157,9 @@ func (x *PlatformAuthServiceLoginResponse) GetDevice() *v1.LoginDevice {
 	return nil
 }
 
-// The half-finished session a password alone earns. The token is signed and
-// short-lived, and no RPC other than the MFA ones accepts it.
+// The half-finished session a password, or a provider's sign-in in place of
+// one, earns alone. The token is signed and short-lived, and no RPC other than
+// the MFA ones accepts it.
 type PlatformAuthServiceMfaChallenge struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Token     string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -384,10 +385,10 @@ type PlatformAuthServiceGetMfaStatusResponse struct {
 	Enabled                bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	EnabledAt              string                 `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
 	RemainingRecoveryCodes int32                  `protobuf:"varint,3,opt,name=remaining_recovery_codes,json=remainingRecoveryCodes,proto3" json:"remaining_recovery_codes,omitempty"`
-	// The platform policy requires MFA of every operator who signs in with a
-	// password. Login holds an operator with enabled false at enrollment, so a
-	// session without a factor is one a provider sign-in began, or one from
-	// before the requirement.
+	// The platform policy requires MFA of every operator at sign-in, which holds
+	// one with enabled false at enrollment. A session without a factor is one
+	// LoginWithIdToken issued without a challenge, or one from before the
+	// requirement.
 	Required      bool `protobuf:"varint,4,opt,name=required,proto3" json:"required,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1956,9 +1957,13 @@ type PlatformAuthServiceLoginWithIdTokenRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// failed_precondition for a provider the platform has no client for, and
 	// unauthenticated for a token that does not verify or a nonce used before.
-	Identity      *PlatformAuthServiceIdToken `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Identity *PlatformAuthServiceIdToken `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
+	// Whether the caller handles mfa_challenge in the response. One that does not
+	// say so, as the console of a release without the field does not, is answered
+	// with a session whatever second factor the operator owes.
+	AcceptsMfaChallenge bool `protobuf:"varint,2,opt,name=accepts_mfa_challenge,json=acceptsMfaChallenge,proto3" json:"accepts_mfa_challenge,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PlatformAuthServiceLoginWithIdTokenRequest) Reset() {
@@ -1998,10 +2003,25 @@ func (x *PlatformAuthServiceLoginWithIdTokenRequest) GetIdentity() *PlatformAuth
 	return nil
 }
 
+func (x *PlatformAuthServiceLoginWithIdTokenRequest) GetAcceptsMfaChallenge() bool {
+	if x != nil {
+		return x.AcceptsMfaChallenge
+	}
+	return false
+}
+
 type PlatformAuthServiceLoginWithIdTokenResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	User          *v1.User               `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	AccessToken   *v1.AccessToken        `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Empty while mfa_challenge is set, as in PlatformAuthServiceLoginResponse.
+	User        *v1.User        `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	AccessToken *v1.AccessToken `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// Set, for a request with accepts_mfa_challenge, where Login would set it: a
+	// verify challenge for an operator who holds a second factor, and an enroll
+	// challenge for one who holds none while the platform policy requires it. Not
+	// set while the console accepts the provider's own second factor, as
+	// PlatformSignInSettings.provider_mfa_accepted describes. The nonce is spent
+	// whether or not the challenge is then settled.
+	MfaChallenge  *PlatformAuthServiceMfaChallenge `protobuf:"bytes,3,opt,name=mfa_challenge,json=mfaChallenge,proto3" json:"mfa_challenge,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2046,6 +2066,13 @@ func (x *PlatformAuthServiceLoginWithIdTokenResponse) GetUser() *v1.User {
 func (x *PlatformAuthServiceLoginWithIdTokenResponse) GetAccessToken() *v1.AccessToken {
 	if x != nil {
 		return x.AccessToken
+	}
+	return nil
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenResponse) GetMfaChallenge() *PlatformAuthServiceMfaChallenge {
+	if x != nil {
+		return x.MfaChallenge
 	}
 	return nil
 }
@@ -2716,12 +2743,14 @@ const file_publira_platform_v1_auth_proto_rawDesc = "" +
 	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"\xc1\x01\n" +
 	".PlatformAuthServiceListSignInProvidersResponse\x12T\n" +
 	"\tproviders\x18\x01 \x03(\v26.publira.platform.v1.PlatformAuthServiceSignInProviderR\tproviders\x129\n" +
-	"\x19password_sign_in_disabled\x18\x02 \x01(\bR\x16passwordSignInDisabled\"y\n" +
+	"\x19password_sign_in_disabled\x18\x02 \x01(\bR\x16passwordSignInDisabled\"\xad\x01\n" +
 	"*PlatformAuthServiceLoginWithIdTokenRequest\x12K\n" +
-	"\bidentity\x18\x01 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\"\x9b\x01\n" +
+	"\bidentity\x18\x01 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\x122\n" +
+	"\x15accepts_mfa_challenge\x18\x02 \x01(\bR\x13acceptsMfaChallenge\"\xf6\x01\n" +
 	"+PlatformAuthServiceLoginWithIdTokenResponse\x12*\n" +
 	"\x04user\x18\x01 \x01(\v2\x16.publira.types.v1.UserR\x04user\x12@\n" +
-	"\faccess_token\x18\x02 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\"\x95\x01\n" +
+	"\faccess_token\x18\x02 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\x12Y\n" +
+	"\rmfa_challenge\x18\x03 \x01(\v24.publira.platform.v1.PlatformAuthServiceMfaChallengeR\fmfaChallenge\"\x95\x01\n" +
 	"0PlatformAuthServiceSetUpSignInWithIdTokenRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12K\n" +
 	"\bidentity\x18\x02 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\"3\n" +
@@ -2867,66 +2896,67 @@ var file_publira_platform_v1_auth_proto_depIdxs = []int32{
 	33, // 15: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
 	50, // 16: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse.user:type_name -> publira.types.v1.User
 	51, // 17: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse.access_token:type_name -> publira.types.v1.AccessToken
-	33, // 18: publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
-	54, // 19: publira.platform.v1.PlatformAuthServiceLinkedIdentity.provider:type_name -> publira.types.v1.IdentityProvider
-	41, // 20: publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.platform.v1.PlatformAuthServiceLinkedIdentity
-	33, // 21: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
-	33, // 22: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
-	41, // 23: publira.platform.v1.PlatformAuthServiceLinkIdentityResponse.identity:type_name -> publira.platform.v1.PlatformAuthServiceLinkedIdentity
-	54, // 24: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.provider:type_name -> publira.types.v1.IdentityProvider
-	33, // 25: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.confirmation:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
-	50, // 26: publira.platform.v1.PlatformAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
-	0,  // 27: publira.platform.v1.PlatformAuthService.Login:input_type -> publira.platform.v1.PlatformAuthServiceLoginRequest
-	15, // 28: publira.platform.v1.PlatformAuthService.Logout:input_type -> publira.platform.v1.PlatformAuthServiceLogoutRequest
-	3,  // 29: publira.platform.v1.PlatformAuthService.VerifyMfa:input_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaRequest
-	5,  // 30: publira.platform.v1.PlatformAuthService.GetMfaStatus:input_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusRequest
-	7,  // 31: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentRequest
-	9,  // 32: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentRequest
-	11, // 33: publira.platform.v1.PlatformAuthService.DisableMfa:input_type -> publira.platform.v1.PlatformAuthServiceDisableMfaRequest
-	13, // 34: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest
-	17, // 35: publira.platform.v1.PlatformAuthService.RequestPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetRequest
-	19, // 36: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenRequest
-	21, // 37: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetRequest
-	23, // 38: publira.platform.v1.PlatformAuthService.ChangePassword:input_type -> publira.platform.v1.PlatformAuthServiceChangePasswordRequest
-	25, // 39: publira.platform.v1.PlatformAuthService.RequestEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest
-	27, // 40: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest
-	29, // 41: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest
-	48, // 42: publira.platform.v1.PlatformAuthService.GetMe:input_type -> publira.platform.v1.PlatformAuthServiceGetMeRequest
-	34, // 43: publira.platform.v1.PlatformAuthService.ListSignInProviders:input_type -> publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest
-	37, // 44: publira.platform.v1.PlatformAuthService.LoginWithIdToken:input_type -> publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest
-	39, // 45: publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken:input_type -> publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest
-	42, // 46: publira.platform.v1.PlatformAuthService.ListMyIdentities:input_type -> publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest
-	44, // 47: publira.platform.v1.PlatformAuthService.LinkIdentity:input_type -> publira.platform.v1.PlatformAuthServiceLinkIdentityRequest
-	46, // 48: publira.platform.v1.PlatformAuthService.UnlinkIdentity:input_type -> publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest
-	31, // 49: publira.platform.v1.PlatformAuthService.Reauthenticate:input_type -> publira.platform.v1.PlatformAuthServiceReauthenticateRequest
-	1,  // 50: publira.platform.v1.PlatformAuthService.Login:output_type -> publira.platform.v1.PlatformAuthServiceLoginResponse
-	16, // 51: publira.platform.v1.PlatformAuthService.Logout:output_type -> publira.platform.v1.PlatformAuthServiceLogoutResponse
-	4,  // 52: publira.platform.v1.PlatformAuthService.VerifyMfa:output_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaResponse
-	6,  // 53: publira.platform.v1.PlatformAuthService.GetMfaStatus:output_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusResponse
-	8,  // 54: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentResponse
-	10, // 55: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse
-	12, // 56: publira.platform.v1.PlatformAuthService.DisableMfa:output_type -> publira.platform.v1.PlatformAuthServiceDisableMfaResponse
-	14, // 57: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
-	18, // 58: publira.platform.v1.PlatformAuthService.RequestPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetResponse
-	20, // 59: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenResponse
-	22, // 60: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetResponse
-	24, // 61: publira.platform.v1.PlatformAuthService.ChangePassword:output_type -> publira.platform.v1.PlatformAuthServiceChangePasswordResponse
-	26, // 62: publira.platform.v1.PlatformAuthService.RequestEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse
-	28, // 63: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse
-	30, // 64: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse
-	49, // 65: publira.platform.v1.PlatformAuthService.GetMe:output_type -> publira.platform.v1.PlatformAuthServiceGetMeResponse
-	36, // 66: publira.platform.v1.PlatformAuthService.ListSignInProviders:output_type -> publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse
-	38, // 67: publira.platform.v1.PlatformAuthService.LoginWithIdToken:output_type -> publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse
-	40, // 68: publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken:output_type -> publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse
-	43, // 69: publira.platform.v1.PlatformAuthService.ListMyIdentities:output_type -> publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse
-	45, // 70: publira.platform.v1.PlatformAuthService.LinkIdentity:output_type -> publira.platform.v1.PlatformAuthServiceLinkIdentityResponse
-	47, // 71: publira.platform.v1.PlatformAuthService.UnlinkIdentity:output_type -> publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse
-	32, // 72: publira.platform.v1.PlatformAuthService.Reauthenticate:output_type -> publira.platform.v1.PlatformAuthServiceReauthenticateResponse
-	50, // [50:73] is the sub-list for method output_type
-	27, // [27:50] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	2,  // 18: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse.mfa_challenge:type_name -> publira.platform.v1.PlatformAuthServiceMfaChallenge
+	33, // 19: publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	54, // 20: publira.platform.v1.PlatformAuthServiceLinkedIdentity.provider:type_name -> publira.types.v1.IdentityProvider
+	41, // 21: publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.platform.v1.PlatformAuthServiceLinkedIdentity
+	33, // 22: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	33, // 23: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	41, // 24: publira.platform.v1.PlatformAuthServiceLinkIdentityResponse.identity:type_name -> publira.platform.v1.PlatformAuthServiceLinkedIdentity
+	54, // 25: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.provider:type_name -> publira.types.v1.IdentityProvider
+	33, // 26: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.confirmation:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	50, // 27: publira.platform.v1.PlatformAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
+	0,  // 28: publira.platform.v1.PlatformAuthService.Login:input_type -> publira.platform.v1.PlatformAuthServiceLoginRequest
+	15, // 29: publira.platform.v1.PlatformAuthService.Logout:input_type -> publira.platform.v1.PlatformAuthServiceLogoutRequest
+	3,  // 30: publira.platform.v1.PlatformAuthService.VerifyMfa:input_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaRequest
+	5,  // 31: publira.platform.v1.PlatformAuthService.GetMfaStatus:input_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusRequest
+	7,  // 32: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentRequest
+	9,  // 33: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentRequest
+	11, // 34: publira.platform.v1.PlatformAuthService.DisableMfa:input_type -> publira.platform.v1.PlatformAuthServiceDisableMfaRequest
+	13, // 35: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest
+	17, // 36: publira.platform.v1.PlatformAuthService.RequestPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetRequest
+	19, // 37: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenRequest
+	21, // 38: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetRequest
+	23, // 39: publira.platform.v1.PlatformAuthService.ChangePassword:input_type -> publira.platform.v1.PlatformAuthServiceChangePasswordRequest
+	25, // 40: publira.platform.v1.PlatformAuthService.RequestEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest
+	27, // 41: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest
+	29, // 42: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest
+	48, // 43: publira.platform.v1.PlatformAuthService.GetMe:input_type -> publira.platform.v1.PlatformAuthServiceGetMeRequest
+	34, // 44: publira.platform.v1.PlatformAuthService.ListSignInProviders:input_type -> publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest
+	37, // 45: publira.platform.v1.PlatformAuthService.LoginWithIdToken:input_type -> publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest
+	39, // 46: publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken:input_type -> publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest
+	42, // 47: publira.platform.v1.PlatformAuthService.ListMyIdentities:input_type -> publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest
+	44, // 48: publira.platform.v1.PlatformAuthService.LinkIdentity:input_type -> publira.platform.v1.PlatformAuthServiceLinkIdentityRequest
+	46, // 49: publira.platform.v1.PlatformAuthService.UnlinkIdentity:input_type -> publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest
+	31, // 50: publira.platform.v1.PlatformAuthService.Reauthenticate:input_type -> publira.platform.v1.PlatformAuthServiceReauthenticateRequest
+	1,  // 51: publira.platform.v1.PlatformAuthService.Login:output_type -> publira.platform.v1.PlatformAuthServiceLoginResponse
+	16, // 52: publira.platform.v1.PlatformAuthService.Logout:output_type -> publira.platform.v1.PlatformAuthServiceLogoutResponse
+	4,  // 53: publira.platform.v1.PlatformAuthService.VerifyMfa:output_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaResponse
+	6,  // 54: publira.platform.v1.PlatformAuthService.GetMfaStatus:output_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusResponse
+	8,  // 55: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentResponse
+	10, // 56: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse
+	12, // 57: publira.platform.v1.PlatformAuthService.DisableMfa:output_type -> publira.platform.v1.PlatformAuthServiceDisableMfaResponse
+	14, // 58: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
+	18, // 59: publira.platform.v1.PlatformAuthService.RequestPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetResponse
+	20, // 60: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenResponse
+	22, // 61: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetResponse
+	24, // 62: publira.platform.v1.PlatformAuthService.ChangePassword:output_type -> publira.platform.v1.PlatformAuthServiceChangePasswordResponse
+	26, // 63: publira.platform.v1.PlatformAuthService.RequestEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse
+	28, // 64: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse
+	30, // 65: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse
+	49, // 66: publira.platform.v1.PlatformAuthService.GetMe:output_type -> publira.platform.v1.PlatformAuthServiceGetMeResponse
+	36, // 67: publira.platform.v1.PlatformAuthService.ListSignInProviders:output_type -> publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse
+	38, // 68: publira.platform.v1.PlatformAuthService.LoginWithIdToken:output_type -> publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse
+	40, // 69: publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken:output_type -> publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse
+	43, // 70: publira.platform.v1.PlatformAuthService.ListMyIdentities:output_type -> publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse
+	45, // 71: publira.platform.v1.PlatformAuthService.LinkIdentity:output_type -> publira.platform.v1.PlatformAuthServiceLinkIdentityResponse
+	47, // 72: publira.platform.v1.PlatformAuthService.UnlinkIdentity:output_type -> publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse
+	32, // 73: publira.platform.v1.PlatformAuthService.Reauthenticate:output_type -> publira.platform.v1.PlatformAuthServiceReauthenticateResponse
+	51, // [51:74] is the sub-list for method output_type
+	28, // [28:51] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_publira_platform_v1_auth_proto_init() }

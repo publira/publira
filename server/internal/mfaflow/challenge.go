@@ -8,13 +8,17 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
 
-// Challenge is what a challenge token a correct password earned names. ID and
-// ExpiresAt are what a single exchange of it is recorded under.
+// Challenge is what a challenge token names. ID and ExpiresAt are what a single
+// exchange of it is recorded under, and LinkedIdentityID is the link to the
+// provider account whose sign-in earned it at a console, empty for one a
+// password earned.
 type Challenge struct {
 	Subject            string
 	TenantID           string
+	LinkedIdentityID   string
 	CredentialsVersion int32
 	ID                 uuid.UUID
 	ExpiresAt          time.Time
@@ -46,17 +50,19 @@ func ParseChallenge(tokens *auth.TokenManager, token, audience string) (challeng
 	return Challenge{
 		Subject:            claims.Subject,
 		TenantID:           claims.TenantID,
+		LinkedIdentityID:   claims.LinkedIdentityID,
 		CredentialsVersion: claims.CredentialsVersion,
 		ID:                 id,
 		ExpiresAt:          claims.ExpiresAt.Time,
 	}, true
 }
 
-// Owed is what a correct password still leaves owed.
+// Owed is what a correct password, or a provider's sign-in in place of one,
+// still leaves owed.
 type Owed int
 
 const (
-	// OwedNothing is a sign-in that finishes on the password alone.
+	// OwedNothing is a sign-in that finishes without a second step.
 	OwedNothing Owed = iota
 	// OwedVerification is an answer from a factor the account holds.
 	OwedVerification
@@ -64,13 +70,13 @@ const (
 	OwedEnrollment
 )
 
-// OwedAfterPassword decides what a correct password still leaves owed. An
-// account holding a second factor owes an answer from one of them; one
-// without owes an enrollment only where required says the factor is a
-// condition of signing in. The factors come back with the answer, for a
+// OwedAfterPassword decides, reading on q, what a correct password or a
+// provider's sign-in still leaves owed. An account holding a second factor owes
+// an answer from one of them; one without owes an enrollment only where
+// required says the factor is a condition of signing in. The factors come back with the answer, for a
 // challenge that lists them. An error from required is returned as it is.
-func OwedAfterPassword(ctx context.Context, acct Account, required func(context.Context) (bool, error)) (Owed, Factors, error) {
-	factors, err := FactorsOf(ctx, acct, acct.Queries(ctx))
+func OwedAfterPassword(ctx context.Context, acct Account, q dbmodels.Querier, required func(context.Context) (bool, error)) (Owed, Factors, error) {
+	factors, err := FactorsOf(ctx, acct, q)
 	if err != nil {
 		return OwedNothing, Factors{}, err
 	}

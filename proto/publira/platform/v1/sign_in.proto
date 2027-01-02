@@ -40,6 +40,12 @@ message PlatformSignInSettings {
   // Whether PlatformAuthService.Login is turned off, which leaves the clients
   // above as the only ways in.
   bool password_sign_in_disabled = 4;
+  // Whether a sign-in through the clients above is taken to have asked for a
+  // second factor already, so that PlatformAuthService.LoginWithIdToken asks for
+  // none, whatever the operator holds and the platform policy requires. A token
+  // does not say whether the provider asked: this relies on the organization
+  // enforcing it there, for every account the clients admit.
+  bool provider_mfa_accepted = 5;
 }
 
 message GetPlatformSignInSettingsRequest {}
@@ -79,7 +85,8 @@ message UpdatePlatformSignInSettingsRequest {
   // registered again; until then an operator without a password sets one
   // through PlatformAuthService.RequestPasswordReset. Removing the last one
   // while the password sign-in is turned off is refused, as
-  // password_sign_in_disabled describes.
+  // password_sign_in_disabled describes, and so is removing it while
+  // provider_mfa_accepted is on.
   PlatformGoogleSignInClientUpdate google = 1;
   PlatformMicrosoftSignInClientUpdate microsoft = 2;
   // Required: the revision the request was derived from, as read from
@@ -95,6 +102,12 @@ message UpdatePlatformSignInSettingsRequest {
   // install whose provider signs no one in any more turns it on with
   // `publiractl operator enable-password-sign-in`.
   optional bool password_sign_in_disabled = 4;
+  // True accepts the provider's own second factor in place of the console's and
+  // false asks for the console's again; absent keeps it as it is stored. A save
+  // that would leave it on with neither client registered is refused with
+  // failed_precondition and the ErrorInfo reason PROVIDER_MFA_CLIENT_REQUIRED.
+  // It changes no session and no challenge already issued.
+  optional bool provider_mfa_accepted = 5;
 }
 
 message UpdatePlatformSignInSettingsResponse {
@@ -105,8 +118,9 @@ service PlatformSignInSettingsService {
   // Minimum role: platform_auditor.
   rpc GetPlatformSignInSettings(GetPlatformSignInSettingsRequest) returns (GetPlatformSignInSettingsResponse) {}
   // Takes the strongest role, because whoever holds the client an operator
-  // signs in through is handed ID tokens that sign in as them, and turning the
-  // password sign-in off decides who can sign in at all.
+  // signs in through is handed ID tokens that sign in as them, turning the
+  // password sign-in off decides who can sign in at all, and accepting the
+  // provider's second factor turns the console's off for who signs in there.
   // Requires a recent re-authentication.
   // Minimum role: platform_super_admin.
   rpc UpdatePlatformSignInSettings(UpdatePlatformSignInSettingsRequest) returns (UpdatePlatformSignInSettingsResponse) {}

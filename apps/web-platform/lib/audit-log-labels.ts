@@ -110,6 +110,14 @@ export const getAuditActionOptions = async (
       value: "platform_policy_updated",
     },
     {
+      label: t("platform.audit.actions.platform_provider_mfa_accepted"),
+      value: "platform_provider_mfa_accepted",
+    },
+    {
+      label: t("platform.audit.actions.platform_provider_mfa_not_accepted"),
+      value: "platform_provider_mfa_not_accepted",
+    },
+    {
       label: t("platform.audit.actions.platform_retention_defaults_updated"),
       value: "platform_retention_defaults_updated",
     },

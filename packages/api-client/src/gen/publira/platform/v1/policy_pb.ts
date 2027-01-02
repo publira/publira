@@ -149,8 +149,9 @@ export const CommunityLimitDefaultsSchema: GenMessage<CommunityLimitDefaults> = 
 export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
   /**
    * Whether a tenant admin that has not enrolled a TOTP authenticator is
-   * refused a session on a password alone. Editors and auditors are never
-   * held back.
+   * refused a session on a password alone, or on a Google or Microsoft account
+   * whose own second factor the console does not accept. Editors and auditors
+   * are never held back.
    *
    * @generated from field: bool mfa_required_for_tenant_admin = 1;
    */
@@ -251,10 +252,11 @@ export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
 
   /**
    * Whether an operator that has not enrolled a TOTP authenticator is refused
-   * a session on a password alone and held at enrollment instead. A server
-   * without a secret manager cannot seal an authenticator secret, so no
-   * operator could enroll there, and switching it on there is refused with
-   * failed_precondition naming this field.
+   * a session on a password alone, or on a Google or Microsoft account whose
+   * own second factor the console does not accept, and held at enrollment
+   * instead. A server without a secret manager cannot seal an authenticator
+   * secret, so no operator could enroll there, and switching it on there is
+   * refused with failed_precondition naming this field.
    *
    * Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
    * when a request leaves it unset.

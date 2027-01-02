@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,16 +42,19 @@ var operatorMfaAuditActions = mfaflow.Actions{
 const operatorOTPAuthIssuer = "Publira Platform Console"
 
 // operatorMfaActor is the operator an MFA RPC acts for, together with how it
-// proved who it is. FromChallenge marks the token a password alone earned,
-// which is the only case where finishing an enrollment also finishes the
-// sign-in. ChallengeID and ChallengeExpiresAt name that token, so an exchange
-// can record it as spent; both are zero for an actor identified by a session.
+// proved who it is. FromChallenge marks the token a password or a provider's
+// sign-in alone earned, which is the only case where finishing an enrollment
+// also finishes the sign-in. ChallengeID and ChallengeExpiresAt name that token,
+// so an exchange can record it as spent, and SignInProvider is the provider
+// whose sign-in earned it, empty for a password's; all three are zero for an
+// actor identified by a session.
 type operatorMfaActor struct {
 	User               dbmodels.PlatformUser
 	Role               string
 	FromChallenge      bool
 	ChallengeID        uuid.UUID
 	ChallengeExpiresAt time.Time
+	SignInProvider     string
 }
 
 // operatorMfaAccount is an operator's second factor, as mfaflow reaches it:
@@ -266,6 +270,10 @@ func (a operatorMfaAccount) IssueSession(ctx context.Context) (*publiratypesv1.U
 	if err != nil {
 		return nil, nil, a.s.internalError(ctx, "failed to issue platform access token", err, "platform_user_id", actor.User.ID.String())
 	}
+	// A provider's sign-in that stopped at a challenge finishes here.
+	if actor.SignInProvider != "" {
+		a.Audit(ctx, auditActionIdentitySignedIn, auditlog.OutcomeSuccess, actor.SignInProvider)
+	}
 	return &publiratypesv1.User{PublicId: actor.User.PublicID, Name: actor.User.Name, Role: actor.Role},
 		&publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
 		nil
@@ -328,29 +336,32 @@ func (a operatorMfaAccount) InternalError(ctx context.Context, msg string, err e
 	return a.s.internalError(ctx, msg, err, "platform_user_id", a.actor.User.ID.String())
 }
 
-// operatorMfaRequired reports whether the platform policy makes the second
-// factor a condition of signing in to the platform console. It covers every
-// operator role alike: an auditor reads every tenant's data too.
+// operatorMfaRequired reports, reading on q, whether the platform policy makes
+// the second factor a condition of signing in to the platform console. It
+// covers every operator role alike: an auditor reads every tenant's data too.
 //
 // The policy is read rather than resolved through a cached resolver, so an
 // operator who has just switched the requirement on is held to it at the very
 // next sign-in.
-func (s *platformServer) operatorMfaRequired(ctx context.Context) (bool, error) {
-	policy, _, err := platformpolicy.Read(ctx, s.queriesFor(ctx))
+func (s *platformServer) operatorMfaRequired(ctx context.Context, q dbmodels.Querier) (bool, error) {
+	policy, _, err := platformpolicy.Read(ctx, q)
 	if err != nil {
 		return false, s.internalDBError(ctx, "failed to read the platform policy", err)
 	}
 	return policy.MFARequiredForPlatformOperator, nil
 }
 
-// operatorMfaChallengeKindFor decides what a correct password still leaves
-// owed. An enrollment is owed only while the platform policy requires the
-// factor.
+// operatorMfaChallengeKindFor decides, reading on q, what a correct password or
+// a provider's sign-in still leaves owed. An enrollment is owed only while the
+// platform policy requires the factor.
 func (s *platformServer) operatorMfaChallengeKindFor(
 	ctx context.Context,
+	q dbmodels.Querier,
 	user dbmodels.PlatformUser,
 ) (publiratypesv1.MfaChallengeKind, error) {
-	owed, _, err := mfaflow.OwedAfterPassword(ctx, s.operatorMfaAccount(operatorMfaActor{User: user}), s.operatorMfaRequired)
+	owed, _, err := mfaflow.OwedAfterPassword(ctx, s.operatorMfaAccount(operatorMfaActor{User: user}), q, func(ctx context.Context) (bool, error) {
+		return s.operatorMfaRequired(ctx, q)
+	})
 	if err != nil {
 		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, err
 	}
@@ -365,11 +376,13 @@ func (s *platformServer) operatorMfaChallengeKindFor(
 }
 
 // operatorMfaChallengeFor mints the half-finished session a correct password
-// earns.
+// earns, or the sign-in with the provider account linkedIdentityID links where
+// that is given.
 func (s *platformServer) operatorMfaChallengeFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
 	kind publiratypesv1.MfaChallengeKind,
+	linkedIdentityID string,
 ) (*publiraplatformv1.PlatformAuthServiceMfaChallenge, error) {
 	audience := auth.AudiencePlatformMFAVerify
 	if kind == publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
@@ -378,7 +391,7 @@ func (s *platformServer) operatorMfaChallengeFor(
 	if s.tokens == nil {
 		return nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
-	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, "", user.CredentialsVersion, time.Now())
+	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, "", linkedIdentityID, user.CredentialsVersion, time.Now())
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue an operator MFA challenge token", err, "platform_user_id", user.ID.String())
 	}
@@ -393,8 +406,9 @@ func (s *platformServer) operatorMfaChallengeFor(
 // repeats every check a session does apart from the audience: the operator
 // still has to be active, hold a platform role, and hold the credentials
 // version the token was signed with, so a suspension, a lost role, or a
-// password change ends a pending challenge. So does turning the password
-// sign-in off, since a challenge is a password sign-in that has not finished.
+// password change ends a pending challenge. A challenge is a sign-in that has
+// not finished, so turning the password sign-in off ends one a password earned,
+// and unlinking the provider account ends one a provider's sign-in did.
 func (s *platformServer) operatorFromChallenge(
 	ctx context.Context,
 	challengeToken string,
@@ -404,8 +418,10 @@ func (s *platformServer) operatorFromChallenge(
 	if !ok {
 		return operatorMfaActor{}, invalidSessionError()
 	}
-	if err := s.refusePasswordSignIn(ctx); err != nil {
-		return operatorMfaActor{}, refusalAnswer(err)
+	if challenge.LinkedIdentityID == "" {
+		if err := s.refusePasswordSignIn(ctx); err != nil {
+			return operatorMfaActor{}, refusalAnswer(err)
+		}
 	}
 	user, err := s.queriesFor(ctx).GetPlatformUserByPublicID(ctx, challenge.Subject)
 	if err != nil {
@@ -416,6 +432,20 @@ func (s *platformServer) operatorFromChallenge(
 	}
 	if user.Status != "active" || user.CredentialsVersion != challenge.CredentialsVersion {
 		return operatorMfaActor{}, invalidSessionError()
+	}
+	signInProvider := ""
+	if challenge.LinkedIdentityID != "" {
+		identities, err := s.queriesFor(ctx).ListPlatformUserIdentities(ctx, user.ID)
+		if err != nil {
+			return operatorMfaActor{}, s.internalDBError(ctx, "failed to list linked identities", err, "platform_user_id", user.ID.String())
+		}
+		i := slices.IndexFunc(identities, func(identity dbmodels.PlatformUserIdentity) bool {
+			return identity.ID.String() == challenge.LinkedIdentityID
+		})
+		if i < 0 {
+			return operatorMfaActor{}, invalidSessionError()
+		}
+		signInProvider = identities[i].Provider
 	}
 	roles, err := s.platformRoles(ctx, s.queriesFor(ctx), user.ID)
 	if err != nil {
@@ -431,6 +461,7 @@ func (s *platformServer) operatorFromChallenge(
 		FromChallenge:      true,
 		ChallengeID:        challenge.ID,
 		ChallengeExpiresAt: challenge.ExpiresAt,
+		SignInProvider:     signInProvider,
 	}, nil
 }
 
@@ -467,7 +498,7 @@ func (s *platformServer) GetMfaStatus(
 	if err != nil {
 		return nil, err
 	}
-	required, err := s.operatorMfaRequired(ctx)
+	required, err := s.operatorMfaRequired(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -548,7 +579,10 @@ func (s *platformServer) DisableMfa(
 	if err != nil {
 		return nil, err
 	}
-	if err := mfaflow.Disable(ctx, s.operatorMfaAccount(actor), req.Code, s.operatorMfaRequired); err != nil {
+	required := func(ctx context.Context) (bool, error) {
+		return s.operatorMfaRequired(ctx, s.queriesFor(ctx))
+	}
+	if err := mfaflow.Disable(ctx, s.operatorMfaAccount(actor), req.Code, required); err != nil {
 		return nil, err
 	}
 	return &publiraplatformv1.PlatformAuthServiceDisableMfaResponse{Disabled: true}, nil

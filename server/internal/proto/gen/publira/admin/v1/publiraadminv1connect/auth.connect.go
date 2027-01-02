@@ -359,18 +359,19 @@ type AdminAuthServiceClient interface {
 	// Signs in with a password. While a Tenant admin has the password sign-in to
 	// the console turned off it is failed_precondition with the ErrorInfo reason
 	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
-	// so is each MFA RPC given the challenge of a sign-in begun before that.
+	// so is each MFA RPC given the challenge of a password sign-in begun before
+	// that.
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
 	// What the sign-in and invitation screens offer.
 	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
 	// Signs in the member of staff a provider account is linked to for the
 	// console, by LinkIdentity or by accepting an invitation with it. One linked
 	// on the site alone does not sign in here: a session is all the site asks for
-	// to link one, which is less than the console's sign-in does. It asks for
-	// no second factor of the console's own, whatever the account holds and the
-	// platform policy requires: the provider's own sign-in is where the
-	// organization asks for one. It creates no account and links none, so a
-	// provider account no active account with a console role has linked for it is
+	// to link one, which is less than the console's sign-in does. The provider's
+	// sign-in stands in for the password, not for the second factor, which
+	// mfa_challenge asks for as Login's does. Unlinking the provider account ends
+	// a pending challenge. It creates no account and links none, so a provider
+	// account no active account with a console role has linked for it is
 	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
 	LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error)
 	ListMyIdentities(context.Context, *v1.AdminAuthServiceListMyIdentitiesRequest) (*v1.AdminAuthServiceListMyIdentitiesResponse, error)
@@ -464,18 +465,19 @@ type AdminAuthServiceHandler interface {
 	// Signs in with a password. While a Tenant admin has the password sign-in to
 	// the console turned off it is failed_precondition with the ErrorInfo reason
 	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
-	// so is each MFA RPC given the challenge of a sign-in begun before that.
+	// so is each MFA RPC given the challenge of a password sign-in begun before
+	// that.
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
 	// What the sign-in and invitation screens offer.
 	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
 	// Signs in the member of staff a provider account is linked to for the
 	// console, by LinkIdentity or by accepting an invitation with it. One linked
 	// on the site alone does not sign in here: a session is all the site asks for
-	// to link one, which is less than the console's sign-in does. It asks for
-	// no second factor of the console's own, whatever the account holds and the
-	// platform policy requires: the provider's own sign-in is where the
-	// organization asks for one. It creates no account and links none, so a
-	// provider account no active account with a console role has linked for it is
+	// to link one, which is less than the console's sign-in does. The provider's
+	// sign-in stands in for the password, not for the second factor, which
+	// mfa_challenge asks for as Login's does. Unlinking the provider account ends
+	// a pending challenge. It creates no account and links none, so a provider
+	// account no active account with a console role has linked for it is
 	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
 	LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error)
 	ListMyIdentities(context.Context, *v1.AdminAuthServiceListMyIdentitiesRequest) (*v1.AdminAuthServiceListMyIdentitiesResponse, error)

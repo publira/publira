@@ -110,7 +110,7 @@ Place an RPC there by asking whether, made by someone holding nothing but the se
 | What it does | What is placed there |
 | --- | --- |
 | Gives someone a way into the tenant that outlasts the session | Giving a console role at once or by invitation, changing one, issuing an API key |
-| Points the tenant's money, mail, events, or sign-ins somewhere else, or replaces a credential the tenant holds with another service | The payment providers and the app store settings, the SMTP, inbound mail, and mail event settings, push credentials, the Apple, Google, and Microsoft sign-in settings of the site and of the console, whether the console takes a password, a webhook endpoint's address and its signing secret |
+| Points the tenant's money, mail, events, or sign-ins somewhere else, or replaces a credential the tenant holds with another service | The payment providers and the app store settings, the SMTP, inbound mail, and mail event settings, push credentials, the Apple, Google, and Microsoft sign-in settings of the site and of the console, whether the console takes a password, whether it accepts a provider's second factor in place of its own, a webhook endpoint's address and its signing secret |
 | Moves money out | Refunds |
 | Takes a reader's account, or what protects it, away from its owner | Deleting a reader, removing a reader's multi-factor authentication |
 
@@ -122,7 +122,7 @@ The Platform Console's session is held to the same rule, and reaches further: wh
 
 | What it does | What is placed there |
 | --- | --- |
-| Gives someone a way into the platform or a tenant that outlasts the session | Creating an operator, changing an operator's role, creating a tenant with its first admins, giving a tenant console role at once or by invitation, changing one, changing the hosts a tenant's sign-in links point at, changing the Google and Microsoft clients operators sign in through and turning the password sign-in off or on |
+| Gives someone a way into the platform or a tenant that outlasts the session | Creating an operator, changing an operator's role, creating a tenant with its first admins, giving a tenant console role at once or by invitation, changing one, changing the hosts a tenant's sign-in links point at, changing the Google and Microsoft clients operators sign in through, turning the password sign-in off or on, and accepting a provider's second factor in place of the console's |
 | Points the install's mail, files, or search somewhere else, or replaces a credential it holds with another service | The SMTP, storage, and search settings |
 | Takes away what protects every account, or what records what was done | The platform policy, the retention defaults |
 | Takes away what cannot be given back | Deleting a tenant, deleting a reader, deactivating an operator |

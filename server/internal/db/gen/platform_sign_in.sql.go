@@ -12,7 +12,7 @@ import (
 )
 
 const GetPlatformSignInConfig = `-- name: GetPlatformSignInConfig :one
-SELECT singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+SELECT singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 FROM platform_sign_in_config
 WHERE singleton = TRUE
 `
@@ -34,6 +34,7 @@ func (q *Queries) GetPlatformSignInConfig(ctx context.Context) (PlatformSignInCo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
@@ -47,7 +48,8 @@ INSERT INTO platform_sign_in_config (
         microsoft_directory_id,
         microsoft_client_secret_encrypted,
         microsoft_client_secret_hint,
-        password_sign_in_disabled
+        password_sign_in_disabled,
+        provider_mfa_accepted
     )
 VALUES (
         $1,
@@ -57,9 +59,10 @@ VALUES (
         $5,
         $6,
         $7,
-        $8
+        $8,
+        $9
     )
-RETURNING singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+RETURNING singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 `
 
 type InsertPlatformSignInConfigParams struct {
@@ -71,6 +74,7 @@ type InsertPlatformSignInConfigParams struct {
 	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
 	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
 	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
+	ProviderMfaAccepted            bool           `json:"provider_mfa_accepted"`
 }
 
 // No ON CONFLICT clause: an absent row leaves LockPlatformSignInConfig nothing
@@ -86,6 +90,7 @@ func (q *Queries) InsertPlatformSignInConfig(ctx context.Context, arg InsertPlat
 		arg.MicrosoftClientSecretEncrypted,
 		arg.MicrosoftClientSecretHint,
 		arg.PasswordSignInDisabled,
+		arg.ProviderMfaAccepted,
 	)
 	var i PlatformSignInConfig
 	err := row.Scan(
@@ -101,12 +106,13 @@ func (q *Queries) InsertPlatformSignInConfig(ctx context.Context, arg InsertPlat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
 
 const LockPlatformSignInConfig = `-- name: LockPlatformSignInConfig :one
-SELECT singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+SELECT singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 FROM platform_sign_in_config
 WHERE singleton = TRUE
 FOR UPDATE
@@ -130,6 +136,7 @@ func (q *Queries) LockPlatformSignInConfig(ctx context.Context) (PlatformSignInC
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
@@ -170,10 +177,11 @@ SET google_client_id = $1,
     microsoft_client_secret_encrypted = $6,
     microsoft_client_secret_hint = $7,
     password_sign_in_disabled = $8,
+    provider_mfa_accepted = $9,
     revision = revision + 1,
     updated_at = NOW()
 WHERE singleton = TRUE
-RETURNING singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+RETURNING singleton, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 `
 
 type UpdatePlatformSignInConfigParams struct {
@@ -185,6 +193,7 @@ type UpdatePlatformSignInConfigParams struct {
 	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
 	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
 	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
+	ProviderMfaAccepted            bool           `json:"provider_mfa_accepted"`
 }
 
 // Writes every value over the existing row. The revision moves with every
@@ -199,6 +208,7 @@ func (q *Queries) UpdatePlatformSignInConfig(ctx context.Context, arg UpdatePlat
 		arg.MicrosoftClientSecretEncrypted,
 		arg.MicrosoftClientSecretHint,
 		arg.PasswordSignInDisabled,
+		arg.ProviderMfaAccepted,
 	)
 	var i PlatformSignInConfig
 	err := row.Scan(
@@ -214,6 +224,7 @@ func (q *Queries) UpdatePlatformSignInConfig(ctx context.Context, arg UpdatePlat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }

@@ -4164,8 +4164,16 @@ type TenantConsoleSignInSettings struct {
 	// Microsoft as the only ways in to the console. The site signs the same
 	// accounts in as before.
 	PasswordSignInDisabled bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Whether a sign-in through a client above is taken to have asked for a second
+	// factor already, so that AdminAuthService.LoginWithIdToken asks for none,
+	// whatever the account holds and the platform policy requires. One through a
+	// client readers sign in with is asked all the same, since that admits any
+	// account of the provider. A token does not say whether the provider asked:
+	// this relies on the organization enforcing it there, for every account the
+	// clients above admit.
+	ProviderMfaAccepted bool `protobuf:"varint,5,opt,name=provider_mfa_accepted,json=providerMfaAccepted,proto3" json:"provider_mfa_accepted,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *TenantConsoleSignInSettings) Reset() {
@@ -4222,6 +4230,13 @@ func (x *TenantConsoleSignInSettings) GetRevision() int64 {
 func (x *TenantConsoleSignInSettings) GetPasswordSignInDisabled() bool {
 	if x != nil {
 		return x.PasswordSignInDisabled
+	}
+	return false
+}
+
+func (x *TenantConsoleSignInSettings) GetProviderMfaAccepted() bool {
+	if x != nil {
+		return x.ProviderMfaAccepted
 	}
 	return false
 }
@@ -4461,7 +4476,8 @@ type UpdateTenantConsoleSignInSettingsRequest struct {
 	// accounts linked through it linked, and the console goes back to the client
 	// readers sign in with. Removing the last one the console can use while the
 	// password sign-in is turned off is refused, as password_sign_in_disabled
-	// describes.
+	// describes, and so is removing the last console-only one while
+	// provider_mfa_accepted is on.
 	Google    *TenantConsoleGoogleSignInClientUpdate    `protobuf:"bytes,2,opt,name=google,proto3" json:"google,omitempty"`
 	Microsoft *TenantConsoleMicrosoftSignInClientUpdate `protobuf:"bytes,3,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// Required: the revision the request was derived from, as read from
@@ -4479,8 +4495,15 @@ type UpdateTenantConsoleSignInSettingsRequest struct {
 	// signs no one in any more has an operator turn it on with
 	// `publiractl tenant enable-password-sign-in`.
 	PasswordSignInDisabled *bool `protobuf:"varint,5,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3,oneof" json:"password_sign_in_disabled,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// True accepts the provider's own second factor in place of the console's and
+	// false asks for the console's again; absent keeps it as it is stored. A save
+	// that would leave it on with no console-only client registered is refused
+	// with failed_precondition and the ErrorInfo reason
+	// PROVIDER_MFA_CLIENT_REQUIRED. It changes no session and no challenge already
+	// issued.
+	ProviderMfaAccepted *bool `protobuf:"varint,6,opt,name=provider_mfa_accepted,json=providerMfaAccepted,proto3,oneof" json:"provider_mfa_accepted,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *UpdateTenantConsoleSignInSettingsRequest) Reset() {
@@ -4544,6 +4567,13 @@ func (x *UpdateTenantConsoleSignInSettingsRequest) GetExpectedRevision() int64 {
 func (x *UpdateTenantConsoleSignInSettingsRequest) GetPasswordSignInDisabled() bool {
 	if x != nil && x.PasswordSignInDisabled != nil {
 		return *x.PasswordSignInDisabled
+	}
+	return false
+}
+
+func (x *UpdateTenantConsoleSignInSettingsRequest) GetProviderMfaAccepted() bool {
+	if x != nil && x.ProviderMfaAccepted != nil {
+		return *x.ProviderMfaAccepted
 	}
 	return false
 }
@@ -7244,12 +7274,13 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x128\n" +
 	"\x18client_secret_configured\x18\x03 \x01(\bR\x16clientSecretConfigured\x12,\n" +
-	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\x93\x02\n" +
+	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\xc7\x02\n" +
 	"\x1bTenantConsoleSignInSettings\x12I\n" +
 	"\x06google\x18\x01 \x01(\v21.publira.admin.v1.TenantConsoleGoogleSignInClientR\x06google\x12R\n" +
 	"\tmicrosoft\x18\x02 \x01(\v24.publira.admin.v1.TenantConsoleMicrosoftSignInClientR\tmicrosoft\x12\x1a\n" +
 	"\brevision\x18\x03 \x01(\x03R\brevision\x129\n" +
-	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\"`\n" +
+	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\x122\n" +
+	"\x15provider_mfa_accepted\x18\x05 \x01(\bR\x13providerMfaAccepted\"`\n" +
 	"%GetTenantConsoleSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"s\n" +
 	"&GetTenantConsoleSignInSettingsResponse\x12I\n" +
@@ -7262,14 +7293,16 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12]\n" +
 	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
-	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\x99\x03\n" +
+	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xec\x03\n" +
 	"(UpdateTenantConsoleSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12O\n" +
 	"\x06google\x18\x02 \x01(\v27.publira.admin.v1.TenantConsoleGoogleSignInClientUpdateR\x06google\x12X\n" +
 	"\tmicrosoft\x18\x03 \x01(\v2:.publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdateR\tmicrosoft\x12+\n" +
 	"\x11expected_revision\x18\x04 \x01(\x03R\x10expectedRevision\x12>\n" +
-	"\x19password_sign_in_disabled\x18\x05 \x01(\bH\x00R\x16passwordSignInDisabled\x88\x01\x01B\x1c\n" +
-	"\x1a_password_sign_in_disabled\"v\n" +
+	"\x19password_sign_in_disabled\x18\x05 \x01(\bH\x00R\x16passwordSignInDisabled\x88\x01\x01\x127\n" +
+	"\x15provider_mfa_accepted\x18\x06 \x01(\bH\x01R\x13providerMfaAccepted\x88\x01\x01B\x1c\n" +
+	"\x1a_password_sign_in_disabledB\x18\n" +
+	"\x16_provider_mfa_accepted\"v\n" +
 	")UpdateTenantConsoleSignInSettingsResponse\x12I\n" +
 	"\bsettings\x18\x01 \x01(\v2-.publira.admin.v1.TenantConsoleSignInSettingsR\bsettings\"\x85\x03\n" +
 	"\x18TenantRetentionOverrides\x129\n" +

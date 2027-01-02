@@ -13,7 +13,7 @@ import (
 )
 
 const GetTenantConsoleSignInConfig = `-- name: GetTenantConsoleSignInConfig :one
-SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 FROM tenant_console_sign_in_config
 WHERE tenant_id = $1
 `
@@ -36,6 +36,7 @@ func (q *Queries) GetTenantConsoleSignInConfig(ctx context.Context, tenantID uui
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
@@ -50,6 +51,7 @@ INSERT INTO tenant_console_sign_in_config (
         microsoft_client_secret_encrypted,
         microsoft_client_secret_hint,
         password_sign_in_disabled,
+        provider_mfa_accepted,
         tenant_id
     )
 VALUES (
@@ -61,9 +63,10 @@ VALUES (
         $6,
         $7,
         $8,
-        $9
+        $9,
+        $10
     )
-RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 `
 
 type InsertTenantConsoleSignInConfigParams struct {
@@ -75,6 +78,7 @@ type InsertTenantConsoleSignInConfigParams struct {
 	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
 	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
 	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
+	ProviderMfaAccepted            bool           `json:"provider_mfa_accepted"`
 	TenantID                       uuid.UUID      `json:"tenant_id"`
 }
 
@@ -91,6 +95,7 @@ func (q *Queries) InsertTenantConsoleSignInConfig(ctx context.Context, arg Inser
 		arg.MicrosoftClientSecretEncrypted,
 		arg.MicrosoftClientSecretHint,
 		arg.PasswordSignInDisabled,
+		arg.ProviderMfaAccepted,
 		arg.TenantID,
 	)
 	var i TenantConsoleSignInConfig
@@ -107,6 +112,7 @@ func (q *Queries) InsertTenantConsoleSignInConfig(ctx context.Context, arg Inser
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
@@ -126,7 +132,7 @@ func (q *Queries) LockTenantConsoleSignIn(ctx context.Context, tenantID uuid.UUI
 }
 
 const LockTenantConsoleSignInConfig = `-- name: LockTenantConsoleSignInConfig :one
-SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 FROM tenant_console_sign_in_config
 WHERE tenant_id = $1
 FOR UPDATE
@@ -150,6 +156,7 @@ func (q *Queries) LockTenantConsoleSignInConfig(ctx context.Context, tenantID uu
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
@@ -164,10 +171,11 @@ SET google_client_id = $1,
     microsoft_client_secret_encrypted = $6,
     microsoft_client_secret_hint = $7,
     password_sign_in_disabled = $8,
+    provider_mfa_accepted = $9,
     revision = revision + 1,
     updated_at = NOW()
-WHERE tenant_id = $9
-RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
+WHERE tenant_id = $10
+RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled, provider_mfa_accepted
 `
 
 type UpdateTenantConsoleSignInConfigParams struct {
@@ -179,6 +187,7 @@ type UpdateTenantConsoleSignInConfigParams struct {
 	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
 	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
 	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
+	ProviderMfaAccepted            bool           `json:"provider_mfa_accepted"`
 	TenantID                       uuid.UUID      `json:"tenant_id"`
 }
 
@@ -194,6 +203,7 @@ func (q *Queries) UpdateTenantConsoleSignInConfig(ctx context.Context, arg Updat
 		arg.MicrosoftClientSecretEncrypted,
 		arg.MicrosoftClientSecretHint,
 		arg.PasswordSignInDisabled,
+		arg.ProviderMfaAccepted,
 		arg.TenantID,
 	)
 	var i TenantConsoleSignInConfig
@@ -210,6 +220,7 @@ func (q *Queries) UpdateTenantConsoleSignInConfig(ctx context.Context, arg Updat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PasswordSignInDisabled,
+		&i.ProviderMfaAccepted,
 	)
 	return i, err
 }
