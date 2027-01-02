@@ -82,6 +82,17 @@ describe("EpisodeTitleForm", () => {
     ).toBe("Episode 1 — A beginning morning");
   });
 
+  it("says the number is shown before the title", () => {
+    renderForm();
+
+    expect(
+      screen.getByRole("textbox", {
+        description: /show the episode's number before the title/u,
+        name: /Title/u,
+      })
+    ).toBeTruthy();
+  });
+
   it("sends the new title with the episode it names", async () => {
     const action = vi.fn((_prevState: ActionForm.State, _formData: FormData) =>
       Promise.resolve(null)

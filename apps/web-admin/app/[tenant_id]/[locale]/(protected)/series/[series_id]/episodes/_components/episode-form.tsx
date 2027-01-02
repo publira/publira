@@ -89,6 +89,11 @@ export const EpisodeForm = async ({
               type="text"
             />
             <ActionForm.FieldError name="title" />
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                <Message message="admin.series.episodes.form.title_description" />
+              </Suspense>
+            </Field.Description>
           </Field.Content>
         </Field.Root>
 
