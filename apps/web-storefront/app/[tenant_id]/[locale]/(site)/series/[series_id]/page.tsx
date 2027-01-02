@@ -410,6 +410,7 @@ const SeriesDetailContent = async (
           />
           <Suspense fallback={null}>
             <SeriesCheckoutNotice
+              episodes={episodes}
               locale={locale}
               searchParams={props.searchParams}
               seriesId={series.id}

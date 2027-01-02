@@ -6858,6 +6858,7 @@
       "checkout_charged": "결제 금액은 결제 페이지에 표시된 금액입니다. 구매를 시작한 시점에 캠페인이 끝났다면 정가가 적용됩니다.",
       "checkout_complete": "구매가 완료되었습니다.",
       "checkout_error": "구매를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "checkout_state_error": "구매 상태를 확인할 수 없습니다",
       "checkout_success": "결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.",
       "checkout_view_purchases": "결제 금액 보기",
       "comments": {
@@ -7021,7 +7022,6 @@
       },
       "coin_pay_error": "{$coin_name}(으)로 결제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "checkout_paid": "결제 금액",
-      "checkout_paid_error": "결제 금액을 표시할 수 없습니다",
       "access_until": "{$date}까지 열람 가능",
       "access_no_expiry": "기한 없이 열람 가능"
     },
@@ -7177,6 +7177,7 @@
       "billed_through_app_store": "App Store를 통해 결제됩니다.",
       "billed_through_google_play": "Google Play를 통해 결제됩니다.",
       "subscription_complete": "구독해 주셔서 감사합니다. 플랜이 시작되었습니다.",
+      "subscription_state_error": "구독 상태를 확인할 수 없습니다",
       "subscription_success": "구독해 주셔서 감사합니다. 결제가 확인되면 여기에 플랜이 표시됩니다.",
       "errors": {
         "billing_unavailable": "현재 이 사이트에서는 결제 관리를 이용할 수 없습니다."
@@ -7486,6 +7487,7 @@
       "checkout_cancelled": "구매를 취소했습니다. 요금은 청구되지 않았습니다.",
       "checkout_complete": "구매가 완료되었습니다. 이제 에피소드를 읽을 수 있습니다.",
       "checkout_error": "구매를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "checkout_state_error": "구매 상태를 확인할 수 없습니다",
       "checkout_success": "결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.",
       "purchase_state_failed": "구매한 에피소드를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "remainder_buy": "남은 {$count :integer}화를 {$price}에 구매",

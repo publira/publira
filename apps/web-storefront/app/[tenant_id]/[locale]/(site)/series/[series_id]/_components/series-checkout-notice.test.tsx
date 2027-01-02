@@ -7,7 +7,7 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { VolumeItem } from "#lib/catalog";
+import type { EpisodeItem, VolumeItem } from "#lib/catalog";
 import { renderServerTree } from "#lib/render-server-tree";
 
 import { SeriesCheckoutNotice } from "./series-checkout-notice";
@@ -35,6 +35,31 @@ const COMPLETE = "Your purchase is complete. The episodes are ready to read.";
 const CONFIRMING =
   "We are confirming your payment. The episodes open once the purchase is applied.";
 
+const episode = (
+  orderIndex: number,
+  overrides: Partial<EpisodeItem> = {}
+): EpisodeItem => ({
+  id: `EPISODE_ID_${orderIndex}`,
+  locale: "en",
+  orderIndex,
+  price: 300,
+  publicId: `EPISODE_00${orderIndex}`,
+  publishedAt: "2026-01-01T00:00:00Z",
+  purchaseSurface: "all",
+  status: "published",
+  title: `Episode ${orderIndex}`,
+  ...overrides,
+});
+
+/** One free episode and one sold in the app alone, beside what the site sells. */
+const EPISODES = [
+  episode(0, { price: 0 }),
+  episode(1),
+  episode(2),
+  episode(3),
+  episode(4, { purchaseSurface: "app" }),
+];
+
 const VOLUME: VolumeItem = {
   bookstoreLinks: [],
   episodeIds: ["EPISODE_ID_2", "EPISODE_ID_3"],
@@ -60,6 +85,7 @@ const holding = (ownedEpisodeIds: string[], remainder = false) => ({
 
 const renderNotice = async (searchParams: Record<string, string>) => {
   const notice = await SeriesCheckoutNotice({
+    episodes: EPISODES,
     locale: "en",
     searchParams: Promise.resolve(searchParams),
     seriesId: "SERIES_ID",
@@ -86,7 +112,7 @@ describe("SeriesCheckoutNotice", () => {
       holding(["EPISODE_ID_2", "EPISODE_ID_3"], true),
     ],
     [
-      "nothing of the series is left to buy",
+      "the reader owns every episode the site sells of the series",
       { checkout: "success", remainder: "1" },
       holding(["EPISODE_ID_1", "EPISODE_ID_2", "EPISODE_ID_3"]),
     ],
@@ -119,9 +145,9 @@ describe("SeriesCheckoutNotice", () => {
       holding(["EPISODE_ID_1"], true),
     ],
     [
-      "the series sells nothing to a reader who owns none of it",
+      "an episode is not the reader's although the rest of the series is no sale",
       { checkout: "success", remainder: "1" },
-      holding([]),
+      holding(["EPISODE_ID_1"]),
     ],
     [
       "what the reader owns could not be read",

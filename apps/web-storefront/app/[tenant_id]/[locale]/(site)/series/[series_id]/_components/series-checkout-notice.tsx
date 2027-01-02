@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
-import { ReturnStateErrorCatch } from "#components/return-state-error-catch";
-import type { VolumeItem } from "#lib/catalog";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
+import type { EpisodeItem, VolumeItem } from "#lib/catalog";
 import { getMySeriesPurchaseState } from "#lib/series-purchases";
 
 import { parseSeriesCheckoutSearchParams } from "../_lib/checkout-search-params";
@@ -14,6 +14,7 @@ import type { SeriesCheckoutSearchParams } from "../_lib/checkout-search-params"
 import { ownsVolume } from "../_lib/volume-ownership";
 
 interface SeriesCheckout {
+  episodes: EpisodeItem[];
   locale: Locale;
   seriesId: string;
   tenantId: string;
@@ -24,10 +25,13 @@ interface SeriesCheckout {
 
 /**
  * Whether what the reader paid for is theirs now. The rest of the series is
- * once the API has none of it left to quote. It quotes nothing for a series it
- * cannot sell either, which a reader who owns none of it is told apart by.
+ * once they own every episode the site's checkout of it could sell. That the
+ * API quotes no remainder does not say so: it quotes none either where the
+ * discount leaves nothing to charge, or where more is left than one checkout
+ * lists.
  */
 const isSeriesPurchaseRecorded = async ({
+  episodes,
   locale,
   seriesId,
   tenantId,
@@ -41,7 +45,13 @@ const isSeriesPurchaseRecorded = async ({
   }
 
   if (!volumePublicId) {
-    return state.remainder === null && state.ownedEpisodeIds.size > 0;
+    const sold = episodes.filter(
+      ({ price, purchaseSurface }) => price > 0 && purchaseSurface !== "app"
+    );
+
+    return (
+      sold.length > 0 && sold.every(({ id }) => state.ownedEpisodeIds.has(id))
+    );
   }
 
   const volume = volumes.find(({ publicId }) => publicId === volumePublicId);
@@ -65,21 +75,21 @@ const SeriesCheckoutOutcome = ({
   ...purchase
 }: Pick<SeriesCheckoutSearchParams, "checkout"> & SeriesCheckout) => {
   if (checkout === "success") {
-    const confirming = (
-      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-        <Message message="storefront.series.checkout_success" />
-      </Suspense>
-    );
-
     return (
       <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
-        <ReturnStateErrorCatch fallback={confirming}>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="storefront.series.checkout_state_error" />
+            </Suspense>
+          }
+        >
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <SeriesPurchaseState {...purchase}>
-              {confirming}
+              <Message message="storefront.series.checkout_success" />
             </SeriesPurchaseState>
           </Suspense>
-        </ReturnStateErrorCatch>
+        </SectionErrorBoundary>
       </output>
     );
   }

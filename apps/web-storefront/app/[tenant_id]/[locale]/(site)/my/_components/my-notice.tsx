@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
-import { ReturnStateErrorCatch } from "#components/return-state-error-catch";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getLocale } from "#lib/locale";
 import { getMySubscription, holdsSubscription } from "#lib/subscriptions";
 import { getTenantId } from "#lib/tenant-id";
@@ -34,19 +34,21 @@ const SubscriptionState = async ({ children }: { children: ReactNode }) => {
 
 const MyOutcome = ({ billing, subscription }: MyNoticeSearchParams) => {
   if (subscription === "success") {
-    const confirming = (
-      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-        <Message message="storefront.my.subscription_success" />
-      </Suspense>
-    );
-
     return (
       <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
-        <ReturnStateErrorCatch fallback={confirming}>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="storefront.my.subscription_state_error" />
+            </Suspense>
+          }
+        >
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <SubscriptionState>{confirming}</SubscriptionState>
+            <SubscriptionState>
+              <Message message="storefront.my.subscription_success" />
+            </SubscriptionState>
           </Suspense>
-        </ReturnStateErrorCatch>
+        </SectionErrorBoundary>
       </output>
     );
   }

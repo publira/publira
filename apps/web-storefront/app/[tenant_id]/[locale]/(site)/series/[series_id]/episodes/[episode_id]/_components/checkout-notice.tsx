@@ -1,12 +1,10 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
-import type { ReactNode } from "react";
 
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { PaidPrice } from "#components/paid-price";
 import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
-import { ReturnStateErrorCatch } from "#components/return-state-error-catch";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getEpisodeViewer } from "#lib/catalog";
 import { getLocale } from "#lib/locale";
@@ -24,62 +22,25 @@ interface EpisodeCheckout {
 }
 
 /**
- * Whether the reader holds the episode's purchase now. The purchases list
- * answers nothing when it cannot be read, so the read the body is opened from
- * is asked as well.
+ * Where the reader's payment stands: complete once the provider's notification
+ * has recorded the purchase, with the amount and the price before a promotion
+ * code struck through beside it with the code named, and being confirmed until
+ * then.
+ *
+ * The purchases list answers nothing when it cannot be read, so the read the
+ * body is opened from is asked as well. It names no amount, and the library
+ * lists the purchase from then on.
  */
-const isEpisodePurchaseRecorded = async ({
+const CheckoutPaymentState = async ({
   checkoutSessionId,
   episodePublicId,
   seriesPublicId,
   tenantId,
-}: EpisodeCheckout): Promise<boolean> => {
+}: EpisodeCheckout) => {
   const [locale, accessToken] = await Promise.all([
     getLocale(),
     resolveAccessToken(),
   ]);
-
-  if (await findMyEpisodePurchase(tenantId, episodePublicId, locale)) {
-    return true;
-  }
-
-  const viewer = await getEpisodeViewer(
-    tenantId,
-    seriesPublicId,
-    episodePublicId,
-    accessToken,
-    locale,
-    checkoutSessionId
-  );
-
-  return viewer.ok && viewer.value?.entitlementSource === "purchase";
-};
-
-/** Says the purchase is complete once it is recorded, and `children` until then. */
-const EpisodePurchaseState = async ({
-  children,
-  ...checkout
-}: EpisodeCheckout & { children: ReactNode }) =>
-  (await isEpisodePurchaseRecorded(checkout)) ? (
-    <Message message="storefront.episode.checkout_complete" />
-  ) : (
-    children
-  );
-
-/**
- * What the reader paid for the episode, once the provider's notification has
- * recorded the purchase: the amount, and the price before a promotion code
- * struck through beside it with the code named. Nothing while the purchase is
- * not recorded yet; the library lists it from then on.
- */
-const CheckoutPaid = async ({
-  episodePublicId,
-  tenantId,
-}: {
-  episodePublicId: string;
-  tenantId: string;
-}) => {
-  const locale = await getLocale();
 
   const purchase = await findMyEpisodePurchase(
     tenantId,
@@ -87,25 +48,47 @@ const CheckoutPaid = async ({
     locale
   );
 
-  if (!purchase || purchase.coinsSpent) {
-    return null;
+  if (!purchase) {
+    const viewer = await getEpisodeViewer(
+      tenantId,
+      seriesPublicId,
+      episodePublicId,
+      accessToken,
+      locale,
+      checkoutSessionId
+    );
+
+    return viewer.ok && viewer.value?.entitlementSource === "purchase" ? (
+      <span>
+        <Message message="storefront.episode.checkout_complete" />
+      </span>
+    ) : (
+      <span>
+        <Message message="storefront.episode.checkout_success" />
+      </span>
+    );
   }
 
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2 tabular-nums">
+    <>
       <span>
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-          <Message message="storefront.episode.checkout_paid" />
-        </Suspense>
+        <Message message="storefront.episode.checkout_complete" />
       </span>
-      <PaidPrice
-        currency={purchase.currency}
-        listPrice={purchase.listPrice}
-        locale={locale}
-        price={purchase.priceAtPurchase}
-        promotionCode={purchase.promotionCode}
-      />
-    </span>
+      {purchase.coinsSpent ? null : (
+        <span className="inline-flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <span>
+            <Message message="storefront.episode.checkout_paid" />
+          </span>
+          <PaidPrice
+            currency={purchase.currency}
+            listPrice={purchase.listPrice}
+            locale={locale}
+            price={purchase.priceAtPurchase}
+            promotionCode={purchase.promotionCode}
+          />
+        </span>
+      )}
+    </>
   );
 };
 
@@ -170,38 +153,20 @@ const CheckoutOutcome = ({
   }
 
   if (checkout === "success") {
-    const confirming = (
-      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-        <Message message="storefront.episode.checkout_success" />
-      </Suspense>
-    );
-
     return (
       <output className="grid gap-1 rounded-control border border-success px-4 py-3 text-sm text-success">
-        <span>
-          <ReturnStateErrorCatch fallback={confirming}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-              <EpisodePurchaseState
-                checkoutSessionId={checkoutSessionId}
-                episodePublicId={episodePublicId}
-                seriesPublicId={seriesPublicId}
-                tenantId={tenantId}
-              >
-                {confirming}
-              </EpisodePurchaseState>
-            </Suspense>
-          </ReturnStateErrorCatch>
-        </span>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="storefront.episode.checkout_paid_error" />
+              <Message message="storefront.episode.checkout_state_error" />
             </Suspense>
           }
         >
-          <Suspense fallback={null}>
-            <CheckoutPaid
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <CheckoutPaymentState
+              checkoutSessionId={checkoutSessionId}
               episodePublicId={episodePublicId}
+              seriesPublicId={seriesPublicId}
               tenantId={tenantId}
             />
           </Suspense>
