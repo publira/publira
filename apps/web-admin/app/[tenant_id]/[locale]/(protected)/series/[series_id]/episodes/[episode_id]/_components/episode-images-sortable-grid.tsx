@@ -5,6 +5,7 @@ import { isPuzzleUrl } from "@publira/comic-viewer-shell";
 import { PageThumbnail } from "@publira/comic-viewer-shell/page-thumbnail";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessageRegion } from "@publira/ui-components/form-message";
+import * as Toast from "@publira/ui-components/toast";
 import Image from "next/image";
 import { useCallback, useOptimistic, useState, useTransition } from "react";
 
@@ -13,7 +14,7 @@ import * as Sortable from "#components/sortable-list";
 import type { EpisodeImageItem } from "#lib/episode";
 import { useTenantId } from "#lib/use-tenant-id";
 
-import type { EpisodeReorderResult } from "../../episode-types";
+import type { EpisodeImageReorderResult } from "../episode-edit-types";
 import { EpisodeImageDeleteButton } from "./episode-image-delete-button";
 import { EpisodeImageReplaceDialog } from "./episode-image-replace-dialog";
 
@@ -30,7 +31,7 @@ interface EpisodeImagesSortableGridProps {
   ) => Promise<ActionForm.State>;
   episodeId: string;
   images: EpisodeImageItem[];
-  reorderAction: (formData: FormData) => Promise<EpisodeReorderResult>;
+  reorderAction: (formData: FormData) => Promise<EpisodeImageReorderResult>;
 }
 
 const imageId = (image: EpisodeImageItem): string => image.id;
@@ -68,6 +69,7 @@ export const EpisodeImagesSortableGrid = ({
 }: EpisodeImagesSortableGridProps) => {
   const t = useClientMessages();
   const tenantId = useTenantId();
+  const { add } = Toast.useManager();
   const [isPending, startTransition] = useTransition();
 
   const [optimisticItems, setOptimisticItems] = useOptimistic(
@@ -104,9 +106,25 @@ export const EpisodeImagesSortableGrid = ({
 
         const result = await reorderAction(formData);
         setReorderErrorMessage(result.ok ? "" : result.message);
+
+        if (result.ok && result.reviewReopened) {
+          add({
+            title: (
+              <ClientMessage message="admin.series.episodes.review.reopened" />
+            ),
+            type: "success",
+          });
+        }
       });
     },
-    [episodeId, optimisticItems, reorderAction, setOptimisticItems, tenantId]
+    [
+      add,
+      episodeId,
+      optimisticItems,
+      reorderAction,
+      setOptimisticItems,
+      tenantId,
+    ]
   );
 
   return (

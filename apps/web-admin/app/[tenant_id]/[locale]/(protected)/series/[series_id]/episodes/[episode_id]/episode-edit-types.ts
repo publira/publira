@@ -26,6 +26,15 @@ export type EpisodeEditActionState = {
 } | null;
 
 /**
+ * Result of a reorder of the episode's pages, which the grid submits rather
+ * than a form. `reviewReopened` is set when the new order took the episode's
+ * approval back.
+ */
+export type EpisodeImageReorderResult =
+  | { ok: true; reviewReopened: boolean }
+  | { ok: false; message: string };
+
+/**
  * A deletion the API refused, with the list that holds what refers to the
  * episode when one does. A deletion that goes through leaves the screen
  * instead of answering.

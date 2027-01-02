@@ -15,6 +15,7 @@ import {
   EPISODE_PAGE_IMAGE_MAX_BYTES,
   EPISODE_PAGE_REPLACE_MAX_BYTES,
 } from "#lib/episode-pages-upload";
+import { withReviewReopened } from "#lib/episode-review";
 import { requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { PageUploadForm } from "#lib/page-upload-request";
@@ -74,12 +75,13 @@ const replacePage = async (
     );
   }
 
-  let result: Awaited<ReturnType<typeof replaceEpisodeImage>>;
+  let result: Awaited<ReturnType<typeof replaceEpisodeImage>> & {
+    reviewReopened: boolean;
+  };
 
   try {
-    result = await replaceEpisodeImage(
-      { episodeId, image, imageId, tenantId },
-      locale
+    result = await withReviewReopened({ episodeId, tenantId }, () =>
+      replaceEpisodeImage({ episodeId, image, imageId, tenantId }, locale)
     );
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
@@ -99,7 +101,12 @@ const replacePage = async (
   revalidateTag(episodeCacheTag(tenantId, episodeId), { expire: 0 });
 
   return respond(
-    { message: t("admin.series.episodes.image_replace.replaced"), ok: true },
+    {
+      message: result.reviewReopened
+        ? t("admin.series.episodes.review.reopened")
+        : t("admin.series.episodes.image_replace.replaced"),
+      ok: true,
+    },
     200
   );
 };

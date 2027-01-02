@@ -14,12 +14,14 @@ const {
   mockReplaceEpisodeImage,
   mockResolveTenantRouting,
   mockRevalidateTag,
+  mockWithReviewReopened,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockGetAdminCurrentUser: vi.fn(),
   mockReplaceEpisodeImage: vi.fn(),
   mockResolveTenantRouting: vi.fn(),
   mockRevalidateTag: vi.fn(),
+  mockWithReviewReopened: vi.fn(),
 }));
 
 // The login redirect for a rejected session reads the session cookie to prove
@@ -51,6 +53,10 @@ vi.mock("#lib/episode", () => ({
   replaceEpisodeImage: mockReplaceEpisodeImage,
 }));
 
+vi.mock("#lib/episode-review", () => ({
+  withReviewReopened: mockWithReviewReopened,
+}));
+
 const { POST } = await import("./route");
 
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
@@ -72,6 +78,19 @@ const replaceForm = (image?: File) => {
 };
 
 const page = () => new File(["png"], "page-3.png", { type: "image/png" });
+
+/** Runs the save, and answers whether it took the approval back. */
+const answerReviewReopened = (reviewReopened: boolean) => {
+  mockWithReviewReopened.mockImplementation(
+    async (
+      _target: { episodeId: string; tenantId: string },
+      save: () => Promise<object>
+    ) => ({
+      ...(await save()),
+      reviewReopened,
+    })
+  );
+};
 
 /** The form as a browser sends it, with the length it declares. */
 const replace = async (
@@ -97,6 +116,7 @@ const replace = async (
 
 describe("POST /api/v1/episode-pages/replace", () => {
   beforeEach(() => {
+    answerReviewReopened(false);
     mockResolveTenantRouting.mockResolvedValue({
       defaultLocale: "en",
       tenantId: TENANT_ID,
@@ -135,6 +155,22 @@ describe("POST /api/v1/episode-pages/replace", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
       message: "Page replaced.",
+      ok: true,
+    });
+  });
+
+  it("says that the episode is back in review when its approval was taken back", async () => {
+    answerReviewReopened(true);
+
+    const { response } = await replace(replaceForm(page()));
+
+    expect(mockWithReviewReopened).toHaveBeenCalledExactlyOnceWith(
+      { episodeId: EPISODE_ID, tenantId: TENANT_ID },
+      expect.any(Function)
+    );
+    await expect(response.json()).resolves.toEqual({
+      message:
+        "Saved. The episode is in review again and will not be published until a Tenant admin approves it.",
       ok: true,
     });
   });

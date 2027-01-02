@@ -67,6 +67,7 @@ import {
   MAX_SERIES_FREE_WINDOW_EPISODES,
   freeWindowEpisodes,
 } from "./free-window-target";
+import { countReopenedEpisodes } from "./reopened-episodes";
 import { selectedEpisodesInSeries } from "./selected-episodes";
 
 const createEpisodeSchema = async (locale: Locale) => {
@@ -268,11 +269,13 @@ export const createEpisodeAction = async (
   updateTag(tenantDashboardCacheTag(tenantId));
 
   const { afterCreate, seriesPublicId } = parsed.data;
+  const { publicId, reviewState } = result.episode;
+  const flash = reviewState === "in_review" ? "created_in_review" : "created";
 
   redirect(
     afterCreate === AFTER_CREATE_ANOTHER
-      ? `${encodePath("series", seriesPublicId, "episodes", "new")}?created=1`
-      : `${encodePath("series", seriesPublicId, "episodes", result.episode.publicId)}?created=1`
+      ? `${encodePath("series", seriesPublicId, "episodes", "new")}?${flash}=1`
+      : `${encodePath("series", seriesPublicId, "episodes", publicId)}?${flash}=1`
   );
 };
 
@@ -604,11 +607,29 @@ export const bulkEditEpisodeCreditsAction = async (
     )
   );
 
-  if (result.ok) {
-    updateTag(episodesCacheTag(tenantId));
+  if (!result.ok) {
+    return result;
   }
 
-  return result;
+  updateTag(episodesCacheTag(tenantId));
+
+  const changed = new Set(result.changedEpisodeIds);
+
+  const approved = selected.filter(
+    (episode) =>
+      changed.has(episode.id) &&
+      episode.status === "scheduled" &&
+      episode.reviewState === "approved"
+  );
+
+  return {
+    ...result,
+    reopenedEpisodeCount: await countReopenedEpisodes(
+      approved,
+      { seriesId: parsed.data.seriesId, tenantId },
+      locale
+    ),
+  };
 };
 
 const createSeriesFreeWindowsSchema = async (locale: Locale) => {

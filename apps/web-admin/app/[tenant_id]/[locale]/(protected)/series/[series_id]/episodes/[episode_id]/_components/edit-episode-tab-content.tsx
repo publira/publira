@@ -10,6 +10,7 @@ import {
 
 import type { EditEpisodePageProps } from "../_lib/edit-episode-context";
 import { resolveActiveTab } from "../_lib/edit-episode-context";
+import { ApprovedEpisodeNotice } from "./approved-episode-notice";
 import { EpisodeAvailabilitySection } from "./episode-availability-section";
 import { EpisodeCampaignPricesSectionData } from "./episode-campaign-prices-section-data";
 import { EpisodeCreditsSection } from "./episode-credits-section";
@@ -54,6 +55,9 @@ export const EditEpisodeTabContent = async ({
             <Suspense fallback={null}>
               <PublishedEpisodeNotice params={params} />
             </Suspense>
+            <Suspense fallback={null}>
+              <ApprovedEpisodeNotice params={params} />
+            </Suspense>
             <Suspense fallback={<Skeleton className="h-96" />}>
               <PublishedEpisodeFieldset params={params}>
                 <EpisodeEyeCatchSection params={params} />
@@ -74,6 +78,9 @@ export const EditEpisodeTabContent = async ({
           >
             <Suspense fallback={null}>
               <PublishedEpisodeNotice params={params} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <ApprovedEpisodeNotice params={params} />
             </Suspense>
             <Suspense fallback={<Skeleton className="h-40" />}>
               <PublishedEpisodeFieldset params={params}>

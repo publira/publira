@@ -6,11 +6,14 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { ClientMessage } from "#components/client-message";
 import { dropOver } from "#components/sortable-list.testing";
 import type { EpisodeImageItem } from "#lib/episode";
 
-import type { EpisodeReorderResult } from "../../episode-types";
+import type { EpisodeImageReorderResult } from "../episode-edit-types";
 import { EpisodeImagesSortableGrid } from "./episode-images-sortable-grid";
+
+const { mockAddToast } = vi.hoisted(() => ({ mockAddToast: vi.fn() }));
 
 vi.mock("#lib/use-tenant-id", () => ({
   useTenantId: () => "TENANT001",
@@ -31,7 +34,7 @@ vi.mock("@publira/comic-viewer-shell/page-thumbnail", () => ({
 }));
 
 vi.mock("@publira/ui-components/toast", () => ({
-  useManager: () => ({ add: vi.fn() }),
+  useManager: () => ({ add: mockAddToast }),
 }));
 
 vi.mock("@dnd-kit/react", () => import("#components/sortable-list.testing"));
@@ -60,7 +63,8 @@ const secondImage: EpisodeImageItem = {
 
 const REFUSAL = "The order was refused.";
 
-const reorder = vi.fn<(formData: FormData) => Promise<EpisodeReorderResult>>();
+const reorder =
+  vi.fn<(formData: FormData) => Promise<EpisodeImageReorderResult>>();
 
 const renderGrid = (
   canEdit: boolean,
@@ -119,7 +123,7 @@ describe("EpisodeImagesSortableGrid", () => {
   });
 
   it("sends every page in its new order, and reports a saved one nowhere", async () => {
-    reorder.mockResolvedValueOnce({ ok: true });
+    reorder.mockResolvedValueOnce({ ok: true, reviewReopened: false });
     renderGrid(true, [firstImage, secondImage]);
 
     await dropOver("IMAGE002", "IMAGE001");
@@ -135,6 +139,20 @@ describe("EpisodeImagesSortableGrid", () => {
     for (const region of screen.getAllByRole("status")) {
       expect(region.textContent).toBe("");
     }
+
+    expect(mockAddToast).not.toHaveBeenCalled();
+  });
+
+  it("says that a new order put an approved episode back in review", async () => {
+    reorder.mockResolvedValueOnce({ ok: true, reviewReopened: true });
+    renderGrid(true, [firstImage, secondImage]);
+
+    await dropOver("IMAGE002", "IMAGE001");
+
+    expect(mockAddToast).toHaveBeenCalledExactlyOnceWith({
+      title: <ClientMessage message="admin.series.episodes.review.reopened" />,
+      type: "success",
+    });
   });
 
   it("puts a refused order back and says why above the grid, until one is saved", async () => {
@@ -152,7 +170,7 @@ describe("EpisodeImagesSortableGrid", () => {
       secondImage.imageUrl,
     ]);
 
-    reorder.mockResolvedValueOnce({ ok: true });
+    reorder.mockResolvedValueOnce({ ok: true, reviewReopened: false });
     await dropOver("IMAGE002", "IMAGE001");
 
     expect(screen.queryByText(REFUSAL)).toBeNull();

@@ -218,6 +218,33 @@ describe("episode create actions", () => {
     );
   });
 
+  it.each([
+    ["its own screen", undefined, "/SeedEPSDAAA1"],
+    ["the next form", "another", "/new"],
+  ])(
+    "says on %s that the time submitted the episode for review",
+    async (_, afterCreate, path) => {
+      mockCreateEpisode.mockResolvedValueOnce({
+        episode: { publicId: "SeedEPSDAAA1", reviewState: "in_review" },
+        ok: true,
+      });
+
+      const { createEpisodeAction } = await import("./actions");
+      const formData = createEpisodeFormData();
+      formData.set("publish_at", "2099-06-01T10:00:00Z");
+
+      if (afterCreate) {
+        formData.set("after_create", afterCreate);
+      }
+
+      await createEpisodeAction(null, formData);
+
+      expect(mockRedirect).toHaveBeenCalledExactlyOnceWith(
+        `/series/SeedSERSAAA1/episodes${path}?created_in_review=1`
+      );
+    }
+  );
+
   it("stays on the form when the episode asked for another is not saved", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
       message: "Could not create the episode. Please try again later.",
@@ -710,6 +737,80 @@ describe("bulkEditEpisodeCreditsAction", () => {
       "en"
     );
     expect(result).toMatchObject({ ok: true });
+  });
+
+  describe("when approved episodes are among those changed", () => {
+    const [changed, skipped, draft] = fortyEpisodes;
+
+    const approved = { reviewState: "approved", status: "scheduled" };
+    const inReview = { reviewState: "in_review", status: "scheduled" };
+
+    beforeEach(() => {
+      mockListAllEpisodes.mockResolvedValueOnce({
+        episodes: [
+          { ...changed, ...approved },
+          { ...skipped, ...approved },
+          { ...draft, reviewState: "", status: "draft" },
+          ...fortyEpisodes.slice(3),
+        ],
+        ok: true,
+      });
+      mockBulkEditEpisodeCredits.mockResolvedValueOnce({
+        changedEpisodeIds: [changed?.id, draft?.id],
+        ok: true,
+        unchangedEpisodes: [],
+      });
+    });
+
+    it("counts those the change put back in review", async () => {
+      mockListAllEpisodes.mockResolvedValueOnce({
+        episodes: [
+          { ...changed, ...inReview },
+          { ...skipped, ...inReview },
+        ],
+        ok: true,
+      });
+
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      await expect(
+        bulkEditEpisodeCreditsAction(null, bulkCreditFormData())
+      ).resolves.toMatchObject({ ok: true, reopenedEpisodeCount: 1 });
+    });
+
+    it("counts none when the episodes cannot be read again", async () => {
+      mockListAllEpisodes.mockResolvedValueOnce({
+        message: "Unavailable",
+        ok: false,
+      });
+
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      await expect(
+        bulkEditEpisodeCreditsAction(null, bulkCreditFormData())
+      ).resolves.toMatchObject({ ok: true, reopenedEpisodeCount: 0 });
+    });
+
+    it("keeps the saved edit's answer when reading them again throws", async () => {
+      const warn = vi.spyOn(console, "warn").mockReturnValue();
+      const error = new Error("The episodes could not be read.");
+      mockListAllEpisodes.mockRejectedValueOnce(error);
+
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      await expect(
+        bulkEditEpisodeCreditsAction(null, bulkCreditFormData())
+      ).resolves.toMatchObject({
+        changedEpisodeIds: [changed?.id, draft?.id],
+        ok: true,
+        reopenedEpisodeCount: 0,
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "[web-admin] countReopenedEpisodes failed",
+        error
+      );
+      warn.mockRestore();
+    });
   });
 
   it("refuses the selection when a checked episode has left the series", async () => {

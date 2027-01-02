@@ -16,15 +16,17 @@ import {
   episodesCacheTag,
   updateEpisodePublishSchedule,
 } from "#lib/episode";
+import type { EpisodeItem } from "#lib/episode";
+import { scheduledEpisodeReviewState } from "#lib/episode-review-state";
 import { optionalTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type { EpisodeEditActionState } from "../episode-edit-types";
 import {
-  confirmEpisodeTarget,
   hiddenFormFields,
   hiddenParamsSchema,
+  readEpisodeTarget,
   toFailure,
 } from "./episode-form";
 
@@ -70,6 +72,22 @@ const parsePublishAtToRFC3339 = async (
   return { iso, ok: true };
 };
 
+/** The flash that says what the save did to the episode's review. */
+const scheduleFlash = (before: EpisodeItem, saved: EpisodeItem) => {
+  // A published episode keeps the state its last round left, so only a
+  // scheduled one counts as standing in review.
+  const stateBefore = scheduledEpisodeReviewState(before, true);
+
+  if (
+    scheduledEpisodeReviewState(saved, true) !== "in_review" ||
+    stateBefore === "in_review"
+  ) {
+    return "schedule_updated";
+  }
+
+  return stateBefore === "approved" ? "review_reopened" : "schedule_submitted";
+};
+
 export const updateEpisodeScheduleAction = async (
   _prevState: EpisodeEditActionState,
   formData: FormData
@@ -99,13 +117,10 @@ export const updateEpisodeScheduleAction = async (
     return schedule;
   }
 
-  const mismatch = await confirmEpisodeTarget(
-    { ...parsed.data, tenantId },
-    locale
-  );
+  const target = await readEpisodeTarget({ ...parsed.data, tenantId }, locale);
 
-  if (mismatch) {
-    return toFailure(mismatch);
+  if (!target.ok) {
+    return toFailure(target.message);
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -128,6 +143,6 @@ export const updateEpisodeScheduleAction = async (
   updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
 
   redirect(
-    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?schedule_updated=1`
+    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?${scheduleFlash(target.episode, result.episode)}=1`
   );
 };

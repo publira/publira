@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   addEpisodePageViaUi,
+  episodeFormFields,
   fillPublishAt,
   signInAsAdmin,
 } from "../src/admin";
@@ -321,6 +322,99 @@ test.describe("episode review in the console", () => {
     await Promise.all(
       [admin, editor, auditor].map((page) => page.context().close())
     );
+  });
+});
+
+/**
+ * What a save does to an episode's review is said where the save is made: a
+ * time on a new episode submits it, and a change to an approved one sends it
+ * back. A draft's changes do neither, and answer as they do without review.
+ */
+test.describe("saves that change where an episode stands in review", () => {
+  test.beforeAll(async () => {
+    applyScenarioSql(EPISODE_REVIEW_SCENARIO);
+    await revalidateConsoleTenant(EPISODE_REVIEW_TENANT);
+  });
+
+  test("says that a time submits a new episode, and that a change sends an approved one back", async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+
+    const admin = await signedInPage(browser, EPISODE_REVIEW_ADMIN);
+    const editor = await signedInPage(browser, EPISODE_REVIEW_EDITOR);
+    const publishAt = Temporal.Now.instant().add({ hours: 24 * 30 });
+
+    const submits = /saving a time submits the episode for review/u;
+    const approvedNotice = /^This episode is approved\./u;
+
+    const createUrl = adminUrl(
+      `/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes/new`,
+      WEB_ADMIN_EPISODE_REVIEW_BASE_URL
+    );
+
+    // Review off: the form says nothing of it. The first page after the
+    // scenario can still show what the test before left, as in `turnReviewOn`.
+    await expect(async () => {
+      await editor.goto(createUrl);
+      await expect(
+        editor.getByText(/^Leave blank to create as a draft/u)
+      ).toBeVisible();
+      await expect(editor.getByText(submits)).toHaveCount(0, { timeout: 5000 });
+    }).toPass({ timeout: 30_000 });
+
+    await turnReviewOn(admin);
+
+    // A draft's change is answered as ever.
+    await openEpisode(editor);
+    await expect(editor.getByText(approvedNotice)).toHaveCount(0);
+    await fillField(
+      episodeFormFields(editor).title,
+      EPISODE_REVIEW_CATALOG.episodeTitle
+    );
+    await editor.getByRole("button", { name: "Update title" }).click();
+    await expect(editor.getByText("Title updated.")).toBeVisible();
+
+    // A new episode given a time is submitted by being created.
+    await editor.goto(createUrl);
+    await expect(editor.getByText(submits)).toBeVisible();
+    await fillField(episodeFormFields(editor).title, "Review Episode 001-03");
+    await fillPublishAt(editor, publishAt);
+    await editor
+      .getByRole("button", { exact: true, name: "Create episode" })
+      .click();
+    await expect(
+      editor.getByText("Episode created and submitted for review.")
+    ).toBeVisible();
+    await expect(
+      reviewSection(editor).getByText("Waiting for a Tenant admin's decision.")
+    ).toBeVisible();
+
+    const createdUrl = new URL(editor.url());
+    createdUrl.search = "";
+
+    await admin.goto(createdUrl.href);
+    await approve(admin);
+
+    // The approved episode's screen says what a change does before it is made.
+    await editor.goto(createdUrl.href);
+    await expect(editor.getByText(approvedNotice)).toBeVisible();
+    await fillField(
+      episodeFormFields(editor).title,
+      "Review Episode 001-03, retitled"
+    );
+    await editor.getByRole("button", { name: "Update title" }).click();
+    await expect(
+      editor.getByText(
+        "Saved. The episode is in review again and will not be published until a Tenant admin approves it."
+      )
+    ).toBeVisible();
+    await expect(
+      reviewSection(editor).getByText("Waiting for a Tenant admin's decision.")
+    ).toBeVisible();
+    await expect(editor.getByText(approvedNotice)).toHaveCount(0);
+
+    await Promise.all([admin, editor].map((page) => page.context().close()));
   });
 });
 

@@ -182,6 +182,60 @@ const mapReviewErrorToMessage = async (
   });
 };
 
+/**
+ * Where the episode's latest round stands now, past the cached rounds above,
+ * and `undefined` when it cannot be read. Only the wording of a save depends
+ * on it, so a read that fails does not stop the save: what is wrong, a
+ * rejected session included, is the save's own to report.
+ */
+const readLatestReviewState = async (input: {
+  episodeId: string;
+  tenantId: string;
+}): Promise<"" | EpisodeReviewStateValue | undefined> => {
+  const sessionId = await getAccessToken();
+
+  if (!sessionId) {
+    return;
+  }
+
+  try {
+    const response = await apiClient.series.listEpisodeReviews(
+      {
+        episodeId: input.episodeId,
+        tenant: { tenantId: input.tenantId },
+      },
+      withSessionHeaders(sessionId)
+    );
+
+    return toEpisodeReviewStateValue(response.rounds?.at(-1)?.state);
+  } catch (error) {
+    console.warn("[web-admin] readLatestReviewState failed", error);
+  }
+};
+
+/**
+ * Runs a save and adds to its result whether it took the episode's approval
+ * back. The API reopens the review of an approved episode in the save itself
+ * and most of its answers do not say so, so the episode's latest round is read
+ * on either side of it.
+ */
+export const withReviewReopened = async <T extends { ok: boolean }>(
+  target: { episodeId: string; tenantId: string },
+  save: () => Promise<T>
+): Promise<T & { reviewReopened: boolean }> => {
+  if ((await readLatestReviewState(target)) !== "approved") {
+    return { ...(await save()), reviewReopened: false };
+  }
+
+  const result = await save();
+
+  return {
+    ...result,
+    reviewReopened:
+      result.ok && (await readLatestReviewState(target)) === "in_review",
+  };
+};
+
 /** Runs one review write with the operator's session, and words its failure. */
 const writeEpisodeReview = async (
   locale: Locale,

@@ -7,8 +7,8 @@ import type { UnchangedEpisodeCreditItem } from "#lib/episode";
 export const AFTER_CREATE_ANOTHER = "another";
 
 /**
- * Result of a reorder of the episodes or of one episode's pages, which the
- * list submits rather than a form.
+ * Result of a reorder of the episodes, which the list submits rather than a
+ * form.
  */
 export type EpisodeReorderResult =
   | { ok: true }
@@ -40,6 +40,8 @@ export type BulkEditEpisodeCreditsActionState =
   | {
       ok: true;
       changedEpisodeIds: string[];
+      /** How many of the changed episodes lost their approval to the change. */
+      reopenedEpisodeCount: number;
       unchangedEpisodes: UnchangedEpisodeCreditItem[];
     }
   | {

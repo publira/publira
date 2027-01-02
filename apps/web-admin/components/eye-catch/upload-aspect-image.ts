@@ -36,10 +36,9 @@ interface AspectImageUploadOptions {
   locale: Locale;
   tenantId: string;
   /** Stores the image, and drops the cached reads that show it once it has. */
-  upload: (
-    input: AspectImageInput
-  ) => Promise<
-    | { ok: true }
+  upload: (input: AspectImageInput) => Promise<
+    /** `message` replaces the slot's own word that the image is stored. */
+    | { message?: string; ok: true }
     | { imageRejected: true; ok: false }
     | { message: string; ok: false }
   >;
@@ -143,5 +142,8 @@ export const uploadAspectImage = async (
     };
   }
 
-  return { message: t("admin.eye_catch.aspect.uploaded"), ok: true };
+  return {
+    message: result.message ?? t("admin.eye_catch.aspect.uploaded"),
+    ok: true,
+  };
 };
