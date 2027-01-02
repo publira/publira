@@ -91,6 +91,33 @@ void main() {
     expect(find.byKey(const ValueKey('sign-up-email')), findsOneWidget);
   });
 
+  testWidgets('the name is asked for as a display name others see', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-up-submit')));
+
+    final field = find.byKey(const ValueKey('sign-up-name'));
+    Finder inField(String text) =>
+        find.descendant(of: field, matching: find.text(text));
+    expect(inField('Display name'), findsOneWidget);
+    expect(
+      inField(
+        'Shown beside your comments, where anyone can see it. '
+        'You can change it later on the Account screen.',
+      ),
+      findsOneWidget,
+    );
+
+    final submit = find.byKey(const ValueKey('sign-up-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pump();
+    await tester.tap(submit);
+    await tester.pump();
+
+    expect(inField('Enter a display name.'), findsOneWidget);
+  });
+
   testWidgets('each password field is revealed on its own', (tester) async {
     await pumpApp(tester);
     await pumpUntilFound(tester, find.byKey(const ValueKey('sign-up-submit')));

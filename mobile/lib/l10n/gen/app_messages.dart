@@ -2501,6 +2501,11 @@ final class AppMessages {
     return _format('mobile.edit_name.failed');
   }
 
+  /// `mobile.edit_name.help`
+  String get editNameHelp {
+    return _format('mobile.edit_name.help');
+  }
+
   /// `mobile.edit_name.label`
   String get editNameLabel {
     return _format('mobile.edit_name.label');
@@ -4476,6 +4481,11 @@ final class AppMessages {
     return _format('mobile.sign_up.have_account');
   }
 
+  /// `mobile.sign_up.name_help`
+  String get signUpNameHelp {
+    return _format('mobile.sign_up.name_help');
+  }
+
   /// `mobile.sign_up.name_label`
   String get signUpNameLabel {
     return _format('mobile.sign_up.name_label');
@@ -5304,7 +5314,7 @@ const _jaSources = <String, String>{
   'mobile.account.manage_subscription': 'サブスクリプションの管理',
   'mobile.account.manage_subscription_failed':
       'ストアのサブスクリプションを開けませんでした。もう一度お試しください。',
-  'mobile.account.name': 'お名前',
+  'mobile.account.name': '表示名',
   'mobile.account.name_unset': '(未設定)',
   'mobile.account.notification_category_announcements': 'お知らせ',
   'mobile.account.notification_category_comments': '自分のコメント',
@@ -5743,6 +5753,7 @@ const _jaSources = <String, String>{
   'mobile.downloads.title': 'ダウンロード',
   'mobile.downloads.usage': '{\$capacity}中{\$used}を使用',
   'mobile.edit_name.failed': 'プロフィールの更新に失敗しました。もう一度お試しください。',
+  'mobile.edit_name.help': 'コメントの横に表示され、誰でも見られます。',
   'mobile.edit_name.label': '表示名',
   'mobile.edit_name.save': '保存',
   'mobile.edit_name.title': '表示名',
@@ -6181,7 +6192,8 @@ const _jaSources = <String, String>{
       '同意するページが更新されました。内容を読み、あらためて同意してください。',
   'mobile.sign_up.failed': '新規登録に失敗しました。入力内容をご確認ください。',
   'mobile.sign_up.have_account': 'すでにアカウントをお持ちの方は',
-  'mobile.sign_up.name_label': 'お名前',
+  'mobile.sign_up.name_help': 'コメントの横に表示され、誰でも見られます。あとからアカウント画面で変更できます。',
+  'mobile.sign_up.name_label': '表示名',
   'mobile.sign_up.password_confirm_label': 'パスワード (確認)',
   'mobile.sign_up.submit': '新規登録',
   'mobile.sign_up.title': '新規登録',
@@ -6478,7 +6490,7 @@ const _enSources = <String, String>{
   'mobile.account.manage_subscription': 'Manage subscription',
   'mobile.account.manage_subscription_failed':
       'Could not open the store\'s subscriptions. Try again.',
-  'mobile.account.name': 'Name',
+  'mobile.account.name': 'Display name',
   'mobile.account.name_unset': 'Not set',
   'mobile.account.notification_category_announcements': 'Announcements',
   'mobile.account.notification_category_comments': 'Your comments',
@@ -6992,6 +7004,8 @@ const _enSources = <String, String>{
   'mobile.downloads.title': 'Downloads',
   'mobile.downloads.usage': '{\$used} of {\$capacity} used',
   'mobile.edit_name.failed': 'Could not update your profile. Try again.',
+  'mobile.edit_name.help':
+      'Shown beside your comments, where anyone can see it.',
   'mobile.edit_name.label': 'Display name',
   'mobile.edit_name.save': 'Save',
   'mobile.edit_name.title': 'Display name',
@@ -7500,7 +7514,9 @@ const _enSources = <String, String>{
   'mobile.sign_up.failed':
       'Could not create your account. Please check what you entered.',
   'mobile.sign_up.have_account': 'Already have an account?',
-  'mobile.sign_up.name_label': 'Name',
+  'mobile.sign_up.name_help':
+      'Shown beside your comments, where anyone can see it. You can change it later on the Account screen.',
+  'mobile.sign_up.name_label': 'Display name',
   'mobile.sign_up.password_confirm_label': 'Confirm password',
   'mobile.sign_up.submit': 'Sign up',
   'mobile.sign_up.title': 'Sign up',
@@ -7809,7 +7825,7 @@ const _koSources = <String, String>{
   'mobile.account.manage_subscription': '구독 관리',
   'mobile.account.manage_subscription_failed':
       '스토어의 구독 화면을 열 수 없습니다. 다시 시도해 주세요.',
-  'mobile.account.name': '이름',
+  'mobile.account.name': '표시 이름',
   'mobile.account.name_unset': '미설정',
   'mobile.account.notification_category_announcements': '공지사항',
   'mobile.account.notification_category_comments': '내 댓글',
@@ -8257,6 +8273,7 @@ const _koSources = <String, String>{
   'mobile.downloads.title': '다운로드',
   'mobile.downloads.usage': '{\$capacity} 중 {\$used} 사용',
   'mobile.edit_name.failed': '프로필을 변경하지 못했습니다. 다시 시도해 주세요.',
+  'mobile.edit_name.help': '댓글과 함께 모든 사람에게 표시됩니다.',
   'mobile.edit_name.label': '표시 이름',
   'mobile.edit_name.save': '저장',
   'mobile.edit_name.title': '표시 이름',
@@ -8704,7 +8721,8 @@ const _koSources = <String, String>{
       '동의할 페이지가 업데이트되었습니다. 내용을 읽고 다시 동의해 주세요.',
   'mobile.sign_up.failed': '계정을 만들지 못했습니다. 입력한 내용을 확인해 주세요.',
   'mobile.sign_up.have_account': '이미 계정이 있으신가요?',
-  'mobile.sign_up.name_label': '이름',
+  'mobile.sign_up.name_help': '댓글과 함께 모든 사람에게 표시됩니다. 나중에 계정 화면에서 변경할 수 있습니다.',
+  'mobile.sign_up.name_label': '표시 이름',
   'mobile.sign_up.password_confirm_label': '비밀번호 확인',
   'mobile.sign_up.submit': '회원가입',
   'mobile.sign_up.title': '회원가입',
@@ -8963,7 +8981,7 @@ const _zhHansSources = <String, String>{
   'mobile.account.manage_billing': '管理付款',
   'mobile.account.manage_subscription': '管理订阅',
   'mobile.account.manage_subscription_failed': '无法打开商店的订阅页面。请重试。',
-  'mobile.account.name': '昵称',
+  'mobile.account.name': '显示名称',
   'mobile.account.name_unset': '未设置',
   'mobile.account.notification_category_announcements': '公告',
   'mobile.account.notification_category_comments': '我的评论',
@@ -9364,6 +9382,7 @@ const _zhHansSources = <String, String>{
   'mobile.downloads.title': '下载',
   'mobile.downloads.usage': '已使用{\$used}，共{\$capacity}',
   'mobile.edit_name.failed': '无法更新您的个人资料。请重试。',
+  'mobile.edit_name.help': '会与您的评论一起显示给所有人。',
   'mobile.edit_name.label': '显示名称',
   'mobile.edit_name.save': '保存',
   'mobile.edit_name.title': '显示名称',
@@ -9756,7 +9775,8 @@ const _zhHansSources = <String, String>{
   'mobile.sign_up.errors.consent_changed': '需要同意的页面已更新。请阅读后重新同意。',
   'mobile.sign_up.failed': '无法创建您的账户。请检查您输入的内容。',
   'mobile.sign_up.have_account': '已经有账户了？',
-  'mobile.sign_up.name_label': '昵称',
+  'mobile.sign_up.name_help': '会与您的评论一起显示给所有人。之后可以在账户页面中更改。',
+  'mobile.sign_up.name_label': '显示名称',
   'mobile.sign_up.password_confirm_label': '确认密码',
   'mobile.sign_up.submit': '注册',
   'mobile.sign_up.title': '注册',
@@ -9996,7 +10016,7 @@ const _zhHantSources = <String, String>{
   'mobile.account.manage_billing': '管理付款',
   'mobile.account.manage_subscription': '管理訂閱',
   'mobile.account.manage_subscription_failed': '無法開啟商店的訂閱頁面。請重試。',
-  'mobile.account.name': '名稱',
+  'mobile.account.name': '顯示名稱',
   'mobile.account.name_unset': '未設定',
   'mobile.account.notification_category_announcements': '公告',
   'mobile.account.notification_category_comments': '我的留言',
@@ -10399,6 +10419,7 @@ const _zhHantSources = <String, String>{
   'mobile.downloads.title': '下載',
   'mobile.downloads.usage': '已使用{\$used}，共{\$capacity}',
   'mobile.edit_name.failed': '無法更新您的個人資料。請重試。',
+  'mobile.edit_name.help': '會與您的留言一起顯示給所有人。',
   'mobile.edit_name.label': '顯示名稱',
   'mobile.edit_name.save': '儲存',
   'mobile.edit_name.title': '顯示名稱',
@@ -10794,7 +10815,8 @@ const _zhHantSources = <String, String>{
   'mobile.sign_up.errors.consent_changed': '需要同意的頁面已更新。請閱讀後重新同意。',
   'mobile.sign_up.failed': '無法建立您的帳戶。請檢查您輸入的內容。',
   'mobile.sign_up.have_account': '已經有帳戶了嗎？',
-  'mobile.sign_up.name_label': '名稱',
+  'mobile.sign_up.name_help': '會與您的留言一起顯示給所有人。之後可以在帳戶頁面中變更。',
+  'mobile.sign_up.name_label': '顯示名稱',
   'mobile.sign_up.password_confirm_label': '確認密碼',
   'mobile.sign_up.submit': '註冊',
   'mobile.sign_up.title': '註冊',

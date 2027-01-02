@@ -7955,7 +7955,7 @@
       "manage_billing": "支払いの管理",
       "manage_subscription": "サブスクリプションの管理",
       "manage_subscription_failed": "ストアのサブスクリプションを開けませんでした。もう一度お試しください。",
-      "name": "お名前",
+      "name": "表示名",
       "name_unset": "(未設定)",
       "notification_category_announcements": "お知らせ",
       "notification_category_comments": "自分のコメント",
@@ -8727,7 +8727,8 @@
       },
       "failed": "新規登録に失敗しました。入力内容をご確認ください。",
       "have_account": "すでにアカウントをお持ちの方は",
-      "name_label": "お名前",
+      "name_help": "コメントの横に表示され、誰でも見られます。あとからアカウント画面で変更できます。",
+      "name_label": "表示名",
       "password_confirm_label": "パスワード (確認)",
       "submit": "新規登録",
       "title": "新規登録"
@@ -8775,6 +8776,7 @@
     },
     "edit_name": {
       "failed": "プロフィールの更新に失敗しました。もう一度お試しください。",
+      "help": "コメントの横に表示され、誰でも見られます。",
       "label": "表示名",
       "save": "保存",
       "title": "表示名",

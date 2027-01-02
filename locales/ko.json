@@ -7955,7 +7955,7 @@
       "manage_billing": "결제 관리",
       "manage_subscription": "구독 관리",
       "manage_subscription_failed": "스토어의 구독 화면을 열 수 없습니다. 다시 시도해 주세요.",
-      "name": "이름",
+      "name": "표시 이름",
       "name_unset": "미설정",
       "notification_category_announcements": "공지사항",
       "notification_category_comments": "내 댓글",
@@ -8727,7 +8727,8 @@
       },
       "failed": "계정을 만들지 못했습니다. 입력한 내용을 확인해 주세요.",
       "have_account": "이미 계정이 있으신가요?",
-      "name_label": "이름",
+      "name_help": "댓글과 함께 모든 사람에게 표시됩니다. 나중에 계정 화면에서 변경할 수 있습니다.",
+      "name_label": "표시 이름",
       "password_confirm_label": "비밀번호 확인",
       "submit": "회원가입",
       "title": "회원가입"
@@ -8775,6 +8776,7 @@
     },
     "edit_name": {
       "failed": "프로필을 변경하지 못했습니다. 다시 시도해 주세요.",
+      "help": "댓글과 함께 모든 사람에게 표시됩니다.",
       "label": "표시 이름",
       "save": "저장",
       "title": "표시 이름",

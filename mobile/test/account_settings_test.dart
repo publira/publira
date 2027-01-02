@@ -115,6 +115,31 @@ void main() {
       expect(find.text('Your profile has been updated.'), findsOneWidget);
     });
 
+    testWidgets('goes by one term, and the form says who sees it', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final row = find.byKey(const ValueKey('account-name'));
+      expect(
+        find.descendant(of: row, matching: find.text('Display name')),
+        findsOneWidget,
+      );
+
+      await tapVisible(tester, row, scrollable: accountList);
+      final field = find.byKey(const ValueKey('edit-name-name'));
+      await pumpUntilRouteSettled(tester, field);
+
+      for (final text in [
+        'Display name',
+        'Shown beside your comments, where anyone can see it.',
+      ]) {
+        expect(
+          find.descendant(of: field, matching: find.text(text)),
+          findsOneWidget,
+        );
+      }
+    });
+
     testWidgets('an empty name is refused before the API is called', (
       tester,
     ) async {
