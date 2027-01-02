@@ -8,6 +8,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TenantSales } from "#lib/app-payments";
+import type { EpisodeItem } from "#lib/catalog";
+import type { ReaderEpisodeHold } from "#lib/series-purchases";
 
 import { SeriesRemainderOffer } from "./series-remainder-offer";
 
@@ -56,10 +58,57 @@ const SELLING: TenantSales = {
   web: true,
 };
 
-const renderOffer = async (sales = SELLING) =>
+const PLAN_NOTE =
+  "The price includes episodes your plan already opens. The ones you buy are not affected when the plan ends.";
+
+const FREE_PERIOD_NOTE =
+  "The price includes episodes that are free for now. The ones you buy are not affected when the free period ends.";
+
+/** A priced episode sold on the site and in the app, outside any free period. */
+const episode = (
+  number: number,
+  overrides: Partial<EpisodeItem> = {}
+): EpisodeItem => ({
+  id: `EPISODE_ID_${number}`,
+  locale: "en",
+  orderIndex: number,
+  price: 300,
+  publicId: `EPISODE_${number}`,
+  publishedAt: "2026-01-01T00:00:00Z",
+  purchaseSurface: "all",
+  status: "published",
+  title: `Episode ${number}`,
+  ...overrides,
+});
+
+/** The rest of the series on sale to a reader who has `holds` of it. */
+const mockRemainder = (
+  holds: Record<string, ReaderEpisodeHold> = {},
+  ownedEpisodeIds: string[] = [],
+  signedIn = true
+) => {
+  mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+    holds: new Map(Object.entries(holds)),
+    ok: true,
+    ownedEpisodeIds: new Set(ownedEpisodeIds),
+    remainder: {
+      discountPercent: 0,
+      episodeCount: 2,
+      listPrice: 600,
+      price: 600,
+    },
+    signedIn,
+  });
+};
+
+const renderOffer = async (
+  sales = SELLING,
+  episodes: EpisodeItem[] = [episode(1), episode(2)]
+) =>
   render(
     <div>
       {await SeriesRemainderOffer({
+        episodes,
         sales,
         locale: "en",
         seriesId: "SERIES_ID",
@@ -72,6 +121,7 @@ const renderOffer = async (sales = SELLING) =>
 describe("SeriesRemainderOffer", () => {
   it("offers the remaining episodes at the discounted price, and says what the discount takes off", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      holds: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: {
@@ -102,6 +152,7 @@ describe("SeriesRemainderOffer", () => {
 
   it("says nothing about a discount the series does not take", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      holds: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: {
@@ -125,6 +176,7 @@ describe("SeriesRemainderOffer", () => {
 
   it("says the price includes tax while the tenant states a rate", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      holds: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: {
@@ -147,6 +199,7 @@ describe("SeriesRemainderOffer", () => {
 
   it("sends a guest to sign in and back to the series, under the same words", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      holds: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: {
@@ -168,8 +221,96 @@ describe("SeriesRemainderOffer", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("tells a subscriber that the price counts episodes their plan opens, and what buying them adds", async () => {
+    mockRemainder({
+      EPISODE_1: { entitlementSource: "subscription", owned: false },
+      EPISODE_2: { entitlementSource: "subscription", owned: false },
+    });
+
+    await renderOffer();
+
+    expect(screen.getByText(PLAN_NOTE)).toBeTruthy();
+    expect(screen.queryByText(FREE_PERIOD_NOTE)).toBeNull();
+  });
+
+  it.each([
+    ["a member", true],
+    ["a guest", false],
+  ])(
+    "tells %s that the price counts an episode free for a limited time, and what buying it adds",
+    async (_, signedIn) => {
+      mockRemainder({}, [], signedIn);
+
+      await renderOffer(SELLING, [
+        episode(1, { freeUntil: "2026-02-01T00:00:00Z" }),
+        episode(2),
+      ]);
+
+      expect(screen.getByText(FREE_PERIOD_NOTE)).toBeTruthy();
+      expect(screen.queryByText(PLAN_NOTE)).toBeNull();
+    }
+  );
+
+  it("says both to a subscriber while a free reading period is open on another episode", async () => {
+    mockRemainder({
+      EPISODE_2: { entitlementSource: "subscription", owned: false },
+    });
+
+    await renderOffer(SELLING, [
+      episode(1, { freeUntil: "2026-02-01T00:00:00Z" }),
+      episode(2),
+    ]);
+
+    expect(screen.getByText(PLAN_NOTE)).toBeTruthy();
+    expect(screen.getByText(FREE_PERIOD_NOTE)).toBeTruthy();
+  });
+
+  it("says neither when nothing else opens an episode on sale", async () => {
+    mockRemainder({
+      EPISODE_1: { entitlementSource: "access_ticket", owned: false },
+      EPISODE_2: { entitlementSource: "staff", owned: false },
+    });
+
+    await renderOffer();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Buy remaining episodes (2) for ¥600",
+      })
+    ).toBeTruthy();
+    expect(screen.queryByText(PLAN_NOTE)).toBeNull();
+    expect(screen.queryByText(FREE_PERIOD_NOTE)).toBeNull();
+  });
+
+  it("says neither of an episode the sale leaves out", async () => {
+    mockRemainder(
+      {
+        EPISODE_1: { entitlementSource: "purchase", owned: true },
+        EPISODE_2: { entitlementSource: "subscription", owned: false },
+      },
+      ["EPISODE_ID_1"]
+    );
+
+    await renderOffer(SELLING, [
+      // Already the reader's own.
+      episode(1, { freeUntil: "2026-02-01T00:00:00Z" }),
+      // Sold in the app alone.
+      episode(2, { purchaseSurface: "app" }),
+      episode(3, {
+        freeUntil: "2026-02-01T00:00:00Z",
+        purchaseSurface: "app",
+      }),
+      episode(4),
+      episode(5),
+    ]);
+
+    expect(screen.queryByText(PLAN_NOTE)).toBeNull();
+    expect(screen.queryByText(FREE_PERIOD_NOTE)).toBeNull();
+  });
+
   it("offers nothing when there is nothing left to sell", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      holds: new Map(),
       ok: true,
       ownedEpisodeIds: new Set(["EPISODE_ID_1"]),
       remainder: null,
