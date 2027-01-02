@@ -12,11 +12,13 @@ import { z } from "zod";
 import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
+import { episodeCacheTag, episodesCacheTag } from "#lib/episode";
 import {
   createEpisodeCampaignPrice,
   deleteEpisodeCampaignPrice,
   episodeCampaignPricesCacheTag,
 } from "#lib/episode-campaign-price";
+import { withReviewReopened } from "#lib/episode-review";
 import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import {
@@ -58,6 +60,9 @@ const deleteCampaignPriceSchema = async (locale: Locale) => {
 
   return z.object({
     campaignPriceId: requiredRecordId(missing),
+    episodeId: requiredRecordId(
+      t("admin.series.episodes.validation.episode_missing")
+    ),
   });
 };
 
@@ -117,16 +122,18 @@ export const createEpisodeCampaignPriceAction = async (
   // compares it with the price stored now rather than the one this form was
   // rendered beside.
   const result = await withAdminSessionReauth(() =>
-    createEpisodeCampaignPrice(
-      {
-        currency: price.currency,
-        endsAt: period.endsAt,
-        price: price.value,
-        startsAt: period.startsAt,
-        episodeId,
-        tenantId,
-      },
-      locale
+    withReviewReopened({ episodeId, tenantId }, () =>
+      createEpisodeCampaignPrice(
+        {
+          currency: price.currency,
+          endsAt: period.endsAt,
+          price: price.value,
+          startsAt: period.startsAt,
+          episodeId,
+          tenantId,
+        },
+        locale
+      )
     )
   );
 
@@ -135,9 +142,13 @@ export const createEpisodeCampaignPriceAction = async (
   }
 
   updateTag(episodeCampaignPricesCacheTag(tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?campaign_price_created=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?${
+      result.reviewReopened ? "review_reopened" : "campaign_price_created"
+    }=1`
   );
 };
 
@@ -152,6 +163,7 @@ export const deleteEpisodeCampaignPriceAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       campaignPriceId: { kind: "value", name: "campaign_price_id" },
+      episodeId: hiddenFormFields.episodeId,
     })
   );
 
@@ -159,8 +171,12 @@ export const deleteEpisodeCampaignPriceAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
+  const { campaignPriceId, episodeId } = parsed.data;
+
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeCampaignPrice({ ...parsed.data, tenantId }, locale)
+    withReviewReopened({ episodeId, tenantId }, () =>
+      deleteEpisodeCampaignPrice({ campaignPriceId, tenantId }, locale)
+    )
   );
 
   if (!result.ok) {
@@ -172,7 +188,16 @@ export const deleteEpisodeCampaignPriceAction = async (
   // leaves the list too, which is why the tag is cleared on that outcome as
   // well.
   updateTag(episodeCampaignPricesCacheTag(tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, episodeId));
   const t = await getMessagesFor(locale);
+
+  if (result.reviewReopened) {
+    return {
+      message: t("admin.series.episodes.review.reopened"),
+      ok: true,
+    };
+  }
 
   return {
     message: result.alreadyDeleted

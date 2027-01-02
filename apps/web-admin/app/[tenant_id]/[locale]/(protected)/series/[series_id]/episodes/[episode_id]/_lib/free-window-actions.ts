@@ -12,11 +12,13 @@ import { z } from "zod";
 import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
+import { episodeCacheTag, episodesCacheTag } from "#lib/episode";
 import {
   createEpisodeFreeWindow,
   deleteEpisodeFreeWindow,
   episodeFreeWindowsCacheTag,
 } from "#lib/episode-free-window";
+import { withReviewReopened } from "#lib/episode-review";
 import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { refusedForm } from "#lib/refused-form";
@@ -49,6 +51,9 @@ const deleteFreeWindowSchema = async (locale: Locale) => {
 
   return z.object({
     freeWindowId: requiredRecordId(missing),
+    episodeId: requiredRecordId(
+      t("admin.series.episodes.validation.episode_missing")
+    ),
   });
 };
 
@@ -97,14 +102,16 @@ export const createEpisodeFreeWindowAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    createEpisodeFreeWindow(
-      {
-        endsAt: period.endsAt,
-        startsAt: period.startsAt,
-        episodeId,
-        tenantId,
-      },
-      locale
+    withReviewReopened({ episodeId, tenantId }, () =>
+      createEpisodeFreeWindow(
+        {
+          endsAt: period.endsAt,
+          startsAt: period.startsAt,
+          episodeId,
+          tenantId,
+        },
+        locale
+      )
     )
   );
 
@@ -113,9 +120,13 @@ export const createEpisodeFreeWindowAction = async (
   }
 
   updateTag(episodeFreeWindowsCacheTag(tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?free_window_created=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?${
+      result.reviewReopened ? "review_reopened" : "free_window_created"
+    }=1`
   );
 };
 
@@ -130,6 +141,7 @@ export const deleteEpisodeFreeWindowAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       freeWindowId: { kind: "value", name: "free_window_id" },
+      episodeId: hiddenFormFields.episodeId,
     })
   );
 
@@ -137,8 +149,12 @@ export const deleteEpisodeFreeWindowAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
+  const { freeWindowId, episodeId } = parsed.data;
+
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeFreeWindow({ ...parsed.data, tenantId }, locale)
+    withReviewReopened({ episodeId, tenantId }, () =>
+      deleteEpisodeFreeWindow({ freeWindowId, tenantId }, locale)
+    )
   );
 
   if (!result.ok) {
@@ -149,7 +165,16 @@ export const deleteEpisodeFreeWindowAction = async (
   // left under a form that is gone. A window someone else deleted first leaves
   // the list too, which is why the tag is cleared on that outcome as well.
   updateTag(episodeFreeWindowsCacheTag(tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, episodeId));
   const t = await getMessagesFor(locale);
+
+  if (result.reviewReopened) {
+    return {
+      message: t("admin.series.episodes.review.reopened"),
+      ok: true,
+    };
+  }
 
   return {
     message: result.alreadyDeleted

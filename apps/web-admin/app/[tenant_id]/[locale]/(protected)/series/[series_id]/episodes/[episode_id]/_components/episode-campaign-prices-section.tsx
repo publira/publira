@@ -161,6 +161,7 @@ export const EpisodeCampaignPricesSection = ({
             </div>
             <ConfirmButton.Root action={deleteAction}>
               <input name="tenant_id" type="hidden" value={target.tenantId} />
+              <input name="episode_id" type="hidden" value={target.episodeId} />
               <input
                 name="campaign_price_id"
                 type="hidden"

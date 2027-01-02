@@ -38,7 +38,8 @@ const openDialog = (
   action: (
     prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<ActionForm.State> = vi.fn()
+  ) => Promise<ActionForm.State> = vi.fn(),
+  canChangePublished = true
 ) => {
   render(
     <AdminLocaleTestProvider locale="en">
@@ -46,6 +47,7 @@ const openDialog = (
         <CheckedCount />
         <EpisodeCampaignPricesDialog
           action={action}
+          canChangePublished={canChangePublished}
           currency="JPY"
           seriesId="SERIES001-ID"
           timeZone="UTC"
@@ -79,6 +81,20 @@ describe("EpisodeCampaignPricesDialog", () => {
   afterEach(() => {
     cleanup();
   });
+
+  it.each([
+    ["says", false, 1],
+    ["does not say", true, 0],
+  ])(
+    "%s that a published episode holds the whole save back",
+    (_, canChangePublished, notices) => {
+      openDialog(["EP1-ID"], vi.fn(), canChangePublished);
+
+      expect(
+        screen.queryAllByText(/only a Tenant admin can change a published/u)
+      ).toHaveLength(notices);
+    }
+  );
 
   // The Action refuses a period without either end, so the browser asks for
   // both before the form is sent.

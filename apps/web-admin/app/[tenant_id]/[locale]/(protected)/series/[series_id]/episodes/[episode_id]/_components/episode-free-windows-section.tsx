@@ -175,6 +175,11 @@ export const EpisodeFreeWindowsSection = ({
             ) : (
               <ConfirmButton.Root action={deleteAction}>
                 <input name="tenant_id" type="hidden" value={target.tenantId} />
+                <input
+                  name="episode_id"
+                  type="hidden"
+                  value={target.episodeId}
+                />
                 <input name="free_window_id" type="hidden" value={window.id} />
                 <Suspense
                   fallback={<SkeletonButton className="w-18" size="sm" />}

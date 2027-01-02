@@ -231,6 +231,7 @@ const ENDS_AT = "2026-03-02T01:00:00Z";
 const deleteFormData = (freeWindowId: string) => {
   const formData = new FormData();
   formData.set("tenant_id", TENANT_ID);
+  formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
   formData.set("free_window_id", freeWindowId);
 
   return formData;
@@ -248,6 +249,7 @@ const campaignFormData = (fields: Record<string, string>) =>
 const deleteCampaignPriceFormData = (campaignPriceId: string) => {
   const formData = new FormData();
   formData.set("tenant_id", TENANT_ID);
+  formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
   formData.set("campaign_price_id", campaignPriceId);
 
   return formData;
@@ -2965,6 +2967,10 @@ describe("a save that takes the episode's approval back", () => {
       mockUploadEpisodeEyeCatchAspectImage,
       mockReorderEpisodeImages,
       mockDeleteEpisodeImage,
+      mockCreateEpisodeFreeWindow,
+      mockDeleteEpisodeFreeWindow,
+      mockCreateEpisodeCampaignPrice,
+      mockDeleteEpisodeCampaignPrice,
     ]) {
       write.mockResolvedValueOnce({ ok: true });
     }
@@ -2978,6 +2984,8 @@ describe("a save that takes the episode's approval back", () => {
     ["updateEpisodePurchaseAvailabilityAction", "?review_reopened=1"],
     ["updateEpisodeLayoutAction", "?review_reopened=1"],
     ["replaceEpisodeCreditsAction", "?review_reopened=1"],
+    ["createEpisodeFreeWindowAction", "?review_reopened=1"],
+    ["createEpisodeCampaignPriceAction", "?review_reopened=1"],
   ] as const)("%s says so on the screen it returns to", async (name, query) => {
     const actions = await importActions();
     await actions[name](null, everyFieldFormData());
@@ -2995,6 +3003,8 @@ describe("a save that takes the episode's approval back", () => {
     "updateEpisodeEyeCatchAction",
     "uploadEpisodeEyeCatchAspectImageAction",
     "deleteEpisodeImageAction",
+    "deleteEpisodeFreeWindowAction",
+    "deleteEpisodeCampaignPriceAction",
   ] as const)("%s says so in its answer", async (name) => {
     const actions = await importActions();
     const formData = everyFieldFormData();

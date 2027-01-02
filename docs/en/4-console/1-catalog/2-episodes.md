@@ -215,7 +215,7 @@ A period cannot be edited. **Delete** it and add another; deleting a period that
 
 A period marked **By the series rule**, with no end, was added by the series' [Free after publication](./1-series.md#free-after-publication) rule, which opens each paid episode a set number of days after it was published. It has no **Delete**: it goes when the rule is turned off or no longer covers the episode, as [Scheduled and maintenance jobs](../../3-operations/10-scheduled-jobs.md#other-scheduled-jobs) describes.
 
-To give many episodes the same period, choose **Free reading period** on the episode list. Under **Episodes**, choose **Selected episodes**, the episodes checked on the list, **First episodes**, the first so many in the series' order, or **All episodes**. Then enter **Starts** and **Ends** and choose **Add**. Nothing is added if the period overlaps one already on any of the episodes.
+To give many episodes the same period, choose **Free reading period** on the episode list. Under **Episodes**, choose **Selected episodes**, the episodes checked on the list, **First episodes**, the first so many in the series' order, or **All episodes**. Then enter **Starts** and **Ends** and choose **Add**. Nothing is added if the period overlaps one already on any of the episodes. While the tenant [requires review](#review-before-publishing), nothing is added for an Editor either if any of the episodes is published.
 
 ![The Add a free reading period dialog: Selected episodes, First episodes, and All episodes under Episodes, the Starts and Ends fields, and Add.](./episodes-bulk-free-reading-period.png)
 
@@ -231,7 +231,7 @@ A campaign price sells a paid episode for less between two times. Buying the epi
 
 A campaign cannot be edited. **Delete** it and add another; deleting a campaign that has started sells the episode for its own price again at once. Lowering the episode's **Price** to or below a campaign's price ends that campaign's effect, since the episode then sells for its own price.
 
-To put many episodes on sale for the same price and period, check them on the episode list and choose **Campaign price**. Enter **Campaign price**, **Starts**, and **Ends**, and choose **Add**. Nothing is added if the price is not lower than every checked episode's **Price**, or if the period overlaps a campaign already on any of them.
+To put many episodes on sale for the same price and period, check them on the episode list and choose **Campaign price**. Enter **Campaign price**, **Starts**, and **Ends**, and choose **Add**. Nothing is added if the price is not lower than every checked episode's **Price**, or if the period overlaps a campaign already on any of them. While the tenant [requires review](#review-before-publishing), nothing is added for an Editor either if any of them is published.
 
 ![The Add a campaign price dialog: the number of episodes checked on the list, the Campaign price field, the Starts and Ends fields, and Add.](./episodes-bulk-campaign-price.png)
 

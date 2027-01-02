@@ -142,7 +142,9 @@ export const EditEpisodeTabContent = async ({
             }
           >
             <Suspense fallback={<Skeleton className="h-40" />}>
-              <EpisodeFreeWindowsSectionData params={params} />
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeFreeWindowsSectionData params={params} />
+              </PublishedEpisodeFieldset>
             </Suspense>
           </EpisodeSectionBoundary>
           <EpisodeSectionBoundary
@@ -151,7 +153,9 @@ export const EditEpisodeTabContent = async ({
             }
           >
             <Suspense fallback={<Skeleton className="h-40" />}>
-              <EpisodeCampaignPricesSectionData params={params} />
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeCampaignPricesSectionData params={params} />
+              </PublishedEpisodeFieldset>
             </Suspense>
           </EpisodeSectionBoundary>
           <EpisodeSectionBoundary

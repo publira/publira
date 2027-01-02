@@ -23,6 +23,7 @@ import {
   listAllEpisodesForTenant,
   reorderEpisodePage,
 } from "#lib/episode";
+import type { EpisodeItem } from "#lib/episode";
 import {
   createSeriesCampaignPrices,
   episodeCampaignPricesCacheTag,
@@ -632,6 +633,31 @@ export const bulkEditEpisodeCreditsAction = async (
   };
 };
 
+/**
+ * Whether a bulk save took back the approval of an episode it changed, which
+ * its answer does not say. The list marks the episodes under review, so its
+ * tag is cleared first.
+ */
+const bulkReviewReopened = async (
+  before: readonly EpisodeItem[],
+  saved: readonly { episodeId: string }[],
+  series: { seriesId: string; tenantId: string },
+  locale: Locale
+): Promise<boolean> => {
+  updateTag(episodesCacheTag(series.tenantId));
+
+  const changed = new Set(saved.map(({ episodeId }) => episodeId));
+
+  const approved = before.filter(
+    (episode) =>
+      changed.has(episode.id) &&
+      episode.status === "scheduled" &&
+      episode.reviewState === "approved"
+  );
+
+  return (await countReopenedEpisodes(approved, series, locale)) > 0;
+};
+
 const createSeriesFreeWindowsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -774,11 +800,21 @@ export const createSeriesFreeWindowsAction = async (
   }
 
   updateTag(episodeFreeWindowsCacheTag(tenantId));
+  const count = result.freeWindows.length;
+
+  const reviewReopened = await bulkReviewReopened(
+    listed.episodes,
+    result.freeWindows,
+    { seriesId, tenantId },
+    locale
+  );
 
   return {
-    message: t("admin.series.episodes.free_windows.bulk_created", {
-      count: result.freeWindows.length,
-    }),
+    message: reviewReopened
+      ? t("admin.series.episodes.free_windows.bulk_created_in_review", {
+          count,
+        })
+      : t("admin.series.episodes.free_windows.bulk_created", { count }),
     ok: true,
   };
 };
@@ -916,11 +952,21 @@ export const createSeriesCampaignPricesAction = async (
   }
 
   updateTag(episodeCampaignPricesCacheTag(tenantId));
+  const count = result.campaignPrices.length;
+
+  const reviewReopened = await bulkReviewReopened(
+    listed.episodes,
+    result.campaignPrices,
+    { seriesId, tenantId },
+    locale
+  );
 
   return {
-    message: t("admin.series.episodes.campaign_prices.bulk_created", {
-      count: result.campaignPrices.length,
-    }),
+    message: reviewReopened
+      ? t("admin.series.episodes.campaign_prices.bulk_created_in_review", {
+          count,
+        })
+      : t("admin.series.episodes.campaign_prices.bulk_created", { count }),
     ok: true,
   };
 };

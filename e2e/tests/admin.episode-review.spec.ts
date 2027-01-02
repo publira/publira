@@ -475,11 +475,30 @@ test.describe("publication of a reviewed episode", () => {
 });
 
 /**
+ * Opens a bulk action of the episode list, reads that it leaves published
+ * episodes to the tenant admin, and closes it again.
+ */
+const expectBulkRefusalNotice = async (
+  page: Page,
+  action: string
+): Promise<void> => {
+  const notice = page.getByText(
+    /only a Tenant admin can change a published episode/u
+  );
+
+  await page.getByRole("button", { exact: true, name: action }).click();
+  await expect(notice).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(notice).toHaveCount(0);
+};
+
+/**
  * A published episode is not reviewed again, so while the tenant requires
  * review the changes that would send an approved one back to review are a
  * Tenant admin's. The editor is told so on the episode's edit screen and in
  * the series' bulk credit edit before sending anything, and the tenant admin,
- * like the editor on a draft, sees the screen as it always was.
+ * like the editor on a draft, sees the screen as it always was. The series' free
+ * rules reach its published episodes, so they are held the same way.
  */
 test.describe("a published episode while review is required", () => {
   test.beforeAll(async () => {
@@ -506,9 +525,15 @@ test.describe("a published episode while review is required", () => {
     );
     await expect(editor.getByText(notice)).toBeVisible();
     await expect(editor.getByRole("textbox", { name: "Title" })).toBeDisabled();
-    await expect(
-      editor.getByRole("button", { name: "Update price and reading period" })
-    ).toBeDisabled();
+    await Promise.all(
+      [
+        "Update price and reading period",
+        "Add free reading period",
+        "Add campaign price",
+      ].map((name) =>
+        expect(editor.getByRole("button", { name })).toBeDisabled()
+      )
+    );
     await expect(
       editor.getByRole("button", { name: "Update publication date and time" })
     ).toBeEnabled();
@@ -518,15 +543,47 @@ test.describe("a published episode while review is required", () => {
       adminUrl(publishedPath, WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
     );
     await expect(admin.getByRole("textbox", { name: "Title" })).toBeEnabled();
-    await expect(
-      admin.getByRole("button", { name: "Update price and reading period" })
-    ).toBeEnabled();
+    await Promise.all(
+      [
+        "Update price and reading period",
+        "Add free reading period",
+        "Add campaign price",
+      ].map((name) => expect(admin.getByRole("button", { name })).toBeEnabled())
+    );
     await expect(admin.getByText(notice)).toHaveCount(0);
 
     // A draft is the editor's to change.
     await openEpisode(editor);
     await expect(editor.getByRole("textbox", { name: "Title" })).toBeEnabled();
     await expect(editor.getByText(notice)).toHaveCount(0);
+
+    // The series' free-reading rules open published episodes, so they are the
+    // tenant admin's too.
+    const seriesUrl = adminUrl(
+      `/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}`,
+      WEB_ADMIN_EPISODE_REVIEW_BASE_URL
+    );
+
+    const rules = [
+      "Save free-if-you-wait settings",
+      "Save free-after settings",
+    ];
+
+    await editor.goto(seriesUrl);
+    await expect(
+      editor.getByText(/only a Tenant admin can change Free if you wait/u)
+    ).toBeVisible();
+    await Promise.all(
+      rules.map((name) =>
+        expect(editor.getByRole("button", { name })).toBeDisabled()
+      )
+    );
+    await admin.goto(seriesUrl);
+    await Promise.all(
+      rules.map((name) =>
+        expect(admin.getByRole("button", { name })).toBeEnabled()
+      )
+    );
 
     // The bulk credit edit marks the published episode, and holds back a
     // selection that holds it.
@@ -536,6 +593,11 @@ test.describe("a published episode while review is required", () => {
         WEB_ADMIN_EPISODE_REVIEW_BASE_URL
       )
     );
+
+    // The bulk periods and campaign prices say what they refuse up front.
+    await expectBulkRefusalNotice(editor, "Free reading period");
+    await expectBulkRefusalNotice(editor, "Campaign price");
+
     await editor.getByRole("button", { exact: true, name: "Credits" }).click();
 
     const dialog = editor.getByRole("dialog", {
