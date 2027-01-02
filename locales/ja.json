@@ -8672,7 +8672,12 @@
       "volume_buy": "この巻を購入",
       "volume_owned": "この巻のエピソードはすべて購入済みです",
       "volume_ownership_failed": "所持している巻を確認できませんでした",
-      "volumes_heading": "巻"
+      "volumes_heading": "巻",
+      "wait_free_excluded": "無料チケット対象外",
+      "wait_free_excluded_note": "下の一覧で印の付いた最新のエピソードは、無料チケットでは読めません。",
+      "wait_free_next_ready_at": "次の無料チケットは{$date}に使えるようになります。",
+      "wait_free_ready": "このシリーズの無料チケットが使えます。",
+      "wait_free_rule": "待てば無料では、無料チケット1枚で有料のエピソードを1話、{$access_hours :integer}時間読めます。次のチケットは使ってから{$recharge_hours :integer}時間後に使えるようになります。"
     },
     "sign_in": {
       "errors": {

@@ -4326,6 +4326,37 @@ final class AppMessages {
     return _format('mobile.series.volumes_heading');
   }
 
+  /// `mobile.series.wait_free_excluded`
+  String get seriesWaitFreeExcluded {
+    return _format('mobile.series.wait_free_excluded');
+  }
+
+  /// `mobile.series.wait_free_excluded_note`
+  String get seriesWaitFreeExcludedNote {
+    return _format('mobile.series.wait_free_excluded_note');
+  }
+
+  /// `mobile.series.wait_free_next_ready_at`
+  String seriesWaitFreeNextReadyAt({required String date}) {
+    return _format('mobile.series.wait_free_next_ready_at', {'date': date});
+  }
+
+  /// `mobile.series.wait_free_ready`
+  String get seriesWaitFreeReady {
+    return _format('mobile.series.wait_free_ready');
+  }
+
+  /// `mobile.series.wait_free_rule`
+  String seriesWaitFreeRule({
+    required num accessHours,
+    required num rechargeHours,
+  }) {
+    return _format('mobile.series.wait_free_rule', {
+      'access_hours': accessHours,
+      'recharge_hours': rechargeHours,
+    });
+  }
+
   /// `mobile.series_filter.clear`
   String get seriesFilterClear {
     return _format('mobile.series_filter.clear');
@@ -6174,6 +6205,12 @@ const _jaSources = <String, String>{
   'mobile.series.volume_owned': 'この巻のエピソードはすべて購入済みです',
   'mobile.series.volume_ownership_failed': '所持している巻を確認できませんでした',
   'mobile.series.volumes_heading': '巻',
+  'mobile.series.wait_free_excluded': '無料チケット対象外',
+  'mobile.series.wait_free_excluded_note': '下の一覧で印の付いた最新のエピソードは、無料チケットでは読めません。',
+  'mobile.series.wait_free_next_ready_at': '次の無料チケットは{\$date}に使えるようになります。',
+  'mobile.series.wait_free_ready': 'このシリーズの無料チケットが使えます。',
+  'mobile.series.wait_free_rule':
+      '待てば無料では、無料チケット1枚で有料のエピソードを1話、{\$access_hours :integer}時間読めます。次のチケットは使ってから{\$recharge_hours :integer}時間後に使えるようになります。',
   'mobile.series_filter.clear': '条件をクリア',
   'mobile.series_filter.empty': '条件に一致するシリーズはありません。',
   'mobile.series_filter.free': '無料で読める',
@@ -7500,6 +7537,14 @@ const _enSources = <String, String>{
   'mobile.series.volume_ownership_failed':
       'Could not check which volumes you own',
   'mobile.series.volumes_heading': 'Volumes',
+  'mobile.series.wait_free_excluded': 'No free ticket',
+  'mobile.series.wait_free_excluded_note':
+      'A free ticket cannot open the newest episodes marked below.',
+  'mobile.series.wait_free_next_ready_at':
+      'Your next free ticket is ready on {\$date}.',
+  'mobile.series.wait_free_ready': 'Your free ticket for this series is ready.',
+  'mobile.series.wait_free_rule':
+      '.input {\$access_hours :integer}\n.input {\$recharge_hours :integer}\n.match \$access_hours \$recharge_hours\none one {{Free if you wait: a free ticket opens one paid episode for {\$access_hours} hour, and your next ticket is ready {\$recharge_hours} hour after you use one.}}\none * {{Free if you wait: a free ticket opens one paid episode for {\$access_hours} hour, and your next ticket is ready {\$recharge_hours} hours after you use one.}}\n* one {{Free if you wait: a free ticket opens one paid episode for {\$access_hours} hours, and your next ticket is ready {\$recharge_hours} hour after you use one.}}\n* * {{Free if you wait: a free ticket opens one paid episode for {\$access_hours} hours, and your next ticket is ready {\$recharge_hours} hours after you use one.}}',
   'mobile.series_filter.clear': 'Clear filters',
   'mobile.series_filter.empty': 'No series match these filters.',
   'mobile.series_filter.free': 'Free to start',
@@ -8717,6 +8762,13 @@ const _koSources = <String, String>{
   'mobile.series.volume_owned': '이 권의 에피소드를 모두 구매했습니다',
   'mobile.series.volume_ownership_failed': '보유한 권을 확인할 수 없습니다',
   'mobile.series.volumes_heading': '권',
+  'mobile.series.wait_free_excluded': '무료 이용권 제외',
+  'mobile.series.wait_free_excluded_note':
+      '아래 목록에 표시된 최신 에피소드는 무료 이용권으로 읽을 수 없습니다.',
+  'mobile.series.wait_free_next_ready_at': '다음 무료 이용권은 {\$date}에 사용할 수 있습니다.',
+  'mobile.series.wait_free_ready': '이 시리즈의 무료 이용권을 사용할 수 있습니다.',
+  'mobile.series.wait_free_rule':
+      '기다리면 무료: 무료 이용권 1장으로 유료 에피소드 1화를 {\$access_hours :integer}시간 동안 읽을 수 있으며, 다음 이용권은 사용 후 {\$recharge_hours :integer}시간 뒤에 사용할 수 있습니다.',
   'mobile.series_filter.clear': '조건 지우기',
   'mobile.series_filter.empty': '조건에 맞는 시리즈가 없습니다.',
   'mobile.series_filter.free': '무료로 읽기',
@@ -9783,6 +9835,12 @@ const _zhHansSources = <String, String>{
   'mobile.series.volume_owned': '本卷的所有章节均已购买',
   'mobile.series.volume_ownership_failed': '无法确认您已拥有的卷',
   'mobile.series.volumes_heading': '卷',
+  'mobile.series.wait_free_excluded': '不可用免费券',
+  'mobile.series.wait_free_excluded_note': '下方标记的最新章节无法使用免费券阅读。',
+  'mobile.series.wait_free_next_ready_at': '下一张免费券将于{\$date}可用。',
+  'mobile.series.wait_free_ready': '您可以使用本系列的免费券。',
+  'mobile.series.wait_free_rule':
+      '等待即可免费：一张免费券可在{\$access_hours :integer}小时内阅读一个付费章节，使用后{\$recharge_hours :integer}小时即可获得下一张。',
   'mobile.series_filter.clear': '清除条件',
   'mobile.series_filter.empty': '没有符合这些条件的系列。',
   'mobile.series_filter.free': '可免费阅读',
@@ -10828,6 +10886,12 @@ const _zhHantSources = <String, String>{
   'mobile.series.volume_owned': '本卷的所有章節皆已購買',
   'mobile.series.volume_ownership_failed': '無法確認您已擁有的卷',
   'mobile.series.volumes_heading': '卷',
+  'mobile.series.wait_free_excluded': '不可用免費券',
+  'mobile.series.wait_free_excluded_note': '下方標記的最新章節無法使用免費券閱讀。',
+  'mobile.series.wait_free_next_ready_at': '下一張免費券將於{\$date}可用。',
+  'mobile.series.wait_free_ready': '您可以使用本系列的免費券。',
+  'mobile.series.wait_free_rule':
+      '等待即可免費：一張免費券可在{\$access_hours :integer}小時內閱讀一個付費章節，使用後{\$recharge_hours :integer}小時即可獲得下一張。',
   'mobile.series_filter.clear': '清除條件',
   'mobile.series_filter.empty': '沒有符合這些條件的系列。',
   'mobile.series_filter.free': '可免費閱讀',

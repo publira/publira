@@ -34,7 +34,10 @@ import 'package:publira/screens/series_detail/series_episode_row.dart';
 import 'package:publira/screens/series_detail/series_header.dart';
 import 'package:publira/screens/series_detail/series_remainder.dart';
 import 'package:publira/screens/series_detail/series_volumes.dart';
+import 'package:publira/screens/series_detail/series_wait_free.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/wait_free/wait_free_failure.dart';
+import 'package:publira/wait_free/wait_free_repository.dart';
 
 /// Series detail. Loads the published series and its episodes from the API,
 /// and shows its loading, not-found, and network-error states.
@@ -288,6 +291,24 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// latest one's answer is shown.
   var _ownRatingReads = 0;
 
+  /// Where this reader's wait-for-free ticket on the series stands. `null` for
+  /// a guest, on a series that offers none, and until the API has answered.
+  WaitFreeTicketState? _ticket;
+
+  /// Whether the latest read of [_ticket] failed, which the screen says under
+  /// the rule: a ticket that cannot be checked is neither ready nor recharging.
+  var _ticketFailed = false;
+
+  /// How many reads of [_ticket] this screen has started, so that only the
+  /// latest one's answer is shown.
+  var _ticketReads = 0;
+
+  /// Whether this screen is the one on show. The ticket is read each time it
+  /// comes back rather than when [_openEpisode] returns: a link straight to an
+  /// episode puts this screen under the viewer without opening it from here,
+  /// and another tab can hold the same series and use the ticket there.
+  var _onTop = false;
+
   CatalogRepository? _catalog;
 
   /// The viewer sends what the reader read without waiting for it, the last
@@ -318,6 +339,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.detail, widget.detail)) {
       _scheduleWindowClose();
+      unawaited(_loadTicket(_readerId));
     }
     // A return link to the series the reader bought from differs only in its
     // query, which go_router answers with this same state, still scrolled to
@@ -437,6 +459,11 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final readerId = AuthScope.of(context).session?.userPublicId ?? '';
+    final onTop =
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        AppTabScope.isActive(context);
+    final uncovered = onTop && !_onTop;
+    _onTop = onTop;
     final catalog = CatalogScope.of(context);
     final library = OfflineScope.maybeOf(context);
     // A library swapped under the screen is listened to and read again the
@@ -473,6 +500,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
         unawaited(_loadProgress(catalog, readerId));
         unawaited(_loadOwnRating(catalog, readerId));
       }
+      if (uncovered) {
+        unawaited(_loadTicket(readerId));
+      }
       return;
     }
     _started = true;
@@ -482,10 +512,13 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     _progress = SeriesProgress.none;
     _ownRating = null;
     _ownRatingFailed = false;
+    _ticket = null;
+    _ticketFailed = false;
     _checkoutRecorded = false;
     _promotion = const NoPromotionCode();
     unawaited(_loadProgress(catalog, readerId));
     unawaited(_loadOwnRating(catalog, readerId));
+    unawaited(_loadTicket(readerId));
     final purchase = PurchaseScope.maybeOf(context)?.repository;
     if (purchase != null) {
       unawaited(_loadPurchase(purchase, readerId));
@@ -624,6 +657,40 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     });
   }
 
+  /// Where [readerId]'s wait-for-free ticket on the series stands. A guest
+  /// holds none, so nothing is asked for one.
+  Future<void> _loadTicket(String readerId) async {
+    final waitFree = WaitFreeScope.maybeOf(context);
+    if (!_onTop ||
+        waitFree == null ||
+        widget.detail.waitFree == null ||
+        readerId.isEmpty) {
+      return;
+    }
+    final read = ++_ticketReads;
+    WaitFreeTicketState? ticket;
+    var failed = false;
+    try {
+      ticket = await waitFree.ticketState(widget.detail.series.internalId);
+    } on WaitFreeFailure catch (failure) {
+      failed = switch (failure.kind) {
+        // The app signs the reader out on the first, and a series that no
+        // longer offers the rule has no ticket to check.
+        WaitFreeFailureKind.sessionExpired ||
+        WaitFreeFailureKind.notOffered ||
+        WaitFreeFailureKind.gone => false,
+        _ => true,
+      };
+    }
+    if (!mounted || read != _ticketReads || readerId != _readerId) {
+      return;
+    }
+    setState(() {
+      _ticket = ticket;
+      _ticketFailed = failed;
+    });
+  }
+
   /// Opens [location] in the viewer, and asks where the reader stands, how
   /// they rate the series, and which episodes they may open again once they
   /// come back: the viewer is where all three move, the last through a
@@ -726,6 +793,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     final episodes = widget.detail.episodes;
     final downloader = OfflineScope.downloaderOf(context);
     final offers = EpisodeOffers(holdings: _holdings, terms: _terms);
+    final waitFree = widget.detail.waitFree;
+    bool waitFreeExcludes(EpisodeItem episode) =>
+        waitFree != null && !waitFree.covers(episode.internalId);
 
     return CustomScrollView(
       key: const ValueKey('series-detail-body'),
@@ -775,6 +845,13 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
+              if (waitFree != null)
+                SeriesWaitFree(
+                  rule: waitFree,
+                  marksEpisodes: episodes.any(waitFreeExcludes),
+                  ticket: _ticket,
+                  ticketFailed: _ticketFailed,
+                ),
               SeriesRemainder(
                 seriesInternalId: series.internalId,
                 remainder: _holdings?.remainder,
@@ -793,6 +870,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                     series: series,
                     offers: offers,
                     finished: _progress.finishedEpisodeIds.contains(episode.id),
+                    waitFreeExcluded: waitFreeExcludes(episode),
                     saved: _saved.contains(episode.id),
                     storePrices: _storePrices,
                     downloader: _canSave(episode) ? downloader : null,

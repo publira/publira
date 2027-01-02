@@ -8672,7 +8672,12 @@
       "volume_buy": "購買本卷",
       "volume_owned": "本卷的所有章節皆已購買",
       "volume_ownership_failed": "無法確認您已擁有的卷",
-      "volumes_heading": "卷"
+      "volumes_heading": "卷",
+      "wait_free_excluded": "不可用免費券",
+      "wait_free_excluded_note": "下方標記的最新章節無法使用免費券閱讀。",
+      "wait_free_next_ready_at": "下一張免費券將於{$date}可用。",
+      "wait_free_ready": "您可以使用本系列的免費券。",
+      "wait_free_rule": "等待即可免費：一張免費券可在{$access_hours :integer}小時內閱讀一個付費章節，使用後{$recharge_hours :integer}小時即可獲得下一張。"
     },
     "sign_in": {
       "errors": {
