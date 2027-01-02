@@ -617,6 +617,58 @@
     }
   },
   {
+    "name": "reader_mfa_changed_notice recovery_codes_regenerated",
+    "template": "reader_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "recovery_codes_regenerated",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "email": "reader@example.com",
+      "settings_url": "https://aoto.example.test/settings/security",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_mfa_changed_notice removed_by_staff",
+    "template": "reader_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "removed_by_staff",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "email": "reader@example.com",
+      "settings_url": "https://aoto.example.test/settings/security",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_mfa_changed_notice totp_disabled",
+    "template": "reader_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "totp_disabled",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "email": "reader@example.com",
+      "settings_url": "https://aoto.example.test/settings/security",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_mfa_changed_notice totp_enabled",
+    "template": "reader_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "totp_enabled",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "email": "reader@example.com",
+      "settings_url": "https://aoto.example.test/settings/security",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
     "name": "reader_password_changed_notice",
     "template": "reader_password_changed_notice",
     "locale": "en",

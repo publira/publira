@@ -59,8 +59,9 @@
 // the owner's own sign-in and queues none. A tenant console account is told
 // whichever side made the change, the site included, since the authenticator
 // and the codes are the console's too; a reader who holds no console role is
-// told nothing. The tenant side's passkeys queue the same mail from the admin
-// API.
+// told by a mail of the site's own. The tenant side's passkeys queue the
+// console's mail from the admin API, which also tells a reader whose factors a
+// Tenant admin removed.
 //
 // # The two sides
 //

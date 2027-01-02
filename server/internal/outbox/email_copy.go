@@ -179,6 +179,7 @@ var emailTemplates = map[string]func(*emailComposer){
 	"reader_email_changed_notice":                readerEmailChangedNoticeCopy,
 	"reader_email_verification":                  readerEmailVerificationCopy,
 	"reader_episode_published":                   readerEpisodePublishedCopy,
+	"reader_mfa_changed_notice":                  readerMfaChangedNoticeCopy,
 	"reader_password_changed_notice":             readerPasswordChangedNoticeCopy,
 	"reader_password_reset":                      readerPasswordResetCopy,
 	"reader_sign_in_method_changed_notice":       readerSignInMethodChangedNoticeCopy,
@@ -700,6 +701,25 @@ func readerSignInMethodChangedNoticeCopy(c *emailComposer) {
 	c.line("email.reader_sign_in_method_changed_notice.warning", nil)
 	c.linkLine("email.reader_sign_in_method_changed_notice.action", nil, settingsURL)
 	c.linkLine("email.reader_sign_in_method_changed_notice.fallback_link", nil, settingsURL)
+}
+
+// readerMfaChangedNoticeCopy reads the subject, heading and body of the change
+// the mail reports, under its change value, around the lines every change
+// shares.
+func readerMfaChangedNoticeCopy(c *emailComposer) {
+	brand := c.value("tenant_name")
+	settingsURL := c.value("settings_url")
+	tenant := map[string]any{"tenant_name": brand}
+	key := "email.reader_mfa_changed_notice." + c.value("change")
+	c.setSubject(key+".subject", tenant)
+	c.from(brand)
+	c.line(key+".heading", nil)
+	c.line(key+".body", tenant)
+	c.line("email.reader_mfa_changed_notice.email", map[string]any{"email": c.value("email")})
+	c.line("email.reader_mfa_changed_notice.changed_at", map[string]any{"changed_at": c.instant("changed_at")})
+	c.line("email.reader_mfa_changed_notice.warning", tenant)
+	c.linkLine("email.reader_mfa_changed_notice.action", nil, settingsURL)
+	c.linkLine("email.reader_mfa_changed_notice.fallback_link", nil, settingsURL)
 }
 
 func readerSignupAttemptNoticeCopy(c *emailComposer) {

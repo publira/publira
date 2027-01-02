@@ -263,6 +263,37 @@
       "series": "系列：{$series_title}",
       "subject": "{$series_title}有新章節"
     },
+    "reader_mfa_changed_notice": {
+      "action": "開啟安全性設定",
+      "changed_at": "變更時間：{$changed_at}",
+      "email": "電子郵件地址：{$email}",
+      "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
+      "recovery_codes_regenerated": {
+        "body": "您帳戶的兩步驟驗證復原碼已重新產生。先前的復原碼已無法使用。",
+        "heading": "復原碼已重新產生",
+        "preview": "您帳戶的復原碼已重新產生。",
+        "subject": "{$tenant_name}復原碼已重新產生"
+      },
+      "removed_by_staff": {
+        "body": "{$tenant_name}的工作人員已移除您帳戶的兩步驟驗證。登入時不再要求輸入驗證碼。",
+        "heading": "兩步驟驗證已移除",
+        "preview": "您帳戶的兩步驟驗證已移除。",
+        "subject": "{$tenant_name}兩步驟驗證已移除"
+      },
+      "totp_disabled": {
+        "body": "您帳戶的驗證器應用程式已移除。登入時不再要求輸入該應用程式中的驗證碼。",
+        "heading": "兩步驟驗證已關閉",
+        "preview": "您帳戶的兩步驟驗證已關閉。",
+        "subject": "{$tenant_name}兩步驟驗證已關閉"
+      },
+      "totp_enabled": {
+        "body": "您的帳戶已設定驗證器應用程式。除使用通行金鑰外，登入時需要輸入該應用程式中的驗證碼。",
+        "heading": "兩步驟驗證已開啟",
+        "preview": "您帳戶的兩步驟驗證已開啟。",
+        "subject": "{$tenant_name}兩步驟驗證已開啟"
+      },
+      "warning": "如果這不是您本人的操作或請求，請立即重設密碼，並在「安全性」中檢查兩步驟驗證。如果無法登入，請聯絡{$tenant_name}。"
+    },
     "reader_password_changed_notice": {
       "action": "重設密碼",
       "body": "您帳戶的密碼已變更。",

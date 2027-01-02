@@ -112,6 +112,11 @@ import {
   readerEpisodePublishedPreview,
 } from "./templates/reader-episode-published";
 import {
+  ReaderMfaChangedNoticeEmail,
+  readerMfaChangedNoticeDataSchema,
+  readerMfaChangedNoticePreview,
+} from "./templates/reader-mfa-changed-notice";
+import {
   ReaderPasswordChangedNoticeEmail,
   readerPasswordChangedNoticeDataSchema,
   readerPasswordChangedNoticePreview,
@@ -179,6 +184,7 @@ export const TEMPLATE_IDS = [
   "reader_password_reset",
   "reader_password_changed_notice",
   "reader_sign_in_method_changed_notice",
+  "reader_mfa_changed_notice",
   "reader_signup_attempt_notice",
   "admin_console_email_change_confirmation",
   "admin_console_email_changed_notice",
@@ -490,6 +496,17 @@ const TEMPLATES: Record<TemplateId, TemplateResolver> = {
       createElement(ReaderEpisodePublishedEmail, { data, locale, messages }),
     preview: readerEpisodePublishedPreview,
     schema: readerEpisodePublishedDataSchema,
+  }),
+  reader_mfa_changed_notice: defineTemplate({
+    element: ({ data, locale, messages, timeZone }) =>
+      createElement(ReaderMfaChangedNoticeEmail, {
+        data,
+        locale,
+        messages,
+        timeZone,
+      }),
+    preview: readerMfaChangedNoticePreview,
+    schema: readerMfaChangedNoticeDataSchema,
   }),
   reader_password_changed_notice: defineTemplate({
     element: ({ data, locale, messages }) =>

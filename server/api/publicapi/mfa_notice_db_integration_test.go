@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/mfaflow"
@@ -12,14 +13,15 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// consoleMfaChangeNotices lists, oldest first, the changes the console's
-// second factor notices queued for user.
-func consoleMfaChangeNotices(t *testing.T, env *mfaDBEnv, user testutil.TenantUser) []mfaflow.Change {
+// mfaChangeNotices lists, oldest first, the changes the second factor notices
+// of eventType queued for user. The console's notice and the site's carry the
+// same payload.
+func mfaChangeNotices(t *testing.T, env *mfaDBEnv, eventType string, user testutil.TenantUser) []mfaflow.Change {
 	t.Helper()
 
 	rows, err := env.PG.DB.QueryContext(t.Context(),
 		`SELECT payload FROM outbox_events WHERE event_type = $1 AND tenant_id = $2 ORDER BY idempotency_key`,
-		outbox.EventTypeAdminMfaChangedNoticeEmail, env.tenant.ID)
+		eventType, env.tenant.ID)
 	if err != nil {
 		t.Fatalf("query outbox_events: %v", err)
 	}
@@ -30,18 +32,38 @@ func consoleMfaChangeNotices(t *testing.T, env *mfaDBEnv, user testutil.TenantUs
 		if err := rows.Scan(&body); err != nil {
 			t.Fatalf("scan outbox_events: %v", err)
 		}
-		var payload outbox.AdminMfaChangedNoticeEmailPayload
+		var payload outbox.ReaderMfaChangedNoticeEmailPayload
 		if err := json.Unmarshal(body, &payload); err != nil {
 			t.Fatalf("decode payload: %v", err)
 		}
-		if payload.UserID == user.ID.String() {
-			changes = append(changes, mfaflow.Change(payload.Change))
+		if payload.TenantID != env.tenant.ID.String() || payload.UserID != user.ID.String() {
+			t.Fatalf("notice for %s of %s, want %s of %s", payload.UserID, payload.TenantID, user.ID, env.tenant.ID)
 		}
+		if _, err := time.Parse(time.RFC3339Nano, payload.ChangedAt); err != nil {
+			t.Fatalf("notice changed_at = %q: %v", payload.ChangedAt, err)
+		}
+		changes = append(changes, mfaflow.Change(payload.Change))
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatalf("iterate outbox_events: %v", err)
 	}
 	return changes
+}
+
+// assertMfaChangeNotices checks that want is all user was told, by notices of
+// eventType alone.
+func assertMfaChangeNotices(t *testing.T, env *mfaDBEnv, eventType string, user testutil.TenantUser, want ...mfaflow.Change) {
+	t.Helper()
+
+	for _, candidate := range []string{outbox.EventTypeReaderMfaChangedNoticeEmail, outbox.EventTypeAdminMfaChangedNoticeEmail} {
+		expected := want
+		if candidate != eventType {
+			expected = nil
+		}
+		if got := mfaChangeNotices(t, env, candidate, user); !slices.Equal(got, expected) {
+			t.Fatalf("%s notices = %v, want %v", candidate, got, expected)
+		}
+	}
 }
 
 // changeFactorOnTheSite enrolls user's authenticator on the site, replaces its
@@ -68,7 +90,7 @@ func changeFactorOnTheSite(t *testing.T, env *mfaDBEnv, user testutil.TenantUser
 
 // The authenticator and the recovery codes a member of staff holds are the
 // console account's, so changing them on the site tells the account as the
-// console would.
+// console would, and not a second time as a reader.
 func TestDBMfaChangesOnTheSiteNoticeAConsoleAccount(t *testing.T) {
 	t.Parallel()
 
@@ -76,19 +98,44 @@ func TestDBMfaChangesOnTheSiteNoticeAConsoleAccount(t *testing.T) {
 	staff := env.PG.SeedTenantUser(t, env.tenant.ID, "MFASTAFFA002", "admin@tenant-a.example.com", "Admin", auth.RoleTenantAdmin)
 	changeFactorOnTheSite(t, env, staff)
 
-	want := []mfaflow.Change{mfaflow.ChangeTotpEnabled, mfaflow.ChangeRecoveryCodesRegenerated, mfaflow.ChangeTotpDisabled}
-	if got := consoleMfaChangeNotices(t, env, staff); !slices.Equal(got, want) {
-		t.Fatalf("queued notices = %v, want %v", got, want)
-	}
+	assertMfaChangeNotices(t, env, outbox.EventTypeAdminMfaChangedNoticeEmail, staff,
+		mfaflow.ChangeTotpEnabled, mfaflow.ChangeRecoveryCodesRegenerated, mfaflow.ChangeTotpDisabled)
 }
 
-func TestDBMfaChangesOnTheSiteNoticeNoReader(t *testing.T) {
+func TestDBMfaChangesOnTheSiteNoticeAReader(t *testing.T) {
 	t.Parallel()
 
 	env := newMfaDBEnv(t)
 	changeFactorOnTheSite(t, env, env.reader)
 
-	if got := consoleMfaChangeNotices(t, env, env.reader); len(got) != 0 {
-		t.Fatalf("queued notices = %v, want none for a reader", got)
+	assertMfaChangeNotices(t, env, outbox.EventTypeReaderMfaChangedNoticeEmail, env.reader,
+		mfaflow.ChangeTotpEnabled, mfaflow.ChangeRecoveryCodesRegenerated, mfaflow.ChangeTotpDisabled)
+}
+
+// A change the site refuses leaves nothing to tell the reader.
+func TestDBMfaRefusedChangesNoticeNoReader(t *testing.T) {
+	t.Parallel()
+
+	env := newMfaDBEnv(t)
+	ctx := env.session(t, env.reader)
+	const wrongCode = "000000"
+
+	if _, err := env.authClient().StartMfaEnrollment(ctx, &publirav1.StartMfaEnrollmentRequest{Tenant: tenantContext(env.tenant)}); err != nil {
+		t.Fatalf("StartMfaEnrollment: %v", err)
 	}
+	if _, err := env.authClient().ConfirmMfaEnrollment(ctx, &publirav1.ConfirmMfaEnrollmentRequest{Tenant: tenantContext(env.tenant), Code: wrongCode}); err == nil {
+		t.Fatal("ConfirmMfaEnrollment took a wrong code")
+	}
+	assertMfaChangeNotices(t, env, outbox.EventTypeReaderMfaChangedNoticeEmail, env.reader)
+
+	env.enroll(t, env.reader)
+	if _, err := env.authClient().RegenerateMfaRecoveryCodes(ctx, &publirav1.RegenerateMfaRecoveryCodesRequest{Tenant: tenantContext(env.tenant), Code: wrongCode}); err == nil {
+		t.Fatal("RegenerateMfaRecoveryCodes took a wrong code")
+	}
+	if _, err := env.authClient().DisableMfa(ctx, &publirav1.DisableMfaRequest{
+		Tenant: tenantContext(env.tenant), Password: testutil.SeededPassword, Code: wrongCode,
+	}); err == nil {
+		t.Fatal("DisableMfa took a wrong code")
+	}
+	assertMfaChangeNotices(t, env, outbox.EventTypeReaderMfaChangedNoticeEmail, env.reader, mfaflow.ChangeTotpEnabled)
 }

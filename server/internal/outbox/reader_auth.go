@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/locale"
+	"github.com/publira/publira/server/internal/mfaflow"
 	"github.com/publira/publira/server/internal/platformconfig"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
@@ -38,6 +39,10 @@ const (
 	// EventTypeReaderSignInMethodChangedNoticeEmail tells the account's address
 	// that a passkey was added or removed, or a provider unlinked.
 	EventTypeReaderSignInMethodChangedNoticeEmail = "reader_sign_in_method_changed_notice_email"
+	// EventTypeReaderMfaChangedNoticeEmail tells the account's address that
+	// its two-step verification was turned on, turned off, or removed by staff,
+	// or its recovery codes regenerated.
+	EventTypeReaderMfaChangedNoticeEmail = "reader_mfa_changed_notice_email"
 )
 
 // The changes a ReaderSignInMethodChangedNoticeEmailPayload reports. Each is
@@ -108,6 +113,28 @@ type ReaderSignInMethodChangedNoticeEmailPayload struct {
 	Change string `json:"change"`
 	// Provider is the signin provider unlinked, empty for a passkey.
 	Provider string `json:"provider,omitempty"`
+}
+
+// ReaderMfaChangedNoticeEmailPayload names the account whose second factor
+// changed, what changed, and when, as [AdminMfaChangedNoticeEmailPayload] does
+// for a console account.
+type ReaderMfaChangedNoticeEmailPayload struct {
+	TenantID  string `json:"tenant_id"`
+	UserID    string `json:"user_id"`
+	Change    string `json:"change"`
+	ChangedAt string `json:"changed_at"`
+}
+
+// NewReaderMfaChangedNoticeEmailPayload is the notice that change was made to
+// userID's second factor at changedAt. Every change is a notice of its own, so
+// its event is queued without an idempotency key.
+func NewReaderMfaChangedNoticeEmailPayload(tenantID, userID uuid.UUID, change mfaflow.Change, changedAt time.Time) ReaderMfaChangedNoticeEmailPayload {
+	return ReaderMfaChangedNoticeEmailPayload{
+		TenantID:  tenantID.String(),
+		UserID:    userID.String(),
+		Change:    string(change),
+		ChangedAt: changedAt.UTC().Format(time.RFC3339Nano),
+	}
 }
 
 // ReaderSignupAttemptNoticeEmailPayload names the account a sign-up tried to
@@ -557,8 +584,78 @@ func readerSignInMethodChangedNoticeEmailRequest(delivery tenantDelivery, change
 	}
 }
 
+// readerMfaChanges are the changes a reader is told of. The site's passkeys
+// are no second factor and have a notice of their own.
+var readerMfaChanges = []mfaflow.Change{
+	mfaflow.ChangeTotpEnabled,
+	mfaflow.ChangeTotpDisabled,
+	mfaflow.ChangeRecoveryCodesRegenerated,
+	mfaflow.ChangeRemovedByStaff,
+}
+
+// NewReaderMfaChangedNoticeEmailHandler tells a reader that their two-step
+// verification changed. Someone who got into the account can turn it on with an
+// authenticator of their own and lock the owner out, and staff can be talked
+// into removing it, so the mail is the owner's report of a change they did not
+// make.
+func NewReaderMfaChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
+	queries := dbmodels.New(cfg.DB)
+	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
+		if err := cfg.requireMail("reader mfa changed notice email"); err != nil {
+			return err
+		}
+		var payload ReaderMfaChangedNoticeEmailPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			return Permanent(fmt.Errorf("decode reader mfa changed notice email payload: %w", err))
+		}
+		tenantID, err := eventTenant(event, payload.TenantID)
+		if err != nil {
+			return err
+		}
+		readerID, change, changedAt, err := decodeMfaChange(event, payload.UserID, payload.Change, payload.ChangedAt, readerMfaChanges)
+		if err != nil {
+			return err
+		}
+
+		delivery, err := resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)
+		if err != nil {
+			return err
+		}
+		reader, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: readerID})
+		if errors.Is(err, sql.ErrNoRows) {
+			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("load reader: %w", err)
+		}
+		settingsURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, securitySettingsPath)
+		if err != nil {
+			return fmt.Errorf("build reader security settings url: %w", err)
+		}
+
+		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, readerMfaChangedNoticeEmailRequest(delivery, change, changedAt, reader.Email, settingsURL))
+	}
+}
+
+func readerMfaChangedNoticeEmailRequest(delivery tenantDelivery, change mfaflow.Change, changedAt time.Time, email, settingsURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_mfa_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"change":       string(change),
+			"changed_at":   changedAt.UTC().Format(time.RFC3339Nano),
+			"email":        email,
+			"settings_url": settingsURL,
+			"tenant_name":  delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
+	}
+}
+
 // securitySettingsPath is the storefront page that lists a reader's passkeys
-// and linked providers.
+// and linked providers, and holds their two-step verification.
 const securitySettingsPath = "/settings/security"
 
 // signInProviderName is the provider's own name, the same in every locale, for

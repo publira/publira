@@ -181,6 +181,62 @@ var emailCopyCases = []struct {
 		},
 	},
 	{
+		name:     "reader_mfa_changed_notice for totp_enabled",
+		subjects: map[string]string{"en": "Aoto Press two-step verification turned on", "ja": "Aoto Press2段階認証の有効化"},
+		request: emailrenderer.Request{
+			Template: "reader_mfa_changed_notice",
+			Data: map[string]any{
+				"change":       "totp_enabled",
+				"changed_at":   copyExpiresAt,
+				"email":        "reader@example.com",
+				"settings_url": "https://reader.example.test/settings/security",
+				"tenant_name":  "Aoto Press",
+			},
+		},
+	},
+	{
+		name:     "reader_mfa_changed_notice for totp_disabled",
+		subjects: map[string]string{"en": "Aoto Press two-step verification turned off", "ja": "Aoto Press2段階認証の無効化"},
+		request: emailrenderer.Request{
+			Template: "reader_mfa_changed_notice",
+			Data: map[string]any{
+				"change":       "totp_disabled",
+				"changed_at":   copyExpiresAt,
+				"email":        "reader@example.com",
+				"settings_url": "https://reader.example.test/settings/security",
+				"tenant_name":  "Aoto Press",
+			},
+		},
+	},
+	{
+		name:     "reader_mfa_changed_notice for recovery_codes_regenerated",
+		subjects: map[string]string{"en": "Aoto Press recovery codes regenerated", "ja": "Aoto Pressリカバリーコード再発行"},
+		request: emailrenderer.Request{
+			Template: "reader_mfa_changed_notice",
+			Data: map[string]any{
+				"change":       "recovery_codes_regenerated",
+				"changed_at":   copyExpiresAt,
+				"email":        "reader@example.com",
+				"settings_url": "https://reader.example.test/settings/security",
+				"tenant_name":  "Aoto Press",
+			},
+		},
+	},
+	{
+		name:     "reader_mfa_changed_notice for removed_by_staff",
+		subjects: map[string]string{"en": "Aoto Press two-step verification removed", "ja": "Aoto Press2段階認証の解除"},
+		request: emailrenderer.Request{
+			Template: "reader_mfa_changed_notice",
+			Data: map[string]any{
+				"change":       "removed_by_staff",
+				"changed_at":   copyExpiresAt,
+				"email":        "reader@example.com",
+				"settings_url": "https://reader.example.test/settings/security",
+				"tenant_name":  "Aoto Press",
+			},
+		},
+	},
+	{
 		name:     "reader_signup_attempt_notice for a confirmed account",
 		subjects: map[string]string{"en": "Aoto Press sign-up attempt", "ja": "Aoto Pressアカウント登録の試行"},
 		request: emailrenderer.Request{
@@ -1720,6 +1776,37 @@ func TestEmailCopyWritesAnMfaChangedNotice(t *testing.T) {
 		"A passkey was removed from your admin console account.\n\n" +
 		"Changed at: Jan 15, 2030, 9:00 PM\n\n" +
 		"If you did not make this change, reset your password right away and review your two-step verification settings.\n\n" +
+		"This email was sent by Aoto Press."
+	if email.Text != want {
+		t.Errorf("text =\n%q\nwant\n%q", email.Text, want)
+	}
+}
+
+// A reader's second factor notice names who removed it, when, and whom to turn
+// to when an authenticator they do not hold keeps them out.
+func TestEmailCopyWritesAReaderMfaChangedNotice(t *testing.T) {
+	email, err := emailCopy(emailrenderer.Request{
+		Template: "reader_mfa_changed_notice",
+		Locale:   "en",
+		Data: map[string]any{
+			"change":       "removed_by_staff",
+			"changed_at":   "2030-01-15T12:00:00Z",
+			"email":        "reader@example.com",
+			"settings_url": "https://reader.example.test/settings/security",
+			"tenant_name":  "Aoto Press",
+		},
+		TimeZone: "Asia/Tokyo",
+	})
+	if err != nil {
+		t.Fatalf("emailCopy: %v", err)
+	}
+	want := "Aoto Press\n\nTwo-step verification was removed\n\n" +
+		"The staff of Aoto Press removed two-step verification from your account. Signing in no longer asks for a code.\n\n" +
+		"Email address: reader@example.com\n\n" +
+		"Changed at: Jan 15, 2030, 9:00 PM\n\n" +
+		"If you did not make or request this change, reset your password right away and check two-step verification under Security. If you cannot sign in, contact Aoto Press.\n\n" +
+		"Open Security settings https://reader.example.test/settings/security\n\n" +
+		"If the button does not work, paste this URL into your browser. https://reader.example.test/settings/security\n\n" +
 		"This email was sent by Aoto Press."
 	if email.Text != want {
 		t.Errorf("text =\n%q\nwant\n%q", email.Text, want)

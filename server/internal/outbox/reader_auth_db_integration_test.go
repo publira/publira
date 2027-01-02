@@ -13,6 +13,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
+	"github.com/publira/publira/server/internal/mfaflow"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -659,6 +660,15 @@ func TestDBReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 					"reader_sign_in_method_changed_notice_email:"+uuid.Must(uuid.NewV7()).String()),
 				reader.ID.String(), "user_not_found"
 		},
+		"mfa changed notice": func(t *testing.T) (func(outbox.HandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD05", "gone-mfa@example.com", "Reader")
+			deleteReader(t, reader.ID)
+			return outbox.NewReaderMfaChangedNoticeEmailHandler,
+				newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderMfaChangedNoticeEmail,
+					outbox.NewReaderMfaChangedNoticeEmailPayload(tenant.ID, reader.ID, mfaflow.ChangeTotpEnabled, time.Now()),
+					"reader_mfa_changed_notice_email:"+uuid.Must(uuid.NewV7()).String()),
+				reader.ID.String(), "user_not_found"
+		},
 		"signup attempt notice": func(t *testing.T) (func(outbox.HandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
 			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD03", "gone-signup@example.com", "Reader")
 			deleteReader(t, reader.ID)
@@ -808,6 +818,80 @@ func TestDBReaderSignInMethodChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))
+	}
+}
+
+// A change to a reader's second factor is reported to the account's address,
+// with when it was made and the storefront's security settings.
+func TestDBReaderMfaChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
+	t.Parallel()
+
+	pg, tenant, encryptor := newReaderEmailEnv(t)
+	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB50", "reader@example.com", "Reader")
+	changedAt := time.Date(2030, 1, 15, 12, 0, 0, 0, time.UTC)
+
+	for _, change := range []mfaflow.Change{
+		mfaflow.ChangeTotpEnabled, mfaflow.ChangeTotpDisabled, mfaflow.ChangeRecoveryCodesRegenerated, mfaflow.ChangeRemovedByStaff,
+	} {
+		t.Run(string(change), func(t *testing.T) {
+			renderer := &recordingReaderRenderer{}
+			mailer := &recordingReaderMailer{}
+			handler := outbox.NewReaderMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
+				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
+			})
+			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderMfaChangedNoticeEmail,
+				outbox.NewReaderMfaChangedNoticeEmailPayload(tenant.ID, reader.ID, change, changedAt),
+				"reader_mfa_changed_notice_email:"+string(change))
+
+			if err := handler(context.Background(), event); err != nil {
+				t.Fatalf("handler: %v", err)
+			}
+			if len(renderer.requests) != 1 {
+				t.Fatalf("render requests = %d, want 1", len(renderer.requests))
+			}
+			request := renderer.requests[0]
+			if request.Template != "reader_mfa_changed_notice" {
+				t.Fatalf("template = %q, want reader_mfa_changed_notice", request.Template)
+			}
+			if request.Data["change"] != string(change) || request.Data["changed_at"] != "2030-01-15T12:00:00Z" {
+				t.Fatalf("change, changed_at = %v, %v, want %s at 2030-01-15T12:00:00Z", request.Data["change"], request.Data["changed_at"], change)
+			}
+			if request.Data["settings_url"] != "https://"+tenant.Domain+"/settings/security" {
+				t.Fatalf("settings_url = %v", request.Data["settings_url"])
+			}
+			if len(mailer.recipients) != 1 || mailer.recipients[0] != reader.Email {
+				t.Fatalf("recipients = %v, want [%s]", mailer.recipients, reader.Email)
+			}
+		})
+	}
+}
+
+// A change only a later release reports is left for its worker, the console's
+// passkeys among them, which are never a reader's to be told of.
+func TestDBReaderMfaChangedNoticeEmailDefersAnUnknownChange(t *testing.T) {
+	t.Parallel()
+
+	pg, tenant, encryptor := newReaderEmailEnv(t)
+	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB51", "reader@example.com", "Reader")
+
+	for _, change := range []mfaflow.Change{"totp_renamed", mfaflow.ChangePasskeyRemoved} {
+		t.Run(string(change), func(t *testing.T) {
+			mailer := &recordingReaderMailer{}
+			handler := outbox.NewReaderMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
+				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
+			})
+			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderMfaChangedNoticeEmail,
+				outbox.NewReaderMfaChangedNoticeEmailPayload(tenant.ID, reader.ID, change, time.Now()),
+				"reader_mfa_changed_notice_email:"+string(change))
+
+			err := handler(context.Background(), event)
+			if !outbox.IsUnrecognized(err) || outbox.IsPermanent(err) {
+				t.Fatalf("handler error = %v, want an unrecognized error", err)
+			}
+			if len(mailer.recipients) != 0 {
+				t.Fatalf("sent %d, want none", len(mailer.recipients))
+			}
+		})
 	}
 }
 

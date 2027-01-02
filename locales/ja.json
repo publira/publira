@@ -263,6 +263,37 @@
       "series": "シリーズ「{$series_title}」",
       "subject": "{$series_title}の新しいエピソード"
     },
+    "reader_mfa_changed_notice": {
+      "action": "セキュリティ設定を開く",
+      "changed_at": "変更日時は{$changed_at}です。",
+      "email": "対象のメールアドレスは{$email}です。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
+      "recovery_codes_regenerated": {
+        "body": "アカウントの2段階認証のリカバリーコードが再発行されました。以前のコードは使えなくなりました。",
+        "heading": "リカバリーコードの再発行",
+        "preview": "アカウントのリカバリーコードが再発行されました。",
+        "subject": "{$tenant_name}リカバリーコード再発行"
+      },
+      "removed_by_staff": {
+        "body": "{$tenant_name}のスタッフがアカウントの2段階認証を解除しました。ログインにコードは必要ありません。",
+        "heading": "2段階認証の解除",
+        "preview": "アカウントの2段階認証が解除されました。",
+        "subject": "{$tenant_name}2段階認証の解除"
+      },
+      "totp_disabled": {
+        "body": "アカウントの認証アプリが解除されました。ログインに認証アプリのコードは必要ありません。",
+        "heading": "2段階認証の無効化",
+        "preview": "アカウントの2段階認証が無効になりました。",
+        "subject": "{$tenant_name}2段階認証の無効化"
+      },
+      "totp_enabled": {
+        "body": "アカウントに認証アプリが設定されました。パスキー以外でのログインには、認証アプリのコードが必要です。",
+        "heading": "2段階認証の有効化",
+        "preview": "アカウントの2段階認証が有効になりました。",
+        "subject": "{$tenant_name}2段階認証の有効化"
+      },
+      "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定し、セキュリティの2段階認証を確認してください。ログインできない場合は、{$tenant_name}にお問い合わせください。"
+    },
     "reader_password_changed_notice": {
       "action": "パスワードを再設定",
       "body": "アカウントのパスワードが変更されました。",

@@ -2,7 +2,7 @@
 title: Reader accounts
 description: Find a reader's account, correct their date of birth, remove their icon, suspend or delete the account, remove the two-step verification of a reader who lost it, and know how a reader's two-step verification works and what a reader's download of their data holds.
 published: 2026-10-21
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 **Readers** lists every account on the tenant's site, newest sign-up first, twenty to a page. That includes the staff, since a console account is also an account on the site: **Role** shows the highest role a member of the staff holds, and is empty for a reader. Only a Tenant admin sees it.
@@ -74,7 +74,7 @@ A reader who has lost their authenticator and every recovery code cannot get pas
 
 Removing it leaves the account behind its password alone, which is what someone holding a stolen password would ask for. Before you confirm, make sure the request comes from the reader, through a channel you already know is theirs rather than the one the request arrived on.
 
-The reader's authenticator and recovery codes are deleted, and their password, their passkeys for the site, and any role they hold stay as they were. Their next sign-in asks for the password alone, and they can turn two-step verification on again from **Account settings**. A member of the staff appears under **Readers** too, so their two-step verification is removed the same way: the passkeys they registered for the console are deleted with it, and if the operator requires two-step verification of their role, the console asks them to set it up again as they sign in.
+The reader's authenticator and recovery codes are deleted, and their password, their passkeys for the site, and any role they hold stay as they were. Their next sign-in asks for the password alone, and they can turn two-step verification on again from **Account settings**. The reader is mailed a notice that the staff removed it, whatever their notification settings say, so one who did not ask for it finds out. A member of the staff appears under **Readers** too, so their two-step verification is removed the same way: the passkeys they registered for the console are deleted with it, and if the operator requires two-step verification of their role, the console asks them to set it up again as they sign in.
 
 ![The confirmation that removes a reader's two-step verification: its title names the reader, the text asks you to make sure the request comes from them and says what is deleted, and Cancel and Remove.](./accounts-two-step-remove.png)
 

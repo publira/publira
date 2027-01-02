@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -10,6 +11,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mfa"
+	"github.com/publira/publira/server/internal/mfaflow"
+	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
@@ -37,6 +40,32 @@ func seedReaderAuthenticator(t *testing.T, env *adminDBEnv, tenantID uuid.UUID, 
 	}
 }
 
+// assertReaderMfaNotices checks that the notices queued of a second factor
+// changed are the readers' own, one for each removal staff made from the
+// accounts of want.
+func assertReaderMfaNotices(t *testing.T, env *adminDBEnv, tenantID uuid.UUID, want ...testutil.TenantUser) {
+	t.Helper()
+	if got := env.pendingOutboxEvents(t, outbox.EventTypeAdminMfaChangedNoticeEmail); len(got) != 0 {
+		t.Fatalf("console notices = %d, want none", len(got))
+	}
+	events := env.pendingOutboxEvents(t, outbox.EventTypeReaderMfaChangedNoticeEmail)
+	if len(events) != len(want) {
+		t.Fatalf("reader notices = %d, want %d", len(events), len(want))
+	}
+	for i, event := range events {
+		var payload outbox.ReaderMfaChangedNoticeEmailPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			t.Fatalf("decode %s payload: %v", event.EventType, err)
+		}
+		if event.TenantID.UUID != tenantID || payload.TenantID != tenantID.String() || payload.UserID != want[i].ID.String() {
+			t.Fatalf("notice = %+v of tenant %v, want %s of %s", payload, event.TenantID, want[i].ID, tenantID)
+		}
+		if payload.Change != string(mfaflow.ChangeRemovedByStaff) {
+			t.Fatalf("notice change = %q, want %q", payload.Change, mfaflow.ChangeRemovedByStaff)
+		}
+	}
+}
+
 func (e *adminDBEnv) resetReaderMfa(admin adminDBTenant, readerID string) (*publiraadminv1.ResetReaderMfaResponse, error) {
 	return e.userClient().ResetReaderMfa(testutil.WithBearer(context.Background(), admin.token()), &publiraadminv1.ResetReaderMfaRequest{
 		Tenant:   admin.tenantContext(),
@@ -45,7 +74,8 @@ func (e *adminDBEnv) resetReaderMfa(admin adminDBTenant, readerID string) (*publ
 }
 
 // A Tenant admin removes a reader's two-step verification, which leaves the
-// account behind its password alone, and the removal is audited.
+// account behind its password alone, and the removal is audited and told to
+// the reader.
 func TestDBAdminResetReaderMfaRemovesEveryFactor(t *testing.T) {
 	t.Parallel()
 
@@ -75,6 +105,7 @@ func TestDBAdminResetReaderMfaRemovesEveryFactor(t *testing.T) {
 		t.Fatalf("audit log count = %d, want 1 (%+v)", len(logs), logs)
 	}
 	assertReaderAuditLog(t, logs[0], "reader_mfa_reset", admin, reader.PublicID)
+	assertReaderMfaNotices(t, env, admin.Tenant.ID, reader)
 
 	// Nothing is left to remove.
 	if _, err := env.resetReaderMfa(admin, reader.ID.String()); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -83,6 +114,25 @@ func TestDBAdminResetReaderMfaRemovesEveryFactor(t *testing.T) {
 	if logs := env.readerAuditLogs(t, admin); len(logs) != 1 {
 		t.Fatalf("audit log count after the refusal = %d, want 1", len(logs))
 	}
+	assertReaderMfaNotices(t, env, admin.Tenant.ID, reader)
+}
+
+// An enrollment the reader never confirmed protected nothing, so clearing it
+// away is no change to tell them of.
+func TestDBAdminResetReaderMfaNoticesNoUnconfirmedEnrollment(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "RMUTENANT001", "reader-mfa-unconfirmed.example.com", "Unconfirmed", "RMUADMIN0001", "admin@reader-mfa-unconfirmed.example.com")
+	reader := env.PG.SeedEndUser(t, admin.Tenant.ID, "RMUREADER001", "reader@reader-mfa-unconfirmed.example.com", "Reader")
+	if _, err := dbmodels.New(env.PG.DB).UpsertUserMfaTotpSecret(context.Background(), dbmodels.UpsertUserMfaTotpSecretParams{UserID: reader.ID, TenantID: admin.Tenant.ID, SecretEncrypted: "sealed"}); err != nil {
+		t.Fatalf("start an enrollment: %v", err)
+	}
+
+	if _, err := env.resetReaderMfa(admin, reader.ID.String()); err != nil {
+		t.Fatalf("ResetReaderMfa: %v", err)
+	}
+	assertReaderMfaNotices(t, env, admin.Tenant.ID)
 }
 
 // A Tenant admin's own factor comes off through DisableMfa, with a code: a
@@ -125,6 +175,7 @@ func TestDBAdminResetReaderMfaTakesAStaffAccountsConsolePasskeys(t *testing.T) {
 	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_credentials WHERE user_id = $1", editor.ID); got != 0 {
 		t.Fatalf("console passkeys after the reset = %d, want 0", got)
 	}
+	assertReaderMfaNotices(t, env, admin.Tenant.ID)
 }
 
 func TestDBAdminResetReaderMfaLeavesOtherTenantsAlone(t *testing.T) {

@@ -84,6 +84,9 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	for _, mfaChange := range adminMfaChanges {
 		requests["admin_console_mfa_changed_notice "+string(mfaChange)] = adminMfaChangedNoticeEmailRequest(delivery, mfaChange, at)
 	}
+	for _, mfaChange := range readerMfaChanges {
+		requests["reader_mfa_changed_notice "+string(mfaChange)] = readerMfaChangedNoticeEmailRequest(delivery, mfaChange, at, "reader@example.com", "https://aoto.example.test/settings/security")
+	}
 	for _, mfaChange := range platformMfaChanges {
 		requests["platform_console_mfa_changed_notice "+string(mfaChange)] = platformMfaChangedNoticeEmailRequest(platform, mfaChange, at)
 	}

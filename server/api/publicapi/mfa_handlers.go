@@ -313,16 +313,19 @@ func (a mfaAccount) LogVerification(context.Context, string, string) {}
 // NotifyChange tells a member of staff, as the console would, of a change
 // made on the site: the authenticator and the recovery codes are the console
 // account's own, so the console's notice covers them wherever they change. A
-// reader who holds no console role is told nothing.
+// reader who holds no console role gets the site's notice instead.
 func (a mfaAccount) NotifyChange(ctx context.Context, q dbmodels.Querier, change mfaflow.Change) error {
-	if a.actor.Role == "" {
-		return nil
+	tenantID, userID := a.actor.Tenant.ID, a.actor.User.ID
+	event := outboxevent.Event{
+		Type:     outbox.EventTypeReaderMfaChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:  outbox.NewReaderMfaChangedNoticeEmailPayload(tenantID, userID, change, time.Now()),
 	}
-	_, err := outboxevent.Queue(ctx, q, outboxevent.Event{
-		Type:     outbox.EventTypeAdminMfaChangedNoticeEmail,
-		TenantID: uuid.NullUUID{UUID: a.actor.Tenant.ID, Valid: true},
-		Payload:  outbox.NewAdminMfaChangedNoticeEmailPayload(a.actor.Tenant.ID, a.actor.User.ID, change, time.Now()),
-	})
+	if a.actor.Role != "" {
+		event.Type = outbox.EventTypeAdminMfaChangedNoticeEmail
+		event.Payload = outbox.NewAdminMfaChangedNoticeEmailPayload(tenantID, userID, change, time.Now())
+	}
+	_, err := outboxevent.Queue(ctx, q, event)
 	return err
 }
 

@@ -263,6 +263,37 @@
       "series": "系列：{$series_title}",
       "subject": "{$series_title}有新章节"
     },
+    "reader_mfa_changed_notice": {
+      "action": "打开安全设置",
+      "changed_at": "变更时间：{$changed_at}",
+      "email": "邮箱地址：{$email}",
+      "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
+      "recovery_codes_regenerated": {
+        "body": "您账户的两步验证恢复码已重新生成。之前的恢复码已无法使用。",
+        "heading": "恢复码已重新生成",
+        "preview": "您账户的恢复码已重新生成。",
+        "subject": "{$tenant_name}恢复码已重新生成"
+      },
+      "removed_by_staff": {
+        "body": "{$tenant_name}的工作人员已移除您账户的两步验证。登录时不再要求输入验证码。",
+        "heading": "两步验证已移除",
+        "preview": "您账户的两步验证已移除。",
+        "subject": "{$tenant_name}两步验证已移除"
+      },
+      "totp_disabled": {
+        "body": "您账户的身份验证器应用已移除。登录时不再要求输入该应用中的验证码。",
+        "heading": "两步验证已关闭",
+        "preview": "您账户的两步验证已关闭。",
+        "subject": "{$tenant_name}两步验证已关闭"
+      },
+      "totp_enabled": {
+        "body": "您的账户已设置身份验证器应用。除使用通行密钥外，登录时需要输入该应用中的验证码。",
+        "heading": "两步验证已开启",
+        "preview": "您账户的两步验证已开启。",
+        "subject": "{$tenant_name}两步验证已开启"
+      },
+      "warning": "如果这不是您本人的操作或请求，请立即重设密码，并在“安全”中检查两步验证。如果无法登录，请联系{$tenant_name}。"
+    },
     "reader_password_changed_notice": {
       "action": "重设密码",
       "body": "您账户的密码已变更。",
