@@ -57,6 +57,7 @@ export const RPC_ERROR_REASON = {
   identityNotLinked: "IDENTITY_NOT_LINKED",
   imageAnimated: "IMAGE_ANIMATED",
   imageProcessorNotConfigured: "IMAGE_PROCESSOR_NOT_CONFIGURED",
+  imageRefused: "IMAGE_REFUSED",
   invitationCanceled: "INVITATION_CANCELED",
   labelHasSeries: "LABEL_HAS_SERIES",
   labelInPromotionCode: "LABEL_IN_PROMOTION_CODE",

@@ -541,7 +541,7 @@ An episode page takes one request to the service. Every other image, meaning an 
 
 | Failure | Answer |
 | --- | --- |
-| The image is malformed, in a format or with a feature the service does not take, or past a limit | `invalid_argument`, naming the page or the field |
+| The image is malformed, in a format or with a feature the service does not take, or past a limit | `invalid_argument`: on the field of an image that has one, and with the `IMAGE_REFUSED` reason and the name of its file in `filename` for one of the pages of an upload |
 | The image has more than one frame | `invalid_argument` with the `IMAGE_ANIMATED` reason: on the field of an image that has one, and with the name of its file in `filename` for one of the pages of an upload. `publira server` finds an animated GIF, PNG, or WebP itself, so it refuses one without the service too, and with a service of the release before, which takes the first image of an animated GIF or PNG |
 | The service cannot be reached, is overloaded, or is stopping | The request is sent again, for about 15 seconds for an episode page and about 4 for any other image, and then `internal` |
 | The service fails, is too slow, or is lost while it holds the image | `internal` |

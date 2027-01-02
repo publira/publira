@@ -2671,7 +2671,8 @@
           "archive_path_invalid": "아카이브에 잘못된 경로가 들어 있습니다. 상위 경로 이동이나 절대 경로는 사용할 수 없습니다.",
           "spread_start_past_last_page": "에피소드의 마지막 페이지보다 뒤에서 펼침면을 시작할 수 없습니다. 이 에피소드의 페이지를 지정하세요.",
           "page_animated": "{$filename} 파일에는 애니메이션 이미지처럼 프레임이 둘 이상 있어 페이지로 사용할 수 없습니다. 정지 이미지로 바꾼 후 다시 시도해 주세요.",
-          "page_format_refused": "플랫폼에 이미지 처리 서비스가 설정되어 있지 않아 HEIC, AVIF, JPEG XL 이미지는 사용할 수 없습니다. JPEG, PNG, GIF, WebP 이미지를 선택해 주세요."
+          "page_format_refused": "플랫폼에 이미지 처리 서비스가 설정되어 있지 않아 HEIC, AVIF, JPEG XL 이미지는 사용할 수 없습니다. JPEG, PNG, GIF, WebP 이미지를 선택해 주세요.",
+          "page_refused": "{$filename} 파일은 페이지로 사용할 수 없습니다. 파일이 손상되었거나, 너무 크거나, 사용할 수 없는 형식일 수 있습니다. 다른 이미지로 바꾼 후 다시 시도해 주세요."
         },
         "image_delete": {
           "action": "삭제",

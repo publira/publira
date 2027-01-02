@@ -1703,8 +1703,12 @@ service AdminSeriesService {
   // EPISODE_HAS_TEXT reason.
   // An image with more than one frame, whatever its frames show, is
   // invalid_argument with the IMAGE_ANIMATED reason, and its filename metadata
-  // is the image's filename or its path in the archive. The images before it
+  // is the image's filename or its path in the archive. An image that is
+  // damaged, in a format that is not taken, or past a limit is refused the same
+  // way with the IMAGE_REFUSED reason. The images stored before a refused one
   // stay stored.
+  // A ZIP's entries that are no image are passed over, the metadata macOS adds
+  // under __MACOSX or in a name that starts with ._ among them.
   // A request past what such an upload takes in the JSON encoding is
   // resource_exhausted, refused while it is read.
   //

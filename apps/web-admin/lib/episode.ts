@@ -689,6 +689,10 @@ const uploadPreconditionMessage = async (
     : undefined;
 };
 
+/** The name of the file an upload was refused for, or its path in the archive. */
+const refusedPageFilename = (cause: unknown, reason: RpcErrorReason) =>
+  rpcErrorReasonMetadata(cause, reason, RPC_ERROR_METADATA.filename);
+
 const mapEpisodeUploadErrorMessage = async (
   cause: unknown,
   pageCount: number,
@@ -708,16 +712,19 @@ const mapEpisodeUploadErrorMessage = async (
   if (formatRefused) {
     invalidArgument = t("admin.series.episodes.errors.page_format_refused");
   } else if (rpcErrorHasReason(cause, RPC_ERROR_REASON.imageAnimated)) {
-    // The file's name, or its path in the archive.
-    const filename = rpcErrorReasonMetadata(
-      cause,
-      RPC_ERROR_REASON.imageAnimated,
-      RPC_ERROR_METADATA.filename
-    );
+    const filename = refusedPageFilename(cause, RPC_ERROR_REASON.imageAnimated);
 
     invalidArgument = filename
       ? t("admin.series.episodes.errors.page_animated", { filename })
       : t("admin.errors.image_animated");
+  } else {
+    const filename = refusedPageFilename(cause, RPC_ERROR_REASON.imageRefused);
+
+    if (filename) {
+      invalidArgument = t("admin.series.episodes.errors.page_refused", {
+        filename,
+      });
+    }
   }
 
   return rpcErrorMessage(cause, t("admin.series.episodes.upload_failed"), {

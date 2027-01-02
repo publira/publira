@@ -103,6 +103,42 @@ func TestExtractImageInputsRefusesAnEntryStatingMoreThanMaxUploadBytes(t *testin
 	}
 }
 
+// The metadata entries are as macOS names them, with the extension of the file
+// each describes, and hold no image.
+func TestExtractImageInputsPassesOverMacOSMetadata(t *testing.T) {
+	appleDouble := []byte{0x00, 0x05, 0x16, 0x07}
+	metadata := []archiveEntry{{name: ".DS_Store", data: appleDouble}}
+	archive := slices.Clone(metadata)
+	var want []string
+	for _, page := range []string{"01.png", "02.png", "03.png", "04.png", "05.png", "06.png"} {
+		metadata = append(metadata, archiveEntry{name: "__MACOSX/chapter/._" + page, data: appleDouble})
+		archive = append(archive,
+			archiveEntry{name: "chapter/" + page, data: oneByOnePNG},
+			archiveEntry{name: "__MACOSX/chapter/._" + page, data: appleDouble},
+			archiveEntry{name: "chapter/._" + page, data: appleDouble},
+		)
+		want = append(want, "chapter/"+page)
+	}
+	metadata = append(metadata, archiveEntry{name: "__MACOSX/01.png", data: appleDouble})
+
+	inputs, err := ExtractImageInputs(makeZipArchive(t, archive...), 10, testMaxBytes, false)
+	if err != nil {
+		t.Fatalf("ExtractImageInputs: %v", err)
+	}
+	var got []string
+	for _, input := range inputs {
+		got = append(got, input.Filename)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("pages = %v, want %v", got, want)
+	}
+
+	_, err = ExtractImageInputs(makeZipArchive(t, metadata...), 10, testMaxBytes, false)
+	if err == nil || !strings.Contains(err.Error(), "contains no image files") {
+		t.Errorf("a ZIP of metadata alone: error = %v, want it refused as one with no images", err)
+	}
+}
+
 func TestExtractImageInputsRefusesAnEmptyEntry(t *testing.T) {
 	archive := makeZipArchive(t, archiveEntry{name: "001.png", data: nil})
 

@@ -2671,7 +2671,8 @@
           "archive_path_invalid": "壓縮檔中包含無效路徑。不能使用向上追溯的路徑或絕對路徑。",
           "spread_start_past_last_page": "跨頁不能從章節最後一頁之後開始。請指定該章節中的一頁。",
           "page_animated": "{$filename}像動畫圖片一樣包含多個影格，無法用作頁面。請換成靜態圖片後再試一次。",
-          "page_format_refused": "平台尚未設定圖片處理服務，因此無法使用HEIC、AVIF和JPEG XL圖片。請選擇JPEG、PNG、GIF或WebP圖片。"
+          "page_format_refused": "平台尚未設定圖片處理服務，因此無法使用HEIC、AVIF和JPEG XL圖片。請選擇JPEG、PNG、GIF或WebP圖片。",
+          "page_refused": "{$filename}無法用作頁面。檔案可能已損毀、過大，或格式不受支援。請更換圖片後再試一次。"
         },
         "image_delete": {
           "action": "刪除",

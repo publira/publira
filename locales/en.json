@@ -2671,7 +2671,8 @@
           "archive_path_invalid": "The archive contains an invalid path. Traversal and absolute paths cannot be used.",
           "spread_start_past_last_page": "Spreads cannot start past the episode's last page. Choose one of its pages.",
           "page_animated": "{$filename} has more than one frame, as an animated image does, so it cannot be used as a page. Replace it with a still image and try again.",
-          "page_format_refused": "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose JPEG, PNG, GIF, or WebP images."
+          "page_format_refused": "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose JPEG, PNG, GIF, or WebP images.",
+          "page_refused": "{$filename} cannot be used as a page. It may be damaged, too large, or in a format that is not accepted here. Replace it and try again."
         },
         "image_delete": {
           "action": "Delete",

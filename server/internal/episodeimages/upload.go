@@ -255,7 +255,19 @@ func archiveRejectionError(err error) error {
 	if rejection, ok := archiveimages.RejectionOf(err); ok && rejection == archiveimages.RejectionInvalidPath {
 		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, err, rpcerrors.ReasonArchiveInvalidPath)
 	}
+	if entryErr, ok := errors.AsType[*archiveimages.EntryError](err); ok {
+		return pageRefusedError(err, rpcerrors.ReasonImageRefused, entryErr.Path)
+	}
 	return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+}
+
+// pageRefusedError refuses an upload for the page in the file filename. The
+// pages of an archive are no fields of the request, so the page is told by its
+// file, or its path in the archive. A ZIP may name one in another encoding.
+func pageRefusedError(err error, reason, filename string) error {
+	return rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeInvalidArgument, err, reason, map[string]string{
+		rpcerrors.MetadataFilename: strings.ToValidUTF8(filename, "\uFFFD"),
+	})
 }
 
 func shouldExtractFromEPUB(archiveFilename string, archiveContentType string) bool {
@@ -306,17 +318,12 @@ func (s Service) storeImages(
 	displayOrder := maxDisplayOrder
 
 	for index, imageInput := range imageInputs {
-		if len(imageInput.Data) == 0 {
-			return nil, wrote, connect.Errorf(connect.CodeInvalidArgument, "images[%d].data is required", index)
-		}
-
 		variants, buildErr := s.buildVariants(ctx, fmt.Sprintf("images[%d]", index), imageInput.ContentType, imageInput.Data)
 		if errors.Is(buildErr, imageproc.ErrAnimated) {
-			// The pages of an archive are no fields of the request, so the page is
-			// told by its file. A ZIP may name one in another encoding.
-			return nil, wrote, rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeInvalidArgument, buildErr, rpcerrors.ReasonImageAnimated, map[string]string{
-				rpcerrors.MetadataFilename: strings.ToValidUTF8(imageInput.Filename, "\uFFFD"),
-			})
+			return nil, wrote, pageRefusedError(buildErr, rpcerrors.ReasonImageAnimated, imageInput.Filename)
+		}
+		if connect.CodeOf(buildErr) == connect.CodeInvalidArgument {
+			return nil, wrote, pageRefusedError(buildErr, rpcerrors.ReasonImageRefused, imageInput.Filename)
 		}
 		if buildErr != nil {
 			return nil, wrote, buildErr

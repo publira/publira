@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-29
+updated: 2027-01-02
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -74,7 +74,7 @@ An app that sells through the stores buys an episode as the store product of its
 **Add comic pages**, on the episode's edit screen, adds pages in one of three ways under **Upload method**:
 
 - **Select multiple page images** takes several JPEG, PNG, GIF, or WebP files at once, chosen or dropped onto **Page images**. They are added in the order the browser hands them over, usually by file name, so check the order afterwards. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well.
-- **Use a ZIP** takes a ZIP file and adds the `.png`, `.jpg`, `.jpeg`, and `.gif` images inside it, in the order of their paths, so `page2.png` comes before `page10.png`. Other files in it are ignored, WebP images among them, and it may hold up to 1000 images. On an install that runs the image processing service, the `.heic`, `.heif`, `.avif`, and `.jxl` images inside it are added as well.
+- **Use a ZIP** takes a ZIP file and adds the `.png`, `.jpg`, `.jpeg`, and `.gif` images inside it, in the order of their paths, so `page2.png` comes before `page10.png`. Other files in it are ignored, WebP images among them, and so are the files macOS adds to a ZIP it makes: those in a `__MACOSX` folder and those with a name starting with `._`. It may hold up to 1000 images. On an install that runs the image processing service, the `.heic`, `.heif`, `.avif`, and `.jxl` images inside it are added as well.
 - **Use an ePub** takes an ePub file and adds the JPEG, PNG, GIF, or WebP images its pages show, in reading order, up to 1000 of them.
 
 Choose **Add page images**, **Add a ZIP**, or **Add an ePub** to upload. Each image may be up to 20 MB, and one upload up to 128 MB, whichever of the three it is, so a whole episode can be added as one ZIP or ePub. The images a ZIP or ePub unpacks to may add up to 256 MB. One larger than that is added over several uploads; each adds its pages after the last one. An episode may have up to 1000 pages, and an upload that would take it past that adds none of its images. The card states these formats and limits under the file picker.
