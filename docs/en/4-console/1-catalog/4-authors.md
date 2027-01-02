@@ -2,7 +2,7 @@
 title: Authors and Author roles
 description: Register the people credited on a work, choose what they are credited as, see the series and episodes that credit an Author, link an Author to their own reader account, and delete an Author that nothing refers to.
 published: 2026-10-07
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 An Author is a person credited on a work: the writer, the artist, the original author of an adaptation. A series and each of its episodes credit their Authors, each in an Author role, and those credits are what readers see beside a title and what royalties are paid on.
@@ -29,7 +29,7 @@ A person who publishes under two pen names is two Authors.
 - The site's Authors list, and **Featured authors** on the top page, show those Authors in name order.
 - An Author without a published series has no page.
 
-The credits on a series or episode page are plain text and do not link to the Author's page.
+Each name in the credits on a series page opens that Author's page. So does each name on an episode page, except that of an Author without a published series, who has no page to open.
 
 ### An Author's credits
 
