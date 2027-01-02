@@ -2,6 +2,8 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +12,7 @@ import {
   saveConsoleGoogleClientAction,
   saveConsoleMicrosoftClientAction,
   setConsolePasswordSignInAction,
+  setConsoleProviderMfaAction,
 } from "./console-client-actions";
 
 const { mockUpdateSettings, mockUpdateTag } = vi.hoisted(() => ({
@@ -80,6 +83,18 @@ const formWith = (fields: Record<string, string>): FormData => {
 
   return formData;
 };
+
+/** What the API answers a save that would leave no client to rely on. */
+const providerMfaClientRequiredError = () =>
+  new ConnectError("client required", Code.FailedPrecondition, undefined, [
+    {
+      desc: ErrorInfoSchema,
+      value: {
+        domain: "publira",
+        reason: RPC_ERROR_REASON.providerMfaClientRequired,
+      },
+    },
+  ]);
 
 beforeEach(() => {
   mockUpdateSettings.mockResolvedValue({});
@@ -253,6 +268,69 @@ describe("the sign-in client Actions", () => {
       setConsolePasswordSignInAction(
         null,
         formWith({ password_sign_in: "maybe", revision: "4" })
+      )
+    ).resolves.toMatchObject({ ok: false });
+    expect(mockUpdateSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe("setConsoleProviderMfaAction", () => {
+  it.each([
+    ["on", true],
+    ["off", false],
+  ])(
+    "turns leaving the second factor to the providers %s alone",
+    async (providerMfa, accepted) => {
+      await expect(
+        setConsoleProviderMfaAction(
+          null,
+          formWith({ provider_mfa: providerMfa, revision: "4" })
+        )
+      ).resolves.toEqual({ message: "", ok: true });
+      expect(mockUpdateSettings).toHaveBeenCalledWith(
+        {
+          expectedRevision: 4n,
+          providerMfaAccepted: accepted,
+          tenant: { tenantId: TENANT_ID },
+        },
+        STEP_UP_OPTIONS
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:console-sign-in-settings`
+      );
+    }
+  );
+
+  it("says a client of the console's own is needed when the API refuses without one", async () => {
+    mockUpdateSettings.mockRejectedValueOnce(providerMfaClientRequiredError());
+
+    const result = await setConsoleProviderMfaAction(
+      null,
+      formWith({ provider_mfa: "on", revision: "0" })
+    );
+
+    expect(result).toMatchObject({ ok: false });
+    expect(result?.message).toContain("that only this console uses");
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("says to turn it off before the last client of the console's own is removed", async () => {
+    mockUpdateSettings.mockRejectedValueOnce(providerMfaClientRequiredError());
+
+    const result = await removeConsoleClientAction(
+      null,
+      formWith({ provider: "google", revision: "2" })
+    );
+
+    expect(result).toMatchObject({ ok: false });
+    expect(result?.message).toContain("Turn that off first.");
+  });
+
+  it("refuses anything but on and off without calling the API", async () => {
+    await expect(
+      setConsoleProviderMfaAction(
+        null,
+        formWith({ provider_mfa: "", revision: "0" })
       )
     ).resolves.toMatchObject({ ok: false });
     expect(mockUpdateSettings).not.toHaveBeenCalled();

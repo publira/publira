@@ -20,10 +20,7 @@ import {
   saveTenantConsoleSignInSettings,
   tenantConsoleSignInSettingsCacheTag,
 } from "#lib/tenant-console-sign-in-settings";
-import type {
-  ConsoleSignInClientUpdate,
-  PasswordSignInUpdate,
-} from "#lib/tenant-console-sign-in-settings";
+import type { ConsoleSignInSettingsUpdate } from "#lib/tenant-console-sign-in-settings";
 
 import {
   googleClientFormFields,
@@ -32,6 +29,8 @@ import {
   microsoftClientFormSchema,
   passwordSignInFormFields,
   passwordSignInFormSchema,
+  providerMfaFormFields,
+  providerMfaFormSchema,
   removeClientFormFields,
   removeClientFormSchema,
 } from "./console-client-form-schemas";
@@ -39,7 +38,7 @@ import {
 /** Send `update` and clear what it changed, or answer why it was refused. */
 const saveSettings = async (
   tenantId: string,
-  update: ConsoleSignInClientUpdate | PasswordSignInUpdate,
+  update: ConsoleSignInSettingsUpdate,
   revision: bigint,
   locale: Locale
 ): Promise<ActionForm.State> => {
@@ -57,7 +56,7 @@ const saveSettings = async (
   updateTag(consoleSignInProvidersCacheTag(tenantId));
 
   // The section the page renders again says whether it is on.
-  if ("passwordSignInDisabled" in update) {
+  if (!("provider" in update)) {
     return { message: "", ok: true };
   }
 
@@ -179,6 +178,32 @@ export const setConsolePasswordSignInAction = async (
   return saveSettings(
     tenantId,
     { passwordSignInDisabled: passwordSignIn === "off" },
+    revision,
+    locale
+  );
+};
+
+export const setConsoleProviderMfaAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
+  await assertSameOrigin();
+  const { locale, tenantId } = await getActionContext(formData);
+  const schema = await providerMfaFormSchema(locale);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, providerMfaFormFields)
+  );
+
+  if (!parsed.success) {
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+  }
+
+  const { providerMfa, revision } = parsed.data;
+
+  return saveSettings(
+    tenantId,
+    { providerMfaAccepted: providerMfa === "on" },
     revision,
     locale
   );

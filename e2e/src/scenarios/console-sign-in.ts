@@ -15,7 +15,10 @@ export const CONSOLE_SIGN_IN_TENANT = {
   publicId: "CsgnTNNTAAA1",
 } as const;
 
-/** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
+/**
+ * Tenant admin of that tenant, whose Google account was linked for the console.
+ * Password hash is the same as `adminpass`.
+ */
 export const CONSOLE_SIGN_IN_ADMIN = {
   email: "console-sign-in-admin@example.com",
   password: "adminpass",
@@ -26,6 +29,9 @@ export const CONSOLE_SIGN_IN_EDITOR = {
   email: "console-sign-in-editor@example.com",
   password: "adminpass",
 } as const;
+
+/** The name the stubs answer the admin's Google account under. */
+export const CONSOLE_SIGN_IN_ADMIN_ACCOUNT = "console-sign-in-admin";
 
 /** The name the stubs answer the editor's provider accounts under. */
 export const CONSOLE_SIGN_IN_EDITOR_ACCOUNT = "console-sign-in-editor";

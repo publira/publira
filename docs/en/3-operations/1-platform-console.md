@@ -98,11 +98,11 @@ Operators can sign in with the Google or Microsoft account they already use at w
 
 ![The sign-in screen once both clients are registered: Continue with Google and Continue with Microsoft below Email address, Password, and Sign in.](./platform-console-sign-in-providers.png)
 
-Neither button creates an operator. An account signs in only once an operator has linked it to theirs, from the link they were mailed when they were added or from [Account settings](#linked-accounts). Signing in this way does not ask for the Platform Console's own multi-factor authentication, even where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators): require a second factor of those accounts at Google or Microsoft.
+Neither button creates an operator. An account signs in only once an operator has linked it to theirs, from the link they were mailed when they were added or from [Account settings](#linked-accounts). Signing in this way asks for the operator's second factor as a password does, and for one to be set up where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators), unless the platform [leaves multi-factor authentication to Google and Microsoft](#leaving-multi-factor-authentication-to-google-and-microsoft).
 
 ### Registering the clients
 
-![Sign-in: the Google section with its Callback URL and Client ID, the Microsoft section with its Callback URL, Application (client) ID, and Directory (tenant) ID, and Password sign-in, which cannot be turned off until a client is registered.](./platform-console-sign-in-clients.png)
+![Sign-in: the Google section with its Callback URL and Client ID, the Microsoft section with its Callback URL, Application (client) ID, and Directory (tenant) ID, then Leave multi-factor authentication to Google and Microsoft, which cannot be turned on until a client is registered, and Password sign-in, which cannot be turned off until then.](./platform-console-sign-in-clients.png)
 
 Each section shows a **Callback URL**, the address the provider sends an operator back to. It is built from the address you opened the Platform Console on, so open it on the one operators use. Both providers accept only an `https` address there, `localhost` aside.
 
@@ -125,6 +125,16 @@ Only accounts of that directory can sign in. Neither client needs a client secre
 Enter the new values and choose **Save** to replace a client. Linked Google accounts stay linked. A Microsoft account of another directory stops signing in when **Directory (tenant) ID** changes, so its operator links an account of the new one.
 
 **Remove** takes the provider off the sign-in screen, and nobody can sign in with it from then on. An operator who has no password sets one first, by choosing **Forgot your password?** on the sign-in screen. While [password sign-in is off](#turning-password-sign-in-off), they link an account of the other provider instead.
+
+### Leaving multi-factor authentication to Google and Microsoft
+
+**Leave multi-factor authentication to Google and Microsoft**, on **Sign-in** as well, decides whether an operator who signs in with one of them is still asked for the Platform Console's own second factor. It is off until a Super admin turns it on. While it is on, a sign-in with Google or Microsoft goes straight to the Platform Console, for an operator who has set up an authenticator app and where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators) alike. A sign-in with a password asks for the second factor as before.
+
+![Leave multi-factor authentication to Google and Microsoft on Sign-in while it is off: the status, what it relies on, and Turn on.](./platform-console-provider-mfa.png)
+
+Google and Microsoft do not tell the Platform Console whether they asked for a second factor, so the setting relies on your organization's own rule. Before you choose **Turn on**, require a second factor at Google or Microsoft of every account the registered clients let in. A Google client whose audience is **External** lets in accounts your organization does not manage, and cannot require anything of.
+
+**Turn on** cannot be chosen until a client is registered, and the last client cannot be removed while the setting is on. A change applies from each operator's next sign-in, and signs nobody out.
 
 ### Turning password sign-in off
 
@@ -184,7 +194,7 @@ An account that is already linked to another operator cannot be linked to yours.
 
 ### Multi-factor authentication
 
-**Multi-factor authentication**, on the same page, asks for a code from an authenticator app each time you sign in, after your password. A sign-in with Google or Microsoft does not ask for it. **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on multi-factor authentication**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
+**Multi-factor authentication**, on the same page, asks for a code from an authenticator app each time you sign in, after your password or after Google or Microsoft. A sign-in with Google or Microsoft does not ask for it while the platform [leaves it to them](#leaving-multi-factor-authentication-to-google-and-microsoft). **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on multi-factor authentication**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
 
 ![Multi-factor authentication on Account settings while it is off: the status and Set up.](./platform-console-account-multi-factor-authentication.png)
 

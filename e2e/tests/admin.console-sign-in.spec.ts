@@ -26,12 +26,14 @@ import {
   consoleMicrosoftAccount,
 } from "../src/scenarios/console-sign-in";
 import { fillLoginForm } from "../src/session";
+import { totpCode } from "../src/totp";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL } from "../src/urls";
 
 /**
  * Signing in to a tenant's console with Google and Microsoft, from the clients
  * a tenant admin registers for it to a member who has no password at all, and
+ * asking them for the second factor they hold or leaving it to the provider, and
  * turning the password sign-in off beside them.
  *
  * The providers are played by routes that answer their authorization endpoints
@@ -82,16 +84,16 @@ const consoleClient = (page: Page, provider: Provider) =>
     .last();
 
 /** The page's own content is a section too, so the innermost one is taken. */
-const passwordSection = (page: Page) =>
+const settingsSection = (
+  page: Page,
+  name:
+    | "Leave multi-factor authentication to Google and Microsoft"
+    | "Password sign-in to this console"
+) =>
   page
     .getByRole("main")
     .locator("section")
-    .filter({
-      has: page.getByRole("heading", {
-        exact: true,
-        name: "Password sign-in to this console",
-      }),
-    })
+    .filter({ has: page.getByRole("heading", { exact: true, name }) })
     .last();
 
 const invitationRow = (page: Page, email: string) =>
@@ -325,6 +327,84 @@ test.describe("web-admin sign-in with Google and Microsoft", () => {
     await signInAgainWith(page, "Microsoft");
   });
 
+  test("a provider sign-in asks for the second factor the account holds, until a Tenant admin leaves it to the provider", async ({
+    browser,
+    page,
+  }) => {
+    const context = await browser.newContext({
+      baseURL: WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL,
+    });
+
+    await stubProvider(context, "Google", CONSOLE_SIGN_IN_EDITOR_ACCOUNT);
+    const member = await context.newPage();
+
+    await member.goto(`/login?next=${encodeURIComponent(ACCOUNT_PATH)}`);
+    await continueWith(member, "Google").click();
+    await member.waitForURL((url) => url.pathname === ACCOUNT_PATH);
+    await member.getByRole("button", { exact: true, name: "Set up" }).click();
+    const secretText = await member.getByText(/^[A-Z2-7]{16,}$/u).textContent();
+    const secret = secretText?.trim() ?? "";
+    await fillField(member.getByLabel("Verification code"), totpCode(secret));
+    await member
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
+      .click();
+    await expect(
+      member.getByText("Multi-factor authentication is now on.")
+    ).toBeVisible();
+
+    await signOutAdmin(member);
+    await member.goto(`/login?next=${encodeURIComponent(MEMBERS_PATH)}`);
+    await continueWith(member, "Google").click();
+    await expect(member).toHaveURL(/\/mfa$/u);
+    // The enrollment spent the current step, and a step is accepted once.
+    await fillField(
+      member.getByLabel("Verification code"),
+      totpCode(secret, 1)
+    );
+    await member.getByRole("button", { name: "Verify" }).click();
+    await member.waitForURL((url) => url.pathname === MEMBERS_PATH);
+
+    await signInAsAdmin(
+      page,
+      CONSOLE_SIGN_IN_ADMIN,
+      SETTINGS_PATH,
+      WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL
+    );
+
+    const section = settingsSection(
+      page,
+      "Leave multi-factor authentication to Google and Microsoft"
+    );
+
+    await expect(section.getByText("Off", { exact: true })).toBeVisible();
+    await section.getByRole("button", { name: "Turn on" }).click();
+    await page
+      .getByRole("alertdialog", {
+        name: "Leave multi-factor authentication to Google and Microsoft?",
+      })
+      .getByRole("button", { name: "Turn on" })
+      .click();
+    await expect(section.getByText("On", { exact: true })).toBeVisible();
+
+    await signInAgainWith(member, "Google");
+    await context.close();
+
+    // The last client of the console's own is what the setting relies on.
+    await removeClient(page, "Microsoft");
+    await expect(
+      consoleClient(page, "Microsoft").getByText("Not offered")
+    ).toBeVisible();
+    await removeClient(page, "Google");
+    await expect(
+      consoleClient(page, "Google").getByText(
+        /^Multi-factor authentication is left to Google and Microsoft/u
+      )
+    ).toBeVisible();
+
+    await section.getByRole("button", { name: "Turn off" }).click();
+    await expect(section.getByText("Off", { exact: true })).toBeVisible();
+  });
+
   test("removing the console's clients leaves the one readers use", async ({
     browser,
     page,
@@ -340,10 +420,14 @@ test.describe("web-admin sign-in with Google and Microsoft", () => {
     await expect(
       consoleClient(page, "Google").getByText("Readers' client")
     ).toBeVisible();
-    await removeClient(page, "Microsoft");
+
+    // Nothing vouches for a second factor on the readers' client.
     await expect(
-      consoleClient(page, "Microsoft").getByText("Not offered")
-    ).toBeVisible();
+      settingsSection(
+        page,
+        "Leave multi-factor authentication to Google and Microsoft"
+      ).getByRole("button", { name: "Turn on" })
+    ).toBeDisabled();
 
     const visitor = await browser.newPage({
       baseURL: WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL,
@@ -384,7 +468,7 @@ test.describe("web-admin sign-in with Google and Microsoft", () => {
       SETTINGS_PATH,
       WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL
     );
-    const section = passwordSection(page);
+    const section = settingsSection(page, "Password sign-in to this console");
     await section.getByRole("button", { name: "Turn off" }).click();
     await page
       .getByRole("alertdialog", { name: "Turn off password sign-in?" })

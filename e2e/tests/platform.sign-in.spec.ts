@@ -32,13 +32,15 @@ import {
   platformMicrosoftAccount,
 } from "../src/scenarios/platform-sign-in";
 import { fillLoginForm } from "../src/session";
+import { totpCode } from "../src/totp";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 /**
  * Signing in to the Platform Console with Google and Microsoft, from the
- * clients a Super admin registers to an operator who has no password at all, and
- * with the password sign-in turned off.
+ * clients a Super admin registers to an operator who has no password at all,
+ * with the second factor an operator holds asked for or left to the provider,
+ * and with the password sign-in turned off.
  *
  * The providers are played by routes that answer their authorization endpoints
  * with an ID token the provider's stand-in in the stack signs; everything after
@@ -69,7 +71,13 @@ const stubProvider = async (
 };
 
 /** The page's own content is a section too, so the innermost one is taken. */
-const settingsSection = (page: Page, name: Provider | "Password sign-in") =>
+const settingsSection = (
+  page: Page,
+  name:
+    | Provider
+    | "Leave multi-factor authentication to Google and Microsoft"
+    | "Password sign-in"
+) =>
   page
     .getByRole("main")
     .locator("section")
@@ -95,6 +103,20 @@ const signInAgainWith = async (
   await page.goto("/login?next=%2Faccount");
   await continueWith(page, provider).click();
   await page.waitForURL((url) => url.pathname === "/account");
+};
+
+/** Link the Google account `name` from the account settings `page` shows. */
+const linkGoogle = async (page: Page, name: string): Promise<void> => {
+  await page.getByRole("button", { name: "Link Google" }).click();
+  await expect(
+    page.getByText(`Confirm it's you to link ${name}@google.example.`)
+  ).toBeVisible();
+  await fillField(
+    page.locator('main form:has(input[name="target"]) input[name="password"]'),
+    PLATFORM_SIGN_IN_OPERATOR.password
+  );
+  await page.getByRole("button", { exact: true, name: "Link" }).click();
+  await expect(page.getByText("Your Google account was linked.")).toBeVisible();
 };
 
 const removeClient = async (page: Page, provider: Provider): Promise<void> => {
@@ -289,20 +311,7 @@ test.describe("web-platform sign-in with Google and Microsoft", () => {
     await stubProvider(context, "Microsoft", name);
 
     await signInWithPassword(page, "/account");
-    await page.getByRole("button", { name: "Link Google" }).click();
-    await expect(
-      page.getByText(`Confirm it's you to link ${name}@google.example.`)
-    ).toBeVisible();
-    await fillField(
-      page.locator(
-        'main form:has(input[name="target"]) input[name="password"]'
-      ),
-      PLATFORM_SIGN_IN_OPERATOR.password
-    );
-    await page.getByRole("button", { exact: true, name: "Link" }).click();
-    await expect(
-      page.getByText("Your Google account was linked.")
-    ).toBeVisible();
+    await linkGoogle(page, name);
 
     // The account linked first proves who links the second.
     await page.getByRole("button", { name: "Link Microsoft" }).click();
@@ -342,6 +351,72 @@ test.describe("web-platform sign-in with Google and Microsoft", () => {
     await expect(
       page.getByText("This Google account can't sign in to this console.")
     ).toBeVisible();
+  });
+
+  test("a provider sign-in asks for the second factor the operator holds, until a Super admin leaves it to the provider", async ({
+    browser,
+    page,
+  }) => {
+    const name = `e2e-mfa-${uniqueSuffix()}`;
+
+    const context = await browser.newContext({
+      baseURL: WEB_PLATFORM_BASE_URL,
+    });
+
+    await stubProvider(context, "Google", name);
+    const operator = await context.newPage();
+
+    await signInWithPassword(operator, "/account");
+    await linkGoogle(operator, name);
+    await operator.getByRole("button", { exact: true, name: "Set up" }).click();
+
+    const secretText = await operator
+      .getByText(/^[A-Z2-7]{16,}$/u)
+      .textContent();
+
+    const secret = secretText?.trim() ?? "";
+    await fillField(operator.getByLabel("Verification code"), totpCode(secret));
+    await operator
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
+      .click();
+    await expect(
+      operator.getByText("Multi-factor authentication is now on.")
+    ).toBeVisible();
+
+    await signOutPlatform(operator);
+    await operator.goto("/login?next=%2Ftenants");
+    await continueWith(operator, "Google").click();
+    await expect(operator).toHaveURL(/\/mfa$/u);
+    // The enrollment spent the current step, and a step is accepted once.
+    await fillField(
+      operator.getByLabel("Verification code"),
+      totpCode(secret, 1)
+    );
+    await operator.getByRole("button", { name: "Verify" }).click();
+    await operator.waitForURL((url) => url.pathname === "/tenants");
+
+    await signInAsSeedPlatformSuperAdmin(page, SETTINGS_PATH);
+
+    const section = settingsSection(
+      page,
+      "Leave multi-factor authentication to Google and Microsoft"
+    );
+
+    await expect(section.getByText("Off", { exact: true })).toBeVisible();
+    await section.getByRole("button", { name: "Turn on" }).click();
+    await page
+      .getByRole("alertdialog", {
+        name: "Leave multi-factor authentication to Google and Microsoft?",
+      })
+      .getByRole("button", { name: "Turn on" })
+      .click();
+    await expect(section.getByText("On", { exact: true })).toBeVisible();
+
+    await signInAgainWith(operator, "Google");
+    await context.close();
+
+    await section.getByRole("button", { name: "Turn off" }).click();
+    await expect(section.getByText("Off", { exact: true })).toBeVisible();
   });
 
   test("a Super admin turns the password sign-in off and on, and the sign-in screen follows", async ({

@@ -1,4 +1,3 @@
-import { MfaChallengeKind, MfaMethod } from "@publira/api-client/admin/auth";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
@@ -30,7 +29,8 @@ import {
 import { ADMIN_SESSION_CACHE_TAG } from "./auth-shared";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
-import type { MfaChallengeKindName, MfaMethodName } from "./mfa-challenge";
+import { toIssuedMfaChallenge } from "./mfa-challenge";
+import type { IssuedMfaChallenge } from "./mfa-challenge";
 import { passwordRefusalMessage } from "./password-refusal";
 import { getAccessToken } from "./session";
 
@@ -55,15 +55,11 @@ export type AdminLoginResult =
       device: LoginDevice | null;
       expiresAt: Temporal.Instant;
     }
-  | {
+  | (IssuedMfaChallenge & {
       ok: true;
       kind: "challenge";
-      challengeKind: MfaChallengeKindName;
-      challengeToken: string;
       device: LoginDevice | null;
-      expiresAt: Temporal.Instant;
-      methods: MfaMethodName[];
-    }
+    })
   | {
       ok: false;
       message: string;
@@ -229,43 +225,6 @@ const genericEmailChangeRequestErrorMessage = async (
 };
 
 /**
- * The challenge kind as the console names it, or `null` for a kind this build
- * has no screen for — which is a login it cannot finish, not one to wave
- * through on the password alone.
- */
-const toChallengeKindName = (
-  kind: MfaChallengeKind
-): MfaChallengeKindName | null => {
-  if (kind === MfaChallengeKind.VERIFY) {
-    return "verify";
-  }
-
-  if (kind === MfaChallengeKind.ENROLL) {
-    return "enroll";
-  }
-
-  return null;
-};
-
-/**
- * The factors a challenge can be answered with, as the console names them. A
- * method this build has no screen for is left out rather than refused: the
- * recovery codes still answer the challenge on the code form.
- */
-const toMethodNames = (methods: readonly MfaMethod[]): MfaMethodName[] =>
-  methods.flatMap((method): MfaMethodName[] => {
-    if (method === MfaMethod.TOTP) {
-      return ["totp"];
-    }
-
-    if (method === MfaMethod.PASSKEY) {
-      return ["passkey"];
-    }
-
-    return [];
-  });
-
-/**
  * Sign in with a password. `deviceToken` is the login device token this
  * browser holds, empty when it holds none.
  */
@@ -294,27 +253,14 @@ export const loginAdmin = async (
       await withClientAddressHeaders()
     );
 
-    const challenge = response.mfaChallenge;
     const device = toLoginDevice(response.device);
 
-    if (challenge) {
-      const challengeKind = toChallengeKindName(challenge.kind);
-      const challengeToken = challenge.token.trim();
-      const challengeExpiresAt = parseInstant(challenge.expiresAt);
+    if (response.mfaChallenge) {
+      const challenge = toIssuedMfaChallenge(response.mfaChallenge);
 
-      if (!(challengeKind && challengeToken && challengeExpiresAt)) {
-        return processingFailed;
-      }
-
-      return {
-        challengeKind,
-        challengeToken,
-        device,
-        expiresAt: challengeExpiresAt,
-        kind: "challenge",
-        methods: toMethodNames(challenge.methods),
-        ok: true,
-      };
+      return challenge
+        ? { ...challenge, device, kind: "challenge", ok: true }
+        : processingFailed;
     }
 
     const accessToken = response.accessToken?.token?.trim() ?? "";

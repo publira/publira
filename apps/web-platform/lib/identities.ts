@@ -25,6 +25,8 @@ import {
   buildSessionHeaders,
 } from "./api-client";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
+import { toIssuedMfaChallenge } from "./mfa-challenge";
+import type { IssuedMfaChallenge } from "./mfa-challenge";
 import type { OperatorProof } from "./operator-proof";
 import { resolveAccessToken } from "./session";
 import { toPlatformSession } from "./session-cookie";
@@ -70,25 +72,39 @@ const providerSignInRefusal = (cause: unknown): ProviderSignInRefusal => {
 };
 
 export type LoginWithProviderResult =
-  | { ok: true; session: PlatformSession }
+  | { ok: true; kind: "session"; session: PlatformSession }
+  | { ok: true; kind: "challenge"; challenge: IssuedMfaChallenge }
   | { ok: false; refusal: ProviderSignInRefusal | "not_linked" };
 
-/** Sign in as the operator the provider account is linked to. */
+/**
+ * Sign in as the operator the provider account is linked to. One who owes a
+ * second factor earns a challenge, as a password does.
+ */
 export const loginWithProvider = async (
   identity: ProviderIdToken
 ): Promise<LoginWithProviderResult> => {
   try {
     const response = await apiClient.auth.loginWithIdToken(
-      { identity: toIdTokenMessage(identity) },
+      { acceptsMfaChallenge: true, identity: toIdTokenMessage(identity) },
       await buildClientAddressHeaders()
     );
+
+    if (response.mfaChallenge) {
+      const challenge = toIssuedMfaChallenge(response.mfaChallenge);
+
+      return challenge
+        ? { challenge, kind: "challenge", ok: true }
+        : { ok: false, refusal: "failed" };
+    }
 
     const session = toPlatformSession(
       response.accessToken?.token,
       response.accessToken?.expiresAt
     );
 
-    return session ? { ok: true, session } : { ok: false, refusal: "failed" };
+    return session
+      ? { kind: "session", ok: true, session }
+      : { ok: false, refusal: "failed" };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 

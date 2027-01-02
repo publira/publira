@@ -9,6 +9,7 @@ import {
   setUpSignInWithProvider,
   unlinkIdentity,
 } from "#lib/identities";
+import { MFA_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
 import {
   clearPendingLink,
   readPendingLink,
@@ -120,6 +121,19 @@ const finishLogin = async (
 
   if (!result.ok) {
     return loginNoticePath(result.refusal, identity.provider, nextPath);
+  }
+
+  if (result.kind === "challenge") {
+    const { challengeKind, expiresAt, ...challenge } = result.challenge;
+
+    await writeMfaChallenge({
+      ...challenge,
+      expiresAt: expiresAt.toString(),
+      kind: challengeKind,
+      nextPath,
+    });
+
+    return MFA_PATH;
   }
 
   await sealPlatformSessionCookie(result.session);

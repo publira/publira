@@ -83,6 +83,17 @@ export const removeClientFormSchema = async (locale: Locale) =>
     revision: await revisionFormSchema(locale),
   });
 
+export const providerMfaFormFields = {
+  providerMfa: { kind: "value", name: "provider_mfa" },
+  revision: "value",
+} as const;
+
+export const providerMfaFormSchema = async (locale: Locale) =>
+  z.object({
+    providerMfa: z.enum(["off", "on"]),
+    revision: await revisionFormSchema(locale),
+  });
+
 export const passwordSignInFormFields = {
   passwordSignIn: { kind: "value", name: "password_sign_in" },
   revision: "value",

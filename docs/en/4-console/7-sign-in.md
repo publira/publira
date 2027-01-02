@@ -9,7 +9,7 @@ Readers sign in to a tenant's site with an email address and a password. **Integ
 
 The Google and Microsoft setup also lets the tenant's staff sign in to the console, as [Signing in to the console](#signing-in-to-the-console) describes.
 
-Only a Tenant admin sees **Sign-in**. Every save is recorded in **Audit logs**, as **Sign-in providers updated** for what readers use, as **Console sign-in providers updated** for the clients only the console uses, and as **Password sign-in to the console turned off** or **Password sign-in to the console turned on** for whether the console takes a password.
+Only a Tenant admin sees **Sign-in**. Every save is recorded in **Audit logs**, as **Sign-in providers updated** for what readers use, as **Console sign-in providers updated** for the clients only the console uses, as **Multi-factor authentication for the console left to Google and Microsoft** or **Multi-factor authentication for the console no longer left to Google and Microsoft** for whether a sign-in through those clients is asked for a second factor, and as **Password sign-in to the console turned off** or **Password sign-in to the console turned on** for whether the console takes a password.
 
 ## Before you start
 
@@ -195,7 +195,7 @@ The tenant's staff can sign in to the console with Google and Microsoft, as well
 
 Neither button creates an account or gives anyone a role. A member signs in only with an account linked for the console, by [accepting their invitation](./3-setup/6-members.md#inviting-a-member) with it or from their [account settings](./3-setup/9-your-account.md#linked-accounts).
 
-Signing in this way does not ask for the console's own multi-factor authentication, even where the operator [requires it of Tenant admins](../3-operations/12-security/2-multi-factor-authentication.md#tenant-staff). Require a second factor of those accounts at Google or Microsoft.
+Signing in this way asks for the member's second factor as a password does, and for a Tenant admin to set one up where the operator [requires it](../3-operations/12-security/2-multi-factor-authentication.md#tenant-staff), unless you [leave multi-factor authentication to Google and Microsoft](#leaving-multi-factor-authentication-to-google-and-microsoft).
 
 ### Registering clients for the console alone
 
@@ -220,6 +220,16 @@ Only accounts of that directory can sign in. Neither client needs a client secre
 Enter the new values and choose **Save the client** to replace a client. Linked Google accounts stay linked. A Microsoft account of another directory stops signing in when **Directory (tenant) ID** changes, so its owner links an account of the new one.
 
 **Remove** takes the console back to the readers' client. If there is none, the button leaves the console's sign-in screen, and nobody can sign in to the console with that provider. A member who has no password then sets one, by choosing **Forgot your password?** on the sign-in screen. While [password sign-in is off](#turning-password-sign-in-off), they need an account of the other provider linked instead, and the console's last client cannot be removed.
+
+### Leaving multi-factor authentication to Google and Microsoft
+
+**Leave multi-factor authentication to Google and Microsoft**, below **Sign-in to this console**, decides whether a member who signs in through one of the console's own clients is still asked for the console's own second factor. It is off until a Tenant admin turns it on. While it is on, such a sign-in goes straight to the console, for a member who has set up an authenticator app or a passkey and where the operator [requires it of Tenant admins](../3-operations/12-security/2-multi-factor-authentication.md#tenant-staff) alike. A sign-in with a password, or through the readers' client, asks for the second factor as before.
+
+![Leave multi-factor authentication to Google and Microsoft while it is off: the status, what it relies on, and Turn on.](./sign-in-provider-mfa.png)
+
+Google and Microsoft do not tell the console whether they asked for a second factor, so the setting relies on your organization's own rule. Before you choose **Turn on**, require a second factor at Google or Microsoft of every account the console's own clients let in. A Google client whose audience is **External** lets in accounts your organization does not manage, and cannot require anything of.
+
+**Turn on** cannot be chosen until the console has [a client of its own](#registering-clients-for-the-console-alone), and the last such client cannot be removed while the setting is on. A change applies from each member's next sign-in, and signs nobody out.
 
 ### Turning password sign-in off
 

@@ -26,7 +26,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 
 ![安全策略页面的末尾：要求租户管理员使用多因素认证、一次性邮件域名列表URL和保存安全策略。](./multi-factor-authentication-mfa-required.png)
 
-`--mfa-required-for-tenant-admin=false`会取消这项要求。该要求在租户管理员登录时检查，因此从每个人的下一次登录起生效，而不影响已打开的会话；它的作用和覆盖范围请参阅[平台默认值与策略](../9-platform-policies.md#租户管理员的多因素认证)。这项要求针对的是用密码登录。通过[Google或Microsoft](../../4-console/7-sign-in.md#登录控制台)登录租户控制台时从不要求输入验证码，因此也请让租户在Google或Microsoft一方要求这些账户使用第二重验证。
+`--mfa-required-for-tenant-admin=false`会取消这项要求。该要求在租户管理员登录时检查，因此从每个人的下一次登录起生效，而不影响已打开的会话；它的作用和覆盖范围请参阅[平台默认值与策略](../9-platform-policies.md#租户管理员的多因素认证)。这项要求针对的是用密码，以及通过[Google或Microsoft](../../4-console/7-sign-in.md#登录控制台)登录租户控制台。租户可以让控制台专用客户端[由Google或Microsoft负责多因素认证](../../4-console/7-sign-in.md#由google或microsoft负责多因素认证)，此后无论您是否要求，通过这些客户端登录时都不会要求输入验证码：请让这样的租户在Google或Microsoft一方要求这些账户使用第二重验证。
 
 丢失了所有第二因素——身份验证器及其通行密钥——以及所有恢复码的工作人员，在其账户的多因素认证被移除之前将无法再次登录。租户的其他租户管理员可以在控制台中将其移除，详见[丢失多因素认证](../../4-console/2-readers/1-accounts.md#丢失多因素认证)；您也可以使用`publiractl tenant member reset-mfa`移除，详见[租户的工作人员](../3-tenant-staff.md#丢失多因素认证)，这是租户唯一的租户管理员恢复访问的途径。
 
@@ -56,7 +56,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 publiractl policy set --mfa-required-for-platform-operator
 ```
 
-`--mfa-required-for-platform-operator=false`会取消这项要求。它在运营人员登录时检查，因此从每个人的下一次登录起生效，而不影响已打开的会话，包括您自己的会话；尚未设置的运营人员会看到什么，请参阅[平台默认值与策略](../9-platform-policies.md#平台运营人员的多因素认证)。这项要求针对的是用密码登录。通过[Google或Microsoft](../1-platform-console.md#通过google或microsoft登录)登录时从不要求输入代码，因此也请在Google或Microsoft一方要求这些账户使用第二重验证。请在要求之前先设置好您自己的身份验证器，以免自己成为第一个发现登录时要求什么的人。
+`--mfa-required-for-platform-operator=false`会取消这项要求。它在运营人员登录时检查，因此从每个人的下一次登录起生效，而不影响已打开的会话，包括您自己的会话；尚未设置的运营人员会看到什么，请参阅[平台默认值与策略](../9-platform-policies.md#平台运营人员的多因素认证)。这项要求针对的是用密码，以及通过[Google或Microsoft](../1-platform-console.md#通过google或microsoft登录)登录。如果您已经在Google或Microsoft一方要求这些账户使用第二重验证，可以[由Google或Microsoft负责多因素认证](../1-platform-console.md#由google或microsoft负责多因素认证)，此后使用其中任何一种登录时都不会要求输入代码。请在要求之前先设置好您自己的身份验证器，以免自己成为第一个发现登录时要求什么的人。
 
 同时丢失了身份验证器和所有恢复码的运营人员将无法再次登录，其他运营人员也无法在平台控制台中从其账户中移除它。您可以使用`publiractl operator reset-mfa`移除，详见[丢失多因素认证](../1-platform-console.md#丢失多因素认证)。它不需要任何账户，因此即使丢失的运营人员是安装实例唯一的**超级管理员**，也能使用。
 

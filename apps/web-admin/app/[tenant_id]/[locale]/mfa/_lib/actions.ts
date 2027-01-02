@@ -62,7 +62,7 @@ const requireChallenge = async (
   return challenge;
 };
 
-/** End a challenge the API no longer honours, and ask for the password again. */
+/** End a challenge the API no longer honours, and go back to the sign-in screen. */
 const abandonChallenge = async (challenge: MfaChallenge): Promise<never> => {
   await clearMfaChallenge();
   redirect(buildLoginPath(challenge.nextPath, { revoked: true }));

@@ -69,7 +69,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ### Multi-factor authentication for tenant administrators
 
-**Require multi-factor authentication for tenant administrators** (`--mfa-required-for-tenant-admin`) stops a tenant administrator from signing in to the tenant console with a password alone. An administrator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up multi-factor authentication**, and signing in finishes only once they have registered one. The screen tells them the tenant requires it, although the requirement is the platform's and a tenant cannot turn it off.
+**Require multi-factor authentication for tenant administrators** (`--mfa-required-for-tenant-admin`) stops a tenant administrator from signing in to the tenant console with a password, or with Google or Microsoft, alone. An administrator who has not set up an authenticator app is not turned away: after the password or the provider, the console shows **Set up multi-factor authentication**, and signing in finishes only once they have registered one. The screen tells them the tenant requires it, although the requirement is the platform's and a tenant cannot turn it off. A tenant can [leave multi-factor authentication to Google and Microsoft](../4-console/7-sign-in.md#leaving-multi-factor-authentication-to-google-and-microsoft), and a sign-in through the console's own clients then asks for none.
 
 ![The Require multi-factor authentication for tenant administrators checkbox on Security.](./platform-policies-mfa-required.png)
 
@@ -79,7 +79,7 @@ The Platform Console's own operators are not covered by this setting; the next o
 
 ### Multi-factor authentication for platform operators
 
-**Require multi-factor authentication for every Platform Console operator** (`--mfa-required-for-platform-operator`) stops an operator from signing in to the Platform Console with a password alone. An operator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up multi-factor authentication**, and signing in finishes only once they have registered one and been shown their recovery codes.
+**Require multi-factor authentication for every Platform Console operator** (`--mfa-required-for-platform-operator`) stops an operator from signing in to the Platform Console with a password, or with Google or Microsoft, alone. An operator who has not set up an authenticator app is not turned away: after the password or the provider, the console shows **Set up multi-factor authentication**, and signing in finishes only once they have registered one and been shown their recovery codes. While the platform [leaves multi-factor authentication to Google and Microsoft](./1-platform-console.md#leaving-multi-factor-authentication-to-google-and-microsoft), a sign-in with either asks for none.
 
 ![The Require multi-factor authentication for every Platform Console operator checkbox on Security.](./platform-policies-operator-mfa-required.png)
 

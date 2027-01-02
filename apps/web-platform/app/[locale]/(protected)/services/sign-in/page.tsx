@@ -19,6 +19,7 @@ import { signInCallbackPath } from "#lib/sign-in-provider";
 import { getPlatformSignInSettings } from "#lib/sign-in-settings";
 
 import { PasswordSignInSection } from "./_components/password-sign-in-section";
+import { ProviderMfaSection } from "./_components/provider-mfa-section";
 import {
   GoogleClientForm,
   MicrosoftClientForm,
@@ -104,6 +105,7 @@ const SignInSettings = async () => {
           />
         ) : null}
       </SignInClientSection>
+      <ProviderMfaSection settings={settings} />
       <PasswordSignInSection settings={settings} />
     </SuperAdminFieldset>
   );

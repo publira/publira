@@ -4436,7 +4436,7 @@
       },
       "mfa": {
         "title": "多因素认证",
-        "description": "在密码之外，再要求输入身份验证器应用中的验证码或使用通行密钥确认。",
+        "description": "登录时，再要求输入身份验证器应用中的验证码或使用通行密钥确认。",
         "status_authenticator": "多因素认证已通过身份验证器应用开启。",
         "status_passkey": "多因素认证已通过通行密钥开启。",
         "status_both": "多因素认证已通过身份验证器应用和通行密钥开启。",
@@ -5164,6 +5164,20 @@
         "save_failed": "无法保存控制台的登录设置。请稍后重试。",
         "errors": {
           "save_conflict": "此页面打开期间，设置已在别处被更改，因此未保存。请重新加载页面后重试。"
+        },
+        "provider_mfa": {
+          "title": "由Google或Microsoft负责多因素认证",
+          "description": "设置成员通过控制台专用客户端登录时，是否不再要求此控制台的多因素认证。开启后，即使运营人员要求启用多因素认证，也不会要求。Google和Microsoft不会告知控制台是否进行过多因素认证，因此前提是您的组织对所有可以使用专用客户端的账户都强制要求多因素认证。使用密码或通过读者使用的客户端登录时，仍会照常要求。",
+          "on": "已开启",
+          "off": "已关闭",
+          "turn_off": "关闭",
+          "turn_on": "开启",
+          "turn_on_title": "要由Google或Microsoft负责多因素认证吗？",
+          "turn_on_description": "通过控制台专用客户端登录的人将不再需要在此输入验证码或使用通行密钥。开启前，请确认您的组织已在Google或Microsoft中，对所有可以使用这些客户端的账户强制要求多因素认证。",
+          "errors": {
+            "client_required": "如需开启，请先注册此控制台专用的Google或Microsoft客户端。读者使用的客户端无法负责多因素认证。",
+            "last_client": "多因素认证由Google或Microsoft负责，因此无法移除控制台的最后一个专用客户端。请先关闭该设置。"
+          }
         },
         "password": {
           "title": "此控制台的密码登录",
@@ -9930,7 +9944,7 @@
       },
       "mfa": {
         "title": "多因素认证",
-        "description": "在密码之外，再要求输入身份验证器应用中的验证码。",
+        "description": "登录时，再要求输入身份验证器应用中的验证码。",
         "status_enabled": "多因素认证已开启。",
         "status_disabled": "多因素认证已关闭。",
         "status_required": "该平台要求所有运营人员启用多因素认证。",
@@ -10576,6 +10590,20 @@
         },
         "directory_id": "目录（租户）ID",
         "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录。更改后，关联了其他目录账户的运营人员需要重新关联。"
+      },
+      "provider_mfa": {
+        "title": "由Google或Microsoft负责多因素认证",
+        "description": "设置运营人员使用Google或Microsoft登录时，是否不再要求此控制台的多因素认证。开启后，即使平台要求启用多因素认证，也不会要求。Google和Microsoft不会告知控制台是否进行过多因素认证，因此前提是您的组织对所有可以使用上方客户端的账户都强制要求多因素认证。使用密码登录时，仍会照常要求。",
+        "on": "已开启",
+        "off": "已关闭",
+        "turn_off": "关闭",
+        "turn_on": "开启",
+        "turn_on_title": "要由Google或Microsoft负责多因素认证吗？",
+        "turn_on_description": "使用Google或Microsoft登录的人将不再需要在此输入验证码。开启前，请确认您的组织已在Google或Microsoft中，对所有可以使用此处所注册客户端的账户强制要求多因素认证。",
+        "errors": {
+          "client_required": "如需开启，请先注册Google或Microsoft客户端。",
+          "last_client": "多因素认证由Google或Microsoft负责，因此无法移除最后一个客户端。请先关闭该设置。"
+        }
       },
       "password": {
         "title": "密码登录",

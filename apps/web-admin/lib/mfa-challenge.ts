@@ -1,16 +1,19 @@
 /**
- * The half-finished login a correct password earns when the account still owes
- * a second factor.
+ * The half-finished login a correct password, or a sign-in with Google or
+ * Microsoft, earns when the account still owes a second factor.
  *
- * The API answers `Login` with a short-lived challenge token instead of a
- * session, and only the MFA RPCs accept it. The console has to hand that token
- * back to itself across a redirect and a form submission, so it rides in a
- * cookie sealed with the same key as the session cookie: the browser holds it,
- * but cannot read the token or forge a challenge of its own. The URL is
- * deliberately not used — a token in the query string survives in history, in
- * `Referer`, and in whatever the operator pastes into a chat window.
+ * The API answers `Login` and `LoginWithIdToken` with a short-lived challenge
+ * token instead of a session, and only the MFA RPCs accept it. The console has
+ * to hand that token back to itself across a redirect and a form submission, so
+ * it rides in a cookie sealed with the same key as the session cookie: the
+ * browser holds it, but cannot read the token or forge a challenge of its own.
+ * The URL is deliberately not used — a token in the query string survives in
+ * history, in `Referer`, and in whatever the operator pastes into a chat
+ * window.
  */
 
+import { MfaChallengeKind, MfaMethod } from "@publira/api-client/admin/auth";
+import type { AdminAuthServiceMfaChallenge } from "@publira/api-client/admin/auth";
 import {
   hostCookieDeletion,
   hostCookieName,
@@ -54,6 +57,72 @@ export type MfaChallengeKindName = (typeof MFA_CHALLENGE_KINDS)[number];
 export const MFA_METHODS = ["totp", "passkey"] as const;
 
 export type MfaMethodName = (typeof MFA_METHODS)[number];
+
+/** A challenge a sign-in just earned, before it is stored. */
+export interface IssuedMfaChallenge {
+  challengeKind: MfaChallengeKindName;
+  challengeToken: string;
+  expiresAt: Temporal.Instant;
+  methods: MfaMethodName[];
+}
+
+/**
+ * The challenge kind as the console names it, or `null` for a kind this build
+ * has no screen for — which is a sign-in it cannot finish, not one to wave
+ * through on its first step alone.
+ */
+const toChallengeKindName = (
+  kind: MfaChallengeKind
+): MfaChallengeKindName | null => {
+  if (kind === MfaChallengeKind.VERIFY) {
+    return "verify";
+  }
+
+  if (kind === MfaChallengeKind.ENROLL) {
+    return "enroll";
+  }
+
+  return null;
+};
+
+/**
+ * The factors a challenge can be answered with, as the console names them. A
+ * method this build has no screen for is left out rather than refused: the
+ * recovery codes still answer the challenge on the code form.
+ */
+const toMethodNames = (methods: readonly MfaMethod[]): MfaMethodName[] =>
+  methods.flatMap((method): MfaMethodName[] => {
+    if (method === MfaMethod.TOTP) {
+      return ["totp"];
+    }
+
+    if (method === MfaMethod.PASSKEY) {
+      return ["passkey"];
+    }
+
+    return [];
+  });
+
+/** The challenge the API answered, or `null` for one the console cannot finish. */
+export const toIssuedMfaChallenge = (
+  challenge: Pick<
+    AdminAuthServiceMfaChallenge,
+    "expiresAt" | "kind" | "methods" | "token"
+  >
+): IssuedMfaChallenge | null => {
+  const challengeKind = toChallengeKindName(challenge.kind);
+  const challengeToken = challenge.token.trim();
+  const expiresAt = parseInstant(challenge.expiresAt);
+
+  return challengeKind && challengeToken && expiresAt
+    ? {
+        challengeKind,
+        challengeToken,
+        expiresAt,
+        methods: toMethodNames(challenge.methods),
+      }
+    : null;
+};
 
 const mfaChallengeSchema = z.object({
   challengeToken: z.string().trim().min(1),
@@ -135,9 +204,10 @@ export const readMfaChallenge = async (): Promise<MfaChallenge | null> => {
 /**
  * Store the challenge for the screens that finish it.
  *
- * **Server Actions only** — writing a cookie needs a response whose headers are
- * still open. The cookie expires with the challenge itself, so a browser left
- * on the code entry screen stops carrying a token the API would refuse anyway.
+ * **Server Actions and Route Handlers only** — writing a cookie needs a
+ * response whose headers are still open. The cookie expires with the challenge
+ * itself, so a browser left on the code entry screen stops carrying a token the
+ * API would refuse anyway.
  */
 export const writeMfaChallenge = async (
   challenge: StoredMfaChallenge

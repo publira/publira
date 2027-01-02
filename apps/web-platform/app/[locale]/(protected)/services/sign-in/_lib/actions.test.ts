@@ -14,6 +14,7 @@ import {
   saveGoogleClientAction,
   saveMicrosoftClientAction,
   setPasswordSignInAction,
+  setProviderMfaAction,
 } from "./actions";
 
 const { mockUpdatePlatformSignInSettings, mockUpdateTag } = vi.hoisted(() => ({
@@ -84,12 +85,12 @@ const formWith = (fields: Record<string, string>): FormData => {
   return formData;
 };
 
-/** What the API answers a save that would leave no way to sign in. */
-const clientRequiredError = () =>
+/** What the API answers a save that needs a client left registered. */
+const clientRequiredError = (reason = "SIGN_IN_CLIENT_REQUIRED") =>
   new ConnectError("client required", Code.FailedPrecondition, undefined, [
     {
       desc: ErrorInfoSchema,
-      value: { domain: "publira", reason: "SIGN_IN_CLIENT_REQUIRED" },
+      value: { reason, domain: "publira" },
     },
   ]);
 
@@ -285,6 +286,66 @@ describe("setPasswordSignInAction", () => {
         null,
         formWith({ password_sign_in: "", revision: "0" })
       )
+    ).resolves.toMatchObject({ ok: false });
+    expect(mockUpdatePlatformSignInSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe("setProviderMfaAction", () => {
+  it.each([
+    ["on", true],
+    ["off", false],
+  ])(
+    "turns leaving the second factor to the providers %s alone",
+    async (value, providerMfaAccepted) => {
+      await expect(
+        setProviderMfaAction(
+          null,
+          formWith({ provider_mfa: value, revision: "5" })
+        )
+      ).resolves.toEqual({ message: "", ok: true });
+      expect(mockUpdatePlatformSignInSettings).toHaveBeenCalledWith(
+        { expectedRevision: 5n, providerMfaAccepted },
+        STEP_UP_OPTIONS
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith("platform:sign-in-settings");
+    }
+  );
+
+  it("says a client is needed when the API refuses to turn it on without one", async () => {
+    mockUpdatePlatformSignInSettings.mockRejectedValueOnce(
+      clientRequiredError("PROVIDER_MFA_CLIENT_REQUIRED")
+    );
+
+    await expect(
+      setProviderMfaAction(
+        null,
+        formWith({ provider_mfa: "on", revision: "0" })
+      )
+    ).resolves.toEqual({
+      message: "Register a Google or Microsoft client to turn it on.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("says to turn it off before the last client is removed", async () => {
+    mockUpdatePlatformSignInSettings.mockRejectedValueOnce(
+      clientRequiredError("PROVIDER_MFA_CLIENT_REQUIRED")
+    );
+
+    const result = await removeClientAction(
+      null,
+      formWith({ provider: "google", revision: "2" })
+    );
+
+    expect(result).toMatchObject({ ok: false });
+    expect(result?.message).toContain("Turn that off first.");
+  });
+
+  it("changes nothing for a value the form does not post", async () => {
+    await expect(
+      setProviderMfaAction(null, formWith({ provider_mfa: "", revision: "0" }))
     ).resolves.toMatchObject({ ok: false });
     expect(mockUpdatePlatformSignInSettings).not.toHaveBeenCalled();
   });
