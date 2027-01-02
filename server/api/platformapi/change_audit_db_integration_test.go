@@ -73,14 +73,22 @@ func (e *changeAuditEnv) session() context.Context {
 func (e *changeAuditEnv) refuseAuditEntries(t *testing.T) {
 	t.Helper()
 
-	if _, err := e.pg.DB.ExecContext(context.Background(), `
+	refusePlatformAuditEntries(t, e.pg, "TRUE")
+}
+
+// refusePlatformAuditEntries makes the writes to platform_audit_logs that meet
+// the trigger condition when fail from here on.
+func refusePlatformAuditEntries(t *testing.T, pg *testutil.PostgresEnv, when string) {
+	t.Helper()
+
+	if _, err := pg.DB.ExecContext(context.Background(), `
 		CREATE FUNCTION refuse_platform_audit_log() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN
 			RAISE EXCEPTION 'platform_audit_logs refuses the entry';
 		END
 		$$;
 		CREATE TRIGGER refuse_platform_audit_log BEFORE INSERT ON platform_audit_logs
-			FOR EACH ROW EXECUTE FUNCTION refuse_platform_audit_log();
+			FOR EACH ROW WHEN (`+when+`) EXECUTE FUNCTION refuse_platform_audit_log();
 	`); err != nil {
 		t.Fatalf("refuse platform_audit_logs: %v", err)
 	}

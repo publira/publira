@@ -147,16 +147,23 @@ func (p InitialParams) Validate() (InitialParams, error) {
 // SaveInitial writes p on q, inside the transaction that creates the first
 // operator, so that a platform that has an operator always has a language to
 // render in. It saves as [Save] does, refusing a currency change with
-// [ErrDefaultCurrencyLocked] and recording the drops it owes with
-// revalidateSite, but files no platform audit entry: the platform_initial_setup
-// event of the caller reports the setup as a whole.
-func SaveInitial(ctx context.Context, q *dbmodels.Queries, p InitialParams, revalidateSite SiteRevalidator) (dbmodels.PlatformConfig, error) {
+// [ErrDefaultCurrencyLocked], recording the drops it owes with revalidateSite,
+// and filing its entry under actor, or none when it changes no stored value.
+func SaveInitial(ctx context.Context, q *dbmodels.Queries, logger *slog.Logger, actor auditlog.PlatformActor, p InitialParams, revalidateSite SiteRevalidator) (dbmodels.PlatformConfig, error) {
 	p, err := p.Validate()
 	if err != nil {
 		return dbmodels.PlatformConfig{}, err
 	}
-	saved, _, err := write(ctx, q, SaveParams{DefaultTimezone: p.DefaultTimezone, DefaultLocale: p.DefaultLocale, DefaultCurrency: p.DefaultCurrency, HelpLink: p.HelpLink}, revalidateSite)
-	return saved, err
+	saved, changed, err := write(ctx, q, SaveParams{DefaultTimezone: p.DefaultTimezone, DefaultLocale: p.DefaultLocale, DefaultCurrency: p.DefaultCurrency, HelpLink: p.HelpLink}, revalidateSite)
+	if err != nil {
+		return dbmodels.PlatformConfig{}, err
+	}
+	if changed {
+		if err := writeSettingsEntry(ctx, q, logger, actor); err != nil {
+			return dbmodels.PlatformConfig{}, err
+		}
+	}
+	return saved, nil
 }
 
 // normalizeCurrency answers the ISO 4217 code value names, upper-cased, or
@@ -250,18 +257,27 @@ func Save(ctx context.Context, db *sql.DB, logger *slog.Logger, actor auditlog.P
 	if !changed {
 		return saved, nil
 	}
+	if err := writeSettingsEntry(ctx, q, logger, actor); err != nil {
+		return Saved{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Saved{}, fmt.Errorf("commit: %w", err)
+	}
+	return saved, nil
+}
+
+// writeSettingsEntry files under actor the entry of a save that changed the
+// settings row, on the transaction of that save.
+func writeSettingsEntry(ctx context.Context, q *dbmodels.Queries, logger *slog.Logger, actor auditlog.PlatformActor) error {
 	if err := auditlog.WritePlatform(ctx, q, logger, actor.Entry(auditlog.PlatformEntry{
 		Action:     "platform_settings_updated",
 		TargetType: "platform_config",
 		TargetID:   "platform",
 		Outcome:    auditlog.OutcomeSuccess,
 	})); err != nil {
-		return Saved{}, fmt.Errorf("audit platform_settings_updated: %w", err)
+		return fmt.Errorf("audit platform_settings_updated: %w", err)
 	}
-	if err := tx.Commit(); err != nil {
-		return Saved{}, fmt.Errorf("commit: %w", err)
-	}
-	return saved, nil
+	return nil
 }
 
 // write saves p over the locked settings row on q, reporting whether it changed
