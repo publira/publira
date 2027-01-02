@@ -334,3 +334,10 @@ func expectSessionNotSignedOut(mock sqlmock.Sqlmock) {
 		WithArgs(sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
 }
+
+// discardRecorder stands in for an asynchronous recorder whose queue drops
+// every entry, so a test sees only the entries a handler writes itself.
+type discardRecorder struct{}
+
+func (discardRecorder) RecordPlatform(context.Context, auditlog.PlatformEntry) {}
+func (discardRecorder) RecordTenant(context.Context, auditlog.TenantEntry)     {}

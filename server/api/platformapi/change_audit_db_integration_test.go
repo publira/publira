@@ -8,20 +8,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
-
-// discardRecorder stands in for an asynchronous recorder whose queue drops
-// every entry, so a test sees only the entries a handler writes itself.
-type discardRecorder struct{}
-
-func (discardRecorder) RecordPlatform(context.Context, auditlog.PlatformEntry) {}
-func (discardRecorder) RecordTenant(context.Context, auditlog.TenantEntry)     {}
 
 // changeAuditEnv is a platform API over a real PostgreSQL whose recorder
 // drops everything, with a super admin to act as and a reader to act on.
@@ -74,24 +66,6 @@ func (e *changeAuditEnv) refuseAuditEntries(t *testing.T) {
 	t.Helper()
 
 	refusePlatformAuditEntries(t, e.pg, "TRUE")
-}
-
-// refusePlatformAuditEntries makes the writes to platform_audit_logs that meet
-// the trigger condition when fail from here on.
-func refusePlatformAuditEntries(t *testing.T, pg *testutil.PostgresEnv, when string) {
-	t.Helper()
-
-	if _, err := pg.DB.ExecContext(context.Background(), `
-		CREATE FUNCTION refuse_platform_audit_log() RETURNS trigger LANGUAGE plpgsql AS $$
-		BEGIN
-			RAISE EXCEPTION 'platform_audit_logs refuses the entry';
-		END
-		$$;
-		CREATE TRIGGER refuse_platform_audit_log BEFORE INSERT ON platform_audit_logs
-			FOR EACH ROW WHEN (`+when+`) EXECUTE FUNCTION refuse_platform_audit_log();
-	`); err != nil {
-		t.Fatalf("refuse platform_audit_logs: %v", err)
-	}
 }
 
 // Every change to an operator, to an end user, and to an operator's own second
