@@ -12,9 +12,8 @@ import { useClientMessages } from "#components/client-message";
 /**
  * The new tenant's default language and the languages its site offers, chosen
  * together because the default is always one of them: its box is ticked and
- * cannot be cleared, and choosing a new default ticks the new one's. The set
- * starts as the default alone, which is what the API stores for a request that
- * names none.
+ * cannot be cleared. Only the boxes the operator ticked are kept in state, so a
+ * default they change away from is not left offered.
  *
  * Every offered language goes out as a `tenant_supported_locales` entry, the
  * default included. A disabled checkbox submits nothing, so the default's
@@ -23,29 +22,25 @@ import { useClientMessages } from "#components/client-message";
 export const TenantLocalesPicker = ({
   initialDefaultLocale,
 }: {
-  initialDefaultLocale: Locale;
+  /** Absent when there is none to open on, which leaves the choice empty. */
+  initialDefaultLocale?: Locale;
 }) => {
   const t = useClientMessages();
   const supportedDescriptionId = useId();
   const [defaultLocale, setDefaultLocale] = useState(initialDefaultLocale);
 
-  const [offered, setOffered] = useState<ReadonlySet<Locale>>(
-    () => new Set([initialDefaultLocale])
-  );
+  const [ticked, setTicked] = useState<ReadonlySet<Locale>>(() => new Set());
 
   const chooseDefault = (value: string) => {
     const code = parseLocale(value);
 
-    if (!code) {
-      return;
+    if (code) {
+      setDefaultLocale(code);
     }
-
-    setDefaultLocale(code);
-    setOffered((current) => new Set(current).add(code));
   };
 
-  const setOfferedLocale = (code: Locale, checked: boolean) => {
-    setOffered((current) => {
+  const setTickedLocale = (code: Locale, checked: boolean) => {
+    setTicked((current) => {
       const next = new Set(current);
 
       if (checked) {
@@ -73,7 +68,7 @@ export const TenantLocalesPicker = ({
             name="tenant_default_locale"
             onValueChange={chooseDefault}
             placeholder={t("platform.tenants.default_locale_placeholder")}
-            value={defaultLocale}
+            value={defaultLocale ?? null}
           />
           <Field.Description>
             {t("platform.tenants.default_locale_help")}
@@ -94,11 +89,11 @@ export const TenantLocalesPicker = ({
                 <Field.Root>
                   <div className="flex items-center gap-2">
                     <Checkbox
-                      checked={isDefault || offered.has(code)}
+                      checked={isDefault || ticked.has(code)}
                       disabled={isDefault}
                       name="tenant_supported_locales"
                       onCheckedChange={(checked) => {
-                        setOfferedLocale(code, checked);
+                        setTickedLocale(code, checked);
                       }}
                       value={code}
                     />

@@ -2,7 +2,7 @@
 title: Tenants
 description: Create a tenant, choose its domain, console host, and image host, change them later, and suspend or delete a tenant.
 published: 2026-10-06
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 Each publisher an install serves is a tenant, with a public site on its own domain and a console on a second host name. `publiractl setup` created the first one. This page adds the next, and covers what can be changed about a tenant afterwards.
@@ -16,7 +16,7 @@ Decide these first, since the tenant is served on its host names from the moment
 - **Its domain**, the host its public site is served on, such as `comics.example.com`.
 - **Its console host**, the host its staff sign in on. Unless you give it one of its own, it is `admin.` followed by the domain, such as `admin.comics.example.com`.
 - **Its image host**, only if its site's images are to be served on a host name of their own, such as `images.comics.example.com`, as [An image host](#an-image-host) describes. Without one, they are served on its domain.
-- **Its default language**, which its site and console start in. Nothing picks one for it. Its administrators can change it later from the tenant console.
+- **Its default language**, which its site and console start in. The Platform Console's form starts on the platform's default language, and `publiractl tenant create` has you name one. Its administrators can change it later from the tenant console.
 - **The languages its site offers** readers, the default language among them. Left as it is, the site offers its default language alone. Its administrators can change these later too.
 - **Its first administrator**, and how they get access: an invitation mailed to them, or an account you create with a password. [A tenant's staff](./3-tenant-staff.md) compares the two.
 
@@ -52,8 +52,8 @@ Choose **Create tenant** under **Tenants** in the sidebar, and fill in:
 - **Domain**: the domain you chose.
 - **Admin domain**: the console host, only when it is not `admin.<domain>`. Left empty, the console is served on `admin.<domain>`, as the line under the field shows.
 - **Image host**: the host the tenant's site images are served on, only when they are not served on its domain. Left empty, they are served on the domain, as the line under the field shows.
-- **Default language**.
-- **Languages offered**: a box for each language, ticked for each one the tenant's site offers. The default language's box is always ticked and cannot be cleared, and the rest start cleared.
+- **Default language**: the language the tenant's site and console start in. The field starts on the platform's default language, which is set under [**General**](./9-platform-policies.md#platform-defaults).
+- **Languages offered**: a box for each language, ticked for each one the tenant's site offers. The default language's box is always ticked and cannot be cleared, and the rest start cleared. Choosing another default language clears the box of the one before it, unless you had ticked it yourself.
 - **Initial admin emails (optional, multiple allowed)**: the addresses to invite as the tenant's administrators, separated by commas or line breaks. Each one is mailed an invitation as soon as the tenant is created.
 
 ![The Create tenant form: Tenant name, Domain with the notes on domain settings, Admin domain and Image host with the line under each, Default language, Languages offered with the default's box ticked, Initial admin emails, and Create.](./tenants-create-tenant.png)

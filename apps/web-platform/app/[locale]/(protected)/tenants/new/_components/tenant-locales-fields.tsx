@@ -1,18 +1,28 @@
-import { getInitialLocaleCandidate } from "#lib/initial-locale";
+import { FormMessage } from "@publira/ui-components/form-message";
+
+import { getPlatformSettings } from "#lib/platform-settings";
 
 import { TenantLocalesPicker } from "./tenant-locales-picker";
 
 /**
  * The new tenant's default language and the languages its site offers.
  *
- * A tenant that does not exist yet has nothing stored to open on, so the
- * operator's `Accept-Language` seeds the default the same way it does on
- * `/setup`. It is only a starting point: the values sent to the API are
- * whatever is submitted, and the Server Action checks them against the
- * supported locales.
+ * The default opens on the platform's saved one. When that cannot be read, the
+ * field opens with nothing chosen instead of on a guess the operator could
+ * submit unnoticed, and the Server Action refuses the form until a language is
+ * picked.
  */
-export const TenantLocalesFields = async () => (
-  <TenantLocalesPicker
-    initialDefaultLocale={await getInitialLocaleCandidate()}
-  />
-);
+export const TenantLocalesFields = async () => {
+  const settings = await getPlatformSettings();
+
+  if (!settings.ok) {
+    return (
+      <>
+        <FormMessage variant="destructive">{settings.message}</FormMessage>
+        <TenantLocalesPicker />
+      </>
+    );
+  }
+
+  return <TenantLocalesPicker initialDefaultLocale={settings.defaultLocale} />;
+};

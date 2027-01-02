@@ -1,8 +1,8 @@
 /**
  * The locale a screen opens on when there is no stored preference to read.
  *
- * Initial setup and tenant creation decide a default language before one has
- * been saved, so the request's `Accept-Language` is the only signal about the
+ * Initial setup decides the platform's default language before one has been
+ * saved, so the request's `Accept-Language` is the only signal about the
  * person in front of the screen. It seeds the first render and the selector's
  * initial option; the value that gets saved is whatever the operator then picks
  * from the supported locales, validated against that list in the Server Action.
