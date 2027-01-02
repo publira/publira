@@ -88,6 +88,7 @@ class AuthController extends ChangeNotifier {
   /// so a settings change still lands after another one has finished.
   var _reader = 0;
   var _expired = false;
+  String? _signUpReturnTo;
 
   final _sessionEndHandlers = <SessionEndHandler>[];
 
@@ -254,6 +255,7 @@ class AuthController extends ChangeNotifier {
   Future<void> _adopt(AuthSession session) async {
     _setSession(session);
     _expired = false;
+    _signUpReturnTo = null;
     notifyListeners();
     await _save(session);
   }
@@ -462,6 +464,9 @@ class AuthController extends ChangeNotifier {
   /// link. Nothing here signs anybody in: the reader opens that link and then
   /// signs in, and a session the app already holds is left alone.
   ///
+  /// [returnTo] is the location the reader signed up from, which
+  /// [signUpReturnTo] holds from then on.
+  ///
   /// Throws [AuthFailure].
   Future<void> signUp({
     required String name,
@@ -469,15 +474,24 @@ class AuthController extends ChangeNotifier {
     required String password,
     String birthDate = '',
     List<String> agreedPageVersionIds = const [],
-  }) {
-    return _repository.signUp(
+    String? returnTo,
+  }) async {
+    await _repository.signUp(
       name: name,
       email: email,
       password: password,
       birthDate: birthDate,
       agreedPageVersionIds: agreedPageVersionIds,
     );
+    _signUpReturnTo = returnTo;
   }
+
+  /// Where the last accepted [signUp] started, until a reader signs in.
+  ///
+  /// The confirmation link arrives from the mailbox and names nothing but its
+  /// token, so this is what takes the sign-in after it back there. It is not
+  /// stored: a link opened after the app was restarted has nowhere to return.
+  String? get signUpReturnTo => _signUpReturnTo;
 
   /// Confirms the address behind a confirmation link's [token].
   ///

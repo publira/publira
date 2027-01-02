@@ -54,6 +54,15 @@ enum AppTab {
     }
     return '$root$location';
   }
+
+  /// The location every tab holds that [located] is on this tab's own stack,
+  /// undoing [locate], and `null` for one only this tab holds.
+  String? locationOf(String located) {
+    final location = this != home && located.startsWith('$root/')
+        ? located.substring(root.length)
+        : located;
+    return isHeldByEveryTab(location) ? location : null;
+  }
 }
 
 /// Which tab a subtree was built in, and whether that tab is the one on

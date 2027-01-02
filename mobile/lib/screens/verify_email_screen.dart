@@ -120,7 +120,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         const SizedBox(height: 24),
         FilledButton(
           key: const ValueKey('verify-email-sign-in'),
-          onPressed: () => replaceScreen(context, AppRoutes.signIn),
+          onPressed: () => replaceScreen(
+            context,
+            AppRoutes.signInPath(
+              returnTo: AuthScope.of(context).signUpReturnTo,
+            ),
+          ),
           child: AutospacedText(messages.commonSignIn),
         ),
       ];

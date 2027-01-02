@@ -216,6 +216,12 @@ abstract final class AppRoutes {
       ? signIn
       : Uri(path: signIn, queryParameters: {'return_to': returnTo}).toString();
 
+  /// The sign-up form, handing [returnTo] to the sign-in that follows it as
+  /// [signInPath] does.
+  static String signUpPath({String? returnTo}) => returnTo == null
+      ? signUp
+      : Uri(path: signUp, queryParameters: {'return_to': returnTo}).toString();
+
   /// [twoStepSignIn], landing on [returnTo] once the code has signed the
   /// reader in.
   static String twoStepSignInPath({String? returnTo}) => returnTo == null
@@ -338,7 +344,9 @@ List<RouteBase> _tabRoutes() => [
   ),
   GoRoute(
     path: _child(AppRoutes.signUp),
-    builder: (context, state) => const SignUpScreen(),
+    builder: (context, state) => SignUpScreen(
+      returnTo: inAppLocation(state.uri.queryParameters['return_to']),
+    ),
   ),
   GoRoute(
     path: _child(AppRoutes.continueSignUp),

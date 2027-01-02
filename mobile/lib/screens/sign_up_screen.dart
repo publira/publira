@@ -30,7 +30,11 @@ import 'package:publira/typography/autospaced_text.dart';
 /// The form reads the pages it asks consent to again when it sends, and asks
 /// for the consent anew when one was republished in between.
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key});
+  const SignUpScreen({super.key, this.returnTo});
+
+  /// Where the reader lands once they have signed in to the new account, which
+  /// the sign-in form opened from here is handed.
+  final String? returnTo;
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -159,6 +163,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         password: password,
         birthDate: birthDate == null ? '' : formatBirthDate(birthDate),
         agreedPageVersionIds: agreedPageVersionIds,
+        returnTo: widget.returnTo,
       );
     } on AuthFailure catch (error) {
       failure = error.kind;
@@ -212,7 +217,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
           child: ReadableWidth(
             child: pendingEmail == null
                 ? _buildForm(messages)
-                : _SignUpPending(email: pendingEmail),
+                : _SignUpPending(
+                    email: pendingEmail,
+                    returnTo: widget.returnTo,
+                  ),
           ),
         ),
       ),
@@ -333,7 +341,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
           const SizedBox(height: 8),
           OutlinedButton(
             key: const ValueKey('sign-up-to-sign-in'),
-            onPressed: () => replaceScreen(context, AppRoutes.signIn),
+            onPressed: () => replaceScreen(
+              context,
+              AppRoutes.signInPath(returnTo: widget.returnTo),
+            ),
             child: AutospacedText(messages.commonSignIn),
           ),
         ],
@@ -354,9 +365,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
 /// What the reader is told once the API has taken the sign-up: which address
 /// the link went to, and the way to another one.
 class _SignUpPending extends StatefulWidget {
-  const _SignUpPending({required this.email});
+  const _SignUpPending({required this.email, required this.returnTo});
 
   final String email;
+
+  /// [SignUpScreen.returnTo].
+  final String? returnTo;
 
   @override
   State<_SignUpPending> createState() => _SignUpPendingState();
@@ -447,7 +461,10 @@ class _SignUpPendingState extends State<_SignUpPending> {
         const SizedBox(height: 16),
         FilledButton(
           key: const ValueKey('sign-up-pending-sign-in'),
-          onPressed: () => replaceScreen(context, AppRoutes.signIn),
+          onPressed: () => replaceScreen(
+            context,
+            AppRoutes.signInPath(returnTo: widget.returnTo),
+          ),
           child: AutospacedText(messages.commonSignIn),
         ),
       ],
