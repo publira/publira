@@ -789,6 +789,7 @@
         "tenant_site_verification_updated": "検索エンジンの所有権確認の更新",
         "admin_identity_signed_in": "GoogleまたはMicrosoftでのログイン",
         "admin_identity_linked": "GoogleまたはMicrosoftのアカウントの連携",
+        "admin_passkey_signed_in": "パスキーでのログイン",
         "admin_mfa_enrolled": "多要素認証の設定",
         "admin_mfa_verified": "ログイン時の多要素認証",
         "admin_mfa_recovery_code_used": "リカバリーコードでログイン",

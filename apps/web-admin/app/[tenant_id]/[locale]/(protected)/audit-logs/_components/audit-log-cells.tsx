@@ -1062,6 +1062,10 @@ const signInActionName = (action: string) => {
       return <Message message="admin.audit.actions.admin_identity_linked" />;
     }
 
+    case "admin_passkey_signed_in": {
+      return <Message message="admin.audit.actions.admin_passkey_signed_in" />;
+    }
+
     case "admin_mfa_enrolled": {
       return <Message message="admin.audit.actions.admin_mfa_enrolled" />;
     }

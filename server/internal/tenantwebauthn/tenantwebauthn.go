@@ -21,11 +21,12 @@
 // certificates produces. iOS needs nothing of the kind: AuthenticationServices
 // reports the RP ID's own https origin for an app the site vouches for.
 //
-// The storefront signs a reader in with a passkey alone, so its credentials
-// are discoverable: registration requires a resident key, and a sign-in
-// begins with no account named and learns the account from the credential
-// the authenticator picks. The console asks for a passkey only as a second
-// factor, after a password has named the account, and merely prefers one.
+// Both sign an account in with a passkey alone: the sign-in begins with no
+// account named and learns it from the credential the authenticator picks, which
+// therefore has to be discoverable. The storefront's registration requires a
+// resident key. The console's merely prefers one, because a passkey there is a
+// second factor as well, after a password has named the account, and a security
+// key with no room for a resident key still serves as that.
 //
 // A ceremony's server-side state is a challenge, an RP ID, a user handle, and
 // an expiry. The caller stores those between begin and finish and spends them

@@ -789,6 +789,7 @@
         "tenant_site_verification_updated": "Search engine verification updated",
         "admin_identity_signed_in": "Signed in with Google or Microsoft",
         "admin_identity_linked": "Google or Microsoft account linked",
+        "admin_passkey_signed_in": "Signed in with a passkey",
         "admin_mfa_enrolled": "Multi-factor authentication set up",
         "admin_mfa_verified": "Multi-factor authentication at sign-in",
         "admin_mfa_recovery_code_used": "Signed in with a recovery code",

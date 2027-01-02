@@ -3,18 +3,21 @@ package adminapi
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"strings"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/mfaflow"
@@ -30,6 +33,12 @@ import (
 // have open at once: enough for a few tabs or devices begun side by side, few
 // enough that calling a begin over and over leaves next to nothing behind.
 const passkeyOpenCeremonies = 5
+
+// signInOpenCeremonies is how many console sign-ins with a passkey alone one
+// origin may have open on a tenant at once. A begin names no account, so the
+// origin is what bounds it, and an office shares one. Beyond it the oldest is
+// dropped.
+const signInOpenCeremonies = 100
 
 // passkeyNameMaxLength bounds what an owner may call a passkey, in
 // characters, as user_webauthn_credentials_name_check does.
@@ -54,6 +63,13 @@ func passkeyNotFoundError() error {
 
 func passkeyNotRegisteredError() error {
 	return connect.NewError(connect.CodeFailedPrecondition, "no passkey is registered")
+}
+
+// passkeySignInNotEnabledError answers only whoever holds the passkey, once it
+// has verified.
+func passkeySignInNotEnabledError() error {
+	return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+		errors.New("the passkey signs in alone once it has answered a sign-in with the current password"), rpcerrors.ReasonPasskeySignInNotEnabled)
 }
 
 func passkeyCredentialRequiredError() error {
@@ -403,6 +419,12 @@ func (s *adminServer) storePasskey(
 			return dbmodels.UserWebauthnCredential{}, nil, err
 		}
 	}
+	// An enroll challenge is what the password earned.
+	if actor.FromChallenge {
+		if err := s.enablePasskeySignIn(ctx, q, actor, row.ID); err != nil {
+			return dbmodels.UserWebauthnCredential{}, nil, err
+		}
+	}
 	// The first factor an enroll challenge adds finishes the owner's own
 	// sign-in, so there is nobody to warn.
 	if !actor.FromChallenge {
@@ -503,7 +525,8 @@ func (s *adminServer) FinishPasskeyVerification(
 		return nil, err
 	}
 	acct := s.mfaAccount(actor)
-	if _, reason, err := s.checkPasskeyAssertion(ctx, actor, req.CredentialJson); err != nil {
+	used, reason, err := s.checkPasskeyAssertion(ctx, actor, req.CredentialJson)
+	if err != nil {
 		if reason == "" {
 			return nil, err
 		}
@@ -512,6 +535,9 @@ func (s *adminServer) FinishPasskeyVerification(
 		return nil, err
 	}
 
+	if err := s.enablePasskeySignIn(ctx, s.queriesFor(ctx), actor, used.ID); err != nil {
+		return nil, err
+	}
 	verification, err := mfaflow.CompleteVerification(ctx, acct, mfaflow.FactorPasskey)
 	if err != nil {
 		return nil, err
@@ -558,6 +584,18 @@ func (s *adminServer) checkPasskeyAssertion(ctx context.Context, actor mfaActor,
 	if !found {
 		return dbmodels.UserWebauthnCredential{}, "ceremony_unknown", passkeyRefusedError()
 	}
+	return s.verifyPasskeyAssertion(ctx, actor, rp, ceremony, parsed)
+}
+
+// verifyPasskeyAssertion verifies an assertion against the ceremony it spent
+// and the passkeys actor holds, and answers what checkPasskeyAssertion does.
+func (s *adminServer) verifyPasskeyAssertion(
+	ctx context.Context,
+	actor mfaActor,
+	rp *tenantwebauthn.RelyingParty,
+	ceremony tenantwebauthn.Ceremony,
+	parsed *protocol.ParsedCredentialAssertionData,
+) (dbmodels.UserWebauthnCredential, string, error) {
 	user, err := s.passkeyUser(ctx, actor.Tenant.ID, rp, actor.User)
 	if err != nil {
 		return dbmodels.UserWebauthnCredential{}, "", err
@@ -595,7 +633,7 @@ func (s *adminServer) checkPasskeyAssertion(ctx context.Context, actor mfaActor,
 	if claimed == 0 {
 		return s.refusePasskeyAssertion(ctx, actor, "sign_count_regressed")
 	}
-	if err := mfaflow.ResetFailures(ctx, acct); err != nil {
+	if err := mfaflow.ResetFailures(ctx, s.mfaAccount(actor)); err != nil {
 		return dbmodels.UserWebauthnCredential{}, "", err
 	}
 	return used, "", nil
@@ -613,6 +651,219 @@ func (s *adminServer) checkPasskeyAssertion(ctx context.Context, actor mfaActor,
 func (s *adminServer) refusePasskeyAssertion(ctx context.Context, actor mfaActor, reason string) (dbmodels.UserWebauthnCredential, string, error) {
 	reason, err := mfaflow.Refuse(ctx, s.mfaAccount(actor), reason, passkeyRefusedError())
 	return dbmodels.UserWebauthnCredential{}, reason, err
+}
+
+// enablePasskeySignIn lets the passkey sign its account in alone, for a request
+// whose challenge token says the password was right.
+func (s *adminServer) enablePasskeySignIn(ctx context.Context, q dbmodels.Querier, actor mfaActor, id uuid.UUID) error {
+	if err := q.EnableUserWebauthnCredentialSignIn(ctx, dbmodels.EnableUserWebauthnCredentialSignInParams{
+		TenantID:           actor.Tenant.ID,
+		CredentialsVersion: actor.User.CredentialsVersion,
+		ID:                 id,
+	}); err != nil {
+		return s.internalDBError(ctx, "failed to enable the passkey's sign-in", err, "user_id", actor.User.ID.String())
+	}
+	return nil
+}
+
+// BeginPasskeyLogin begins a sign-in that names no account. It charges nothing,
+// as the storefront's does not: nothing is verified until the finish, and a
+// sign-in page begins one for the browser's autofill before anyone has chosen a
+// passkey.
+func (s *adminServer) BeginPasskeyLogin(
+	ctx context.Context,
+	req *publiraadminv1.AdminAuthServiceBeginPasskeyLoginRequest,
+) (*publiraadminv1.AdminAuthServiceBeginPasskeyLoginResponse, error) {
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
+		return nil, refusalAnswer(err)
+	}
+	rp, err := s.adminRelyingParty(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	options, ceremony, err := rp.BeginDiscoverableAuthentication()
+	if err != nil {
+		return nil, s.internalError(ctx, "failed to begin a passkey sign-in", err, "tenant_id", tenant.ID.String())
+	}
+	if err := s.startSignInCeremony(ctx, tenant.ID, ceremony); err != nil {
+		return nil, err
+	}
+	return &publiraadminv1.AdminAuthServiceBeginPasskeyLoginResponse{RequestOptionsJson: string(options)}, nil
+}
+
+// startSignInCeremony keeps the server's half of a sign-in until its finish,
+// under the origin's lock, as startCeremony does under an account's.
+func (s *adminServer) startSignInCeremony(ctx context.Context, tenantID uuid.UUID, ceremony tenantwebauthn.Ceremony) error {
+	source := sha256.Sum256([]byte(clientip.RateKeyFromContext(ctx)))
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to begin passkey sign-in ceremony transaction", err, "tenant_id", tenantID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	q := dbmodels.New(tx)
+	if err := q.LockSignInCeremonies(ctx, dbmodels.LockSignInCeremoniesParams{
+		RelyingParty: tenantwebauthn.KindAdminConsole,
+		TenantID:     tenantID,
+		SourceDigest: source[:],
+	}); err != nil {
+		return s.internalDBError(ctx, "failed to lock passkey sign-in ceremonies", err, "tenant_id", tenantID.String())
+	}
+	if err := q.StartSignInCeremony(ctx, dbmodels.StartSignInCeremonyParams{
+		RelyingParty: tenantwebauthn.KindAdminConsole,
+		MaxOpen:      signInOpenCeremonies,
+		Challenge:    ceremony.Challenge,
+		TenantID:     tenantID,
+		RpID:         ceremony.RPID,
+		ExpiresAt:    ceremony.ExpiresAt,
+		SourceDigest: source[:],
+	}); err != nil {
+		return s.internalDBError(ctx, "failed to store the passkey sign-in ceremony", err, "tenant_id", tenantID.String())
+	}
+	if err := tx.Commit(); err != nil {
+		return s.internalDBError(ctx, "failed to commit the passkey sign-in ceremony", err, "tenant_id", tenantID.String())
+	}
+	return nil
+}
+
+// FinishPasskeyLogin signs in the member of staff whose passkey made the
+// assertion. The ceremony is spent before the assertion is verified, so a
+// refused one cannot be presented again.
+func (s *adminServer) FinishPasskeyLogin(
+	ctx context.Context,
+	req *publiraadminv1.AdminAuthServiceFinishPasskeyLoginRequest,
+) (*publiraadminv1.AdminAuthServiceFinishPasskeyLoginResponse, error) {
+	const action = "admin_passkey_login"
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		auth.AuditEvent(ctx, action, "failure", "", "", "tenant_not_found")
+		return nil, err
+	}
+	fail := func(userPublicID, reason string, err error) (*publiraadminv1.AdminAuthServiceFinishPasskeyLoginResponse, error) {
+		auth.AuditEvent(ctx, action, "failure", tenant.PublicID, userPublicID, reason)
+		return nil, err
+	}
+	if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
+		return fail("", refusalReason(err), refusalAnswer(err))
+	}
+	if strings.TrimSpace(req.CredentialJson) == "" {
+		return fail("", "invalid_input", passkeyCredentialRequiredError())
+	}
+	attempt, err := s.login.BeginFromSource(ctx)
+	if err != nil {
+		return fail("", "rate_limited", err)
+	}
+	rp, err := s.adminRelyingParty(ctx, tenant)
+	if err != nil {
+		return fail("", "relying_party_failed", err)
+	}
+	parsed, challenge, err := tenantwebauthn.ParseAssertion([]byte(req.CredentialJson))
+	if err != nil {
+		return fail("", "credential_malformed", passkeyRefusedError())
+	}
+	q := s.queriesFor(ctx)
+	row, err := q.SpendSignInCeremony(ctx, dbmodels.SpendSignInCeremonyParams{
+		TenantID:     tenant.ID,
+		Challenge:    challenge,
+		RelyingParty: tenantwebauthn.KindAdminConsole,
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return fail("", "ceremony_unknown", passkeyRefusedError())
+	}
+	if err != nil {
+		return fail("", "ceremony_spend_failed", s.internalDBError(ctx, "failed to spend the passkey sign-in ceremony", err, "tenant_id", tenant.ID.String()))
+	}
+	ceremony := tenantwebauthn.Ceremony{Challenge: row.Challenge, RPID: row.RpID, ExpiresAt: row.ExpiresAt}
+
+	actor, err := s.passkeySignInActor(ctx, tenant, rp, parsed)
+	if err != nil {
+		return fail(actor.User.PublicID, refusalReason(err), refusalAnswer(err))
+	}
+	refuse := func(reason string, err error) (*publiraadminv1.AdminAuthServiceFinishPasskeyLoginResponse, error) {
+		s.recordMfaAudit(ctx, actor, auditActionPasskeySignedIn, auditlog.OutcomeFailure, reason)
+		return fail(actor.User.PublicID, reason, err)
+	}
+	locked, err := mfaflow.Locked(ctx, s.mfaAccount(actor))
+	if err != nil {
+		return fail(actor.User.PublicID, "lock_lookup_failed", err)
+	}
+	if locked {
+		return refuse("locked", mfaflow.LockedError())
+	}
+	used, reason, err := s.verifyPasskeyAssertion(ctx, actor, rp, ceremony, parsed)
+	if err != nil {
+		if reason == "" {
+			return fail(actor.User.PublicID, "internal_error", err)
+		}
+		return refuse(reason, err)
+	}
+	attempt.Verified(ctx)
+	if !used.SignInCredentialsVersion.Valid || used.SignInCredentialsVersion.Int32 != actor.User.CredentialsVersion {
+		return refuse("sign_in_not_enabled", passkeySignInNotEnabledError())
+	}
+	if err := s.writeChangeAudit(ctx, q, mfaAuditEntry(ctx, actor, auditActionPasskeySignedIn, auditlog.OutcomeSuccess, "")); err != nil {
+		return fail(actor.User.PublicID, "audit_write_failed", err)
+	}
+	user, accessToken, err := s.mfaAccount(actor).IssueSession(ctx)
+	if err != nil {
+		return fail(actor.User.PublicID, "token_issue_failed", err)
+	}
+	auth.AuditEvent(ctx, action, "success", tenant.PublicID, actor.User.PublicID, "token_issued")
+	return &publiraadminv1.AdminAuthServiceFinishPasskeyLoginResponse{User: user, AccessToken: accessToken}, nil
+}
+
+// passkeySignInActor is the member of staff the passkey of an assertion belongs
+// to, before the assertion is verified. Every account that may not sign in is
+// refused as a passkey nobody registered is, and none of those refusals counts
+// toward a lock: they are decided by what the assertion names, not by what it
+// proves. The actor a refusal comes with names the account where one was found.
+func (s *adminServer) passkeySignInActor(
+	ctx context.Context,
+	tenant dbmodels.Tenant,
+	rp *tenantwebauthn.RelyingParty,
+	parsed *protocol.ParsedCredentialAssertionData,
+) (mfaActor, error) {
+	q := s.queriesFor(ctx)
+	stored, err := q.GetUserWebauthnCredentialForSignIn(ctx, dbmodels.GetUserWebauthnCredentialForSignInParams{
+		TenantID:     tenant.ID,
+		CredentialID: parsed.RawID,
+		RelyingParty: rp.Kind,
+		RpID:         rp.ID,
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return mfaActor{}, refused("credential_unknown", passkeyRefusedError())
+	}
+	if err != nil {
+		return mfaActor{}, s.internalDBError(ctx, "failed to get the passkey of a sign-in", err, "tenant_id", tenant.ID.String())
+	}
+	user, err := q.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: stored.UserID})
+	if err != nil {
+		return mfaActor{}, s.internalDBError(ctx, "failed to get the account of a passkey", err, "user_id", stored.UserID.String())
+	}
+	actor := mfaActor{Tenant: tenant, User: user}
+	// Only the handle says which account the authenticator holds the passkey
+	// for, and the verification takes an assertion that leaves it out.
+	if !bytes.Equal(parsed.Response.UserHandle, tenantwebauthn.UserHandle(user.PublicID)) {
+		return actor, refused("user_handle_mismatch", passkeyRefusedError())
+	}
+	if user.Status != "active" {
+		return actor, refused("user_inactive", passkeyRefusedError())
+	}
+	if !tenantmembers.AddressConfirmed(user) {
+		return actor, refused("email_not_verified", passkeyRefusedError())
+	}
+	actor.Role, err = s.tenantRole(ctx, q, tenant.ID, user.ID)
+	if err != nil {
+		return actor, err
+	}
+	if actor.Role == "" {
+		return actor, refused("no_tenant_role", passkeyRefusedError())
+	}
+	return actor, nil
 }
 
 func (s *adminServer) ListPasskeys(

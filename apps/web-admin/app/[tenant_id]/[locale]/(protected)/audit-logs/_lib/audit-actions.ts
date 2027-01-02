@@ -183,6 +183,7 @@ export const auditActions = [
   "tenant_site_verification_updated",
   "admin_identity_signed_in",
   "admin_identity_linked",
+  "admin_passkey_signed_in",
   "admin_mfa_enrolled",
   "admin_mfa_verified",
   "admin_mfa_recovery_code_used",

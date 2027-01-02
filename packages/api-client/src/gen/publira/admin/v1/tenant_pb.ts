@@ -1976,9 +1976,9 @@ export type TenantConsoleSignInSettings = Message<"publira.admin.v1.TenantConsol
   revision: bigint;
 
   /**
-   * Whether AdminAuthService.Login is turned off, which leaves Google and
-   * Microsoft as the only ways in to the console. The site signs the same
-   * accounts in as before.
+   * Whether AdminAuthService.Login is turned off, and the sign-in with a passkey
+   * with it, which leaves Google and Microsoft as the only ways in to the
+   * console. The site signs the same accounts in as before.
    *
    * @generated from field: bool password_sign_in_disabled = 4;
    */

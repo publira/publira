@@ -35,6 +35,9 @@ const (
 	auditActionMfaPasskeyRegistered = "admin_mfa_passkey_registered"
 	auditActionMfaPasskeyRenamed    = "admin_mfa_passkey_renamed"
 	auditActionMfaPasskeyRemoved    = "admin_mfa_passkey_removed"
+	// A sign-in with a passkey alone; one it is the second factor of is
+	// mfaAuditActions.Verified.
+	auditActionPasskeySignedIn = "admin_passkey_signed_in"
 )
 
 var mfaAuditActions = mfaflow.Actions{

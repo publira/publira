@@ -795,6 +795,10 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "admin_identity_linked",
             },
             {
+              label: t("admin.audit.actions.admin_passkey_signed_in"),
+              value: "admin_passkey_signed_in",
+            },
+            {
               label: t("admin.audit.actions.admin_mfa_enrolled"),
               value: "admin_mfa_enrolled",
             },

@@ -1067,9 +1067,10 @@ func (x *AdminAuthServiceRegenerateMfaRecoveryCodesResponse) GetRecoveryCodes() 
 	return nil
 }
 
-// A passkey or security key the account registered for the console. Only the
-// ones registered for the console's relying party ID are listed: a credential
-// answers no other.
+// A passkey or security key the account registered for the console. It answers
+// the second step of a password sign-in, and signs the account in alone as
+// FinishPasskeyLogin states. Only the ones registered for the console's relying
+// party ID are listed: a credential answers no other.
 type Passkey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1405,6 +1406,210 @@ func (x *AdminAuthServiceFinishPasskeyRegistrationResponse) GetAccessToken() *v1
 	return nil
 }
 
+type AdminAuthServiceBeginPasskeyLoginRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminAuthServiceBeginPasskeyLoginRequest) Reset() {
+	*x = AdminAuthServiceBeginPasskeyLoginRequest{}
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminAuthServiceBeginPasskeyLoginRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminAuthServiceBeginPasskeyLoginRequest) ProtoMessage() {}
+
+func (x *AdminAuthServiceBeginPasskeyLoginRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminAuthServiceBeginPasskeyLoginRequest.ProtoReflect.Descriptor instead.
+func (*AdminAuthServiceBeginPasskeyLoginRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *AdminAuthServiceBeginPasskeyLoginRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+type AdminAuthServiceBeginPasskeyLoginResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// PublicKeyCredentialRequestOptionsJSON, for
+	// PublicKeyCredential.parseRequestOptionsFromJSON. It allows no credential in
+	// particular, so the browser offers the passkeys it holds for the console's
+	// relying party ID, and user verification is required. The challenge is good
+	// for five minutes and one finish.
+	RequestOptionsJson string `protobuf:"bytes,1,opt,name=request_options_json,json=requestOptionsJson,proto3" json:"request_options_json,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *AdminAuthServiceBeginPasskeyLoginResponse) Reset() {
+	*x = AdminAuthServiceBeginPasskeyLoginResponse{}
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminAuthServiceBeginPasskeyLoginResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminAuthServiceBeginPasskeyLoginResponse) ProtoMessage() {}
+
+func (x *AdminAuthServiceBeginPasskeyLoginResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminAuthServiceBeginPasskeyLoginResponse.ProtoReflect.Descriptor instead.
+func (*AdminAuthServiceBeginPasskeyLoginResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AdminAuthServiceBeginPasskeyLoginResponse) GetRequestOptionsJson() string {
+	if x != nil {
+		return x.RequestOptionsJson
+	}
+	return ""
+}
+
+type AdminAuthServiceFinishPasskeyLoginRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// The PublicKeyCredential the authenticator asserted with, as its toJSON()
+	// serializes it. unauthenticated with the ErrorInfo reason
+	// MFA_PASSKEY_REFUSED when it does not verify: made on another origin or
+	// without verifying the user, over a challenge BeginPasskeyLogin did not issue
+	// or a finish has spent, with a passkey this tenant's console did not register,
+	// or with a signature counter that did not move forward. An account that is
+	// not active, or holds no console role, is answered the same.
+	CredentialJson string `protobuf:"bytes,2,opt,name=credential_json,json=credentialJson,proto3" json:"credential_json,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginRequest) Reset() {
+	*x = AdminAuthServiceFinishPasskeyLoginRequest{}
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminAuthServiceFinishPasskeyLoginRequest) ProtoMessage() {}
+
+func (x *AdminAuthServiceFinishPasskeyLoginRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminAuthServiceFinishPasskeyLoginRequest.ProtoReflect.Descriptor instead.
+func (*AdminAuthServiceFinishPasskeyLoginRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginRequest) GetCredentialJson() string {
+	if x != nil {
+		return x.CredentialJson
+	}
+	return ""
+}
+
+type AdminAuthServiceFinishPasskeyLoginResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *v1.User               `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	AccessToken   *v1.AccessToken        `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginResponse) Reset() {
+	*x = AdminAuthServiceFinishPasskeyLoginResponse{}
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminAuthServiceFinishPasskeyLoginResponse) ProtoMessage() {}
+
+func (x *AdminAuthServiceFinishPasskeyLoginResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminAuthServiceFinishPasskeyLoginResponse.ProtoReflect.Descriptor instead.
+func (*AdminAuthServiceFinishPasskeyLoginResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginResponse) GetUser() *v1.User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *AdminAuthServiceFinishPasskeyLoginResponse) GetAccessToken() *v1.AccessToken {
+	if x != nil {
+		return x.AccessToken
+	}
+	return nil
+}
+
 type AdminAuthServiceBeginPasskeyVerificationRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Tenant         *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -1415,7 +1620,7 @@ type AdminAuthServiceBeginPasskeyVerificationRequest struct {
 
 func (x *AdminAuthServiceBeginPasskeyVerificationRequest) Reset() {
 	*x = AdminAuthServiceBeginPasskeyVerificationRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[21]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1427,7 +1632,7 @@ func (x *AdminAuthServiceBeginPasskeyVerificationRequest) String() string {
 func (*AdminAuthServiceBeginPasskeyVerificationRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceBeginPasskeyVerificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[21]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1440,7 +1645,7 @@ func (x *AdminAuthServiceBeginPasskeyVerificationRequest) ProtoReflect() protore
 
 // Deprecated: Use AdminAuthServiceBeginPasskeyVerificationRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceBeginPasskeyVerificationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{21}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AdminAuthServiceBeginPasskeyVerificationRequest) GetTenant() *v1.TenantContext {
@@ -1469,7 +1674,7 @@ type AdminAuthServiceBeginPasskeyVerificationResponse struct {
 
 func (x *AdminAuthServiceBeginPasskeyVerificationResponse) Reset() {
 	*x = AdminAuthServiceBeginPasskeyVerificationResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[22]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1481,7 +1686,7 @@ func (x *AdminAuthServiceBeginPasskeyVerificationResponse) String() string {
 func (*AdminAuthServiceBeginPasskeyVerificationResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceBeginPasskeyVerificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[22]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1494,7 +1699,7 @@ func (x *AdminAuthServiceBeginPasskeyVerificationResponse) ProtoReflect() protor
 
 // Deprecated: Use AdminAuthServiceBeginPasskeyVerificationResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceBeginPasskeyVerificationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{22}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AdminAuthServiceBeginPasskeyVerificationResponse) GetRequestOptionsJson() string {
@@ -1517,7 +1722,7 @@ type AdminAuthServiceFinishPasskeyVerificationRequest struct {
 
 func (x *AdminAuthServiceFinishPasskeyVerificationRequest) Reset() {
 	*x = AdminAuthServiceFinishPasskeyVerificationRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[23]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1529,7 +1734,7 @@ func (x *AdminAuthServiceFinishPasskeyVerificationRequest) String() string {
 func (*AdminAuthServiceFinishPasskeyVerificationRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceFinishPasskeyVerificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[23]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1542,7 +1747,7 @@ func (x *AdminAuthServiceFinishPasskeyVerificationRequest) ProtoReflect() protor
 
 // Deprecated: Use AdminAuthServiceFinishPasskeyVerificationRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceFinishPasskeyVerificationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{23}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AdminAuthServiceFinishPasskeyVerificationRequest) GetTenant() *v1.TenantContext {
@@ -1577,7 +1782,7 @@ type AdminAuthServiceFinishPasskeyVerificationResponse struct {
 
 func (x *AdminAuthServiceFinishPasskeyVerificationResponse) Reset() {
 	*x = AdminAuthServiceFinishPasskeyVerificationResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[24]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1589,7 +1794,7 @@ func (x *AdminAuthServiceFinishPasskeyVerificationResponse) String() string {
 func (*AdminAuthServiceFinishPasskeyVerificationResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceFinishPasskeyVerificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[24]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,7 +1807,7 @@ func (x *AdminAuthServiceFinishPasskeyVerificationResponse) ProtoReflect() proto
 
 // Deprecated: Use AdminAuthServiceFinishPasskeyVerificationResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceFinishPasskeyVerificationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{24}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *AdminAuthServiceFinishPasskeyVerificationResponse) GetUser() *v1.User {
@@ -1635,7 +1840,7 @@ type AdminAuthServiceBeginPasskeyConfirmationRequest struct {
 
 func (x *AdminAuthServiceBeginPasskeyConfirmationRequest) Reset() {
 	*x = AdminAuthServiceBeginPasskeyConfirmationRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[25]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1647,7 +1852,7 @@ func (x *AdminAuthServiceBeginPasskeyConfirmationRequest) String() string {
 func (*AdminAuthServiceBeginPasskeyConfirmationRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceBeginPasskeyConfirmationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[25]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1660,7 +1865,7 @@ func (x *AdminAuthServiceBeginPasskeyConfirmationRequest) ProtoReflect() protore
 
 // Deprecated: Use AdminAuthServiceBeginPasskeyConfirmationRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceBeginPasskeyConfirmationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{25}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AdminAuthServiceBeginPasskeyConfirmationRequest) GetTenant() *v1.TenantContext {
@@ -1683,7 +1888,7 @@ type AdminAuthServiceBeginPasskeyConfirmationResponse struct {
 
 func (x *AdminAuthServiceBeginPasskeyConfirmationResponse) Reset() {
 	*x = AdminAuthServiceBeginPasskeyConfirmationResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[26]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1695,7 +1900,7 @@ func (x *AdminAuthServiceBeginPasskeyConfirmationResponse) String() string {
 func (*AdminAuthServiceBeginPasskeyConfirmationResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceBeginPasskeyConfirmationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[26]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1708,7 +1913,7 @@ func (x *AdminAuthServiceBeginPasskeyConfirmationResponse) ProtoReflect() protor
 
 // Deprecated: Use AdminAuthServiceBeginPasskeyConfirmationResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceBeginPasskeyConfirmationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{26}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AdminAuthServiceBeginPasskeyConfirmationResponse) GetRequestOptionsJson() string {
@@ -1727,7 +1932,7 @@ type AdminAuthServiceListPasskeysRequest struct {
 
 func (x *AdminAuthServiceListPasskeysRequest) Reset() {
 	*x = AdminAuthServiceListPasskeysRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[27]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1739,7 +1944,7 @@ func (x *AdminAuthServiceListPasskeysRequest) String() string {
 func (*AdminAuthServiceListPasskeysRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceListPasskeysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[27]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1752,7 +1957,7 @@ func (x *AdminAuthServiceListPasskeysRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use AdminAuthServiceListPasskeysRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceListPasskeysRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{27}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *AdminAuthServiceListPasskeysRequest) GetTenant() *v1.TenantContext {
@@ -1772,7 +1977,7 @@ type AdminAuthServiceListPasskeysResponse struct {
 
 func (x *AdminAuthServiceListPasskeysResponse) Reset() {
 	*x = AdminAuthServiceListPasskeysResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[28]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +1989,7 @@ func (x *AdminAuthServiceListPasskeysResponse) String() string {
 func (*AdminAuthServiceListPasskeysResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceListPasskeysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[28]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +2002,7 @@ func (x *AdminAuthServiceListPasskeysResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use AdminAuthServiceListPasskeysResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceListPasskeysResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{28}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AdminAuthServiceListPasskeysResponse) GetPasskeys() []*Passkey {
@@ -1819,7 +2024,7 @@ type AdminAuthServiceRenamePasskeyRequest struct {
 
 func (x *AdminAuthServiceRenamePasskeyRequest) Reset() {
 	*x = AdminAuthServiceRenamePasskeyRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[29]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1831,7 +2036,7 @@ func (x *AdminAuthServiceRenamePasskeyRequest) String() string {
 func (*AdminAuthServiceRenamePasskeyRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceRenamePasskeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[29]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1844,7 +2049,7 @@ func (x *AdminAuthServiceRenamePasskeyRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use AdminAuthServiceRenamePasskeyRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceRenamePasskeyRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{29}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *AdminAuthServiceRenamePasskeyRequest) GetTenant() *v1.TenantContext {
@@ -1877,7 +2082,7 @@ type AdminAuthServiceRenamePasskeyResponse struct {
 
 func (x *AdminAuthServiceRenamePasskeyResponse) Reset() {
 	*x = AdminAuthServiceRenamePasskeyResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[30]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1889,7 +2094,7 @@ func (x *AdminAuthServiceRenamePasskeyResponse) String() string {
 func (*AdminAuthServiceRenamePasskeyResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceRenamePasskeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[30]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1902,7 +2107,7 @@ func (x *AdminAuthServiceRenamePasskeyResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use AdminAuthServiceRenamePasskeyResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceRenamePasskeyResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{30}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AdminAuthServiceRenamePasskeyResponse) GetPasskey() *Passkey {
@@ -1925,7 +2130,7 @@ type AdminAuthServiceDeletePasskeyRequest struct {
 
 func (x *AdminAuthServiceDeletePasskeyRequest) Reset() {
 	*x = AdminAuthServiceDeletePasskeyRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[31]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1937,7 +2142,7 @@ func (x *AdminAuthServiceDeletePasskeyRequest) String() string {
 func (*AdminAuthServiceDeletePasskeyRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceDeletePasskeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[31]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1950,7 +2155,7 @@ func (x *AdminAuthServiceDeletePasskeyRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use AdminAuthServiceDeletePasskeyRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceDeletePasskeyRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{31}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *AdminAuthServiceDeletePasskeyRequest) GetTenant() *v1.TenantContext {
@@ -1982,7 +2187,7 @@ type AdminAuthServiceDeletePasskeyResponse struct {
 
 func (x *AdminAuthServiceDeletePasskeyResponse) Reset() {
 	*x = AdminAuthServiceDeletePasskeyResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[32]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1994,7 +2199,7 @@ func (x *AdminAuthServiceDeletePasskeyResponse) String() string {
 func (*AdminAuthServiceDeletePasskeyResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceDeletePasskeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[32]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2007,7 +2212,7 @@ func (x *AdminAuthServiceDeletePasskeyResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use AdminAuthServiceDeletePasskeyResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceDeletePasskeyResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{32}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{36}
 }
 
 type AdminAuthServiceLogoutRequest struct {
@@ -2019,7 +2224,7 @@ type AdminAuthServiceLogoutRequest struct {
 
 func (x *AdminAuthServiceLogoutRequest) Reset() {
 	*x = AdminAuthServiceLogoutRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[33]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2031,7 +2236,7 @@ func (x *AdminAuthServiceLogoutRequest) String() string {
 func (*AdminAuthServiceLogoutRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceLogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[33]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2044,7 +2249,7 @@ func (x *AdminAuthServiceLogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceLogoutRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLogoutRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{33}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *AdminAuthServiceLogoutRequest) GetTenant() *v1.TenantContext {
@@ -2062,7 +2267,7 @@ type AdminAuthServiceLogoutResponse struct {
 
 func (x *AdminAuthServiceLogoutResponse) Reset() {
 	*x = AdminAuthServiceLogoutResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[34]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2074,7 +2279,7 @@ func (x *AdminAuthServiceLogoutResponse) String() string {
 func (*AdminAuthServiceLogoutResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceLogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[34]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2087,7 +2292,7 @@ func (x *AdminAuthServiceLogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceLogoutResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLogoutResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{34}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{38}
 }
 
 type AdminAuthServiceRequestPasswordResetRequest struct {
@@ -2100,7 +2305,7 @@ type AdminAuthServiceRequestPasswordResetRequest struct {
 
 func (x *AdminAuthServiceRequestPasswordResetRequest) Reset() {
 	*x = AdminAuthServiceRequestPasswordResetRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[35]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2112,7 +2317,7 @@ func (x *AdminAuthServiceRequestPasswordResetRequest) String() string {
 func (*AdminAuthServiceRequestPasswordResetRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceRequestPasswordResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[35]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2125,7 +2330,7 @@ func (x *AdminAuthServiceRequestPasswordResetRequest) ProtoReflect() protoreflec
 
 // Deprecated: Use AdminAuthServiceRequestPasswordResetRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceRequestPasswordResetRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{35}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AdminAuthServiceRequestPasswordResetRequest) GetTenant() *v1.TenantContext {
@@ -2151,7 +2356,7 @@ type AdminAuthServiceRequestPasswordResetResponse struct {
 
 func (x *AdminAuthServiceRequestPasswordResetResponse) Reset() {
 	*x = AdminAuthServiceRequestPasswordResetResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[36]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2163,7 +2368,7 @@ func (x *AdminAuthServiceRequestPasswordResetResponse) String() string {
 func (*AdminAuthServiceRequestPasswordResetResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceRequestPasswordResetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[36]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2176,7 +2381,7 @@ func (x *AdminAuthServiceRequestPasswordResetResponse) ProtoReflect() protorefle
 
 // Deprecated: Use AdminAuthServiceRequestPasswordResetResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceRequestPasswordResetResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{36}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AdminAuthServiceRequestPasswordResetResponse) GetRequested() bool {
@@ -2202,7 +2407,7 @@ type AdminAuthServiceConfirmPasswordResetRequest struct {
 
 func (x *AdminAuthServiceConfirmPasswordResetRequest) Reset() {
 	*x = AdminAuthServiceConfirmPasswordResetRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[37]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2214,7 +2419,7 @@ func (x *AdminAuthServiceConfirmPasswordResetRequest) String() string {
 func (*AdminAuthServiceConfirmPasswordResetRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceConfirmPasswordResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[37]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2227,7 +2432,7 @@ func (x *AdminAuthServiceConfirmPasswordResetRequest) ProtoReflect() protoreflec
 
 // Deprecated: Use AdminAuthServiceConfirmPasswordResetRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceConfirmPasswordResetRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{37}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *AdminAuthServiceConfirmPasswordResetRequest) GetTenant() *v1.TenantContext {
@@ -2260,7 +2465,7 @@ type AdminAuthServiceConfirmPasswordResetResponse struct {
 
 func (x *AdminAuthServiceConfirmPasswordResetResponse) Reset() {
 	*x = AdminAuthServiceConfirmPasswordResetResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[38]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2272,7 +2477,7 @@ func (x *AdminAuthServiceConfirmPasswordResetResponse) String() string {
 func (*AdminAuthServiceConfirmPasswordResetResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceConfirmPasswordResetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[38]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2285,7 +2490,7 @@ func (x *AdminAuthServiceConfirmPasswordResetResponse) ProtoReflect() protorefle
 
 // Deprecated: Use AdminAuthServiceConfirmPasswordResetResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceConfirmPasswordResetResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{38}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *AdminAuthServiceConfirmPasswordResetResponse) GetConfirmed() bool {
@@ -2315,7 +2520,7 @@ type AdminAuthServiceChangePasswordRequest struct {
 
 func (x *AdminAuthServiceChangePasswordRequest) Reset() {
 	*x = AdminAuthServiceChangePasswordRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[39]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2327,7 +2532,7 @@ func (x *AdminAuthServiceChangePasswordRequest) String() string {
 func (*AdminAuthServiceChangePasswordRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[39]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2340,7 +2545,7 @@ func (x *AdminAuthServiceChangePasswordRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use AdminAuthServiceChangePasswordRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{39}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *AdminAuthServiceChangePasswordRequest) GetTenant() *v1.TenantContext {
@@ -2376,7 +2581,7 @@ type AdminAuthServiceChangePasswordResponse struct {
 
 func (x *AdminAuthServiceChangePasswordResponse) Reset() {
 	*x = AdminAuthServiceChangePasswordResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[40]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2388,7 +2593,7 @@ func (x *AdminAuthServiceChangePasswordResponse) String() string {
 func (*AdminAuthServiceChangePasswordResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceChangePasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[40]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2401,7 +2606,7 @@ func (x *AdminAuthServiceChangePasswordResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use AdminAuthServiceChangePasswordResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceChangePasswordResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{40}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *AdminAuthServiceChangePasswordResponse) GetAccessToken() *v1.AccessToken {
@@ -2420,7 +2625,7 @@ type AdminAuthServiceGetMeRequest struct {
 
 func (x *AdminAuthServiceGetMeRequest) Reset() {
 	*x = AdminAuthServiceGetMeRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[41]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2432,7 +2637,7 @@ func (x *AdminAuthServiceGetMeRequest) String() string {
 func (*AdminAuthServiceGetMeRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetMeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[41]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2445,7 +2650,7 @@ func (x *AdminAuthServiceGetMeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceGetMeRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetMeRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{41}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *AdminAuthServiceGetMeRequest) GetTenant() *v1.TenantContext {
@@ -2464,7 +2669,7 @@ type AdminAuthServiceGetMeResponse struct {
 
 func (x *AdminAuthServiceGetMeResponse) Reset() {
 	*x = AdminAuthServiceGetMeResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[42]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2476,7 +2681,7 @@ func (x *AdminAuthServiceGetMeResponse) String() string {
 func (*AdminAuthServiceGetMeResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetMeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[42]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2489,7 +2694,7 @@ func (x *AdminAuthServiceGetMeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceGetMeResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetMeResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{42}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *AdminAuthServiceGetMeResponse) GetUser() *v1.User {
@@ -2508,7 +2713,7 @@ type AdminAuthServiceGetTenantByDomainRequest struct {
 
 func (x *AdminAuthServiceGetTenantByDomainRequest) Reset() {
 	*x = AdminAuthServiceGetTenantByDomainRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[43]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2520,7 +2725,7 @@ func (x *AdminAuthServiceGetTenantByDomainRequest) String() string {
 func (*AdminAuthServiceGetTenantByDomainRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantByDomainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[43]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2533,7 +2738,7 @@ func (x *AdminAuthServiceGetTenantByDomainRequest) ProtoReflect() protoreflect.M
 
 // Deprecated: Use AdminAuthServiceGetTenantByDomainRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantByDomainRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{43}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AdminAuthServiceGetTenantByDomainRequest) GetDomains() []string {
@@ -2558,7 +2763,7 @@ type AdminAuthServiceGetTenantByDomainResponse struct {
 
 func (x *AdminAuthServiceGetTenantByDomainResponse) Reset() {
 	*x = AdminAuthServiceGetTenantByDomainResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[44]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2570,7 +2775,7 @@ func (x *AdminAuthServiceGetTenantByDomainResponse) String() string {
 func (*AdminAuthServiceGetTenantByDomainResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantByDomainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[44]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2583,7 +2788,7 @@ func (x *AdminAuthServiceGetTenantByDomainResponse) ProtoReflect() protoreflect.
 
 // Deprecated: Use AdminAuthServiceGetTenantByDomainResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantByDomainResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{44}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *AdminAuthServiceGetTenantByDomainResponse) GetTenantId() string {
@@ -2609,7 +2814,7 @@ type AdminAuthServiceGetTenantRequest struct {
 
 func (x *AdminAuthServiceGetTenantRequest) Reset() {
 	*x = AdminAuthServiceGetTenantRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[45]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2621,7 +2826,7 @@ func (x *AdminAuthServiceGetTenantRequest) String() string {
 func (*AdminAuthServiceGetTenantRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[45]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2634,7 +2839,7 @@ func (x *AdminAuthServiceGetTenantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceGetTenantRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{45}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *AdminAuthServiceGetTenantRequest) GetTenant() *v1.TenantContext {
@@ -2660,7 +2865,7 @@ type AdminAuthServiceTenant struct {
 
 func (x *AdminAuthServiceTenant) Reset() {
 	*x = AdminAuthServiceTenant{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[46]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2672,7 +2877,7 @@ func (x *AdminAuthServiceTenant) String() string {
 func (*AdminAuthServiceTenant) ProtoMessage() {}
 
 func (x *AdminAuthServiceTenant) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[46]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2685,7 +2890,7 @@ func (x *AdminAuthServiceTenant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceTenant.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceTenant) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{46}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *AdminAuthServiceTenant) GetPublicId() string {
@@ -2732,7 +2937,7 @@ type AdminAuthServiceGetTenantResponse struct {
 
 func (x *AdminAuthServiceGetTenantResponse) Reset() {
 	*x = AdminAuthServiceGetTenantResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[47]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2744,7 +2949,7 @@ func (x *AdminAuthServiceGetTenantResponse) String() string {
 func (*AdminAuthServiceGetTenantResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[47]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2757,7 +2962,7 @@ func (x *AdminAuthServiceGetTenantResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use AdminAuthServiceGetTenantResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{47}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *AdminAuthServiceGetTenantResponse) GetTenant() *AdminAuthServiceTenant {
@@ -2779,7 +2984,7 @@ type AdminAuthServiceGetTenantConfigRequest struct {
 
 func (x *AdminAuthServiceGetTenantConfigRequest) Reset() {
 	*x = AdminAuthServiceGetTenantConfigRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[48]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2791,7 +2996,7 @@ func (x *AdminAuthServiceGetTenantConfigRequest) String() string {
 func (*AdminAuthServiceGetTenantConfigRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[48]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2804,7 +3009,7 @@ func (x *AdminAuthServiceGetTenantConfigRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use AdminAuthServiceGetTenantConfigRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantConfigRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{48}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *AdminAuthServiceGetTenantConfigRequest) GetTenant() *v1.TenantContext {
@@ -2838,7 +3043,7 @@ type AdminAuthServiceGetTenantConfigResponse struct {
 
 func (x *AdminAuthServiceGetTenantConfigResponse) Reset() {
 	*x = AdminAuthServiceGetTenantConfigResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[49]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2850,7 +3055,7 @@ func (x *AdminAuthServiceGetTenantConfigResponse) String() string {
 func (*AdminAuthServiceGetTenantConfigResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[49]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2863,7 +3068,7 @@ func (x *AdminAuthServiceGetTenantConfigResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use AdminAuthServiceGetTenantConfigResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantConfigResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{49}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *AdminAuthServiceGetTenantConfigResponse) GetCopyrightText() string {
@@ -2904,7 +3109,7 @@ type AdminAuthServiceGetTenantAdminInvitationStateRequest struct {
 
 func (x *AdminAuthServiceGetTenantAdminInvitationStateRequest) Reset() {
 	*x = AdminAuthServiceGetTenantAdminInvitationStateRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[50]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2916,7 +3121,7 @@ func (x *AdminAuthServiceGetTenantAdminInvitationStateRequest) String() string {
 func (*AdminAuthServiceGetTenantAdminInvitationStateRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantAdminInvitationStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[50]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2929,7 +3134,7 @@ func (x *AdminAuthServiceGetTenantAdminInvitationStateRequest) ProtoReflect() pr
 
 // Deprecated: Use AdminAuthServiceGetTenantAdminInvitationStateRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantAdminInvitationStateRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{50}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *AdminAuthServiceGetTenantAdminInvitationStateRequest) GetTenant() *v1.TenantContext {
@@ -2968,7 +3173,7 @@ type AdminAuthServiceGetTenantAdminInvitationStateResponse struct {
 
 func (x *AdminAuthServiceGetTenantAdminInvitationStateResponse) Reset() {
 	*x = AdminAuthServiceGetTenantAdminInvitationStateResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[51]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2980,7 +3185,7 @@ func (x *AdminAuthServiceGetTenantAdminInvitationStateResponse) String() string 
 func (*AdminAuthServiceGetTenantAdminInvitationStateResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceGetTenantAdminInvitationStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[51]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2993,7 +3198,7 @@ func (x *AdminAuthServiceGetTenantAdminInvitationStateResponse) ProtoReflect() p
 
 // Deprecated: Use AdminAuthServiceGetTenantAdminInvitationStateResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceGetTenantAdminInvitationStateResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{51}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AdminAuthServiceGetTenantAdminInvitationStateResponse) GetEmail() string {
@@ -3073,7 +3278,7 @@ type AdminAuthServiceAcceptTenantAdminInvitationRequest struct {
 
 func (x *AdminAuthServiceAcceptTenantAdminInvitationRequest) Reset() {
 	*x = AdminAuthServiceAcceptTenantAdminInvitationRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[52]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3085,7 +3290,7 @@ func (x *AdminAuthServiceAcceptTenantAdminInvitationRequest) String() string {
 func (*AdminAuthServiceAcceptTenantAdminInvitationRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceAcceptTenantAdminInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[52]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3098,7 +3303,7 @@ func (x *AdminAuthServiceAcceptTenantAdminInvitationRequest) ProtoReflect() prot
 
 // Deprecated: Use AdminAuthServiceAcceptTenantAdminInvitationRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceAcceptTenantAdminInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{52}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *AdminAuthServiceAcceptTenantAdminInvitationRequest) GetTenant() *v1.TenantContext {
@@ -3146,7 +3351,7 @@ type AdminAuthServiceAcceptTenantAdminInvitationResponse struct {
 
 func (x *AdminAuthServiceAcceptTenantAdminInvitationResponse) Reset() {
 	*x = AdminAuthServiceAcceptTenantAdminInvitationResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[53]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3158,7 +3363,7 @@ func (x *AdminAuthServiceAcceptTenantAdminInvitationResponse) String() string {
 func (*AdminAuthServiceAcceptTenantAdminInvitationResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceAcceptTenantAdminInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[53]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3171,7 +3376,7 @@ func (x *AdminAuthServiceAcceptTenantAdminInvitationResponse) ProtoReflect() pro
 
 // Deprecated: Use AdminAuthServiceAcceptTenantAdminInvitationResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceAcceptTenantAdminInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{53}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *AdminAuthServiceAcceptTenantAdminInvitationResponse) GetAccepted() bool {
@@ -3206,7 +3411,7 @@ type AdminAuthServiceUpdateTenantConfigRequest struct {
 
 func (x *AdminAuthServiceUpdateTenantConfigRequest) Reset() {
 	*x = AdminAuthServiceUpdateTenantConfigRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[54]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3218,7 +3423,7 @@ func (x *AdminAuthServiceUpdateTenantConfigRequest) String() string {
 func (*AdminAuthServiceUpdateTenantConfigRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceUpdateTenantConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[54]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3231,7 +3436,7 @@ func (x *AdminAuthServiceUpdateTenantConfigRequest) ProtoReflect() protoreflect.
 
 // Deprecated: Use AdminAuthServiceUpdateTenantConfigRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceUpdateTenantConfigRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{54}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *AdminAuthServiceUpdateTenantConfigRequest) GetTenant() *v1.TenantContext {
@@ -3282,7 +3487,7 @@ type AdminAuthServiceUpdateTenantConfigResponse struct {
 
 func (x *AdminAuthServiceUpdateTenantConfigResponse) Reset() {
 	*x = AdminAuthServiceUpdateTenantConfigResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[55]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3294,7 +3499,7 @@ func (x *AdminAuthServiceUpdateTenantConfigResponse) String() string {
 func (*AdminAuthServiceUpdateTenantConfigResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceUpdateTenantConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[55]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3307,7 +3512,7 @@ func (x *AdminAuthServiceUpdateTenantConfigResponse) ProtoReflect() protoreflect
 
 // Deprecated: Use AdminAuthServiceUpdateTenantConfigResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceUpdateTenantConfigResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{55}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *AdminAuthServiceUpdateTenantConfigResponse) GetCopyrightText() string {
@@ -3350,7 +3555,7 @@ type AdminAuthServiceRequestEmailChangeRequest struct {
 
 func (x *AdminAuthServiceRequestEmailChangeRequest) Reset() {
 	*x = AdminAuthServiceRequestEmailChangeRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[56]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3362,7 +3567,7 @@ func (x *AdminAuthServiceRequestEmailChangeRequest) String() string {
 func (*AdminAuthServiceRequestEmailChangeRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceRequestEmailChangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[56]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3375,7 +3580,7 @@ func (x *AdminAuthServiceRequestEmailChangeRequest) ProtoReflect() protoreflect.
 
 // Deprecated: Use AdminAuthServiceRequestEmailChangeRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceRequestEmailChangeRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{56}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *AdminAuthServiceRequestEmailChangeRequest) GetTenant() *v1.TenantContext {
@@ -3415,7 +3620,7 @@ type AdminAuthServiceRequestEmailChangeResponse struct {
 
 func (x *AdminAuthServiceRequestEmailChangeResponse) Reset() {
 	*x = AdminAuthServiceRequestEmailChangeResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[57]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3427,7 +3632,7 @@ func (x *AdminAuthServiceRequestEmailChangeResponse) String() string {
 func (*AdminAuthServiceRequestEmailChangeResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceRequestEmailChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[57]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3440,7 +3645,7 @@ func (x *AdminAuthServiceRequestEmailChangeResponse) ProtoReflect() protoreflect
 
 // Deprecated: Use AdminAuthServiceRequestEmailChangeResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceRequestEmailChangeResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{57}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *AdminAuthServiceRequestEmailChangeResponse) GetRequested() bool {
@@ -3460,7 +3665,7 @@ type AdminAuthServiceConfirmEmailChangeRequest struct {
 
 func (x *AdminAuthServiceConfirmEmailChangeRequest) Reset() {
 	*x = AdminAuthServiceConfirmEmailChangeRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[58]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3472,7 +3677,7 @@ func (x *AdminAuthServiceConfirmEmailChangeRequest) String() string {
 func (*AdminAuthServiceConfirmEmailChangeRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceConfirmEmailChangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[58]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3485,7 +3690,7 @@ func (x *AdminAuthServiceConfirmEmailChangeRequest) ProtoReflect() protoreflect.
 
 // Deprecated: Use AdminAuthServiceConfirmEmailChangeRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceConfirmEmailChangeRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{58}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *AdminAuthServiceConfirmEmailChangeRequest) GetTenant() *v1.TenantContext {
@@ -3513,7 +3718,7 @@ type AdminAuthServiceConfirmEmailChangeResponse struct {
 
 func (x *AdminAuthServiceConfirmEmailChangeResponse) Reset() {
 	*x = AdminAuthServiceConfirmEmailChangeResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[59]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3525,7 +3730,7 @@ func (x *AdminAuthServiceConfirmEmailChangeResponse) String() string {
 func (*AdminAuthServiceConfirmEmailChangeResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceConfirmEmailChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[59]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3538,7 +3743,7 @@ func (x *AdminAuthServiceConfirmEmailChangeResponse) ProtoReflect() protoreflect
 
 // Deprecated: Use AdminAuthServiceConfirmEmailChangeResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceConfirmEmailChangeResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{59}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *AdminAuthServiceConfirmEmailChangeResponse) GetConfirmed() bool {
@@ -3586,7 +3791,7 @@ type AdminAuthServiceReauthenticateRequest struct {
 
 func (x *AdminAuthServiceReauthenticateRequest) Reset() {
 	*x = AdminAuthServiceReauthenticateRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[60]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3598,7 +3803,7 @@ func (x *AdminAuthServiceReauthenticateRequest) String() string {
 func (*AdminAuthServiceReauthenticateRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceReauthenticateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[60]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3611,7 +3816,7 @@ func (x *AdminAuthServiceReauthenticateRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use AdminAuthServiceReauthenticateRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceReauthenticateRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{60}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *AdminAuthServiceReauthenticateRequest) GetTenant() *v1.TenantContext {
@@ -3654,7 +3859,7 @@ type AdminAuthServiceReauthenticateResponse struct {
 
 func (x *AdminAuthServiceReauthenticateResponse) Reset() {
 	*x = AdminAuthServiceReauthenticateResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[61]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3666,7 +3871,7 @@ func (x *AdminAuthServiceReauthenticateResponse) String() string {
 func (*AdminAuthServiceReauthenticateResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceReauthenticateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[61]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3679,7 +3884,7 @@ func (x *AdminAuthServiceReauthenticateResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use AdminAuthServiceReauthenticateResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceReauthenticateResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{61}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *AdminAuthServiceReauthenticateResponse) GetStepUpToken() *v1.AccessToken {
@@ -3706,7 +3911,7 @@ type AdminAuthServiceIdToken struct {
 
 func (x *AdminAuthServiceIdToken) Reset() {
 	*x = AdminAuthServiceIdToken{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[62]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3718,7 +3923,7 @@ func (x *AdminAuthServiceIdToken) String() string {
 func (*AdminAuthServiceIdToken) ProtoMessage() {}
 
 func (x *AdminAuthServiceIdToken) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[62]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3731,7 +3936,7 @@ func (x *AdminAuthServiceIdToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceIdToken.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceIdToken) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{62}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *AdminAuthServiceIdToken) GetProvider() v1.IdentityProvider {
@@ -3764,7 +3969,7 @@ type AdminAuthServiceListSignInProvidersRequest struct {
 
 func (x *AdminAuthServiceListSignInProvidersRequest) Reset() {
 	*x = AdminAuthServiceListSignInProvidersRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[63]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3776,7 +3981,7 @@ func (x *AdminAuthServiceListSignInProvidersRequest) String() string {
 func (*AdminAuthServiceListSignInProvidersRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceListSignInProvidersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[63]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3789,7 +3994,7 @@ func (x *AdminAuthServiceListSignInProvidersRequest) ProtoReflect() protoreflect
 
 // Deprecated: Use AdminAuthServiceListSignInProvidersRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceListSignInProvidersRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{63}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *AdminAuthServiceListSignInProvidersRequest) GetTenant() *v1.TenantContext {
@@ -3816,7 +4021,7 @@ type AdminAuthServiceSignInProvider struct {
 
 func (x *AdminAuthServiceSignInProvider) Reset() {
 	*x = AdminAuthServiceSignInProvider{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[64]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3828,7 +4033,7 @@ func (x *AdminAuthServiceSignInProvider) String() string {
 func (*AdminAuthServiceSignInProvider) ProtoMessage() {}
 
 func (x *AdminAuthServiceSignInProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[64]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3841,7 +4046,7 @@ func (x *AdminAuthServiceSignInProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceSignInProvider.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceSignInProvider) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{64}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *AdminAuthServiceSignInProvider) GetProvider() v1.IdentityProvider {
@@ -3869,7 +4074,8 @@ type AdminAuthServiceListSignInProvidersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The providers the console has a client for, and no others.
 	Providers []*AdminAuthServiceSignInProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
-	// Whether Login is turned off, so that the providers are the only ways in.
+	// Whether Login and the passkey sign-in are turned off, so that the providers
+	// are the only ways in.
 	PasswordSignInDisabled bool `protobuf:"varint,2,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -3877,7 +4083,7 @@ type AdminAuthServiceListSignInProvidersResponse struct {
 
 func (x *AdminAuthServiceListSignInProvidersResponse) Reset() {
 	*x = AdminAuthServiceListSignInProvidersResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[65]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3889,7 +4095,7 @@ func (x *AdminAuthServiceListSignInProvidersResponse) String() string {
 func (*AdminAuthServiceListSignInProvidersResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceListSignInProvidersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[65]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3902,7 +4108,7 @@ func (x *AdminAuthServiceListSignInProvidersResponse) ProtoReflect() protoreflec
 
 // Deprecated: Use AdminAuthServiceListSignInProvidersResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceListSignInProvidersResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{65}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *AdminAuthServiceListSignInProvidersResponse) GetProviders() []*AdminAuthServiceSignInProvider {
@@ -3935,7 +4141,7 @@ type AdminAuthServiceLoginWithIdTokenRequest struct {
 
 func (x *AdminAuthServiceLoginWithIdTokenRequest) Reset() {
 	*x = AdminAuthServiceLoginWithIdTokenRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[66]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3947,7 +4153,7 @@ func (x *AdminAuthServiceLoginWithIdTokenRequest) String() string {
 func (*AdminAuthServiceLoginWithIdTokenRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceLoginWithIdTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[66]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3960,7 +4166,7 @@ func (x *AdminAuthServiceLoginWithIdTokenRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use AdminAuthServiceLoginWithIdTokenRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLoginWithIdTokenRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{66}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *AdminAuthServiceLoginWithIdTokenRequest) GetTenant() *v1.TenantContext {
@@ -4002,7 +4208,7 @@ type AdminAuthServiceLoginWithIdTokenResponse struct {
 
 func (x *AdminAuthServiceLoginWithIdTokenResponse) Reset() {
 	*x = AdminAuthServiceLoginWithIdTokenResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[67]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4014,7 +4220,7 @@ func (x *AdminAuthServiceLoginWithIdTokenResponse) String() string {
 func (*AdminAuthServiceLoginWithIdTokenResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceLoginWithIdTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[67]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4027,7 +4233,7 @@ func (x *AdminAuthServiceLoginWithIdTokenResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use AdminAuthServiceLoginWithIdTokenResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLoginWithIdTokenResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{67}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *AdminAuthServiceLoginWithIdTokenResponse) GetUser() *v1.User {
@@ -4068,7 +4274,7 @@ type AdminAuthServiceLinkedIdentity struct {
 
 func (x *AdminAuthServiceLinkedIdentity) Reset() {
 	*x = AdminAuthServiceLinkedIdentity{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[68]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4080,7 +4286,7 @@ func (x *AdminAuthServiceLinkedIdentity) String() string {
 func (*AdminAuthServiceLinkedIdentity) ProtoMessage() {}
 
 func (x *AdminAuthServiceLinkedIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[68]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4093,7 +4299,7 @@ func (x *AdminAuthServiceLinkedIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminAuthServiceLinkedIdentity.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLinkedIdentity) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{68}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *AdminAuthServiceLinkedIdentity) GetProvider() v1.IdentityProvider {
@@ -4126,7 +4332,7 @@ type AdminAuthServiceListMyIdentitiesRequest struct {
 
 func (x *AdminAuthServiceListMyIdentitiesRequest) Reset() {
 	*x = AdminAuthServiceListMyIdentitiesRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[69]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4138,7 +4344,7 @@ func (x *AdminAuthServiceListMyIdentitiesRequest) String() string {
 func (*AdminAuthServiceListMyIdentitiesRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceListMyIdentitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[69]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4151,7 +4357,7 @@ func (x *AdminAuthServiceListMyIdentitiesRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use AdminAuthServiceListMyIdentitiesRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceListMyIdentitiesRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{69}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *AdminAuthServiceListMyIdentitiesRequest) GetTenant() *v1.TenantContext {
@@ -4174,7 +4380,7 @@ type AdminAuthServiceListMyIdentitiesResponse struct {
 
 func (x *AdminAuthServiceListMyIdentitiesResponse) Reset() {
 	*x = AdminAuthServiceListMyIdentitiesResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[70]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4186,7 +4392,7 @@ func (x *AdminAuthServiceListMyIdentitiesResponse) String() string {
 func (*AdminAuthServiceListMyIdentitiesResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceListMyIdentitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[70]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4199,7 +4405,7 @@ func (x *AdminAuthServiceListMyIdentitiesResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use AdminAuthServiceListMyIdentitiesResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceListMyIdentitiesResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{70}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *AdminAuthServiceListMyIdentitiesResponse) GetIdentities() []*AdminAuthServiceLinkedIdentity {
@@ -4240,7 +4446,7 @@ type AdminAuthServiceLinkIdentityRequest struct {
 
 func (x *AdminAuthServiceLinkIdentityRequest) Reset() {
 	*x = AdminAuthServiceLinkIdentityRequest{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[71]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4252,7 +4458,7 @@ func (x *AdminAuthServiceLinkIdentityRequest) String() string {
 func (*AdminAuthServiceLinkIdentityRequest) ProtoMessage() {}
 
 func (x *AdminAuthServiceLinkIdentityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[71]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4265,7 +4471,7 @@ func (x *AdminAuthServiceLinkIdentityRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use AdminAuthServiceLinkIdentityRequest.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLinkIdentityRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{71}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *AdminAuthServiceLinkIdentityRequest) GetTenant() *v1.TenantContext {
@@ -4312,7 +4518,7 @@ type AdminAuthServiceLinkIdentityResponse struct {
 
 func (x *AdminAuthServiceLinkIdentityResponse) Reset() {
 	*x = AdminAuthServiceLinkIdentityResponse{}
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[72]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4324,7 +4530,7 @@ func (x *AdminAuthServiceLinkIdentityResponse) String() string {
 func (*AdminAuthServiceLinkIdentityResponse) ProtoMessage() {}
 
 func (x *AdminAuthServiceLinkIdentityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_auth_proto_msgTypes[72]
+	mi := &file_publira_admin_v1_auth_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4337,7 +4543,7 @@ func (x *AdminAuthServiceLinkIdentityResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use AdminAuthServiceLinkIdentityResponse.ProtoReflect.Descriptor instead.
 func (*AdminAuthServiceLinkIdentityResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{72}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *AdminAuthServiceLinkIdentityResponse) GetIdentity() *AdminAuthServiceLinkedIdentity {
@@ -4439,7 +4645,17 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\apasskey\x18\x01 \x01(\v2\x19.publira.admin.v1.PasskeyR\apasskey\x12%\n" +
 	"\x0erecovery_codes\x18\x02 \x03(\tR\rrecoveryCodes\x12*\n" +
 	"\x04user\x18\x03 \x01(\v2\x16.publira.types.v1.UserR\x04user\x12@\n" +
-	"\faccess_token\x18\x04 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\"\x93\x01\n" +
+	"\faccess_token\x18\x04 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\"c\n" +
+	"(AdminAuthServiceBeginPasskeyLoginRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"]\n" +
+	")AdminAuthServiceBeginPasskeyLoginResponse\x120\n" +
+	"\x14request_options_json\x18\x01 \x01(\tR\x12requestOptionsJson\"\x8d\x01\n" +
+	")AdminAuthServiceFinishPasskeyLoginRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12'\n" +
+	"\x0fcredential_json\x18\x02 \x01(\tR\x0ecredentialJson\"\x9a\x01\n" +
+	"*AdminAuthServiceFinishPasskeyLoginResponse\x12*\n" +
+	"\x04user\x18\x01 \x01(\v2\x16.publira.types.v1.UserR\x04user\x12@\n" +
+	"\faccess_token\x18\x02 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\"\x93\x01\n" +
 	"/AdminAuthServiceBeginPasskeyVerificationRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12'\n" +
 	"\x0fchallenge_token\x18\x02 \x01(\tR\x0echallengeToken\"d\n" +
@@ -4613,7 +4829,7 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\tMfaMethod\x12\x1a\n" +
 	"\x16MFA_METHOD_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fMFA_METHOD_TOTP\x10\x01\x12\x16\n" +
-	"\x12MFA_METHOD_PASSKEY\x10\x022\xa2%\n" +
+	"\x12MFA_METHOD_PASSKEY\x10\x022\xc7'\n" +
 	"\x10AdminAuthService\x12j\n" +
 	"\x05Login\x12..publira.admin.v1.AdminAuthServiceLoginRequest\x1a/.publira.admin.v1.AdminAuthServiceLoginResponse\"\x00\x12\x94\x01\n" +
 	"\x13ListSignInProviders\x12<.publira.admin.v1.AdminAuthServiceListSignInProvidersRequest\x1a=.publira.admin.v1.AdminAuthServiceListSignInProvidersResponse\"\x00\x12\x8b\x01\n" +
@@ -4641,7 +4857,9 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"DisableMfa\x123.publira.admin.v1.AdminAuthServiceDisableMfaRequest\x1a4.publira.admin.v1.AdminAuthServiceDisableMfaResponse\"\x00\x12\xa9\x01\n" +
 	"\x1aRegenerateMfaRecoveryCodes\x12C.publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest\x1aD.publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse\"\x00\x12\xa3\x01\n" +
 	"\x18BeginPasskeyRegistration\x12A.publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest\x1aB.publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse\"\x00\x12\xa6\x01\n" +
-	"\x19FinishPasskeyRegistration\x12B.publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest\x1aC.publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse\"\x00\x12\xa3\x01\n" +
+	"\x19FinishPasskeyRegistration\x12B.publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest\x1aC.publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse\"\x00\x12\x8e\x01\n" +
+	"\x11BeginPasskeyLogin\x12:.publira.admin.v1.AdminAuthServiceBeginPasskeyLoginRequest\x1a;.publira.admin.v1.AdminAuthServiceBeginPasskeyLoginResponse\"\x00\x12\x91\x01\n" +
+	"\x12FinishPasskeyLogin\x12;.publira.admin.v1.AdminAuthServiceFinishPasskeyLoginRequest\x1a<.publira.admin.v1.AdminAuthServiceFinishPasskeyLoginResponse\"\x00\x12\xa3\x01\n" +
 	"\x18BeginPasskeyVerification\x12A.publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest\x1aB.publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse\"\x00\x12\xa6\x01\n" +
 	"\x19FinishPasskeyVerification\x12B.publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest\x1aC.publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse\"\x00\x12\xa3\x01\n" +
 	"\x18BeginPasskeyConfirmation\x12A.publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest\x1aB.publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse\"\x00\x12\x7f\n" +
@@ -4663,7 +4881,7 @@ func file_publira_admin_v1_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_admin_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_admin_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
+var file_publira_admin_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 77)
 var file_publira_admin_v1_auth_proto_goTypes = []any{
 	(MfaMethod)(0),                                             // 0: publira.admin.v1.MfaMethod
 	(*AdminAuthServiceLoginRequest)(nil),                       // 1: publira.admin.v1.AdminAuthServiceLoginRequest
@@ -4687,210 +4905,222 @@ var file_publira_admin_v1_auth_proto_goTypes = []any{
 	(*AdminAuthServiceBeginPasskeyRegistrationResponse)(nil),      // 19: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
 	(*AdminAuthServiceFinishPasskeyRegistrationRequest)(nil),      // 20: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
 	(*AdminAuthServiceFinishPasskeyRegistrationResponse)(nil),     // 21: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
-	(*AdminAuthServiceBeginPasskeyVerificationRequest)(nil),       // 22: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
-	(*AdminAuthServiceBeginPasskeyVerificationResponse)(nil),      // 23: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
-	(*AdminAuthServiceFinishPasskeyVerificationRequest)(nil),      // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
-	(*AdminAuthServiceFinishPasskeyVerificationResponse)(nil),     // 25: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
-	(*AdminAuthServiceBeginPasskeyConfirmationRequest)(nil),       // 26: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
-	(*AdminAuthServiceBeginPasskeyConfirmationResponse)(nil),      // 27: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
-	(*AdminAuthServiceListPasskeysRequest)(nil),                   // 28: publira.admin.v1.AdminAuthServiceListPasskeysRequest
-	(*AdminAuthServiceListPasskeysResponse)(nil),                  // 29: publira.admin.v1.AdminAuthServiceListPasskeysResponse
-	(*AdminAuthServiceRenamePasskeyRequest)(nil),                  // 30: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
-	(*AdminAuthServiceRenamePasskeyResponse)(nil),                 // 31: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
-	(*AdminAuthServiceDeletePasskeyRequest)(nil),                  // 32: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
-	(*AdminAuthServiceDeletePasskeyResponse)(nil),                 // 33: publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
-	(*AdminAuthServiceLogoutRequest)(nil),                         // 34: publira.admin.v1.AdminAuthServiceLogoutRequest
-	(*AdminAuthServiceLogoutResponse)(nil),                        // 35: publira.admin.v1.AdminAuthServiceLogoutResponse
-	(*AdminAuthServiceRequestPasswordResetRequest)(nil),           // 36: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
-	(*AdminAuthServiceRequestPasswordResetResponse)(nil),          // 37: publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
-	(*AdminAuthServiceConfirmPasswordResetRequest)(nil),           // 38: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
-	(*AdminAuthServiceConfirmPasswordResetResponse)(nil),          // 39: publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
-	(*AdminAuthServiceChangePasswordRequest)(nil),                 // 40: publira.admin.v1.AdminAuthServiceChangePasswordRequest
-	(*AdminAuthServiceChangePasswordResponse)(nil),                // 41: publira.admin.v1.AdminAuthServiceChangePasswordResponse
-	(*AdminAuthServiceGetMeRequest)(nil),                          // 42: publira.admin.v1.AdminAuthServiceGetMeRequest
-	(*AdminAuthServiceGetMeResponse)(nil),                         // 43: publira.admin.v1.AdminAuthServiceGetMeResponse
-	(*AdminAuthServiceGetTenantByDomainRequest)(nil),              // 44: publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
-	(*AdminAuthServiceGetTenantByDomainResponse)(nil),             // 45: publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
-	(*AdminAuthServiceGetTenantRequest)(nil),                      // 46: publira.admin.v1.AdminAuthServiceGetTenantRequest
-	(*AdminAuthServiceTenant)(nil),                                // 47: publira.admin.v1.AdminAuthServiceTenant
-	(*AdminAuthServiceGetTenantResponse)(nil),                     // 48: publira.admin.v1.AdminAuthServiceGetTenantResponse
-	(*AdminAuthServiceGetTenantConfigRequest)(nil),                // 49: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
-	(*AdminAuthServiceGetTenantConfigResponse)(nil),               // 50: publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
-	(*AdminAuthServiceGetTenantAdminInvitationStateRequest)(nil),  // 51: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
-	(*AdminAuthServiceGetTenantAdminInvitationStateResponse)(nil), // 52: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
-	(*AdminAuthServiceAcceptTenantAdminInvitationRequest)(nil),    // 53: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
-	(*AdminAuthServiceAcceptTenantAdminInvitationResponse)(nil),   // 54: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
-	(*AdminAuthServiceUpdateTenantConfigRequest)(nil),             // 55: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
-	(*AdminAuthServiceUpdateTenantConfigResponse)(nil),            // 56: publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
-	(*AdminAuthServiceRequestEmailChangeRequest)(nil),             // 57: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
-	(*AdminAuthServiceRequestEmailChangeResponse)(nil),            // 58: publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
-	(*AdminAuthServiceConfirmEmailChangeRequest)(nil),             // 59: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
-	(*AdminAuthServiceConfirmEmailChangeResponse)(nil),            // 60: publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
-	(*AdminAuthServiceReauthenticateRequest)(nil),                 // 61: publira.admin.v1.AdminAuthServiceReauthenticateRequest
-	(*AdminAuthServiceReauthenticateResponse)(nil),                // 62: publira.admin.v1.AdminAuthServiceReauthenticateResponse
-	(*AdminAuthServiceIdToken)(nil),                               // 63: publira.admin.v1.AdminAuthServiceIdToken
-	(*AdminAuthServiceListSignInProvidersRequest)(nil),            // 64: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
-	(*AdminAuthServiceSignInProvider)(nil),                        // 65: publira.admin.v1.AdminAuthServiceSignInProvider
-	(*AdminAuthServiceListSignInProvidersResponse)(nil),           // 66: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
-	(*AdminAuthServiceLoginWithIdTokenRequest)(nil),               // 67: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
-	(*AdminAuthServiceLoginWithIdTokenResponse)(nil),              // 68: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
-	(*AdminAuthServiceLinkedIdentity)(nil),                        // 69: publira.admin.v1.AdminAuthServiceLinkedIdentity
-	(*AdminAuthServiceListMyIdentitiesRequest)(nil),               // 70: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
-	(*AdminAuthServiceListMyIdentitiesResponse)(nil),              // 71: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
-	(*AdminAuthServiceLinkIdentityRequest)(nil),                   // 72: publira.admin.v1.AdminAuthServiceLinkIdentityRequest
-	(*AdminAuthServiceLinkIdentityResponse)(nil),                  // 73: publira.admin.v1.AdminAuthServiceLinkIdentityResponse
-	(*v1.TenantContext)(nil),                                      // 74: publira.types.v1.TenantContext
-	(*v1.User)(nil),                                               // 75: publira.types.v1.User
-	(*v1.AccessToken)(nil),                                        // 76: publira.types.v1.AccessToken
-	(*v1.LoginDevice)(nil),                                        // 77: publira.types.v1.LoginDevice
-	(v1.MfaChallengeKind)(0),                                      // 78: publira.types.v1.MfaChallengeKind
-	(v1.IdentityProvider)(0),                                      // 79: publira.types.v1.IdentityProvider
+	(*AdminAuthServiceBeginPasskeyLoginRequest)(nil),              // 22: publira.admin.v1.AdminAuthServiceBeginPasskeyLoginRequest
+	(*AdminAuthServiceBeginPasskeyLoginResponse)(nil),             // 23: publira.admin.v1.AdminAuthServiceBeginPasskeyLoginResponse
+	(*AdminAuthServiceFinishPasskeyLoginRequest)(nil),             // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyLoginRequest
+	(*AdminAuthServiceFinishPasskeyLoginResponse)(nil),            // 25: publira.admin.v1.AdminAuthServiceFinishPasskeyLoginResponse
+	(*AdminAuthServiceBeginPasskeyVerificationRequest)(nil),       // 26: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
+	(*AdminAuthServiceBeginPasskeyVerificationResponse)(nil),      // 27: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
+	(*AdminAuthServiceFinishPasskeyVerificationRequest)(nil),      // 28: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
+	(*AdminAuthServiceFinishPasskeyVerificationResponse)(nil),     // 29: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
+	(*AdminAuthServiceBeginPasskeyConfirmationRequest)(nil),       // 30: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
+	(*AdminAuthServiceBeginPasskeyConfirmationResponse)(nil),      // 31: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
+	(*AdminAuthServiceListPasskeysRequest)(nil),                   // 32: publira.admin.v1.AdminAuthServiceListPasskeysRequest
+	(*AdminAuthServiceListPasskeysResponse)(nil),                  // 33: publira.admin.v1.AdminAuthServiceListPasskeysResponse
+	(*AdminAuthServiceRenamePasskeyRequest)(nil),                  // 34: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
+	(*AdminAuthServiceRenamePasskeyResponse)(nil),                 // 35: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
+	(*AdminAuthServiceDeletePasskeyRequest)(nil),                  // 36: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
+	(*AdminAuthServiceDeletePasskeyResponse)(nil),                 // 37: publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
+	(*AdminAuthServiceLogoutRequest)(nil),                         // 38: publira.admin.v1.AdminAuthServiceLogoutRequest
+	(*AdminAuthServiceLogoutResponse)(nil),                        // 39: publira.admin.v1.AdminAuthServiceLogoutResponse
+	(*AdminAuthServiceRequestPasswordResetRequest)(nil),           // 40: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
+	(*AdminAuthServiceRequestPasswordResetResponse)(nil),          // 41: publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
+	(*AdminAuthServiceConfirmPasswordResetRequest)(nil),           // 42: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
+	(*AdminAuthServiceConfirmPasswordResetResponse)(nil),          // 43: publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
+	(*AdminAuthServiceChangePasswordRequest)(nil),                 // 44: publira.admin.v1.AdminAuthServiceChangePasswordRequest
+	(*AdminAuthServiceChangePasswordResponse)(nil),                // 45: publira.admin.v1.AdminAuthServiceChangePasswordResponse
+	(*AdminAuthServiceGetMeRequest)(nil),                          // 46: publira.admin.v1.AdminAuthServiceGetMeRequest
+	(*AdminAuthServiceGetMeResponse)(nil),                         // 47: publira.admin.v1.AdminAuthServiceGetMeResponse
+	(*AdminAuthServiceGetTenantByDomainRequest)(nil),              // 48: publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
+	(*AdminAuthServiceGetTenantByDomainResponse)(nil),             // 49: publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
+	(*AdminAuthServiceGetTenantRequest)(nil),                      // 50: publira.admin.v1.AdminAuthServiceGetTenantRequest
+	(*AdminAuthServiceTenant)(nil),                                // 51: publira.admin.v1.AdminAuthServiceTenant
+	(*AdminAuthServiceGetTenantResponse)(nil),                     // 52: publira.admin.v1.AdminAuthServiceGetTenantResponse
+	(*AdminAuthServiceGetTenantConfigRequest)(nil),                // 53: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
+	(*AdminAuthServiceGetTenantConfigResponse)(nil),               // 54: publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
+	(*AdminAuthServiceGetTenantAdminInvitationStateRequest)(nil),  // 55: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
+	(*AdminAuthServiceGetTenantAdminInvitationStateResponse)(nil), // 56: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
+	(*AdminAuthServiceAcceptTenantAdminInvitationRequest)(nil),    // 57: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
+	(*AdminAuthServiceAcceptTenantAdminInvitationResponse)(nil),   // 58: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
+	(*AdminAuthServiceUpdateTenantConfigRequest)(nil),             // 59: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
+	(*AdminAuthServiceUpdateTenantConfigResponse)(nil),            // 60: publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
+	(*AdminAuthServiceRequestEmailChangeRequest)(nil),             // 61: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
+	(*AdminAuthServiceRequestEmailChangeResponse)(nil),            // 62: publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
+	(*AdminAuthServiceConfirmEmailChangeRequest)(nil),             // 63: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
+	(*AdminAuthServiceConfirmEmailChangeResponse)(nil),            // 64: publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
+	(*AdminAuthServiceReauthenticateRequest)(nil),                 // 65: publira.admin.v1.AdminAuthServiceReauthenticateRequest
+	(*AdminAuthServiceReauthenticateResponse)(nil),                // 66: publira.admin.v1.AdminAuthServiceReauthenticateResponse
+	(*AdminAuthServiceIdToken)(nil),                               // 67: publira.admin.v1.AdminAuthServiceIdToken
+	(*AdminAuthServiceListSignInProvidersRequest)(nil),            // 68: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
+	(*AdminAuthServiceSignInProvider)(nil),                        // 69: publira.admin.v1.AdminAuthServiceSignInProvider
+	(*AdminAuthServiceListSignInProvidersResponse)(nil),           // 70: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
+	(*AdminAuthServiceLoginWithIdTokenRequest)(nil),               // 71: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
+	(*AdminAuthServiceLoginWithIdTokenResponse)(nil),              // 72: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
+	(*AdminAuthServiceLinkedIdentity)(nil),                        // 73: publira.admin.v1.AdminAuthServiceLinkedIdentity
+	(*AdminAuthServiceListMyIdentitiesRequest)(nil),               // 74: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
+	(*AdminAuthServiceListMyIdentitiesResponse)(nil),              // 75: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
+	(*AdminAuthServiceLinkIdentityRequest)(nil),                   // 76: publira.admin.v1.AdminAuthServiceLinkIdentityRequest
+	(*AdminAuthServiceLinkIdentityResponse)(nil),                  // 77: publira.admin.v1.AdminAuthServiceLinkIdentityResponse
+	(*v1.TenantContext)(nil),                                      // 78: publira.types.v1.TenantContext
+	(*v1.User)(nil),                                               // 79: publira.types.v1.User
+	(*v1.AccessToken)(nil),                                        // 80: publira.types.v1.AccessToken
+	(*v1.LoginDevice)(nil),                                        // 81: publira.types.v1.LoginDevice
+	(v1.MfaChallengeKind)(0),                                      // 82: publira.types.v1.MfaChallengeKind
+	(v1.IdentityProvider)(0),                                      // 83: publira.types.v1.IdentityProvider
 }
 var file_publira_admin_v1_auth_proto_depIdxs = []int32{
-	74,  // 0: publira.admin.v1.AdminAuthServiceLoginRequest.tenant:type_name -> publira.types.v1.TenantContext
-	75,  // 1: publira.admin.v1.AdminAuthServiceLoginResponse.user:type_name -> publira.types.v1.User
-	76,  // 2: publira.admin.v1.AdminAuthServiceLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 0: publira.admin.v1.AdminAuthServiceLoginRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 1: publira.admin.v1.AdminAuthServiceLoginResponse.user:type_name -> publira.types.v1.User
+	80,  // 2: publira.admin.v1.AdminAuthServiceLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
 	3,   // 3: publira.admin.v1.AdminAuthServiceLoginResponse.mfa_challenge:type_name -> publira.admin.v1.AdminAuthServiceMfaChallenge
-	77,  // 4: publira.admin.v1.AdminAuthServiceLoginResponse.device:type_name -> publira.types.v1.LoginDevice
-	78,  // 5: publira.admin.v1.AdminAuthServiceMfaChallenge.kind:type_name -> publira.types.v1.MfaChallengeKind
+	81,  // 4: publira.admin.v1.AdminAuthServiceLoginResponse.device:type_name -> publira.types.v1.LoginDevice
+	82,  // 5: publira.admin.v1.AdminAuthServiceMfaChallenge.kind:type_name -> publira.types.v1.MfaChallengeKind
 	0,   // 6: publira.admin.v1.AdminAuthServiceMfaChallenge.methods:type_name -> publira.admin.v1.MfaMethod
-	74,  // 7: publira.admin.v1.AdminAuthServiceVerifyMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
-	75,  // 8: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.user:type_name -> publira.types.v1.User
-	76,  // 9: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.access_token:type_name -> publira.types.v1.AccessToken
-	74,  // 10: publira.admin.v1.AdminAuthServiceGetMfaStatusRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 7: publira.admin.v1.AdminAuthServiceVerifyMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 8: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.user:type_name -> publira.types.v1.User
+	80,  // 9: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 10: publira.admin.v1.AdminAuthServiceGetMfaStatusRequest.tenant:type_name -> publira.types.v1.TenantContext
 	0,   // 11: publira.admin.v1.AdminAuthServiceGetMfaStatusResponse.methods:type_name -> publira.admin.v1.MfaMethod
-	74,  // 12: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 12: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
 	8,   // 13: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	74,  // 14: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	75,  // 15: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.user:type_name -> publira.types.v1.User
-	76,  // 16: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.access_token:type_name -> publira.types.v1.AccessToken
-	74,  // 17: publira.admin.v1.AdminAuthServiceDisableMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 18: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 19: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 20: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 14: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 15: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.user:type_name -> publira.types.v1.User
+	80,  // 16: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 17: publira.admin.v1.AdminAuthServiceDisableMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 18: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 19: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 20: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	8,   // 21: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
 	17,  // 22: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.passkey:type_name -> publira.admin.v1.Passkey
-	75,  // 23: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.user:type_name -> publira.types.v1.User
-	76,  // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.access_token:type_name -> publira.types.v1.AccessToken
-	74,  // 25: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 26: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	75,  // 27: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.user:type_name -> publira.types.v1.User
-	76,  // 28: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.access_token:type_name -> publira.types.v1.AccessToken
-	74,  // 29: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 30: publira.admin.v1.AdminAuthServiceListPasskeysRequest.tenant:type_name -> publira.types.v1.TenantContext
-	17,  // 31: publira.admin.v1.AdminAuthServiceListPasskeysResponse.passkeys:type_name -> publira.admin.v1.Passkey
-	74,  // 32: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	17,  // 33: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse.passkey:type_name -> publira.admin.v1.Passkey
-	74,  // 34: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	8,   // 35: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	74,  // 36: publira.admin.v1.AdminAuthServiceLogoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 37: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 38: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 39: publira.admin.v1.AdminAuthServiceChangePasswordRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 40: publira.admin.v1.AdminAuthServiceChangePasswordResponse.access_token:type_name -> publira.types.v1.AccessToken
-	74,  // 41: publira.admin.v1.AdminAuthServiceGetMeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	75,  // 42: publira.admin.v1.AdminAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
-	74,  // 43: publira.admin.v1.AdminAuthServiceGetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
-	47,  // 44: publira.admin.v1.AdminAuthServiceGetTenantResponse.tenant:type_name -> publira.admin.v1.AdminAuthServiceTenant
-	74,  // 45: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 46: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 47: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	63,  // 48: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	74,  // 49: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 50: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 51: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	74,  // 52: publira.admin.v1.AdminAuthServiceReauthenticateRequest.tenant:type_name -> publira.types.v1.TenantContext
-	8,   // 53: publira.admin.v1.AdminAuthServiceReauthenticateRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	63,  // 54: publira.admin.v1.AdminAuthServiceReauthenticateRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	76,  // 55: publira.admin.v1.AdminAuthServiceReauthenticateResponse.step_up_token:type_name -> publira.types.v1.AccessToken
-	79,  // 56: publira.admin.v1.AdminAuthServiceIdToken.provider:type_name -> publira.types.v1.IdentityProvider
-	74,  // 57: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
-	79,  // 58: publira.admin.v1.AdminAuthServiceSignInProvider.provider:type_name -> publira.types.v1.IdentityProvider
-	65,  // 59: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse.providers:type_name -> publira.admin.v1.AdminAuthServiceSignInProvider
-	74,  // 60: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.tenant:type_name -> publira.types.v1.TenantContext
-	63,  // 61: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	75,  // 62: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.user:type_name -> publira.types.v1.User
-	76,  // 63: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.access_token:type_name -> publira.types.v1.AccessToken
-	3,   // 64: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.mfa_challenge:type_name -> publira.admin.v1.AdminAuthServiceMfaChallenge
-	79,  // 65: publira.admin.v1.AdminAuthServiceLinkedIdentity.provider:type_name -> publira.types.v1.IdentityProvider
-	74,  // 66: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	69,  // 67: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
-	74,  // 68: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.tenant:type_name -> publira.types.v1.TenantContext
-	63,  // 69: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	8,   // 70: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	63,  // 71: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.linked_identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	69,  // 72: publira.admin.v1.AdminAuthServiceLinkIdentityResponse.identity:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
-	1,   // 73: publira.admin.v1.AdminAuthService.Login:input_type -> publira.admin.v1.AdminAuthServiceLoginRequest
-	64,  // 74: publira.admin.v1.AdminAuthService.ListSignInProviders:input_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
-	67,  // 75: publira.admin.v1.AdminAuthService.LoginWithIdToken:input_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
-	70,  // 76: publira.admin.v1.AdminAuthService.ListMyIdentities:input_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
-	72,  // 77: publira.admin.v1.AdminAuthService.LinkIdentity:input_type -> publira.admin.v1.AdminAuthServiceLinkIdentityRequest
-	34,  // 78: publira.admin.v1.AdminAuthService.Logout:input_type -> publira.admin.v1.AdminAuthServiceLogoutRequest
-	36,  // 79: publira.admin.v1.AdminAuthService.RequestPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
-	38,  // 80: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
-	40,  // 81: publira.admin.v1.AdminAuthService.ChangePassword:input_type -> publira.admin.v1.AdminAuthServiceChangePasswordRequest
-	42,  // 82: publira.admin.v1.AdminAuthService.GetMe:input_type -> publira.admin.v1.AdminAuthServiceGetMeRequest
-	44,  // 83: publira.admin.v1.AdminAuthService.GetTenantByDomain:input_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
-	46,  // 84: publira.admin.v1.AdminAuthService.GetTenant:input_type -> publira.admin.v1.AdminAuthServiceGetTenantRequest
-	49,  // 85: publira.admin.v1.AdminAuthService.GetTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
-	51,  // 86: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:input_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
-	53,  // 87: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:input_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
-	55,  // 88: publira.admin.v1.AdminAuthService.UpdateTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
-	57,  // 89: publira.admin.v1.AdminAuthService.RequestEmailChange:input_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
-	59,  // 90: publira.admin.v1.AdminAuthService.ConfirmEmailChange:input_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
-	4,   // 91: publira.admin.v1.AdminAuthService.VerifyMfa:input_type -> publira.admin.v1.AdminAuthServiceVerifyMfaRequest
-	6,   // 92: publira.admin.v1.AdminAuthService.GetMfaStatus:input_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusRequest
-	9,   // 93: publira.admin.v1.AdminAuthService.StartMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest
-	11,  // 94: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest
-	13,  // 95: publira.admin.v1.AdminAuthService.DisableMfa:input_type -> publira.admin.v1.AdminAuthServiceDisableMfaRequest
-	15,  // 96: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest
-	18,  // 97: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest
-	20,  // 98: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
-	22,  // 99: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
-	24,  // 100: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
-	26,  // 101: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
-	28,  // 102: publira.admin.v1.AdminAuthService.ListPasskeys:input_type -> publira.admin.v1.AdminAuthServiceListPasskeysRequest
-	30,  // 103: publira.admin.v1.AdminAuthService.RenamePasskey:input_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
-	32,  // 104: publira.admin.v1.AdminAuthService.DeletePasskey:input_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
-	61,  // 105: publira.admin.v1.AdminAuthService.Reauthenticate:input_type -> publira.admin.v1.AdminAuthServiceReauthenticateRequest
-	2,   // 106: publira.admin.v1.AdminAuthService.Login:output_type -> publira.admin.v1.AdminAuthServiceLoginResponse
-	66,  // 107: publira.admin.v1.AdminAuthService.ListSignInProviders:output_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
-	68,  // 108: publira.admin.v1.AdminAuthService.LoginWithIdToken:output_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
-	71,  // 109: publira.admin.v1.AdminAuthService.ListMyIdentities:output_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
-	73,  // 110: publira.admin.v1.AdminAuthService.LinkIdentity:output_type -> publira.admin.v1.AdminAuthServiceLinkIdentityResponse
-	35,  // 111: publira.admin.v1.AdminAuthService.Logout:output_type -> publira.admin.v1.AdminAuthServiceLogoutResponse
-	37,  // 112: publira.admin.v1.AdminAuthService.RequestPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
-	39,  // 113: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
-	41,  // 114: publira.admin.v1.AdminAuthService.ChangePassword:output_type -> publira.admin.v1.AdminAuthServiceChangePasswordResponse
-	43,  // 115: publira.admin.v1.AdminAuthService.GetMe:output_type -> publira.admin.v1.AdminAuthServiceGetMeResponse
-	45,  // 116: publira.admin.v1.AdminAuthService.GetTenantByDomain:output_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
-	48,  // 117: publira.admin.v1.AdminAuthService.GetTenant:output_type -> publira.admin.v1.AdminAuthServiceGetTenantResponse
-	50,  // 118: publira.admin.v1.AdminAuthService.GetTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
-	52,  // 119: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:output_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
-	54,  // 120: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:output_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
-	56,  // 121: publira.admin.v1.AdminAuthService.UpdateTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
-	58,  // 122: publira.admin.v1.AdminAuthService.RequestEmailChange:output_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
-	60,  // 123: publira.admin.v1.AdminAuthService.ConfirmEmailChange:output_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
-	5,   // 124: publira.admin.v1.AdminAuthService.VerifyMfa:output_type -> publira.admin.v1.AdminAuthServiceVerifyMfaResponse
-	7,   // 125: publira.admin.v1.AdminAuthService.GetMfaStatus:output_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusResponse
-	10,  // 126: publira.admin.v1.AdminAuthService.StartMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentResponse
-	12,  // 127: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse
-	14,  // 128: publira.admin.v1.AdminAuthService.DisableMfa:output_type -> publira.admin.v1.AdminAuthServiceDisableMfaResponse
-	16,  // 129: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse
-	19,  // 130: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
-	21,  // 131: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
-	23,  // 132: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
-	25,  // 133: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
-	27,  // 134: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
-	29,  // 135: publira.admin.v1.AdminAuthService.ListPasskeys:output_type -> publira.admin.v1.AdminAuthServiceListPasskeysResponse
-	31,  // 136: publira.admin.v1.AdminAuthService.RenamePasskey:output_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
-	33,  // 137: publira.admin.v1.AdminAuthService.DeletePasskey:output_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
-	62,  // 138: publira.admin.v1.AdminAuthService.Reauthenticate:output_type -> publira.admin.v1.AdminAuthServiceReauthenticateResponse
-	106, // [106:139] is the sub-list for method output_type
-	73,  // [73:106] is the sub-list for method input_type
-	73,  // [73:73] is the sub-list for extension type_name
-	73,  // [73:73] is the sub-list for extension extendee
-	0,   // [0:73] is the sub-list for field type_name
+	79,  // 23: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.user:type_name -> publira.types.v1.User
+	80,  // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 25: publira.admin.v1.AdminAuthServiceBeginPasskeyLoginRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 26: publira.admin.v1.AdminAuthServiceFinishPasskeyLoginRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 27: publira.admin.v1.AdminAuthServiceFinishPasskeyLoginResponse.user:type_name -> publira.types.v1.User
+	80,  // 28: publira.admin.v1.AdminAuthServiceFinishPasskeyLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 29: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 30: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 31: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.user:type_name -> publira.types.v1.User
+	80,  // 32: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 33: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 34: publira.admin.v1.AdminAuthServiceListPasskeysRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17,  // 35: publira.admin.v1.AdminAuthServiceListPasskeysResponse.passkeys:type_name -> publira.admin.v1.Passkey
+	78,  // 36: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17,  // 37: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse.passkey:type_name -> publira.admin.v1.Passkey
+	78,  // 38: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	8,   // 39: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	78,  // 40: publira.admin.v1.AdminAuthServiceLogoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 41: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 42: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 43: publira.admin.v1.AdminAuthServiceChangePasswordRequest.tenant:type_name -> publira.types.v1.TenantContext
+	80,  // 44: publira.admin.v1.AdminAuthServiceChangePasswordResponse.access_token:type_name -> publira.types.v1.AccessToken
+	78,  // 45: publira.admin.v1.AdminAuthServiceGetMeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 46: publira.admin.v1.AdminAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
+	78,  // 47: publira.admin.v1.AdminAuthServiceGetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
+	51,  // 48: publira.admin.v1.AdminAuthServiceGetTenantResponse.tenant:type_name -> publira.admin.v1.AdminAuthServiceTenant
+	78,  // 49: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 50: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 51: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	67,  // 52: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	78,  // 53: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 54: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 55: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 56: publira.admin.v1.AdminAuthServiceReauthenticateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	8,   // 57: publira.admin.v1.AdminAuthServiceReauthenticateRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	67,  // 58: publira.admin.v1.AdminAuthServiceReauthenticateRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	80,  // 59: publira.admin.v1.AdminAuthServiceReauthenticateResponse.step_up_token:type_name -> publira.types.v1.AccessToken
+	83,  // 60: publira.admin.v1.AdminAuthServiceIdToken.provider:type_name -> publira.types.v1.IdentityProvider
+	78,  // 61: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
+	83,  // 62: publira.admin.v1.AdminAuthServiceSignInProvider.provider:type_name -> publira.types.v1.IdentityProvider
+	69,  // 63: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse.providers:type_name -> publira.admin.v1.AdminAuthServiceSignInProvider
+	78,  // 64: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.tenant:type_name -> publira.types.v1.TenantContext
+	67,  // 65: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	79,  // 66: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.user:type_name -> publira.types.v1.User
+	80,  // 67: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.access_token:type_name -> publira.types.v1.AccessToken
+	3,   // 68: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.mfa_challenge:type_name -> publira.admin.v1.AdminAuthServiceMfaChallenge
+	83,  // 69: publira.admin.v1.AdminAuthServiceLinkedIdentity.provider:type_name -> publira.types.v1.IdentityProvider
+	78,  // 70: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	73,  // 71: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
+	78,  // 72: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.tenant:type_name -> publira.types.v1.TenantContext
+	67,  // 73: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	8,   // 74: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	67,  // 75: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.linked_identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	73,  // 76: publira.admin.v1.AdminAuthServiceLinkIdentityResponse.identity:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
+	1,   // 77: publira.admin.v1.AdminAuthService.Login:input_type -> publira.admin.v1.AdminAuthServiceLoginRequest
+	68,  // 78: publira.admin.v1.AdminAuthService.ListSignInProviders:input_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
+	71,  // 79: publira.admin.v1.AdminAuthService.LoginWithIdToken:input_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
+	74,  // 80: publira.admin.v1.AdminAuthService.ListMyIdentities:input_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
+	76,  // 81: publira.admin.v1.AdminAuthService.LinkIdentity:input_type -> publira.admin.v1.AdminAuthServiceLinkIdentityRequest
+	38,  // 82: publira.admin.v1.AdminAuthService.Logout:input_type -> publira.admin.v1.AdminAuthServiceLogoutRequest
+	40,  // 83: publira.admin.v1.AdminAuthService.RequestPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
+	42,  // 84: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
+	44,  // 85: publira.admin.v1.AdminAuthService.ChangePassword:input_type -> publira.admin.v1.AdminAuthServiceChangePasswordRequest
+	46,  // 86: publira.admin.v1.AdminAuthService.GetMe:input_type -> publira.admin.v1.AdminAuthServiceGetMeRequest
+	48,  // 87: publira.admin.v1.AdminAuthService.GetTenantByDomain:input_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
+	50,  // 88: publira.admin.v1.AdminAuthService.GetTenant:input_type -> publira.admin.v1.AdminAuthServiceGetTenantRequest
+	53,  // 89: publira.admin.v1.AdminAuthService.GetTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
+	55,  // 90: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:input_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
+	57,  // 91: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:input_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
+	59,  // 92: publira.admin.v1.AdminAuthService.UpdateTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
+	61,  // 93: publira.admin.v1.AdminAuthService.RequestEmailChange:input_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
+	63,  // 94: publira.admin.v1.AdminAuthService.ConfirmEmailChange:input_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
+	4,   // 95: publira.admin.v1.AdminAuthService.VerifyMfa:input_type -> publira.admin.v1.AdminAuthServiceVerifyMfaRequest
+	6,   // 96: publira.admin.v1.AdminAuthService.GetMfaStatus:input_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusRequest
+	9,   // 97: publira.admin.v1.AdminAuthService.StartMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest
+	11,  // 98: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest
+	13,  // 99: publira.admin.v1.AdminAuthService.DisableMfa:input_type -> publira.admin.v1.AdminAuthServiceDisableMfaRequest
+	15,  // 100: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest
+	18,  // 101: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest
+	20,  // 102: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
+	22,  // 103: publira.admin.v1.AdminAuthService.BeginPasskeyLogin:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyLoginRequest
+	24,  // 104: publira.admin.v1.AdminAuthService.FinishPasskeyLogin:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyLoginRequest
+	26,  // 105: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
+	28,  // 106: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
+	30,  // 107: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
+	32,  // 108: publira.admin.v1.AdminAuthService.ListPasskeys:input_type -> publira.admin.v1.AdminAuthServiceListPasskeysRequest
+	34,  // 109: publira.admin.v1.AdminAuthService.RenamePasskey:input_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
+	36,  // 110: publira.admin.v1.AdminAuthService.DeletePasskey:input_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
+	65,  // 111: publira.admin.v1.AdminAuthService.Reauthenticate:input_type -> publira.admin.v1.AdminAuthServiceReauthenticateRequest
+	2,   // 112: publira.admin.v1.AdminAuthService.Login:output_type -> publira.admin.v1.AdminAuthServiceLoginResponse
+	70,  // 113: publira.admin.v1.AdminAuthService.ListSignInProviders:output_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
+	72,  // 114: publira.admin.v1.AdminAuthService.LoginWithIdToken:output_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
+	75,  // 115: publira.admin.v1.AdminAuthService.ListMyIdentities:output_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
+	77,  // 116: publira.admin.v1.AdminAuthService.LinkIdentity:output_type -> publira.admin.v1.AdminAuthServiceLinkIdentityResponse
+	39,  // 117: publira.admin.v1.AdminAuthService.Logout:output_type -> publira.admin.v1.AdminAuthServiceLogoutResponse
+	41,  // 118: publira.admin.v1.AdminAuthService.RequestPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
+	43,  // 119: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
+	45,  // 120: publira.admin.v1.AdminAuthService.ChangePassword:output_type -> publira.admin.v1.AdminAuthServiceChangePasswordResponse
+	47,  // 121: publira.admin.v1.AdminAuthService.GetMe:output_type -> publira.admin.v1.AdminAuthServiceGetMeResponse
+	49,  // 122: publira.admin.v1.AdminAuthService.GetTenantByDomain:output_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
+	52,  // 123: publira.admin.v1.AdminAuthService.GetTenant:output_type -> publira.admin.v1.AdminAuthServiceGetTenantResponse
+	54,  // 124: publira.admin.v1.AdminAuthService.GetTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
+	56,  // 125: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:output_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
+	58,  // 126: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:output_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
+	60,  // 127: publira.admin.v1.AdminAuthService.UpdateTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
+	62,  // 128: publira.admin.v1.AdminAuthService.RequestEmailChange:output_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
+	64,  // 129: publira.admin.v1.AdminAuthService.ConfirmEmailChange:output_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
+	5,   // 130: publira.admin.v1.AdminAuthService.VerifyMfa:output_type -> publira.admin.v1.AdminAuthServiceVerifyMfaResponse
+	7,   // 131: publira.admin.v1.AdminAuthService.GetMfaStatus:output_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusResponse
+	10,  // 132: publira.admin.v1.AdminAuthService.StartMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentResponse
+	12,  // 133: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse
+	14,  // 134: publira.admin.v1.AdminAuthService.DisableMfa:output_type -> publira.admin.v1.AdminAuthServiceDisableMfaResponse
+	16,  // 135: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse
+	19,  // 136: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
+	21,  // 137: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
+	23,  // 138: publira.admin.v1.AdminAuthService.BeginPasskeyLogin:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyLoginResponse
+	25,  // 139: publira.admin.v1.AdminAuthService.FinishPasskeyLogin:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyLoginResponse
+	27,  // 140: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
+	29,  // 141: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
+	31,  // 142: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
+	33,  // 143: publira.admin.v1.AdminAuthService.ListPasskeys:output_type -> publira.admin.v1.AdminAuthServiceListPasskeysResponse
+	35,  // 144: publira.admin.v1.AdminAuthService.RenamePasskey:output_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
+	37,  // 145: publira.admin.v1.AdminAuthService.DeletePasskey:output_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
+	66,  // 146: publira.admin.v1.AdminAuthService.Reauthenticate:output_type -> publira.admin.v1.AdminAuthServiceReauthenticateResponse
+	112, // [112:147] is the sub-list for method output_type
+	77,  // [77:112] is the sub-list for method input_type
+	77,  // [77:77] is the sub-list for extension type_name
+	77,  // [77:77] is the sub-list for extension extendee
+	0,   // [0:77] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_auth_proto_init() }
@@ -4904,7 +5134,7 @@ func file_publira_admin_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_auth_proto_rawDesc), len(file_publira_admin_v1_auth_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   73,
+			NumMessages:   77,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -373,6 +373,35 @@ func TestGuardVerifiedGivesTheOriginItsChargeBack(t *testing.T) {
 	}
 }
 
+// A passkey sign-in spends the origin's allowance, the one a password sign-in
+// from there spends, and gets it back once its passkey verified.
+func TestGuardChargesAPasskeySignInToItsOrigin(t *testing.T) {
+	const allowance = 2
+	guard, _ := newTestGuard(t, openAccount, platformpolicy.HourDay{PerHour: allowance, PerDay: 100})
+
+	for range allowance + 1 {
+		attempt, err := guard.BeginFromSource(callFrom(t, testSource))
+		if err != nil {
+			t.Fatalf("BeginFromSource after sign-ins that verified: %v", err)
+		}
+		attempt.Verified(t.Context())
+	}
+	for range allowance {
+		if _, err := guard.BeginFromSource(callFrom(t, testSource)); err != nil {
+			t.Fatalf("BeginFromSource within the allowance: %v", err)
+		}
+	}
+	if _, err := guard.BeginFromSource(callFrom(t, testSource)); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("BeginFromSource past the allowance = %v, want resource_exhausted", err)
+	}
+	if _, err := guard.Begin(callFrom(t, testSource), testScope, testAddress, ""); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("Begin from the same origin = %v, want resource_exhausted", err)
+	}
+	if _, err := guard.BeginFromSource(callFrom(t, testOtherSrc)); err != nil {
+		t.Fatalf("BeginFromSource from another origin: %v", err)
+	}
+}
+
 // One account written two ways is one account.
 func TestGuardTreatsOneAddressWrittenTwoWaysAsOne(t *testing.T) {
 	guard, _ := newTestGuard(t, platformpolicy.MinuteDay{PerMinute: 1, PerDay: 100}, openSource)

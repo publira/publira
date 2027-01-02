@@ -58,26 +58,28 @@ func (q *Queries) GetUserWebauthnCeremony(ctx context.Context, arg GetUserWebaut
 	return i, err
 }
 
-const LockSiteSignInCeremonies = `-- name: LockSiteSignInCeremonies :exec
+const LockSignInCeremonies = `-- name: LockSignInCeremonies :exec
 SELECT pg_advisory_xact_lock(
     hashtextextended(
-        'site_sign_in_ceremonies:' || $1::uuid::text || ':' || encode($2::bytea, 'hex'),
+        $1::text || '_sign_in_ceremonies:' || $2::uuid::text || ':' || encode($3::bytea, 'hex'),
         0
     )
 )
 `
 
-type LockSiteSignInCeremoniesParams struct {
+type LockSignInCeremoniesParams struct {
+	RelyingParty string    `json:"relying_party"`
 	TenantID     uuid.UUID `json:"tenant_id"`
 	SourceDigest []byte    `json:"source_digest"`
 }
 
-// Serialises the begins of the storefront sign-ins one origin makes on the
-// tenant for the rest of the transaction, as LockUserWebauthnCeremonies does
-// an account's, so two begins arriving together cannot each count the same
-// open ceremonies and both stay within the cap they then exceed together.
-func (q *Queries) LockSiteSignInCeremonies(ctx context.Context, arg LockSiteSignInCeremoniesParams) error {
-	_, err := q.db.ExecContext(ctx, LockSiteSignInCeremonies, arg.TenantID, arg.SourceDigest)
+// Serialises the begins of the sign-ins one origin makes on one of the
+// tenant's relying parties for the rest of the transaction, as
+// LockUserWebauthnCeremonies does an account's, so two begins arriving together
+// cannot each count the same open ceremonies and both stay within the cap they
+// then exceed together.
+func (q *Queries) LockSignInCeremonies(ctx context.Context, arg LockSignInCeremoniesParams) error {
+	_, err := q.db.ExecContext(ctx, LockSignInCeremonies, arg.RelyingParty, arg.TenantID, arg.SourceDigest)
 	return err
 }
 
@@ -107,25 +109,26 @@ func (q *Queries) LockUserWebauthnCeremonies(ctx context.Context, arg LockUserWe
 	return err
 }
 
-const SpendSiteSignInCeremony = `-- name: SpendSiteSignInCeremony :one
+const SpendSignInCeremony = `-- name: SpendSignInCeremony :one
 DELETE FROM user_webauthn_ceremonies
 WHERE tenant_id = $1
     AND challenge = $2
     AND user_id IS NULL
-    AND relying_party = 'site'
+    AND relying_party = $3
     AND ceremony = 'authentication'
 RETURNING challenge, tenant_id, user_id, ceremony, rp_id, expires_at, created_at, relying_party, source_digest
 `
 
-type SpendSiteSignInCeremonyParams struct {
-	TenantID  uuid.UUID `json:"tenant_id"`
-	Challenge string    `json:"challenge"`
+type SpendSignInCeremonyParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
+	Challenge    string    `json:"challenge"`
+	RelyingParty string    `json:"relying_party"`
 }
 
 // The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
 // account's: only the finish whose delete returns the row verifies against it.
-func (q *Queries) SpendSiteSignInCeremony(ctx context.Context, arg SpendSiteSignInCeremonyParams) (UserWebauthnCeremony, error) {
-	row := q.db.QueryRowContext(ctx, SpendSiteSignInCeremony, arg.TenantID, arg.Challenge)
+func (q *Queries) SpendSignInCeremony(ctx context.Context, arg SpendSignInCeremonyParams) (UserWebauthnCeremony, error) {
+	row := q.db.QueryRowContext(ctx, SpendSignInCeremony, arg.TenantID, arg.Challenge, arg.RelyingParty)
 	var i UserWebauthnCeremony
 	err := row.Scan(
 		&i.Challenge,
@@ -186,7 +189,7 @@ func (q *Queries) SpendUserWebauthnCeremony(ctx context.Context, arg SpendUserWe
 	return i, err
 }
 
-const StartSiteSignInCeremony = `-- name: StartSiteSignInCeremony :exec
+const StartSignInCeremony = `-- name: StartSignInCeremony :exec
 WITH abandoned AS (
     DELETE FROM user_webauthn_ceremonies
     WHERE user_webauthn_ceremonies.user_id IS NULL
@@ -198,9 +201,10 @@ WITH abandoned AS (
                 WHERE c.user_id IS NULL
                     AND c.tenant_id = $1
                     AND c.source_digest = $2
+                    AND c.relying_party = $3
                 ORDER BY c.created_at DESC,
                     c.challenge
-                OFFSET $3::int - 1
+                OFFSET $4::int - 1
             )
         )
 )
@@ -215,40 +219,43 @@ INSERT INTO user_webauthn_ceremonies (
         source_digest
     )
 VALUES (
-        $4,
+        $5,
         $1,
         NULL,
-        'site',
+        $3,
         'authentication',
-        $5,
         $6,
+        $7,
         $2
     )
 `
 
-type StartSiteSignInCeremonyParams struct {
+type StartSignInCeremonyParams struct {
 	TenantID     uuid.UUID `json:"tenant_id"`
 	SourceDigest []byte    `json:"source_digest"`
+	RelyingParty string    `json:"relying_party"`
 	MaxOpen      int32     `json:"max_open"`
 	Challenge    string    `json:"challenge"`
 	RpID         string    `json:"rp_id"`
 	ExpiresAt    time.Time `json:"expires_at"`
 }
 
-// A storefront sign-in names no account when it begins: the authenticator
-// picks a discoverable credential, and the credential names the account. The
-// row is therefore the tenant's rather than an account's, and what bounds the
-// rows a caller who keeps calling the begin can leave is the origin it calls
-// from instead: beginning one drops all but the newest that, with this one,
-// make up max_open of the ceremonies source_digest names on the tenant. It
-// also drops the tenant's sign-in ceremonies that expired unfinished, so what
-// the table holds of them is what was begun in the last few minutes.
-// The caller holds LockSiteSignInCeremonies, so the open ceremonies this
-// counts are the ones there are.
-func (q *Queries) StartSiteSignInCeremony(ctx context.Context, arg StartSiteSignInCeremonyParams) error {
-	_, err := q.db.ExecContext(ctx, StartSiteSignInCeremony,
+// A sign-in with a passkey alone names no account when it begins: the
+// authenticator picks a discoverable credential, and the credential names the
+// account. The row is therefore the tenant's rather than an account's, and what
+// bounds the rows a caller who keeps calling the begin can leave is the origin
+// it calls from instead: beginning one drops all but the newest that, with this
+// one, make up max_open of the ceremonies source_digest names on the tenant's
+// relying party. It also drops the tenant's sign-in ceremonies that expired
+// unfinished, so what the table holds of them is what was begun in the last few
+// minutes.
+// The caller holds LockSignInCeremonies, so the open ceremonies this counts are
+// the ones there are.
+func (q *Queries) StartSignInCeremony(ctx context.Context, arg StartSignInCeremonyParams) error {
+	_, err := q.db.ExecContext(ctx, StartSignInCeremony,
 		arg.TenantID,
 		arg.SourceDigest,
+		arg.RelyingParty,
 		arg.MaxOpen,
 		arg.Challenge,
 		arg.RpID,

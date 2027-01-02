@@ -75,6 +75,7 @@ export const RPC_ERROR_REASON = {
   pageIsLegalPage: "PAGE_IS_LEGAL_PAGE",
   pageLimit: "PAGE_LIMIT",
   pagePublished: "PAGE_PUBLISHED",
+  passkeySignInNotEnabled: "PASSKEY_SIGN_IN_NOT_ENABLED",
   passwordSignInDisabled: "PASSWORD_SIGN_IN_DISABLED",
   paymentReconciliationLimit: "PAYMENT_RECONCILIATION_LIMIT",
   promotionCodeAlreadyRedeemed: "PROMOTION_CODE_ALREADY_REDEEMED",
