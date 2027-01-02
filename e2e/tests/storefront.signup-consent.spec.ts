@@ -48,7 +48,7 @@ const consentCheckbox = (page: Page) =>
   page.getByRole("checkbox", { name: CONSENT_LABEL });
 
 const fillSignupForm = async (page: Page): Promise<void> => {
-  await page.getByLabel("Name").fill(SIGNUP_CONSENT_READER.name);
+  await page.getByLabel("Display name").fill(SIGNUP_CONSENT_READER.name);
   await page.getByLabel("Email address").fill(SIGNUP_CONSENT_READER.email);
   await page
     .getByLabel("Password", { exact: true })
@@ -221,7 +221,7 @@ test.describe("web-storefront sign-up consent", () => {
       localeStorefrontPath("ja", SIGNUP_CONSENT_PRIVACY_PAGE.path)
     );
 
-    await page.getByLabel("お名前").fill(SIGNUP_CONSENT_READER.name);
+    await page.getByLabel("表示名").fill(SIGNUP_CONSENT_READER.name);
     await page.getByLabel("メールアドレス").fill(SIGNUP_CONSENT_READER.email);
     await page
       .getByLabel("パスワード", { exact: true })
@@ -279,7 +279,7 @@ test.describe("web-storefront sign-up consent", () => {
     await expect(consentCheckbox(page)).not.toBeChecked();
     await waitForWorker(checkpoint);
     expect(accountCount()).toBe("0");
-    await expect(page.getByLabel("Name")).toHaveValue(
+    await expect(page.getByLabel("Display name")).toHaveValue(
       SIGNUP_CONSENT_READER.name
     );
     await expect(page.getByLabel("Email address")).toHaveValue(

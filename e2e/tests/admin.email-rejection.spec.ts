@@ -77,7 +77,7 @@ const pasteInto = (page: Page, position: number, text: string) =>
 
 const signUp = async (page: Page, email: string): Promise<void> => {
   await page.goto(signupUrl);
-  await fillField(page.getByLabel("Name"), EMAIL_REJECTION_READER.name);
+  await fillField(page.getByLabel("Display name"), EMAIL_REJECTION_READER.name);
   await fillField(page.getByLabel("Email address"), email);
   await fillField(
     page.getByLabel("Password", { exact: true }),

@@ -243,6 +243,29 @@ test.describe("web-storefront member settings", () => {
     ).toBeVisible();
   });
 
+  test("the basic settings screen says what other readers see of the reader and what they do not", async ({
+    page,
+  }) => {
+    await signIn(page, "/settings");
+
+    await expect(
+      page.getByText(
+        "Shown beside your comments, where everyone who visits this site can see it.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Your icon is shown beside your comments, where everyone who visits this site can see it."
+      )
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Your reading history and follows are not shown to other readers."
+      )
+    ).toBeVisible();
+  });
+
   test("the basic settings screen saves a display name that survives a reload", async ({
     page,
   }) => {

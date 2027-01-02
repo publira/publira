@@ -290,6 +290,9 @@ export const AccountIconField = ({
         </ul>
       ) : null}
       <p className="text-xs text-muted-foreground">
+        <ClientMessage message="storefront.settings.icon_visibility_help" />
+      </p>
+      <p className="text-xs text-muted-foreground">
         {choice.kind === "preset" ? (
           <ClientMessage message="storefront.settings.icon_preset_help" />
         ) : (

@@ -391,3 +391,13 @@ test.describe("web-storefront auth screen titles", () => {
     });
   }
 });
+
+test("the sign-up form says beside the display name that comments show it", async ({
+  page,
+}) => {
+  await page.goto(storefrontUrl("/signup"));
+
+  await expect(page.getByLabel("Display name")).toHaveAccessibleDescription(
+    "Shown beside your comments, where everyone who visits this site can see it. You can change it later in your account settings."
+  );
+});
