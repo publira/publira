@@ -341,6 +341,27 @@ void main() {
     expect(detail.episodes.single.id, _episodeId);
   });
 
+  test(
+    'a series read off the device names no time for a next episode',
+    () async {
+      final detail = _seriesDetail();
+      origin.details = {
+        _seriesId: SeriesDetail(
+          series: detail.series,
+          episodes: detail.episodes,
+          nextEpisodeScheduledAt: DateTime(2026, 10, 11, 23, 59),
+        ),
+      };
+      final read = await build().getSeries(_seriesId, locale: 'en');
+      expect(read!.nextEpisodeScheduledAt, isNotNull);
+      origin.detailError = _network;
+
+      final saved = await build().getSeries(_seriesId, locale: 'en');
+
+      expect(saved!.nextEpisodeScheduledAt, isNull);
+    },
+  );
+
   test('the catalog kept on the device carries its next token', () async {
     origin
       ..series = fixtureCatalog(3)

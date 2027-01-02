@@ -779,6 +779,28 @@ void main() {
     expect(detail.series.genres.single.name, 'Fantasy');
   });
 
+  test('getSeries carries when the next episode is scheduled', () async {
+    const id = ConnectFixtureServer.seedSeriesId;
+    server.details[id]!.series.nextEpisodeScheduledAt = '2026-10-11T14:59:00Z';
+
+    final detail = await catalog.getSeries(id, locale: 'en');
+
+    expect(
+      detail!.nextEpisodeScheduledAt,
+      DateTime.utc(2026, 10, 11, 14, 59).toLocal(),
+    );
+  });
+
+  test('getSeries reads a series with nothing scheduled as having no next '
+      'episode', () async {
+    final detail = await catalog.getSeries(
+      ConnectFixtureServer.seedSeriesId,
+      locale: 'en',
+    );
+
+    expect(detail!.nextEpisodeScheduledAt, isNull);
+  });
+
   test('listSeries maps a restricted age rating', () async {
     server.series = [
       pb.Series(

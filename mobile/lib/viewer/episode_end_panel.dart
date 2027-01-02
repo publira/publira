@@ -9,6 +9,7 @@ import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/tip_creators_button.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/viewer/episode_end_access.dart';
+import 'package:publira/viewer/episode_end_next_schedule.dart';
 import 'package:publira/viewer/episode_end_related_series.dart';
 import 'package:publira/viewer/episode_reaction_control.dart';
 import 'package:publira/viewer/episode_reader.dart';
@@ -16,8 +17,8 @@ import 'package:publira/viewer/episode_reader.dart';
 /// What the reader is offered once the pages run out: the next episode
 /// `GetEpisodeDetail` names, with what it costs, and the first free episode
 /// after this one where that is a different episode, or, after the last
-/// published episode of a series, the news that there is none yet and the
-/// series related to it, a tip to the episode's Authors where the tenant takes
+/// published episode of a series, the news that there is none yet, when one is
+/// scheduled, and the series related to it, a tip to the episode's Authors where the tenant takes
 /// one, and the way back to the series either way.
 ///
 /// It is a screen of the reader past the last page rather than a page of the
@@ -106,7 +107,10 @@ class EpisodeEndPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (next == null)
-              _UpToDate(seriesTitle: detail.seriesTitle)
+              _UpToDate(
+                seriesId: detail.seriesId,
+                seriesTitle: detail.seriesTitle,
+              )
             else
               _UpNext(
                 episode: next,
@@ -318,8 +322,9 @@ class _UpNext extends StatelessWidget {
 /// The end of the series as it stands: there is nothing published after this
 /// episode yet.
 class _UpToDate extends StatelessWidget {
-  const _UpToDate({required this.seriesTitle});
+  const _UpToDate({required this.seriesId, required this.seriesTitle});
 
+  final String seriesId;
   final String seriesTitle;
 
   @override
@@ -340,6 +345,7 @@ class _UpToDate extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
         ),
+        EpisodeEndNextSchedule(seriesId: seriesId),
       ],
     );
   }

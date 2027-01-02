@@ -253,6 +253,8 @@ An episode is in one of three states:
 
 Until an episode is published, its page answers as if it did not exist, it is in no list, and the previous and next links of its neighbours skip it.
 
+The app shows readers the time of a scheduled episode before it is published. While a public series has one, the series' screen says when the next episode comes out, beside the days the series is updated on, and so does the end of the series' latest episode, in the time zone of the reader's device. The time is that of the earliest scheduled episode, and nothing else about the episode is shown, its title included. An episode that would not be published in the app at its time is left out: one with no pages yet, one not shown in the app, and, while the tenant [requires review](#review-before-publishing), one that is not approved. Leave an episode as a draft while its time should not be known.
+
 ### Setting the time
 
 **Publishing settings**, on the episode's edit screen, sets or changes the time of an episode that already exists. Enter a time in the tenant's time zone, or empty the field, and choose **Update publication date and time**:
