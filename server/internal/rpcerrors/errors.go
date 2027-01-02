@@ -138,6 +138,11 @@ const (
 	// animation, with the name of its file in the filename metadata. An image
 	// that has a field of its own carries FieldReasonImageAnimated instead.
 	ReasonImageAnimated = "IMAGE_ANIMATED"
+	// ReasonImageRefused refuses an upload of episode pages for one that no page
+	// can be made of for any other reason — it is damaged, in a format that is
+	// not taken, or past a limit — with the name of its file in the filename
+	// metadata.
+	ReasonImageRefused = "IMAGE_REFUSED"
 	// ReasonIdentityLinkedToAnotherAccount refuses linking a provider account
 	// that signs in to another account of the tenant, or another operator.
 	ReasonIdentityLinkedToAnotherAccount = "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT"
@@ -368,7 +373,7 @@ const (
 
 	// MetadataFilename is the ErrorInfo metadata key for the name of the file an
 	// upload of several was refused for, or its path in the archive, on
-	// ReasonImageAnimated.
+	// ReasonImageAnimated and ReasonImageRefused.
 	MetadataFilename = "filename"
 
 	// MetadataNextAvailableAt is the ErrorInfo metadata key for the RFC3339

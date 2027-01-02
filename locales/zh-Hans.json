@@ -2671,7 +2671,8 @@
           "archive_path_invalid": "压缩包中包含无效路径。不能使用向上遍历的路径或绝对路径。",
           "spread_start_past_last_page": "跨页不能从章节最后一页之后开始。请指定该章节中的一页。",
           "page_animated": "{$filename}像动画图片一样包含多帧，无法用作页面。请换成静态图片后重试。",
-          "page_format_refused": "平台尚未设置图片处理服务，因此无法使用HEIC、AVIF和JPEG XL图片。请选择JPEG、PNG、GIF或WebP图片。"
+          "page_format_refused": "平台尚未设置图片处理服务，因此无法使用HEIC、AVIF和JPEG XL图片。请选择JPEG、PNG、GIF或WebP图片。",
+          "page_refused": "{$filename}无法用作页面。文件可能已损坏、过大，或格式不受支持。请更换图片后重试。"
         },
         "image_delete": {
           "action": "删除",

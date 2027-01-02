@@ -146,21 +146,21 @@ type referencedAsset struct {
 func readAssetData(ref referencedAsset) ([]byte, error) {
 	rc, err := ref.asset.Open()
 	if err != nil {
-		return nil, fmt.Errorf("open epub asset %q: %w", ref.href, err)
+		return nil, &archiveimages.EntryError{Path: ref.href, Err: fmt.Errorf("open: %w", err)}
 	}
 	data, err := io.ReadAll(io.LimitReader(rc, imageproc.MaxUploadBytes+1))
 	closeErr := rc.Close()
 	if err != nil {
-		return nil, fmt.Errorf("read epub asset %q: %w", ref.href, err)
+		return nil, &archiveimages.EntryError{Path: ref.href, Err: fmt.Errorf("read: %w", err)}
 	}
 	if closeErr != nil {
-		return nil, fmt.Errorf("close epub asset %q: %w", ref.href, closeErr)
+		return nil, &archiveimages.EntryError{Path: ref.href, Err: fmt.Errorf("close: %w", closeErr)}
 	}
 	if len(data) == 0 {
-		return nil, fmt.Errorf("epub asset %q is empty", ref.href)
+		return nil, &archiveimages.EntryError{Path: ref.href, Err: errors.New("is empty")}
 	}
 	if len(data) > imageproc.MaxUploadBytes {
-		return nil, fmt.Errorf("epub asset %q exceeds %d bytes", ref.href, imageproc.MaxUploadBytes)
+		return nil, &archiveimages.EntryError{Path: ref.href, Err: fmt.Errorf("exceeds %d bytes", imageproc.MaxUploadBytes)}
 	}
 	return data, nil
 }

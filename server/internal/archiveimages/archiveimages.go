@@ -8,6 +8,7 @@ import (
 	"io"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -44,13 +45,25 @@ func RejectionOf(err error) (Rejection, bool) {
 	return rejectionErr.rejection, true
 }
 
+// EntryError is the failure of one image of an archive that could not be
+// unpacked, with the path of its entry.
+type EntryError struct {
+	Path string
+	Err  error
+}
+
+func (e *EntryError) Error() string { return fmt.Sprintf("archive entry %q: %v", e.Path, e.Err) }
+
+func (e *EntryError) Unwrap() error { return e.Err }
+
 // ExtractImageInputs unpacks the images of a ZIP, at most maxEntries of them
 // adding up to at most maxBytes, and refuses an archive past either bound before
 // reading the entry that crosses it. The sizes added up are the ones the entries
 // state, which is enough: archive/zip fails a read past the size its entry states.
 //
 // An entry in a format only the image processing service reads is passed over
-// like a file that is no image, unless hasService.
+// like a file that is no image, unless hasService. So is the metadata macOS adds
+// beside each file of a ZIP it makes, which has the extension of that file.
 func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64, hasService bool) ([]Input, error) {
 	reader, err := zip.NewReader(bytes.NewReader(archiveData), int64(len(archiveData)))
 	if err != nil {
@@ -67,6 +80,9 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64, has
 		if file.FileInfo().IsDir() {
 			continue
 		}
+		if isMacOSMetadata(normalizedName) {
+			continue
+		}
 		contentType := EntryContentType(normalizedName)
 		if contentType == "" || (!hasService && imageproc.NeedsService(contentType)) {
 			continue
@@ -75,7 +91,7 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64, has
 			return nil, fmt.Errorf("archive contains more than %d images", maxEntries)
 		}
 		if file.UncompressedSize64 > imageproc.MaxUploadBytes {
-			return nil, fmt.Errorf("archive entry %q exceeds %d bytes", normalizedName, imageproc.MaxUploadBytes)
+			return nil, &EntryError{Path: normalizedName, Err: fmt.Errorf("exceeds %d bytes", imageproc.MaxUploadBytes)}
 		}
 		unpacked += file.UncompressedSize64
 		if unpacked > maxBytes {
@@ -84,21 +100,21 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64, has
 
 		rc, err := file.Open()
 		if err != nil {
-			return nil, fmt.Errorf("open archive entry %q: %w", normalizedName, err)
+			return nil, &EntryError{Path: normalizedName, Err: fmt.Errorf("open: %w", err)}
 		}
 		data, err := io.ReadAll(io.LimitReader(rc, imageproc.MaxUploadBytes+1))
 		closeErr := rc.Close()
 		if err != nil {
-			return nil, fmt.Errorf("read archive entry %q: %w", normalizedName, err)
+			return nil, &EntryError{Path: normalizedName, Err: fmt.Errorf("read: %w", err)}
 		}
 		if closeErr != nil {
-			return nil, fmt.Errorf("close archive entry %q: %w", normalizedName, closeErr)
+			return nil, &EntryError{Path: normalizedName, Err: fmt.Errorf("close: %w", closeErr)}
 		}
 		if len(data) == 0 {
-			return nil, fmt.Errorf("archive entry %q is empty", normalizedName)
+			return nil, &EntryError{Path: normalizedName, Err: errors.New("is empty")}
 		}
 		if len(data) > imageproc.MaxUploadBytes {
-			return nil, fmt.Errorf("archive entry %q exceeds %d bytes", normalizedName, imageproc.MaxUploadBytes)
+			return nil, &EntryError{Path: normalizedName, Err: fmt.Errorf("exceeds %d bytes", imageproc.MaxUploadBytes)}
 		}
 
 		inputs = append(inputs, Input{
@@ -135,6 +151,13 @@ func NormalizeEntryPath(name string) (string, error) {
 		}
 	}
 	return cleaned, nil
+}
+
+// isMacOSMetadata reports whether name, a cleaned entry path, is an AppleDouble
+// file: the Finder puts them under __MACOSX, and other tools beside the file
+// they describe.
+func isMacOSMetadata(name string) bool {
+	return strings.HasPrefix(path.Base(name), "._") || slices.Contains(strings.Split(path.Dir(name), "/"), "__MACOSX")
 }
 
 // EntryContentType is the image type an entry's extension names, and empty for

@@ -138,11 +138,11 @@ const animatedImageError = (field: string) =>
     },
   ]);
 
-const animatedPageError = (metadata: Record<string, string>) =>
-  new ConnectError("image is an animation", Code.InvalidArgument, undefined, [
+const refusedPageError = (reason: string, metadata: Record<string, string>) =>
+  new ConnectError("the page was refused", Code.InvalidArgument, undefined, [
     {
       desc: ErrorInfoSchema,
-      value: { metadata, domain: "publira", reason: "IMAGE_ANIMATED" },
+      value: { domain: "publira", metadata, reason },
     },
   ]);
 
@@ -639,7 +639,7 @@ describe.each(surfaces)("an upload of the $name", (surface) => {
       surface.rpc.mockRejectedValue(
         surface.field
           ? animatedImageError(surface.field)
-          : animatedPageError({})
+          : refusedPageError("IMAGE_ANIMATED", {})
       );
 
       await expect(surface.upload(locale)).resolves.toEqual({
@@ -662,11 +662,23 @@ describe.each(surfaces)("an upload of the $name", (surface) => {
 });
 
 describe.each(surfaces.filter(({ field }) => !field))(
-  "an animation in an upload of the $name",
+  "a refused page in an upload of the $name",
   (surface) => {
-    it("is named by its file", async () => {
+    it("is named by its file when it cannot be used", async () => {
       surface.rpc.mockRejectedValue(
-        animatedPageError({ filename: "chapter 1/002.gif" })
+        refusedPageError("IMAGE_REFUSED", { filename: "chapter 1/002.png" })
+      );
+
+      await expect(surface.upload("en")).resolves.toEqual({
+        message:
+          "chapter 1/002.png cannot be used as a page. It may be damaged, too large, or in a format that is not accepted here. Replace it and try again.",
+        ok: false,
+      });
+    });
+
+    it("is named by its file when it is an animation", async () => {
+      surface.rpc.mockRejectedValue(
+        refusedPageError("IMAGE_ANIMATED", { filename: "chapter 1/002.gif" })
       );
 
       await expect(surface.upload("en")).resolves.toEqual({

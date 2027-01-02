@@ -209,29 +209,44 @@ func TestCollectInputsTakesIncompressiblePagesAtTheUploadLimit(t *testing.T) {
 	}
 }
 
-// An animation is refused with the file it came in, which is what tells it from
-// the other pages of an upload, however they were sent.
-func TestUploadNamesThePageThatIsAnAnimation(t *testing.T) {
+// A refused page is answered with the file it came in, which is what tells it
+// from the other pages of an upload, however they were sent.
+func TestUploadNamesThePageItRefuses(t *testing.T) {
 	still, animation := pageImage(t), originalFixture(t, "animation.png")
+	cutOff := still[:len(still)/2]
+	large := make([]byte, imageproc.MaxUploadBytes+1)
+	const animated, refused = rpcerrors.ReasonImageAnimated, rpcerrors.ReasonImageRefused
 	episode := dbmodels.GetEpisodeSeriesByIDForTenantRow{ID: uuid.New(), PublicID: "EPISODE", SeriesID: uuid.New()}
 	for _, tc := range []struct {
-		name string
-		req  UploadRequest
-		want string
+		name   string
+		req    UploadRequest
+		reason string
+		want   string
 	}{
 		{"images", UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "01.png", ContentType: "image/png", Data: still},
 			{Filename: "02.png", ContentType: "image/png", Data: animation},
-		}}, "02.png"},
-		{"zip", UploadRequest{ArchiveData: zipOfPages(t, zip.Deflate, still, animation), ArchiveFilename: "pages.zip"}, "0001.png"},
-		{"epub", UploadRequest{ArchiveData: epubOfPages(t, still, animation), ArchiveFilename: "pages.epub"}, ""},
+		}}, animated, "02.png"},
+		{"zip", UploadRequest{ArchiveData: zipOfPages(t, zip.Deflate, still, animation), ArchiveFilename: "pages.zip"}, animated, "0001.png"},
+		{"epub", UploadRequest{ArchiveData: epubOfPages(t, still, animation), ArchiveFilename: "pages.epub"}, animated, ""},
 		{"a name in another encoding", UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "\x83\x79.png", ContentType: "image/png", Data: animation},
-		}}, "\uFFFDy.png"},
+		}}, animated, "\uFFFDy.png"},
+		{"a cut off image", UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
+			{Filename: "01.png", ContentType: "image/png", Data: still},
+			{Filename: "02.png", ContentType: "image/png", Data: cutOff},
+		}}, refused, "02.png"},
+		{"an empty image", UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
+			{Filename: "01.png", ContentType: "image/png"},
+		}}, refused, "01.png"},
+		{"a cut off image in a zip", UploadRequest{ArchiveData: zipOfPages(t, zip.Deflate, still, cutOff), ArchiveFilename: "pages.zip"}, refused, "0001.png"},
+		{"an empty image in a zip", UploadRequest{ArchiveData: zipOfPages(t, zip.Deflate, still, nil), ArchiveFilename: "pages.zip"}, refused, "0001.png"},
+		{"a too large image in a zip", UploadRequest{ArchiveData: zipOfPages(t, zip.Deflate, still, large), ArchiveFilename: "pages.zip"}, refused, "0001.png"},
+		{"a cut off image in an epub", UploadRequest{ArchiveData: epubOfPages(t, still, cutOff), ArchiveFilename: "pages.epub"}, refused, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.req.SeriesID, tc.req.EpisodeID = episode.SeriesID, episode.ID
-			if tc.name == "epub" {
+			if tc.req.ArchiveFilename == "pages.epub" {
 				inputs, err := collectInputs(nil, tc.req.ArchiveData, tc.req.ArchiveFilename, "", true, false)
 				if err != nil || len(inputs) != 2 {
 					t.Fatalf("collectInputs: %d inputs, %v", len(inputs), err)
@@ -248,8 +263,8 @@ func TestUploadNamesThePageThatIsAnAnimation(t *testing.T) {
 				t.Fatal(err)
 			}
 			info, ok := value.(*errdetails.ErrorInfo)
-			if !ok || info.Reason != rpcerrors.ReasonImageAnimated || info.Metadata[rpcerrors.MetadataFilename] != tc.want {
-				t.Fatalf("detail = %v, want %s of %q", value, rpcerrors.ReasonImageAnimated, tc.want)
+			if !ok || info.Reason != tc.reason || info.Metadata[rpcerrors.MetadataFilename] != tc.want {
+				t.Fatalf("detail = %v, want %s of %q", value, tc.reason, tc.want)
 			}
 		})
 	}
