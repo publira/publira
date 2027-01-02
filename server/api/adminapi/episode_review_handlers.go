@@ -19,7 +19,6 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
-	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -205,11 +204,13 @@ func (s *adminServer) openEpisodeReview(txCtx context.Context, tenantID uuid.UUI
 		return nil
 	}
 	q := s.queriesFor(txCtx)
-	if err := q.OpenEpisodeReview(txCtx, dbmodels.OpenEpisodeReviewParams{
+	reviewID, err := q.OpenEpisodeReview(txCtx, dbmodels.OpenEpisodeReviewParams{
 		TenantID:          tenantID,
 		EpisodeID:         listing.EpisodeID,
 		SubmittedByUserID: sessionUserID(txCtx),
-	}); err != nil {
+	})
+	opened := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return s.internalDBError(txCtx, "failed to open an episode review", err, "tenant_id", tenantID.String(), "episode_id", listing.EpisodeID.String())
 	}
 	if err := q.SetEpisodeListingReviewState(txCtx, dbmodels.SetEpisodeListingReviewStateParams{
@@ -219,7 +220,32 @@ func (s *adminServer) openEpisodeReview(txCtx context.Context, tenantID uuid.UUI
 	}); err != nil {
 		return s.internalDBError(txCtx, "failed to put an episode in review", err, "tenant_id", tenantID.String(), "episode_id", listing.EpisodeID.String())
 	}
-	return s.writeEpisodeReviewAudit(txCtx, tenantID, "episode_review_submitted", listing.EpisodePublicID)
+	if err := s.writeEpisodeReviewAudit(txCtx, tenantID, "episode_review_submitted", listing.EpisodePublicID); err != nil {
+		return err
+	}
+	if !opened {
+		return nil
+	}
+	return s.queueEpisodeReviewNotification(txCtx, outbox.EventTypeEpisodeReviewSubmittedNotification, tenantID, reviewID)
+}
+
+// queueEpisodeReviewNotification owes the notice of a review step in the
+// step's transaction.
+func (s *adminServer) queueEpisodeReviewNotification(txCtx context.Context, eventType string, tenantID, reviewID uuid.UUID) error {
+	if err := outbox.QueueEpisodeReviewNotification(txCtx, s.queriesFor(txCtx), eventType, tenantID, reviewID); err != nil {
+		return s.internalDBError(txCtx, "failed to queue the notification of an episode review", err, "tenant_id", tenantID.String(), "event_type", eventType, "review_id", reviewID.String())
+	}
+	return nil
+}
+
+// notifyEpisodeReviewSubmitter owes the notice of a decision to whoever
+// submitted the round, unless that is the person deciding, who already knows; a
+// round opened in no one's name has nobody to tell.
+func (s *adminServer) notifyEpisodeReviewSubmitter(txCtx context.Context, eventType string, tenantID uuid.UUID, round dbmodels.DecideEpisodeReviewRow, decider uuid.NullUUID) error {
+	if !round.SubmittedByUserID.Valid || round.SubmittedByUserID == decider {
+		return nil
+	}
+	return s.queueEpisodeReviewNotification(txCtx, eventType, tenantID, round.ID)
 }
 
 // reopenEpisodeReview takes back the approval of an episode an edit has just
@@ -240,7 +266,7 @@ func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.
 	if err := s.refusePublishedEpisodeEdit(txCtx, tenantID, episodeIDs); err != nil {
 		return err
 	}
-	publicIDs, err := s.queriesFor(txCtx).ReopenApprovedEpisodeReviews(txCtx, dbmodels.ReopenApprovedEpisodeReviewsParams{
+	reopened, err := s.queriesFor(txCtx).ReopenApprovedEpisodeReviews(txCtx, dbmodels.ReopenApprovedEpisodeReviewsParams{
 		TenantID:          tenantID,
 		EpisodeIds:        episodeIDs,
 		SubmittedByUserID: sessionUserID(txCtx),
@@ -248,8 +274,11 @@ func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.
 	if err != nil {
 		return s.internalDBError(txCtx, "failed to take back the approval of an edited episode", err, "tenant_id", tenantID.String())
 	}
-	for _, publicID := range publicIDs {
-		if err := s.writeEpisodeReviewAudit(txCtx, tenantID, "episode_review_submitted", publicID); err != nil {
+	for _, round := range reopened {
+		if err := s.writeEpisodeReviewAudit(txCtx, tenantID, "episode_review_submitted", round.EpisodePublicID); err != nil {
+			return err
+		}
+		if err := s.queueEpisodeReviewNotification(txCtx, outbox.EventTypeEpisodeReviewSubmittedNotification, tenantID, round.ReviewID); err != nil {
 			return err
 		}
 	}
@@ -386,9 +415,10 @@ func (s *adminServer) ApproveEpisode(
 		if listing.ReviewState.String != episodeReviewInReview {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, "the episode is not in review")
 		}
+		decider := sessionUserID(txCtx)
 		round, err := q.DecideEpisodeReview(txCtx, dbmodels.DecideEpisodeReviewParams{
 			Decision:        episodeReviewApproved,
-			DecidedByUserID: sessionUserID(txCtx),
+			DecidedByUserID: decider,
 			Comment:         comment,
 			TenantID:        tenant.ID,
 			EpisodeID:       episodeID,
@@ -408,6 +438,9 @@ func (s *adminServer) ApproveEpisode(
 			return nil, s.internalDBError(ctx, "failed to record the approval on the episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
 		if err := s.writeEpisodeReviewAudit(txCtx, tenant.ID, "episode_review_approved", listing.EpisodePublicID); err != nil {
+			return nil, err
+		}
+		if err := s.notifyEpisodeReviewSubmitter(txCtx, outbox.EventTypeEpisodeReviewApprovedNotification, tenant.ID, round, decider); err != nil {
 			return nil, err
 		}
 		// An episode whose time passed while it waited is published now, the
@@ -498,24 +531,7 @@ func (s *adminServer) ReturnEpisode(
 		if err := s.writeEpisodeReviewAudit(txCtx, tenant.ID, "episode_review_returned", listing.EpisodePublicID); err != nil {
 			return nil, err
 		}
-		// Whoever submitted the round is told, unless that is the person
-		// returning it, who already knows; a round opened in no one's name has
-		// nobody to tell.
-		if !round.SubmittedByUserID.Valid || round.SubmittedByUserID == decider {
-			return nil, nil
-		}
-		if _, err := outboxevent.Queue(txCtx, q, outboxevent.Event{
-			Type:     outbox.EventTypeEpisodeReviewReturnedNotification,
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
-			Payload: outbox.EpisodeReviewReturnedNotificationPayload{
-				TenantID: tenant.ID.String(),
-				ReviewID: round.ID.String(),
-			},
-			IdempotencyKey: outbox.EpisodeReviewReturnedIdempotencyKey(round.ID),
-		}); err != nil {
-			return nil, s.internalDBError(ctx, "failed to queue the episode review returned notification", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
-		}
-		return nil, nil
+		return nil, s.notifyEpisodeReviewSubmitter(txCtx, outbox.EventTypeEpisodeReviewReturnedNotification, tenant.ID, round, decider)
 	}); err != nil {
 		return nil, err
 	}

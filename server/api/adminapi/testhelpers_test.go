@@ -687,7 +687,7 @@ func expectNoEpisodeReviewReopened(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 	expectEpisodeReviewNotRequired(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ReopenApprovedEpisodeReviews)).
 		WithArgs(tenantID, sqlmock.AnyArg(), sqlmock.AnyArg()).
-		WillReturnRows(sqlmock.NewRows([]string{"public_id"}))
+		WillReturnRows(sqlmock.NewRows([]string{"episode_public_id", "review_id"}))
 }
 
 // expectEpisodePageCount answers how many pages the episode has, which an

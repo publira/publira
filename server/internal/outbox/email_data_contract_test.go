@@ -120,7 +120,7 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	requests["staff_contact_reply"] = contactMessageReplyEmailRequest(delivery.mailTenant, message, reply)
 	requests["staff_contact_reply to a message with no subject or reference"] = contactMessageReplyEmailRequest(delivery.mailTenant, anonymous, reply)
 
-	notice := dbmodels.GetReturnedEpisodeReviewNoticeRow{
+	notice := dbmodels.GetDecidedEpisodeReviewNoticeRow{
 		Comment:      sql.NullString{String: "Page 3 is upside down.\nPlease upload it again.", Valid: true},
 		EpisodeTitle: "Chapter 1\nThe Shore",
 		SeriesTitle:  "The Lighthouse Keeper",

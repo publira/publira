@@ -54,6 +54,8 @@ var notificationCategories = map[string][]NotificationCategory{
 	},
 	NotificationTypeCommentAwaitingApproval: {NotificationCategoryStaff},
 	NotificationTypeCommentReported:         {NotificationCategoryStaff},
+	NotificationTypeEpisodeReviewSubmitted:  {NotificationCategoryStaff},
+	NotificationTypeEpisodeReviewApproved:   {NotificationCategoryStaff},
 	NotificationTypeEpisodeReviewReturned:   {NotificationCategoryStaff},
 	NotificationTypeDataExportReady:         {NotificationCategoryAccount},
 }

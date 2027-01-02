@@ -102,6 +102,30 @@ const openCalendarEntry = async (page: Page, publishAt: Temporal.Instant) => {
 };
 
 /**
+ * Waits for the worker to file a notification about the episode in the bell of
+ * whoever the page is signed in as.
+ */
+const expectNotification = async (
+  page: Page,
+  title: string,
+  outcome: string
+): Promise<void> => {
+  const { episodeTitle, seriesTitle } = EPISODE_REVIEW_CATALOG;
+
+  await expect(async () => {
+    await page.goto(
+      adminUrl("/notifications", WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+    );
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: title })
+        .getByText(`“${episodeTitle}” (${seriesTitle}) ${outcome}`)
+    ).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 45_000 });
+};
+
+/**
  * The tenant admin turns on Require review before publishing under Settings.
  * The scenario turned it off behind the console, whose first page after that
  * can still show it on, as the test before left it.
@@ -130,7 +154,8 @@ const turnReviewOn = async (admin: Page): Promise<void> => {
  * A tenant that requires review, from the setting to an approval: the editor
  * schedules a draft, which submits it, the tenant admin returns it with a
  * comment, the editor reads the comment and submits it again, and the tenant
- * admin approves it. The auditor reads every round and is offered no control;
+ * admin approves it. Whoever has to act next, or learn of an approval, finds
+ * a notification in the console. The auditor reads every round and is offered no control;
  * what a role is refused when it sends a write it is not offered is
  * `admin.tenant-roles.spec.ts`.
  */
@@ -179,6 +204,13 @@ test.describe("episode review in the console", () => {
     await expect(
       editor.getByRole("button", { exact: true, name: "Approve" })
     ).toHaveCount(0);
+
+    // The tenant admin is told that it waits for them, and by whom.
+    await expectNotification(
+      admin,
+      "An episode is waiting for review",
+      "was submitted for review by Review Editor."
+    );
 
     // The list and the Dashboard mark the episode as waiting.
     await editor.goto(
@@ -263,6 +295,13 @@ test.describe("episode review in the console", () => {
     const approved = await openCalendarEntry(editor, publishAt);
     await expect(approved).toContainText("Scheduled");
     await expect(approved).toContainText("Approved");
+
+    // The editor is told that it was approved.
+    await expectNotification(
+      editor,
+      "An episode was approved",
+      "was approved."
+    );
 
     // The auditor reads both rounds and the comment, and decides nothing.
     const auditor = await signedInPage(browser, EPISODE_REVIEW_AUDITOR);

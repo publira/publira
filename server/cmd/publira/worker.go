@@ -549,6 +549,8 @@ func workerConfig(periodic []outbox.PeriodicRegistrar, deps outbox.HandlerConfig
 	handlers.RegisterMessage(outbox.EventTypeAdminMfaChangedNoticeEmail, outbox.NewAdminMfaChangedNoticeEmailHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypeContactMessageStaffEmail, outbox.NewContactMessageStaffEmailHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypeContactMessageReplyEmail, outbox.NewContactMessageReplyEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeEpisodeReviewSubmittedNotification, outbox.NewEpisodeReviewSubmittedNotificationHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeEpisodeReviewApprovedNotification, outbox.NewEpisodeReviewApprovedNotificationHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypeEpisodeReviewReturnedNotification, outbox.NewEpisodeReviewReturnedNotificationHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypePurchaseReceipt, outbox.NewPurchaseReceiptEmailHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypePurchaseRefundNotice, outbox.NewPurchaseRefundNoticeEmailHandler(deps))

@@ -89,6 +89,49 @@ func (q *Queries) DeleteTenantUserRolesByUserID(ctx context.Context, arg DeleteT
 	return err
 }
 
+const ListActiveTenantAdminIDs = `-- name: ListActiveTenantAdminIDs :many
+SELECT DISTINCT tur.user_id
+FROM tenant_user_roles tur
+    JOIN users u ON u.tenant_id = tur.tenant_id
+        AND u.id = tur.user_id
+WHERE tur.tenant_id = $1::uuid
+    AND tur.role = 'tenant_admin'
+    AND (u.status)::text = 'active'
+    AND tur.user_id IS DISTINCT FROM $2::uuid
+ORDER BY tur.user_id
+`
+
+type ListActiveTenantAdminIDsParams struct {
+	TenantID       uuid.UUID     `json:"tenant_id"`
+	ExcludedUserID uuid.NullUUID `json:"excluded_user_id"`
+}
+
+// Worker fan-out: who a notification about a decision that is a Tenant admin's
+// to make goes to. excluded_user_id is the member who caused it, who already
+// knows, and NULL leaves nobody out.
+func (q *Queries) ListActiveTenantAdminIDs(ctx context.Context, arg ListActiveTenantAdminIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListActiveTenantAdminIDs, arg.TenantID, arg.ExcludedUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListActiveTenantStaffIDs = `-- name: ListActiveTenantStaffIDs :many
 SELECT DISTINCT tur.user_id
 FROM tenant_user_roles tur

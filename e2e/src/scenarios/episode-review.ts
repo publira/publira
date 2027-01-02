@@ -37,4 +37,5 @@ export const EPISODE_REVIEW_CATALOG = {
   publishedEpisodePublicId: "RvewEPSDAAA2",
   publishedEpisodeTitle: "Review Episode 001-02",
   seriesPublicId: "RvewSERSAAA1",
+  seriesTitle: "Review Series 001",
 } as const;

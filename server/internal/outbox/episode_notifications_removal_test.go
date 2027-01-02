@@ -64,8 +64,8 @@ func TestEpisodeNotificationsRemovalDeletesEverySubjectInBatches(t *testing.T) {
 		t.Fatalf("prefix deletes = %+v, want the episode's staff alert windows", queries.byPrefix)
 	}
 	if len(queries.byPayload) == 0 || queries.byPayload[0].EpisodePublicID != "EPISODE00001" ||
-		!slices.Equal(queries.byPayload[0].NotificationTypes, []string{NotificationTypeCommentApproved}) {
-		t.Fatalf("payload deletes = %+v, want the approvals naming the episode", queries.byPayload)
+		!slices.Equal(queries.byPayload[0].NotificationTypes, []string{NotificationTypeCommentApproved, NotificationTypeEpisodeReviewSubmitted, NotificationTypeEpisodeReviewApproved}) {
+		t.Fatalf("payload deletes = %+v, want the comment approvals and the review notices naming the episode", queries.byPayload)
 	}
 	// The first group had five rows to delete in batches of two, so it ran
 	// until a batch came back short.

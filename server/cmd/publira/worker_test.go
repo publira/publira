@@ -135,6 +135,8 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.EventTypeAdminMfaChangedNoticeEmail,
 		outbox.EventTypeContactMessageStaffEmail,
 		outbox.EventTypeContactMessageReplyEmail,
+		outbox.EventTypeEpisodeReviewSubmittedNotification,
+		outbox.EventTypeEpisodeReviewApprovedNotification,
 		outbox.EventTypeEpisodeReviewReturnedNotification,
 		outbox.EventTypePurchaseReceipt,
 		outbox.EventTypePurchaseRefundNotice,

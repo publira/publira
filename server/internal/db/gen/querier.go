@@ -1265,6 +1265,13 @@ type Querier interface {
 	// latest change was to none. now() is the clock purchases_record_tax reads a
 	// purchase's time by, through the purchase's default.
 	GetCurrentTenantTaxRate(ctx context.Context, tenantID uuid.UUID) (GetCurrentTenantTaxRateRow, error)
+	// Worker read: what the notice of an approved or a returned round says, and
+	// who it goes to.
+	// The submitter is told only while they are still an active member of the
+	// tenant's staff, the people the console's bell and the episode screen are
+	// for; a round opened in no one's name, or by an account deleted or removed
+	// from the staff since, answers a row with no recipient.
+	GetDecidedEpisodeReviewNotice(ctx context.Context, arg GetDecidedEpisodeReviewNoticeParams) (GetDecidedEpisodeReviewNoticeRow, error)
 	// The reader's latest archive that is ready and has not expired. A request
 	// made after it is still being built does not take it away.
 	GetDownloadableUserDataExport(ctx context.Context, arg GetDownloadableUserDataExportParams) (UserDataExport, error)
@@ -1757,12 +1764,6 @@ type Querier interface {
 	GetReportableEpisodeCommentForTenant(ctx context.Context, arg GetReportableEpisodeCommentForTenantParams) (GetReportableEpisodeCommentForTenantRow, error)
 	// Where one episode may be bought, resolved through its series and the tenant.
 	GetResolvedEpisodePurchaseAvailability(ctx context.Context, arg GetResolvedEpisodePurchaseAvailabilityParams) (string, error)
-	// Worker read: what the notice of a returned round says, and who it goes to.
-	// The submitter is told only while they are still an active member of the
-	// tenant's staff, the people the console's bell and the episode screen are
-	// for; a round opened in no one's name, or by an account deleted or removed
-	// from the staff since, answers a row with no recipient.
-	GetReturnedEpisodeReviewNotice(ctx context.Context, arg GetReturnedEpisodeReviewNoticeParams) (GetReturnedEpisodeReviewNoticeRow, error)
 	// The console's revenue statistics: what a tenant's purchases earned over a
 	// period of its own days, net of what went back to the readers.
 	//
@@ -1889,6 +1890,11 @@ type Querier interface {
 	// The status a Stripe subscription is recorded in before a notification writes
 	// it again, so the change can be told: no row for one not recorded yet.
 	GetStripeSubscriptionStatusForTenant(ctx context.Context, arg GetStripeSubscriptionStatusForTenantParams) (GetStripeSubscriptionStatusForTenantRow, error)
+	// Worker read: what the notice of a round waiting for a decision says. A round
+	// decided or withdrawn since it was opened answers no row, because nobody has
+	// to act on it any more. A round opened by an API key, or by an account
+	// deleted since, answers an empty submitter_name.
+	GetSubmittedEpisodeReviewNotice(ctx context.Context, arg GetSubmittedEpisodeReviewNoticeParams) (GetSubmittedEpisodeReviewNoticeRow, error)
 	GetSubscriptionCheckoutForUser(ctx context.Context, arg GetSubscriptionCheckoutForUserParams) (GetSubscriptionCheckoutForUserRow, error)
 	// What a mail about a subscription that carries its own facts says beside
 	// them, read by the outbox worker, which connects past RLS and therefore names
@@ -2569,6 +2575,10 @@ type Querier interface {
 	ListActiveSeriesIDsByPublishedAtDesc(ctx context.Context, arg ListActiveSeriesIDsByPublishedAtDescParams) ([]ListActiveSeriesIDsByPublishedAtDescRow, error)
 	ListActiveSeriesIDsByTitleAsc(ctx context.Context, arg ListActiveSeriesIDsByTitleAscParams) ([]ListActiveSeriesIDsByTitleAscRow, error)
 	ListActiveSeriesIDsByTitleDesc(ctx context.Context, arg ListActiveSeriesIDsByTitleDescParams) ([]ListActiveSeriesIDsByTitleDescRow, error)
+	// Worker fan-out: who a notification about a decision that is a Tenant admin's
+	// to make goes to. excluded_user_id is the member who caused it, who already
+	// knows, and NULL leaves nobody out.
+	ListActiveTenantAdminIDs(ctx context.Context, arg ListActiveTenantAdminIDsParams) ([]uuid.UUID, error)
 	// Worker fan-out: who a notification addressed to the tenant's staff as a
 	// whole goes to, which is every active account that holds a role, whichever
 	// role it is. What these notifications link to, an episode and its comments,
@@ -5124,10 +5134,10 @@ type Querier interface {
 	// replaced it, as Google Play gives a change of plan a purchase token of its
 	// own, so the reader keeps one subscription rather than gaining a second.
 	MoveStoreSubscriptionToToken(ctx context.Context, arg MoveStoreSubscriptionToTokenParams) error
-	// Opens a round for the episode, or leaves the one already open as it is: a
-	// second save while an episode waits for a decision is still the same
-	// submission.
-	OpenEpisodeReview(ctx context.Context, arg OpenEpisodeReviewParams) error
+	// Opens a round for the episode, or leaves the one already open as it is and
+	// answers no row: a second save while an episode waits for a decision is still
+	// the same submission.
+	OpenEpisodeReview(ctx context.Context, arg OpenEpisodeReviewParams) (uuid.UUID, error)
 	// Opens the reader's intent to buy a pack as a store product, or answers the
 	// one already open for the same pack and product, as
 	// OpenStorePurchaseIntent does for an episode, with the terms it was first
@@ -5645,8 +5655,8 @@ type Querier interface {
 	// nothing back. One statement for every episode an edit
 	// touched, which a bulk edit of a series' credits makes many of; it answers
 	// the public id of each episode it reopened, which the submission is recorded
-	// under.
-	ReopenApprovedEpisodeReviews(ctx context.Context, arg ReopenApprovedEpisodeReviewsParams) ([]string, error)
+	// under, and the round it opened, which the Tenant admins are told of.
+	ReopenApprovedEpisodeReviews(ctx context.Context, arg ReopenApprovedEpisodeReviewsParams) ([]ReopenApprovedEpisodeReviewsRow, error)
 	// Puts a message the reader wrote back on among the waiting ones, and answers
 	// whether this is what moved it there. The row is locked before it is read, so
 	// of two replies arriving at once on a handled message exactly one is told it
