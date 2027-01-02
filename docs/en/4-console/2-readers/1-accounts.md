@@ -23,16 +23,30 @@ Each row starts with the icon the reader chose for their account, or a plain out
 
 **Account** shows the reader's **Icon**, their name, their **Public ID** with a button to copy it, their email address, their status, when they signed up, whether and when they confirmed their email address, their **Birth date**, and whether **Multi-factor authentication** is **On** or **Off**.
 
-Below it, four sections list what the reader has, twenty to a page:
+Below it, five sections list what the reader has, twenty to a page:
 
 | Section | What it lists |
 | --- | --- |
 | **Purchases** | Everything they bought, with the episode, volume, rest of a series, or pack of coins it was for, the amount, what they paid through, and whether it still opens what it bought. The title opens what was bought, and **View** opens the purchase on **Purchases**, which names the episodes a purchase of the [rest of a series](../4-selling-episodes.md#the-rest-of-a-series) covered, and where it can be refunded |
+| **Subscriptions** | The [subscription plans](../5-subscription-plans.md) they subscribe to or have subscribed to, with the status of each, when the period they paid for ends or when the subscription ended, whether it renews or is set to cancel, and whether Stripe, the App Store, or Google Play bills it, with the ID it has there and a button to copy it. One that took no real money is marked **Test**. The plan's name opens the plan. A subscription is changed or canceled where it is billed, as [The customer portal](../5-subscription-plans.md#the-customer-portal) describes |
 | **Access tickets** | The tickets the staff issued to them, with the episode and the ticket's status. **Revoke** and **Issue a ticket** work as on [Access tickets](./4-access-tickets.md), without leaving the page |
 | **Free if you wait** | The series on which they have used a [free ticket](../4-selling-episodes.md#free-reading-periods-and-free-if-you-wait), with when the next ticket is ready and which episodes their tickets have open, each with when it closes. There is nothing to change here |
 | **Comments** | Everything they have written, including the comments they deleted themselves until those are purged, with the same actions as on [Comments](./2-comments.md) |
 
 ![A reader's page: the Account section with Suspend and Delete, the reader's icon, their name, Public ID with a copy button, email address, status, when they signed up and confirmed their address, Birth date with Change, and Multi-factor authentication, which is off.](./accounts-reader.png)
+
+The **Status** of a subscription says whether the reader can read the plan's episodes now:
+
+| Status | What it means for the reader |
+| --- | --- |
+| **Active** or **On trial** | They can read the plan's episodes until the date under **Period** |
+| **Past due** | A renewal was not paid. They can read until the date under **Period**, the end of the grace they get to pay, and not after it |
+| **Period over** | The period they paid for has ended, and no renewal has been recorded. They cannot read |
+| **Unpaid** or **Paused** | The subscription is on hold. They cannot read |
+| **Awaiting first payment** or **Never paid** | Their first payment has not gone through yet, or never did. They cannot read |
+| **Ended** | The subscription ended on the date under **Period**. They cannot read |
+
+![The Subscriptions section of a reader's page: All-access pass, active, paid until Dec 10, 2036 and renewing automatically, billed through Stripe; and Night pass, yearly, ended on Oct 20, 2026, billed through the App Store; each with its ID and a button to copy it.](./accounts-subscriptions.png)
 
 ## Correcting a date of birth
 

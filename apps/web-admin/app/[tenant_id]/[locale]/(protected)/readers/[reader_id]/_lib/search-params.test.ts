@@ -11,6 +11,7 @@ describe("parseReaderPageCursors", () => {
       })
     ).toEqual({
       purchases_token: "purchases-page",
+      subscriptions_token: "",
       tickets_token: "",
       token: "",
       wait_free_token: "",
@@ -24,13 +25,16 @@ describe("readerPageHref", () => {
       readerPageHref(
         {
           purchases_token: "p2",
+          subscriptions_token: "s5",
           tickets_token: "",
           token: "c3",
           wait_free_token: "w4",
         },
         { tickets_token: "t2" }
       )
-    ).toBe("?purchases_token=p2&tickets_token=t2&token=c3&wait_free_token=w4");
+    ).toBe(
+      "?purchases_token=p2&subscriptions_token=s5&tickets_token=t2&token=c3&wait_free_token=w4"
+    );
   });
 
   it("answers a bare query when every section is back on its first page", () => {
@@ -38,6 +42,7 @@ describe("readerPageHref", () => {
       readerPageHref(
         {
           purchases_token: "p2",
+          subscriptions_token: "",
           tickets_token: "",
           token: "",
           wait_free_token: "",

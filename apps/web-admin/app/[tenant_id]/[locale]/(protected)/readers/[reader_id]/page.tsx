@@ -40,17 +40,21 @@ import type { ListFilterIdentifiers } from "#lib/list-filter-target";
 import { listFilterKey } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { listPaymentProviders } from "#lib/payment-settings";
+import type { PaymentProvidersResult } from "#lib/payment-settings";
 import { listReaderPurchases } from "#lib/purchase";
 import { getReader } from "#lib/reader";
 import type { GetReaderResult } from "#lib/reader-shared";
+import { listReaderSubscriptions } from "#lib/reader-subscription";
 import { listReaderWaitFreeStates } from "#lib/reader-wait-free";
 import { listAllSeries } from "#lib/series";
+import { listSubscriptionPlanNames } from "#lib/subscription-plan";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { ReaderAccount } from "./_components/reader-account";
 import { ReaderComments } from "./_components/reader-comments";
 import { ReaderPurchases } from "./_components/reader-purchases";
+import { ReaderSubscriptions } from "./_components/reader-subscriptions";
 import { ReaderTickets } from "./_components/reader-tickets";
 import { ReaderWaitFree } from "./_components/reader-wait-free";
 import { isOwnAccount } from "./_lib/own-account";
@@ -100,6 +104,19 @@ const readerListIdentifiers = (
   readerResult.ok
     ? { id: readerResult.reader.id, publicId: readerResult.reader.publicId }
     : { id: "", publicId };
+
+/**
+ * Each payment provider's name by its id. Without the names a row still says
+ * which provider it was, by the id the server stores.
+ */
+const providerNamesById = (
+  result: PaymentProvidersResult
+): ReadonlyMap<string, string> =>
+  new Map(
+    result.ok
+      ? result.providers.map((provider) => [provider.id, provider.displayName])
+      : []
+  );
 
 const AccountSkeleton = () => (
   <ConsoleSection.Root>
@@ -228,17 +245,6 @@ const ReaderPurchasesContent = async ({
     listErrorMessage = result.message;
   }
 
-  // Without the providers' names a purchase still says which one it was paid
-  // through, by the id the server stores.
-  const providerNames: ReadonlyMap<string, string> = new Map(
-    providersResult.ok
-      ? providersResult.providers.map((provider) => [
-          provider.id,
-          provider.displayName,
-        ])
-      : []
-  );
-
   return (
     <ReaderPurchases
       listErrorMessage={listErrorMessage}
@@ -255,8 +261,90 @@ const ReaderPurchasesContent = async ({
           ? readerPageHref(cursors, { purchases_token: result.previousToken })
           : undefined
       }
-      providerNames={providerNames}
+      providerNames={providerNamesById(providersResult)}
       purchases={result?.purchases ?? []}
+      timeZone={timeZone}
+    />
+  );
+};
+
+const ReaderSubscriptionsContent = async ({
+  params,
+  searchParams,
+}: Pick<ReaderDetailPageProps, "params" | "searchParams">) => {
+  const [rawParams, sp, tenantId, locale] = await Promise.all([
+    params,
+    searchParams,
+    getTenantId(),
+    getLocale(),
+  ]);
+
+  const parsedParams = parseRouteParams(readerParamsSchema, rawParams);
+
+  if (!parsedParams) {
+    notFound();
+  }
+
+  const cursors = parseReaderPageCursors(sp);
+
+  const [readerResult, timeZone, providersResult, plansResult] =
+    await Promise.all([
+      getPageReader(tenantId, locale, parsedParams.reader_id),
+      getTenantDisplayTimeZone(tenantId),
+      listPaymentProviders(tenantId, locale),
+      listSubscriptionPlanNames(),
+    ]);
+
+  if (!readerResult.ok && readerResult.notFound) {
+    notFound();
+  }
+
+  const result = readerResult.ok
+    ? await listReaderSubscriptions(tenantId, locale, readerResult.reader.id, {
+        limit: DEFAULT_PAGE_SIZE,
+        token: cursors.subscriptions_token,
+      })
+    : undefined;
+
+  await redirectToLoginIfSessionRejected(
+    readerResult,
+    providersResult,
+    ...(result ? [result] : [])
+  );
+
+  let listErrorMessage: string | undefined;
+
+  if (!readerResult.ok) {
+    listErrorMessage = readerResult.message;
+  } else if (result && !result.ok) {
+    listErrorMessage = result.message;
+  }
+
+  // A subscription names its plan and its provider itself, so without either
+  // list the row loses only the link and the provider's display name.
+  return (
+    <ReaderSubscriptions
+      listErrorMessage={listErrorMessage}
+      locale={locale}
+      nextHref={
+        result?.nextToken
+          ? readerPageHref(cursors, { subscriptions_token: result.nextToken })
+          : undefined
+      }
+      now={Temporal.Now.instant()}
+      pageSize={DEFAULT_PAGE_SIZE}
+      planPublicIds={
+        new Map(plansResult.plans.map((plan) => [plan.id, plan.publicId]))
+      }
+      previousHref={
+        result?.previousToken
+          ? readerPageHref(cursors, {
+              subscriptions_token: result.previousToken,
+            })
+          : undefined
+      }
+      providerNames={providerNamesById(providersResult)}
+      subscriptions={result?.subscriptions ?? []}
       timeZone={timeZone}
     />
   );
@@ -535,6 +623,20 @@ const ReaderDetailPage = ({ params, searchParams }: ReaderDetailPageProps) => (
             >
               <Suspense fallback={<ListSectionSkeleton />}>
                 <ReaderPurchasesContent
+                  params={params}
+                  searchParams={searchParams}
+                />
+              </Suspense>
+            </SectionErrorBoundary>
+            <SectionErrorBoundary
+              title={
+                <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                  <Message message="admin.readers.subscriptions_error" />
+                </Suspense>
+              }
+            >
+              <Suspense fallback={<ListSectionSkeleton />}>
+                <ReaderSubscriptionsContent
                   params={params}
                   searchParams={searchParams}
                 />

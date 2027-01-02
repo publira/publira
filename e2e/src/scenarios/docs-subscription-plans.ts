@@ -11,7 +11,7 @@ export const DOCS_SUBSCRIPTION_PLANS = {
     name: "All-access pass",
     publicId: "DsubPLANAAA1",
   },
-  /** The unpublished yearly plan of the tenant's label. */
+  /** The unpublished yearly plan of the label, which the reader held once. */
   yearly: {
     name: "Night pass, yearly",
     publicId: "DsubPLANAAA2",

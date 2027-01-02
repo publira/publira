@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { takePaymentsThroughStripe } from "../src/payment-providers";
@@ -29,7 +30,7 @@ import { episodePageImage, lockedMessage } from "../src/viewer";
  * the stack's stand-in for Stripe: they find the plan at the gate of an
  * episode it opens, leave the checkout once and pay it the second time, read
  * the episode, find the plan on My Page, and open the billing portal from
- * there.
+ * there. The tenant's console then shows the subscription on their page.
  */
 
 const episodePath = `/series/${STOREFRONT_SUBSCRIPTIONS_SERIES.publicId}/episodes/${STOREFRONT_SUBSCRIPTIONS_EPISODE.publicId}`;
@@ -227,6 +228,41 @@ test.describe("web-storefront subscriptions", () => {
     await expect(
       planSection(page).getByText(STOREFRONT_SUBSCRIPTIONS_PLAN.name)
     ).toBeVisible();
+  });
+
+  test("the reader's page in the console shows the plan they subscribed to", async ({
+    page,
+  }) => {
+    await signInAsAdmin(
+      page,
+      STOREFRONT_SUBSCRIPTIONS_ADMIN,
+      `/readers/${STOREFRONT_SUBSCRIPTIONS_READER.publicId}`,
+      WEB_ADMIN_SUBSCRIPTIONS_BASE_URL
+    );
+
+    const row = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("heading", {
+          exact: true,
+          level: 2,
+          name: "Subscriptions",
+        }),
+      })
+      .getByRole("row")
+      .filter({ hasText: STOREFRONT_SUBSCRIPTIONS_PLAN.name });
+
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
+    await expect(row.getByText(/^Paid until /u)).toBeVisible();
+    await expect(row.getByText("Renews automatically")).toBeVisible();
+    await expect(row.getByText("Stripe", { exact: true })).toBeVisible();
+
+    await row
+      .getByRole("link", { name: STOREFRONT_SUBSCRIPTIONS_PLAN.name })
+      .click();
+    await page.waitForURL(
+      `**/subscription-plans/${STOREFRONT_SUBSCRIPTIONS_PLAN.publicId}`
+    );
   });
 
   test("a reader who subscribed in the App Store manages it there, not in Stripe", async ({
