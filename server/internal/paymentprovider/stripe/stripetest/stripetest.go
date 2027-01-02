@@ -176,6 +176,8 @@ type Subscription struct {
 	// has not, which Stripe answers as null.
 	EndedAt  int64
 	Metadata map[string]string
+	// Test is a subscription of the account's test mode.
+	Test bool
 }
 
 // SubscriptionCancellation is one subscription the fake canceled.
@@ -1171,6 +1173,7 @@ func SubscriptionObject(subscription Subscription) map[string]any {
 		"cancel_at_period_end": subscription.CancelAtPeriodEnd,
 		"customer":             subscription.CustomerID,
 		"ended_at":             endedAt,
+		"livemode":             !subscription.Test,
 		"metadata":             subscription.Metadata,
 		"status":               subscription.Status,
 		"items": map[string]any{

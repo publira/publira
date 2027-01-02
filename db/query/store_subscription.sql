@@ -116,7 +116,8 @@ INSERT INTO subscriptions (
     is_test,
     status,
     current_period_end,
-    cancel_at_period_end
+    cancel_at_period_end,
+    ended_at
 )
 VALUES (
     sqlc.arg('id'),
@@ -134,7 +135,8 @@ VALUES (
     sqlc.arg('is_test'),
     sqlc.arg('status'),
     sqlc.narg('current_period_end'),
-    sqlc.arg('cancel_at_period_end')
+    sqlc.arg('cancel_at_period_end'),
+    sqlc.narg('ended_at')
 )
 ON CONFLICT (tenant_id, provider, store_subscription_id) DO
 UPDATE
@@ -143,6 +145,7 @@ SET plan_id = EXCLUDED.plan_id,
     status = EXCLUDED.status,
     current_period_end = EXCLUDED.current_period_end,
     cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+    ended_at = EXCLUDED.ended_at,
     updated_at = NOW()
 RETURNING id,
     user_id,

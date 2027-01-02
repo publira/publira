@@ -188,6 +188,9 @@ type Subscription struct {
 	// canceled at once, or the end of the period it was set to be canceled at.
 	// It is zero for one that has not ended.
 	EndedAt time.Time
+	// Test is whether it was made in the provider's test mode, which bills no
+	// money.
+	Test bool
 }
 
 // SubscriptionChanged reports that a subscription a plan's checkout started

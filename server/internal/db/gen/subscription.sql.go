@@ -327,6 +327,221 @@ func (q *Queries) ListLapsedBilledSubscriptionsForUser(ctx context.Context, arg 
 	return items, nil
 }
 
+const ListReaderSubscriptionsAsc = `-- name: ListReaderSubscriptionsAsc :many
+SELECT s.id,
+    s.plan_id,
+    sp.name AS plan_name,
+    s.provider,
+    COALESCE(s.stripe_subscription_id, s.store_subscription_id)::text AS provider_subscription_id,
+    s.status,
+    s.created_at,
+    s.current_period_end,
+    s.cancel_at_period_end,
+    s.ended_at,
+    s.is_test
+FROM subscriptions s
+    JOIN subscription_plans sp ON sp.tenant_id = s.tenant_id
+    AND sp.id = s.plan_id
+WHERE s.tenant_id = $1
+    AND s.user_id = $2::uuid
+    AND (
+        $3::uuid IS NULL
+        OR (
+            $4::boolean
+            AND (s.created_at, s.id) >= (
+                $5::timestamptz,
+                $3::uuid
+            )
+        )
+        OR (
+            NOT $4::boolean
+            AND (s.created_at, s.id) > (
+                $5::timestamptz,
+                $3::uuid
+            )
+        )
+    )
+ORDER BY s.created_at ASC,
+    s.id ASC
+LIMIT $6
+`
+
+type ListReaderSubscriptionsAscParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
+	Limit           int32         `json:"limit"`
+}
+
+type ListReaderSubscriptionsAscRow struct {
+	ID                     uuid.UUID    `json:"id"`
+	PlanID                 uuid.UUID    `json:"plan_id"`
+	PlanName               string       `json:"plan_name"`
+	Provider               string       `json:"provider"`
+	ProviderSubscriptionID string       `json:"provider_subscription_id"`
+	Status                 string       `json:"status"`
+	CreatedAt              time.Time    `json:"created_at"`
+	CurrentPeriodEnd       sql.NullTime `json:"current_period_end"`
+	CancelAtPeriodEnd      bool         `json:"cancel_at_period_end"`
+	EndedAt                sql.NullTime `json:"ended_at"`
+	IsTest                 bool         `json:"is_test"`
+}
+
+// The previous-page half of ListReaderSubscriptionsDesc. The handler reverses
+// the returned rows to preserve its order.
+func (q *Queries) ListReaderSubscriptionsAsc(ctx context.Context, arg ListReaderSubscriptionsAscParams) ([]ListReaderSubscriptionsAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListReaderSubscriptionsAsc,
+		arg.TenantID,
+		arg.UserID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReaderSubscriptionsAscRow
+	for rows.Next() {
+		var i ListReaderSubscriptionsAscRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlanID,
+			&i.PlanName,
+			&i.Provider,
+			&i.ProviderSubscriptionID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.CurrentPeriodEnd,
+			&i.CancelAtPeriodEnd,
+			&i.EndedAt,
+			&i.IsTest,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListReaderSubscriptionsDesc = `-- name: ListReaderSubscriptionsDesc :many
+SELECT s.id,
+    s.plan_id,
+    sp.name AS plan_name,
+    s.provider,
+    COALESCE(s.stripe_subscription_id, s.store_subscription_id)::text AS provider_subscription_id,
+    s.status,
+    s.created_at,
+    s.current_period_end,
+    s.cancel_at_period_end,
+    s.ended_at,
+    s.is_test
+FROM subscriptions s
+    JOIN subscription_plans sp ON sp.tenant_id = s.tenant_id
+    AND sp.id = s.plan_id
+WHERE s.tenant_id = $1
+    AND s.user_id = $2::uuid
+    AND (
+        $3::uuid IS NULL
+        OR (
+            $4::boolean
+            AND (s.created_at, s.id) <= (
+                $5::timestamptz,
+                $3::uuid
+            )
+        )
+        OR (
+            NOT $4::boolean
+            AND (s.created_at, s.id) < (
+                $5::timestamptz,
+                $3::uuid
+            )
+        )
+    )
+ORDER BY s.created_at DESC,
+    s.id DESC
+LIMIT $6
+`
+
+type ListReaderSubscriptionsDescParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
+	Limit           int32         `json:"limit"`
+}
+
+type ListReaderSubscriptionsDescRow struct {
+	ID                     uuid.UUID    `json:"id"`
+	PlanID                 uuid.UUID    `json:"plan_id"`
+	PlanName               string       `json:"plan_name"`
+	Provider               string       `json:"provider"`
+	ProviderSubscriptionID string       `json:"provider_subscription_id"`
+	Status                 string       `json:"status"`
+	CreatedAt              time.Time    `json:"created_at"`
+	CurrentPeriodEnd       sql.NullTime `json:"current_period_end"`
+	CancelAtPeriodEnd      bool         `json:"cancel_at_period_end"`
+	EndedAt                sql.NullTime `json:"ended_at"`
+	IsTest                 bool         `json:"is_test"`
+}
+
+// The subscriptions one reader holds or has held, as staff look them up, newest
+// first. idx_subscriptions_tenant_user_updated_at narrows the scan to one
+// reader's rows, which are few, so sorting them needs no index of its own.
+//
+// cursor rules: proto/README.md.
+func (q *Queries) ListReaderSubscriptionsDesc(ctx context.Context, arg ListReaderSubscriptionsDescParams) ([]ListReaderSubscriptionsDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListReaderSubscriptionsDesc,
+		arg.TenantID,
+		arg.UserID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReaderSubscriptionsDescRow
+	for rows.Next() {
+		var i ListReaderSubscriptionsDescRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlanID,
+			&i.PlanName,
+			&i.Provider,
+			&i.ProviderSubscriptionID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.CurrentPeriodEnd,
+			&i.CancelAtPeriodEnd,
+			&i.EndedAt,
+			&i.IsTest,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const LockSubscriptionCheckoutsOfUser = `-- name: LockSubscriptionCheckoutsOfUser :exec
 SELECT pg_advisory_xact_lock(
         hashtextextended(
@@ -442,7 +657,9 @@ INSERT INTO subscriptions (
         stripe_price_id,
         status,
         current_period_end,
-        cancel_at_period_end
+        cancel_at_period_end,
+        ended_at,
+        is_test
     )
 VALUES (
         $1,
@@ -460,7 +677,9 @@ VALUES (
         $7::text,
         $8,
         $9,
-        $10
+        $10,
+        $11,
+        $12
     ) ON CONFLICT (tenant_id, stripe_subscription_id) DO
 UPDATE
 SET plan_id = EXCLUDED.plan_id,
@@ -469,6 +688,8 @@ SET plan_id = EXCLUDED.plan_id,
     status = EXCLUDED.status,
     current_period_end = EXCLUDED.current_period_end,
     cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+    ended_at = EXCLUDED.ended_at,
+    is_test = EXCLUDED.is_test,
     updated_at = NOW()
 RETURNING id,
     user_id,
@@ -488,6 +709,8 @@ type RecordSubscriptionFromStripeParams struct {
 	Status               string       `json:"status"`
 	CurrentPeriodEnd     sql.NullTime `json:"current_period_end"`
 	CancelAtPeriodEnd    bool         `json:"cancel_at_period_end"`
+	EndedAt              sql.NullTime `json:"ended_at"`
+	IsTest               bool         `json:"is_test"`
 }
 
 type RecordSubscriptionFromStripeRow struct {
@@ -515,6 +738,8 @@ func (q *Queries) RecordSubscriptionFromStripe(ctx context.Context, arg RecordSu
 		arg.Status,
 		arg.CurrentPeriodEnd,
 		arg.CancelAtPeriodEnd,
+		arg.EndedAt,
+		arg.IsTest,
 	)
 	var i RecordSubscriptionFromStripeRow
 	err := row.Scan(

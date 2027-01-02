@@ -567,6 +567,10 @@ func (s *apiServer) recordStoreSubscription(
 	if !subscription.state.CurrentPeriodEnd.IsZero() {
 		currentPeriodEnd = sql.NullTime{Time: subscription.state.CurrentPeriodEnd, Valid: true}
 	}
+	var endedAt sql.NullTime
+	if !subscription.state.EndedAt.IsZero() {
+		endedAt = sql.NullTime{Time: subscription.state.EndedAt, Valid: true}
+	}
 	newSubscriptionID, err := s.newRowID(ctx, "failed to generate a store subscription ID", "tenant_id", tenantID.String(), "store", subscription.provider)
 	if err != nil {
 		return dbmodels.RecordStoreSubscriptionRow{}, err
@@ -583,6 +587,7 @@ func (s *apiServer) recordStoreSubscription(
 		Status:              string(subscription.state.Status),
 		CurrentPeriodEnd:    currentPeriodEnd,
 		CancelAtPeriodEnd:   subscription.state.CancelAtPeriodEnd,
+		EndedAt:             endedAt,
 	})
 	if err != nil {
 		return dbmodels.RecordStoreSubscriptionRow{}, s.internalDBError(ctx, "failed to record a store subscription", err, "tenant_id", tenantID.String(), "store", subscription.provider)

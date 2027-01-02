@@ -3763,6 +3763,15 @@ type Querier interface {
 	// ListOpenWaitFreeTicketsInSeries: staff answering why it no longer opens need
 	// to see the ticket.
 	ListReaderOpenWaitFreeTicketsBySeriesIDs(ctx context.Context, arg ListReaderOpenWaitFreeTicketsBySeriesIDsParams) ([]ListReaderOpenWaitFreeTicketsBySeriesIDsRow, error)
+	// The previous-page half of ListReaderSubscriptionsDesc. The handler reverses
+	// the returned rows to preserve its order.
+	ListReaderSubscriptionsAsc(ctx context.Context, arg ListReaderSubscriptionsAscParams) ([]ListReaderSubscriptionsAscRow, error)
+	// The subscriptions one reader holds or has held, as staff look them up, newest
+	// first. idx_subscriptions_tenant_user_updated_at narrows the scan to one
+	// reader's rows, which are few, so sorting them needs no index of its own.
+	//
+	// cursor rules: proto/README.md.
+	ListReaderSubscriptionsDesc(ctx context.Context, arg ListReaderSubscriptionsDescParams) ([]ListReaderSubscriptionsDescRow, error)
 	// The previous-page half of ListReaderWaitFreeStatesDesc. The handler reverses
 	// the returned rows to preserve its order.
 	ListReaderWaitFreeStatesAsc(ctx context.Context, arg ListReaderWaitFreeStatesAscParams) ([]ListReaderWaitFreeStatesAscRow, error)

@@ -291,7 +291,8 @@ INSERT INTO subscriptions (
     is_test,
     status,
     current_period_end,
-    cancel_at_period_end
+    cancel_at_period_end,
+    ended_at
 )
 VALUES (
     $1,
@@ -309,7 +310,8 @@ VALUES (
     $8,
     $9,
     $10,
-    $11
+    $11,
+    $12
 )
 ON CONFLICT (tenant_id, provider, store_subscription_id) DO
 UPDATE
@@ -318,6 +320,7 @@ SET plan_id = EXCLUDED.plan_id,
     status = EXCLUDED.status,
     current_period_end = EXCLUDED.current_period_end,
     cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+    ended_at = EXCLUDED.ended_at,
     updated_at = NOW()
 RETURNING id,
     user_id,
@@ -337,6 +340,7 @@ type RecordStoreSubscriptionParams struct {
 	Status              string       `json:"status"`
 	CurrentPeriodEnd    sql.NullTime `json:"current_period_end"`
 	CancelAtPeriodEnd   bool         `json:"cancel_at_period_end"`
+	EndedAt             sql.NullTime `json:"ended_at"`
 }
 
 type RecordStoreSubscriptionRow struct {
@@ -363,6 +367,7 @@ func (q *Queries) RecordStoreSubscription(ctx context.Context, arg RecordStoreSu
 		arg.Status,
 		arg.CurrentPeriodEnd,
 		arg.CancelAtPeriodEnd,
+		arg.EndedAt,
 	)
 	var i RecordStoreSubscriptionRow
 	err := row.Scan(

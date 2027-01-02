@@ -52,6 +52,7 @@ type recordedStoreSubscription struct {
 	planID    uuid.UUID
 	status    string
 	periodEnd time.Time
+	endedAt   sql.NullTime
 	userID    uuid.NullUUID
 }
 
@@ -62,9 +63,9 @@ func (e *storeSubscriptionEnv) recordedSubscription(t *testing.T) recordedStoreS
 		periodEnd sql.NullTime
 	)
 	if err := e.pg.DB.QueryRowContext(context.Background(), `
-		SELECT id, store_subscription_id, plan_id, status, current_period_end, user_id
+		SELECT id, store_subscription_id, plan_id, status, current_period_end, ended_at, user_id
 		FROM subscriptions WHERE tenant_id = $1
-	`, e.tenant.ID).Scan(&row.id, &row.storeID, &row.planID, &row.status, &periodEnd, &row.userID); err != nil {
+	`, e.tenant.ID).Scan(&row.id, &row.storeID, &row.planID, &row.status, &periodEnd, &row.endedAt, &row.userID); err != nil {
 		t.Fatalf("read the recorded subscription: %v", err)
 	}
 	row.periodEnd = periodEnd.Time
@@ -194,12 +195,24 @@ func TestDBAppStoreNotificationsKeepASubscriptionInStep(t *testing.T) {
 	if err := env.notifyAppStoreSubscription(t, "EXPIRED", "BILLING_RETRY", held.latest); err != nil {
 		t.Fatalf("ProcessAppStoreNotification of EXPIRED: %v", err)
 	}
-	if got := env.recordedSubscription(t); got.status != "canceled" {
-		t.Fatalf("after EXPIRED the subscription is %s, want canceled", got.status)
+	if got, want := env.recordedSubscription(t), time.UnixMilli(held.latest.ExpiresDate); got.status != "canceled" || !got.endedAt.Time.Equal(want) {
+		t.Fatalf("after EXPIRED the subscription is %s, ended at %+v, want canceled at %s", got.status, got.endedAt, want)
 	}
 	env.requireEntitlement(t, publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED, "after EXPIRED")
 	if got := env.subscriptionRows(t); got != 1 {
 		t.Fatalf("subscriptions recorded = %d, want the one", got)
+	}
+
+	// The reader subscribes again, which the App Store reports as the same
+	// subscription.
+	held.status = appstore.SubscriptionStatusActive
+	held.latest.ExpiresDate = time.Now().Add(30 * 24 * time.Hour).UnixMilli()
+	env.appStore.subscriptions[originalID] = held
+	if err := env.notifyAppStoreSubscription(t, "SUBSCRIBED", "RESUBSCRIBE", held.latest); err != nil {
+		t.Fatalf("ProcessAppStoreNotification of SUBSCRIBED: %v", err)
+	}
+	if got := env.recordedSubscription(t); got.status != "active" || got.endedAt.Valid {
+		t.Fatalf("after SUBSCRIBED the subscription is %s, ended at %+v, want active with no end", got.status, got.endedAt)
 	}
 }
 
@@ -225,8 +238,8 @@ func TestDBAppStoreRefundOfASubscriptionClosesItAtOnce(t *testing.T) {
 	if err := env.notifyAppStoreSubscription(t, appstore.NotificationTypeRefund, "", held.latest); err != nil {
 		t.Fatalf("ProcessAppStoreNotification of REFUND: %v", err)
 	}
-	if got := env.recordedSubscription(t); got.status != "canceled" || !got.periodEnd.Equal(revokedAt) {
-		t.Fatalf("after the refund the subscription is %s until %s, want canceled at %s", got.status, got.periodEnd, revokedAt)
+	if got := env.recordedSubscription(t); got.status != "canceled" || !got.periodEnd.Equal(revokedAt) || !got.endedAt.Time.Equal(revokedAt) {
+		t.Fatalf("after the refund the subscription is %s until %s, ended at %+v, want canceled at %s", got.status, got.periodEnd, got.endedAt, revokedAt)
 	}
 	env.requireEntitlement(t, publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED, "after the refund")
 	if got := env.count(t, "SELECT count(*) FROM unapplied_store_refunds"); got != 0 {

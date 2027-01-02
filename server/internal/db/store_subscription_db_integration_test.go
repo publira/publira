@@ -117,7 +117,7 @@ func TestDBPreviousReleaseReadsAStoreSubscriptionAsHeldAndNotStripes(t *testing.
 }
 
 // A subscription names the ids of whoever bills it and nothing of anyone
-// else's, and only a store's can be a test one.
+// else's.
 func TestDBSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -139,9 +139,6 @@ func TestDBSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
 		"a Stripe subscription naming a store's subscription": `
 			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, stripe_customer_id, stripe_subscription_id, stripe_price_id, store_subscription_id, status)
 			VALUES ($1, $2, $3, $4, 'stripe', 'cus_x', 'sub_x', 'price_x', '2000000500000001', 'active')`,
-		"a test Stripe subscription": `
-			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, stripe_customer_id, stripe_subscription_id, stripe_price_id, is_test, status)
-			VALUES ($1, $2, $3, $4, 'stripe', 'cus_x', 'sub_x', 'price_x', true, 'active')`,
 		"a provider nobody knows": `
 			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, store_subscription_id, store_product_id, status)
 			VALUES ($1, $2, $3, $4, 'paypal', 'x', 'y', 'active')`,

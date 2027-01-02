@@ -23,10 +23,10 @@ func TestFromAppStoreMapsEveryStatus(t *testing.T) {
 		want   storesubscription.State
 	}{
 		{"active", appstore.SubscriptionStatusActive, storesubscription.State{Status: paymentprovider.SubscriptionActive, CurrentPeriodEnd: expires}},
-		{"expired", appstore.SubscriptionStatusExpired, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expires}},
+		{"expired", appstore.SubscriptionStatusExpired, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expires, EndedAt: expires}},
 		{"billing retry", appstore.SubscriptionStatusBillingRetry, storesubscription.State{Status: paymentprovider.SubscriptionUnpaid, CurrentPeriodEnd: expires}},
 		{"billing grace period", appstore.SubscriptionStatusBillingGracePeriod, storesubscription.State{Status: paymentprovider.SubscriptionPastDue, CurrentPeriodEnd: grace}},
-		{"revoked", appstore.SubscriptionStatusRevoked, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: revoked}},
+		{"revoked", appstore.SubscriptionStatusRevoked, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: revoked, EndedAt: revoked}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := storesubscription.FromAppStore(tc.status, transaction, renewing)
@@ -52,7 +52,7 @@ func TestFromAppStoreEndsThePeriodWithoutADateTheAppStoreOmits(t *testing.T) {
 		want        storesubscription.State
 	}{
 		{"billing grace period without its end", appstore.SubscriptionStatusBillingGracePeriod, transaction, storesubscription.State{Status: paymentprovider.SubscriptionPastDue, CurrentPeriodEnd: expires}},
-		{"revoked without a revocation date", appstore.SubscriptionStatusRevoked, transaction, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expires}},
+		{"revoked without a revocation date", appstore.SubscriptionStatusRevoked, transaction, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expires, EndedAt: expires}},
 		{"active without an expiry", appstore.SubscriptionStatusActive, appstore.Transaction{}, storesubscription.State{Status: paymentprovider.SubscriptionActive}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -103,7 +103,7 @@ func TestFromGooglePlayMapsEveryState(t *testing.T) {
 		{googleplay.SubscriptionStateInGracePeriod, storesubscription.State{Status: paymentprovider.SubscriptionPastDue, CurrentPeriodEnd: expiry}},
 		{googleplay.SubscriptionStateOnHold, storesubscription.State{Status: paymentprovider.SubscriptionUnpaid, CurrentPeriodEnd: expiry}},
 		{googleplay.SubscriptionStatePaused, storesubscription.State{Status: paymentprovider.SubscriptionPaused, CurrentPeriodEnd: expiry}},
-		{googleplay.SubscriptionStateExpired, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expiry}},
+		{googleplay.SubscriptionStateExpired, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expiry, EndedAt: expiry}},
 		{googleplay.SubscriptionStatePending, storesubscription.State{Status: paymentprovider.SubscriptionIncomplete, CurrentPeriodEnd: expiry}},
 		{googleplay.SubscriptionStatePendingPurchaseCanceled, storesubscription.State{Status: paymentprovider.SubscriptionIncompleteExpired, CurrentPeriodEnd: expiry}},
 	} {

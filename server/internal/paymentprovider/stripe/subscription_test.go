@@ -293,6 +293,19 @@ func TestRetrieveSubscriptionAnswersTheSubscriptionAsStripeHoldsItNow(t *testing
 	if got != want {
 		t.Fatalf("subscription = %+v, want %+v", got, want)
 	}
+
+	// Canceled at once, in the account's test mode.
+	endedAt := periodEnd.AddDate(0, 0, -10)
+	subscription.Status, subscription.EndedAt, subscription.Test = "canceled", endedAt.Unix(), true
+	fixture.API.SetSubscription(credentials[stripe.FieldSecretKey], subscription)
+	got, err = provider.RetrieveSubscription(t.Context(), credentials, "sub_retrieve")
+	if err != nil {
+		t.Fatalf("RetrieveSubscription of the canceled subscription: %v", err)
+	}
+	want.Status, want.EndedAt, want.Test = paymentprovider.SubscriptionCanceled, endedAt, true
+	if got != want {
+		t.Fatalf("canceled subscription = %+v, want %+v", got, want)
+	}
 }
 
 // Stripe moves a subscription's period on when it raises a renewal invoice,

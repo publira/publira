@@ -35,6 +35,9 @@ const (
 	// AdminUserServiceListReaderWaitFreeStatesProcedure is the procedure name of the AdminUserService's
 	// ListReaderWaitFreeStates RPC.
 	AdminUserServiceListReaderWaitFreeStatesProcedure = "/publira.admin.v1.AdminUserService/ListReaderWaitFreeStates"
+	// AdminUserServiceListReaderSubscriptionsProcedure is the procedure name of the AdminUserService's
+	// ListReaderSubscriptions RPC.
+	AdminUserServiceListReaderSubscriptionsProcedure = "/publira.admin.v1.AdminUserService/ListReaderSubscriptions"
 	// AdminUserServiceSuspendReaderProcedure is the procedure name of the AdminUserService's
 	// SuspendReader RPC.
 	AdminUserServiceSuspendReaderProcedure = "/publira.admin.v1.AdminUserService/SuspendReader"
@@ -82,6 +85,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_user_proto.Services().ByName("AdminUserService").Methods().ByName("ListReaderWaitFreeStates"),
 			Procedure:  AdminUserServiceListReaderWaitFreeStatesProcedure,
+		}
+	})
+	adminUserServiceListReaderSubscriptionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_user_proto.Services().ByName("AdminUserService").Methods().ByName("ListReaderSubscriptions"),
+			Procedure:  AdminUserServiceListReaderSubscriptionsProcedure,
 		}
 	})
 	adminUserServiceSuspendReaderSpec = sync.OnceValue(func() connect.Spec {
@@ -149,6 +159,12 @@ type AdminUserServiceClient interface {
 	//
 	// Minimum role: tenant_admin.
 	ListReaderWaitFreeStates(context.Context, *v1.ListReaderWaitFreeStatesRequest) (*v1.ListReaderWaitFreeStatesResponse, error)
+	// Lists the subscriptions a reader holds or has held, whoever bills them,
+	// for staff answering a question about one. It answers them as recorded and
+	// asks neither the payment provider nor a store. not_found as GetReader.
+	//
+	// Minimum role: tenant_admin.
+	ListReaderSubscriptions(context.Context, *v1.ListReaderSubscriptionsRequest) (*v1.ListReaderSubscriptionsResponse, error)
 	// Suspends an account and ends every session it holds. Suspending an account
 	// that is already suspended changes nothing. not_found as GetReader.
 	// failed_precondition for the caller's own account, and, with the
@@ -231,6 +247,12 @@ type AdminUserServiceHandler interface {
 	//
 	// Minimum role: tenant_admin.
 	ListReaderWaitFreeStates(context.Context, *v1.ListReaderWaitFreeStatesRequest) (*v1.ListReaderWaitFreeStatesResponse, error)
+	// Lists the subscriptions a reader holds or has held, whoever bills them,
+	// for staff answering a question about one. It answers them as recorded and
+	// asks neither the payment provider nor a store. not_found as GetReader.
+	//
+	// Minimum role: tenant_admin.
+	ListReaderSubscriptions(context.Context, *v1.ListReaderSubscriptionsRequest) (*v1.ListReaderSubscriptionsResponse, error)
 	// Suspends an account and ends every session it holds. Suspending an account
 	// that is already suspended changes nothing. not_found as GetReader.
 	// failed_precondition for the caller's own account, and, with the
@@ -295,6 +317,7 @@ func RegisterAdminUserServiceHandler(server *connect.Server, svc AdminUserServic
 		connect.Method{Spec: adminUserServiceListReadersSpec(), Handler: adapter.listReaders},
 		connect.Method{Spec: adminUserServiceGetReaderSpec(), Handler: adapter.getReader},
 		connect.Method{Spec: adminUserServiceListReaderWaitFreeStatesSpec(), Handler: adapter.listReaderWaitFreeStates},
+		connect.Method{Spec: adminUserServiceListReaderSubscriptionsSpec(), Handler: adapter.listReaderSubscriptions},
 		connect.Method{Spec: adminUserServiceSuspendReaderSpec(), Handler: adapter.suspendReader},
 		connect.Method{Spec: adminUserServiceUnsuspendReaderSpec(), Handler: adapter.unsuspendReader},
 		connect.Method{Spec: adminUserServiceSetReaderBirthDateSpec(), Handler: adapter.setReaderBirthDate},
@@ -321,6 +344,10 @@ func (UnimplementedAdminUserServiceHandler) GetReader(context.Context, *v1.GetRe
 
 func (UnimplementedAdminUserServiceHandler) ListReaderWaitFreeStates(context.Context, *v1.ListReaderWaitFreeStatesRequest) (*v1.ListReaderWaitFreeStatesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminUserService.ListReaderWaitFreeStates is not implemented")
+}
+
+func (UnimplementedAdminUserServiceHandler) ListReaderSubscriptions(context.Context, *v1.ListReaderSubscriptionsRequest) (*v1.ListReaderSubscriptionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminUserService.ListReaderSubscriptions is not implemented")
 }
 
 func (UnimplementedAdminUserServiceHandler) SuspendReader(context.Context, *v1.SuspendReaderRequest) (*v1.SuspendReaderResponse, error) {
@@ -378,6 +405,14 @@ func (c *adminUserServiceClient) GetReader(ctx context.Context, req *v1.GetReade
 func (c *adminUserServiceClient) ListReaderWaitFreeStates(ctx context.Context, req *v1.ListReaderWaitFreeStatesRequest) (*v1.ListReaderWaitFreeStatesResponse, error) {
 	var res v1.ListReaderWaitFreeStatesResponse
 	if err := c.client.CallUnary(ctx, adminUserServiceListReaderWaitFreeStatesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminUserServiceClient) ListReaderSubscriptions(ctx context.Context, req *v1.ListReaderSubscriptionsRequest) (*v1.ListReaderSubscriptionsResponse, error) {
+	var res v1.ListReaderSubscriptionsResponse
+	if err := c.client.CallUnary(ctx, adminUserServiceListReaderSubscriptionsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -475,6 +510,18 @@ func (h adminUserServiceHandler) listReaderWaitFreeStates(ctx context.Context, _
 		return err
 	}
 	res, err := h.svc.ListReaderWaitFreeStates(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminUserServiceHandler) listReaderSubscriptions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListReaderSubscriptionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListReaderSubscriptions(ctx, &req)
 	if err != nil {
 		return err
 	}

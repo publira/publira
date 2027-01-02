@@ -804,6 +804,10 @@ func (s *apiServer) recordSubscription(
 	if !subscription.CurrentPeriodEnd.IsZero() {
 		currentPeriodEnd = sql.NullTime{Time: subscription.CurrentPeriodEnd, Valid: true}
 	}
+	var endedAt sql.NullTime
+	if !subscription.EndedAt.IsZero() {
+		endedAt = sql.NullTime{Time: subscription.EndedAt, Valid: true}
+	}
 	before, err := queries.GetStripeSubscriptionStatusForTenant(ctx, dbmodels.GetStripeSubscriptionStatusForTenantParams{TenantID: tenantID, StripeSubscriptionID: subscription.ID})
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return s.internalDBError(ctx, "failed to read a subscription's status", err, "event_id", event.ID, "subscription_id", subscription.ID)
@@ -824,6 +828,8 @@ func (s *apiServer) recordSubscription(
 		Status:               string(subscription.Status),
 		CurrentPeriodEnd:     currentPeriodEnd,
 		CancelAtPeriodEnd:    subscription.CancelAtPeriodEnd,
+		EndedAt:              endedAt,
+		IsTest:               subscription.Test,
 	})
 	if err != nil {
 		return s.internalDBError(ctx, "failed to record a subscription", err, "event_id", event.ID, "subscription_id", subscription.ID)
