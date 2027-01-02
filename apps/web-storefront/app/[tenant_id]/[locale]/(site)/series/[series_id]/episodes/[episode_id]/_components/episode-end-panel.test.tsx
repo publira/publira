@@ -177,16 +177,19 @@ const renderPanel = async ({
   freeNeighbor,
   neighbor,
   previousNeighbor,
+  scheduledAt,
 }: {
   freeNeighbor?: EpisodeNeighborItem;
   neighbor?: EpisodeNeighborItem;
   previousNeighbor?: EpisodeNeighborItem;
+  scheduledAt?: string;
 } = {}) =>
   render(
     await EpisodeEndPanel({
       episode,
       series,
       nextEpisode: neighbor,
+      nextEpisodeScheduledAt: scheduledAt,
       nextFreeEpisode: freeNeighbor,
       previousEpisode: previousNeighbor,
       sales: {
@@ -402,6 +405,31 @@ describe("EpisodeEndPanel", () => {
     expect(
       screen.getByRole("button", { name: "Follow" }).dataset.returnTo
     ).toBe("/series/SERIES_001/episodes/EPISODE_002");
+  });
+
+  it("says on the last episode when the next one is scheduled, in the tenant's time zone", async () => {
+    await renderPanel({ scheduledAt: "2026-10-11T14:59:00Z" });
+
+    expect(
+      screen.getByText(
+        "The next episode is scheduled for Sun, Oct 11, 11:59 PM."
+      )
+    ).toBeDefined();
+  });
+
+  it("says nothing of a next episode while none is scheduled", async () => {
+    await renderPanel();
+
+    expect(screen.queryByText(/is scheduled for/u)).toBeNull();
+  });
+
+  it("keeps the schedule off an episode that has a next one to read", async () => {
+    await renderPanel({
+      neighbor: nextEpisode,
+      scheduledAt: "2026-10-11T14:59:00Z",
+    });
+
+    expect(screen.queryByText(/is scheduled for/u)).toBeNull();
   });
 
   it("suggests other works once the series has run out", async () => {

@@ -1,5 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { formatDateTimeWithWeekday } from "@publira/utils";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -118,7 +119,8 @@ const EpisodeNeighborDirection = ({ children }: { children: ReactNode }) => (
  * What the reader is offered once the pages run out: the episodes either side
  * of this one, the first later one they can read for free where the next one
  * is paid, and — at the end of the series — the news that there is none after
- * it and the control that asks to be told when there is.
+ * it, when one is scheduled, and the control that asks to be told when there
+ * is.
  *
  * It is drawn under the reader whatever the body turned out to be — the
  * viewer, the gate of a locked episode, the notice of one with no pages yet —
@@ -137,6 +139,7 @@ const EpisodeNeighborDirection = ({ children }: { children: ReactNode }) => (
 export const EpisodeEndPanel = async ({
   episode,
   nextEpisode,
+  nextEpisodeScheduledAt,
   nextFreeEpisode,
   previousEpisode,
   sales,
@@ -149,6 +152,11 @@ export const EpisodeEndPanel = async ({
   episode: EpisodeDetail;
   /** Absent on the last published episode of the series. */
   nextEpisode?: EpisodeNeighborItem;
+  /**
+   * When the series' next episode is to be published, from the series read;
+   * absent when none is scheduled.
+   */
+  nextEpisodeScheduledAt?: string;
   /**
    * The first later episode every reader may open, as `GetEpisodeDetail`
    * names it; absent when none is.
@@ -169,7 +177,10 @@ export const EpisodeEndPanel = async ({
   /** How the episode names itself — the same string its `<title>` holds. */
   shareTitle: string;
   tenantId: string;
-  /** The tenant's time zone, which the end of a campaign is written in. */
+  /**
+   * The tenant's time zone, which the end of a campaign and the time of the
+   * next episode are written in.
+   */
   timeZone: string;
 }) => {
   const locale = await getLocale();
@@ -177,6 +188,11 @@ export const EpisodeEndPanel = async ({
   const returnTo = episodePath(series.publicId, episode.publicId);
 
   const freeEpisode = laterFreeEpisode(nextEpisode, nextFreeEpisode);
+
+  const nextEpisodeAt = formatDateTimeWithWeekday(
+    nextEpisodeScheduledAt ?? "",
+    { fallback: "", locale, timeZone }
+  );
 
   return (
     <div className="grid gap-10">
@@ -268,6 +284,16 @@ export const EpisodeEndPanel = async ({
               />
             </Suspense>
           </p>
+          {nextEpisodeAt ? (
+            <p className="max-w-measure-prose text-sm tabular-nums">
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message
+                  message="storefront.episode.end.next_episode_scheduled"
+                  values={{ date: nextEpisodeAt }}
+                />
+              </Suspense>
+            </p>
+          ) : null}
           <div className="justify-self-start">
             <SectionErrorBoundary
               title={

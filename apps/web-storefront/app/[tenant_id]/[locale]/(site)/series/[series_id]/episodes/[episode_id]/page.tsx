@@ -221,6 +221,7 @@ const fromSeriesRead = (
     // while that read is failing the gate offers only the plans that open the
     // whole site or this series by name.
     labelPublicId: work?.labelPublicId ?? "",
+    nextEpisodeScheduledAt: work?.nextEpisodeScheduledAt,
     // A ticket is offered only where the rule is known to hold. The episode's
     // own access is unaffected: a failed read leaves the gate as it was.
     waitFree: work?.waitFree,
@@ -299,8 +300,13 @@ const EpisodeContent = async (
     tipAmounts,
   } = result.value;
 
-  const { commentMode, labelPublicId, waitFree, workCredits } =
-    fromSeriesRead(seriesResult);
+  const {
+    commentMode,
+    labelPublicId,
+    nextEpisodeScheduledAt,
+    waitFree,
+    workCredits,
+  } = fromSeriesRead(seriesResult);
 
   // A tenant that could not be read sells nowhere, in the app as on the site.
   const appPayments = tenant?.appPayments ?? {
@@ -550,6 +556,7 @@ const EpisodeContent = async (
               sales={sales}
               episode={episode}
               nextEpisode={nextEpisode}
+              nextEpisodeScheduledAt={nextEpisodeScheduledAt}
               nextFreeEpisode={nextFreeEpisode}
               previousEpisode={previousEpisode}
               series={series}
