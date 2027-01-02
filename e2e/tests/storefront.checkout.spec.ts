@@ -705,6 +705,16 @@ test.describe("web-storefront checkout", () => {
     await expect(
       card.getByRole("link", { name: "Remaining episodes (4)" })
     ).toBeVisible();
+
+    const bought = card.getByRole("list").getByRole("link");
+    await expect(bought).toHaveText([
+      `#1 ${EPISODE_RENTALS_EPISODE.title}`,
+      `#2 ${second.title}`,
+      `#3 ${third.title}`,
+      `#4 ${fourth.title}`,
+    ]);
+    await bought.last().click();
+    await expectEpisodeOpen(page, fourth.title);
   });
 
   test.describe("with a promotion code", () => {

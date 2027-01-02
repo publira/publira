@@ -258,7 +258,21 @@ describe("listMyPurchases", () => {
           id: "PURCHASE02",
           volume: { orderIndex: 1, publicId: "VOLUME01", title: "Volume 1" },
         },
-        { id: "PURCHASE03", seriesBundle: { episodeCount: 4 } },
+        {
+          id: "PURCHASE03",
+          seriesBundle: {
+            episodeCount: 3,
+            episodes: [
+              {
+                locale: "ja",
+                orderIndex: 4,
+                publicId: "EPISODE04",
+                title: "Lantern",
+              },
+              { orderIndex: 5, publicId: "EPISODE05", title: "Tide" },
+            ],
+          },
+        },
         {
           coinName: "Points",
           coinPack: { bonusCoins: 100, coins: 1000, publicId: "PACK01" },
@@ -277,9 +291,42 @@ describe("listMyPurchases", () => {
         title: "Harbor",
       },
       { kind: "volume", publicId: "VOLUME01", title: "Volume 1" },
-      { episodeCount: 4, kind: "series_bundle" },
+      {
+        episodeCount: 3,
+        episodes: [
+          {
+            locale: "ja",
+            orderIndex: 4,
+            publicId: "EPISODE04",
+            title: "Lantern",
+          },
+          {
+            locale: "en",
+            orderIndex: 5,
+            publicId: "EPISODE05",
+            title: "Tide",
+          },
+        ],
+        kind: "series_bundle",
+      },
       { bonusCoins: 100, coinName: "Points", coins: 1000, kind: "coin_pack" },
     ]);
+  });
+
+  it("keeps the count alone of a purchase of the rest of a series whose episodes the API does not name", async () => {
+    mockListMyPurchases.mockResolvedValueOnce({
+      nextToken: "",
+      previousToken: "",
+      purchases: [{ id: "PURCHASE01", seriesBundle: { episodeCount: 4 } }],
+    });
+
+    const result = await listMyPurchases(TENANT_ID, { locale: "en" });
+
+    expect(result.purchases[0]?.item).toEqual({
+      episodeCount: 4,
+      episodes: [],
+      kind: "series_bundle",
+    });
   });
 
   it("keeps what was refunded and what waits to be on each purchase, and when it was refunded and revoked", async () => {

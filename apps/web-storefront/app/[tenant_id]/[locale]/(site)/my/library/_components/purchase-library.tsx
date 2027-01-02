@@ -134,6 +134,35 @@ const PurchasedItemTitle = ({ item }: { item: PurchaseItem["item"] }) => {
   }
 };
 
+/**
+ * The episodes a purchase of the rest of a series covered. The title above
+ * counts them, so the list is left out when the API names none. A long series
+ * scrolls within the card, which keeps the purchases below it in reach.
+ */
+const BundledEpisodes = ({ purchase }: { purchase: PurchaseItem }) => {
+  const { item, series } = purchase;
+
+  if (item.kind !== "series_bundle" || item.episodes.length === 0) {
+    return null;
+  }
+
+  return (
+    <ol className="-mx-1 mt-2 grid max-h-72 gap-1 overflow-y-auto p-1 text-sm">
+      {item.episodes.map((episode) => (
+        <li key={episode.publicId}>
+          <LocaleLink
+            className="text-primary underline-offset-4 hover:underline"
+            href={episodePath(series.publicId, episode.publicId)}
+            lang={episode.locale}
+          >
+            #{episode.orderIndex} {episode.title}
+          </LocaleLink>
+        </li>
+      ))}
+    </ol>
+  );
+};
+
 /** The purchase's `kind` in the reader's words. */
 const PurchaseKindLabel = ({ kind }: { kind: PurchaseItem["kind"] }) => {
   switch (kind) {
@@ -356,6 +385,7 @@ const PurchaseCard = async ({
         </div>
         <PurchaseStatusBadge purchase={purchase} />
       </div>
+      <BundledEpisodes purchase={purchase} />
       <dl className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-4">
         {isCoinPack ? null : (
           <div>

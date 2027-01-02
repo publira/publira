@@ -4,7 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -274,6 +274,99 @@ describe("PurchaseLibrary", () => {
     expect(card?.textContent).not.toContain(
       "This purchase no longer opens anything to read."
     );
+  });
+
+  it.each([
+    { isActive: true, section: "Bookshelf" },
+    { isActive: false, section: "Purchase history" },
+  ])(
+    "lists the episodes a purchase of the rest of a series covered under $section, each linked to its page",
+    async ({ isActive, section }) => {
+      await renderLibrary({
+        purchases: [
+          purchase({
+            isActive,
+            item: {
+              episodeCount: 2,
+              episodes: [
+                {
+                  locale: "en",
+                  orderIndex: 4,
+                  publicId: "EPISODE004",
+                  title: "Lantern",
+                },
+                {
+                  locale: "ja",
+                  orderIndex: 5,
+                  publicId: "EPISODE005",
+                  title: "Tide",
+                },
+              ],
+              kind: "series_bundle",
+            },
+          }),
+        ],
+      });
+
+      expect(screen.getByRole("heading", { name: section })).toBeDefined();
+      expect(
+        screen
+          .getByRole("link", { name: "Remaining episodes (2)" })
+          .getAttribute("href")
+      ).toBe("/series/SERIES001");
+
+      const links = within(screen.getByRole("list")).getAllByRole("link");
+
+      expect(
+        links.map((link) => ({
+          href: link.getAttribute("href"),
+          lang: link.lang,
+          name: link.textContent,
+        }))
+      ).toEqual([
+        {
+          href: "/series/SERIES001/episodes/EPISODE004",
+          lang: "en",
+          name: "#4 Lantern",
+        },
+        {
+          href: "/series/SERIES001/episodes/EPISODE005",
+          lang: "ja",
+          name: "#5 Tide",
+        },
+      ]);
+    }
+  );
+
+  it("keeps the count alone when the API names no episode of the rest of a series", async () => {
+    await renderLibrary({
+      purchases: [
+        purchase({
+          item: { episodeCount: 2, episodes: [], kind: "series_bundle" },
+        }),
+      ],
+    });
+
+    expect(
+      screen.getByRole("link", { name: "Remaining episodes (2)" })
+    ).toBeDefined();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("lists no episodes under the purchase of one episode or of a volume", async () => {
+    await renderLibrary({
+      purchases: [
+        purchase(),
+        purchase({
+          id: "PURCHASE02",
+          item: { kind: "volume", publicId: "VOLUME01", title: "Volume 1" },
+        }),
+      ],
+    });
+
+    expect(screen.getByRole("link", { name: "#3 The Harbor" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Volume 1" })).toBeDefined();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("says a download that could not be read whole failed", async () => {

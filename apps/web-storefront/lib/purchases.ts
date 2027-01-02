@@ -19,9 +19,19 @@ import { cacheTag } from "next/cache";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
+import { servedLocaleFrom } from "./served-locale";
 import { resolveAccessToken } from "./session";
 
 const defaultPurchasePageSize = 20;
+
+/** One of the episodes a purchase of the rest of a series covered. */
+export interface SeriesBundleEpisode {
+  /** The locale the title was served in. */
+  locale: Locale;
+  orderIndex: number;
+  publicId: string;
+  title: string;
+}
 
 /**
  * What one purchase bought: an episode, a volume of the series, the episodes
@@ -31,7 +41,16 @@ const defaultPurchasePageSize = 20;
  */
 export type PurchasedItem =
   | { kind: "episode"; orderIndex: number; publicId: string; title: string }
-  | { kind: "series_bundle"; episodeCount: number }
+  | {
+      episodeCount: number;
+      /**
+       * In the order the series listed them when the reader bought them. Fewer
+       * than `episodeCount` when the storefront may not show one of them, and
+       * none from a server that predates the list.
+       */
+      episodes: SeriesBundleEpisode[];
+      kind: "series_bundle";
+    }
   | { kind: "volume"; publicId: string; title: string }
   | { bonusCoins: number; coinName: string; coins: number; kind: "coin_pack" };
 
@@ -184,16 +203,19 @@ const toPurchaseKind = (
  * The API sets exactly one of the four. A purchase that names none reads as
  * an episode, which is what every purchase was before the others existed.
  */
-const toPurchasedItem = ({
-  coinName,
-  coinPack,
-  episode,
-  seriesBundle,
-  volume,
-}: Pick<
-  RawPurchase,
-  "coinName" | "coinPack" | "episode" | "seriesBundle" | "volume"
->): PurchasedItem => {
+const toPurchasedItem = (
+  {
+    coinName,
+    coinPack,
+    episode,
+    seriesBundle,
+    volume,
+  }: Pick<
+    RawPurchase,
+    "coinName" | "coinPack" | "episode" | "seriesBundle" | "volume"
+  >,
+  requestedLocale: Locale
+): PurchasedItem => {
   if (coinPack) {
     return {
       bonusCoins: coinPack.bonusCoins ?? 0,
@@ -214,6 +236,12 @@ const toPurchasedItem = ({
   if (seriesBundle) {
     return {
       episodeCount: seriesBundle.episodeCount ?? 0,
+      episodes: (seriesBundle.episodes ?? []).map((bundled) => ({
+        locale: servedLocaleFrom(bundled.locale, requestedLocale),
+        orderIndex: bundled.orderIndex ?? 0,
+        publicId: bundled.publicId ?? "",
+        title: bundled.title ?? "",
+      })),
       kind: "series_bundle",
     };
   }
@@ -247,7 +275,10 @@ const isChargedByStore = ({
   (inAppPurchaseStore ?? InAppPurchaseStore.UNSPECIFIED) !==
     InAppPurchaseStore.UNSPECIFIED || Boolean(store);
 
-const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
+const mapPurchase = (
+  purchase: RawPurchase,
+  requestedLocale: Locale
+): PurchaseItem => ({
   chargedByStore: isChargedByStore(purchase),
   coinsSpent: purchase.coinsSpent
     ? { coinName: purchase.coinName ?? "", count: purchase.coinsSpent }
@@ -256,7 +287,7 @@ const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
   expiresAt: purchase.expiresAt ?? "",
   id: purchase.id ?? "",
   isActive: purchase.isActive ?? false,
-  item: toPurchasedItem(purchase),
+  item: toPurchasedItem(purchase, requestedLocale),
   kind: toPurchaseKind(purchase.kind),
   listPrice: toListPrice(purchase),
   priceAtPurchase: purchase.priceAtPurchase ?? 0,
@@ -335,7 +366,9 @@ const readPurchaseList = async (
       nextToken: response.nextToken ?? "",
       ok: true,
       previousToken: response.previousToken ?? "",
-      purchases: (response.purchases ?? []).map(mapPurchase),
+      purchases: (response.purchases ?? []).map((purchase) =>
+        mapPurchase(purchase, locale)
+      ),
       unexpected: false,
     };
   } catch (error) {
@@ -425,7 +458,7 @@ export const listAllMyPurchases = async (
       };
     },
     (items) => {
-      purchases.push(...items.map(mapPurchase));
+      purchases.push(...items.map((item) => mapPurchase(item, locale)));
     },
     {
       maxPages: Math.ceil(maxPurchasesPerDownload / maxPurchasePageSize),
@@ -490,7 +523,7 @@ export const findMyEpisodePurchase = async (
       ok: true,
       purchase:
         (response.purchases ?? [])
-          .map(mapPurchase)
+          .map((purchase) => mapPurchase(purchase, locale))
           .find(
             ({ isActive, item }) =>
               isActive &&
