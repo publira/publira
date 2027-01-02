@@ -1,7 +1,13 @@
 import type { Locator, Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
+import {
+  applyScenarioSql,
+  deleteReadingPosition,
+  querySql,
+  quoteSqlLiteral,
+  runSql,
+} from "../src/db";
 import {
   revalidateStorefrontTags,
   tenantSeriesDetailTag,
@@ -156,12 +162,7 @@ const savedPageIndex = (): string =>
 
 /** Put this member back where they had never opened the episode. */
 const clearReadingPosition = (): void => {
-  runSql(`
-    DELETE FROM episode_reading_positions
-    WHERE (tenant_id, user_id, episode_id) IN (
-        SELECT p.tenant_id, p.user_id, p.episode_id ${READING_POSITION_SCOPE}
-    );
-  `);
+  deleteReadingPosition(SEED_MEMBER.publicId, VIEWER_EPISODE_ID);
 };
 
 /**

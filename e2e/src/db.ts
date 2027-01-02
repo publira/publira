@@ -305,6 +305,21 @@ export const deletePagesByIds = (ids: readonly string[]): void => {
   runSql(`DELETE FROM pages WHERE id IN (${list});`);
 };
 
+/** Put a member back where they had never opened an episode. */
+export const deleteReadingPosition = (
+  memberPublicId: string,
+  episodePublicId: string
+): void => {
+  runSql(`
+    DELETE FROM episode_reading_positions p
+    USING users u, episodes e
+    WHERE u.id = p.user_id
+      AND e.id = p.episode_id
+      AND u.public_id = ${quoteSqlLiteral(memberPublicId)}
+      AND e.public_id = ${quoteSqlLiteral(episodePublicId)};
+  `);
+};
+
 /**
  * Remove tenants created by platform tenant-ops tests.
  * Most tenant-scoped tables cascade; series does not, so its volumes and

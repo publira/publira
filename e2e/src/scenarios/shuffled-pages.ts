@@ -20,6 +20,7 @@ export const SHUFFLED_PAGES_ADMIN = {
 export const SHUFFLED_PAGES_MEMBER = {
   email: "shuffled-member@example.com",
   password: "memberpass",
+  publicId: "ShufMMBRAAA1",
 } as const;
 
 const SERIES_PATH = "/series/ShufSERSAAA1/episodes";
