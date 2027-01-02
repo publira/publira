@@ -18,6 +18,9 @@ const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_
 const STAFF_ACCESS =
   "Open to you through your staff role. Readers see a purchase prompt here.";
 
+/** What buying the episode gives, under its title. */
+const READING_PERIOD = "If purchased, readable for 72 hours";
+
 /** The image the viewer lays out for the paid episode's first page. */
 const paidFirstPage = (page: Page) =>
   episodePageImage(page, SEED_TENANT.series.paidEpisodeTitle, 1);
@@ -62,6 +65,7 @@ test.describe("web-storefront staff episode access", () => {
     // apart from the viewer. Once it says how long, it has given its answer.
     await expect(page.getByText("Readable with no expiry")).toBeVisible();
     await expect(page.getByText(STAFF_ACCESS)).toHaveCount(0);
+    await expect(page.getByText(READING_PERIOD)).toHaveCount(0);
   });
 
   test("a reader with no grant meets the gate", async ({ page }) => {
@@ -77,6 +81,7 @@ test.describe("web-storefront staff episode access", () => {
     await page.reload();
 
     await expect(lockedMessage(page)).toBeVisible();
+    await expect(page.getByText(READING_PERIOD)).toBeVisible();
     await expect(paidFirstPage(page)).toHaveCount(0);
     await expect(page.getByText(STAFF_ACCESS)).toHaveCount(0);
   });

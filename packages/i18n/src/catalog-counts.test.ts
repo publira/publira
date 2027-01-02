@@ -126,8 +126,8 @@ const cases: CountCase[] = [
   },
   {
     key: "storefront.episode.reading_period_hours",
-    many: "Viewing period after purchase: 1,200 hours",
-    one: "Viewing period after purchase: 1 hour",
+    many: "If purchased, readable for 1,200 hours",
+    one: "If purchased, readable for 1 hour",
     variable: "hours",
   },
   {
