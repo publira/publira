@@ -1585,10 +1585,7 @@ void fixturePublicApi() {
           find.byKey(const ValueKey('sign-up-password-confirm')),
           password,
         );
-        await tapReachable(
-          tester,
-          find.byKey(const ValueKey('sign-up-submit')),
-        );
+        await tapVisible(tester, find.byKey(const ValueKey('sign-up-submit')));
         await pumpUntilFound(
           tester,
           find.byKey(const ValueKey('sign-up-pending')),
@@ -1674,10 +1671,7 @@ void fixturePublicApi() {
           find.byKey(const ValueKey('sign-up-password-confirm')),
           password,
         );
-        await tapReachable(
-          tester,
-          find.byKey(const ValueKey('sign-up-submit')),
-        );
+        await tapVisible(tester, find.byKey(const ValueKey('sign-up-submit')));
         await pumpUntilFound(
           tester,
           find.byKey(const ValueKey('sign-up-pending')),
