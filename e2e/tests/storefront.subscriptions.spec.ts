@@ -174,6 +174,8 @@ test.describe("web-storefront subscriptions", () => {
       episodePageImage(page, STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
+    await expect(page.getByText("Included in your plan")).toBeVisible();
+    await expect(page.getByText("¥300", { exact: true })).toHaveCount(0);
 
     // The series' list says so as well, where it quoted the price.
     await page.goto(

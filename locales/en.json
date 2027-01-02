@@ -7030,6 +7030,7 @@
       },
       "reading_period_hours": ".input {$hours :integer}\n.match $hours\none {{If purchased, readable for {$hours} hour}}\n* {{If purchased, readable for {$hours} hours}}",
       "reading_period_unlimited": "If purchased, readable with no expiry",
+      "rented": "Rented",
       "staff_access": "Open to you through your staff role. Readers see a purchase prompt here.",
       "to_series_detail": "Open the series",
       "viewer": {

@@ -34,15 +34,25 @@ export interface SeriesRemainderQuote {
   price: number;
 }
 
+/** What the reader has of one episode. */
+export interface ReaderEpisodeHold {
+  /**
+   * Which grant opens the episode to them. Absent while the episode is open to
+   * everyone: a free reading period hides the grant, and `owned` outlasts it.
+   */
+  entitlementSource?: EpisodeEntitlementSourceState;
+  /** Whether the episode is in `ownedEpisodeIds`. */
+  owned: boolean;
+}
+
 export type SeriesPurchaseStateResult =
   | {
       /**
-       * Which grant opens each episode of the series to the reader, by episode
-       * id. An episode nothing opens to them has no entry, and neither does one
-       * open to everyone: a free reading period hides a grant from here, while
-       * `ownedEpisodeIds` keeps an owned episode through it.
+       * What the reader has of each episode of the series, by the episode's
+       * public id, which is the one id a neighbour of an episode carries. An
+       * episode they have nothing of has no entry.
        */
-      entitlementSources: ReadonlyMap<string, EpisodeEntitlementSourceState>;
+      holds: ReadonlyMap<string, ReaderEpisodeHold>;
       /**
        * The ids of the episodes of the series the reader owns for good: bought
        * on their own, in a volume, or with the rest of the series. A rental or
@@ -88,7 +98,7 @@ const toRemainderQuote = (
 };
 
 const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
-  entitlementSources: new Map(),
+  holds: new Map(),
   ok: true,
   ownedEpisodeIds: new Set(),
   remainder: null,
@@ -116,7 +126,8 @@ const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
  *
  * Memoized with React's request cache because every episode row, every volume
  * card, the remainder offer, and the notice of a checkout read it from a
- * `<Suspense>` of their own.
+ * `<Suspense>` of their own, as the price of an episode and of each of its
+ * neighbours do on the episode page.
  */
 export const getMySeriesPurchaseState = cache(
   async (
@@ -136,14 +147,18 @@ export const getMySeriesPurchaseState = cache(
       );
 
       return {
-        entitlementSources: new Map(
+        holds: new Map(
           (response.episodes ?? []).flatMap((episode) => {
-            const source = toEpisodeEntitlementSource(
-              episode.entitlementSource
-            );
+            const hold: ReaderEpisodeHold = {
+              entitlementSource: toEpisodeEntitlementSource(
+                episode.entitlementSource
+              ),
+              owned: episode.owned ?? false,
+            };
 
-            return source && episode.episodeId
-              ? [[episode.episodeId, source] as const]
+            return episode.episodePublicId &&
+              (hold.owned || hold.entitlementSource)
+              ? [[episode.episodePublicId, hold] as const]
               : [];
           })
         ),

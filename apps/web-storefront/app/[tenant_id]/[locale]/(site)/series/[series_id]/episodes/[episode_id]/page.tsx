@@ -40,6 +40,7 @@ import { resolveTenantBrandMarkVariant } from "#lib/tenant-brand-mark";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantPublishedLocaleAlternates } from "#lib/tenant-locale-path";
 
+import { EpisodeRowErrorCatch } from "../../_components/episode-row-error-catch";
 import { CheckoutNotice } from "./_components/checkout-notice";
 import { CoinsNotice } from "./_components/coins-notice";
 import { EpisodeAccessReason } from "./_components/episode-access-reason";
@@ -323,6 +324,22 @@ const EpisodeContent = async (
     timeZone,
   });
 
+  // What every reader is quoted. What this reader already holds takes its place
+  // once that is read.
+  const price = (
+    <span className="tabular-nums">
+      <EpisodePrice
+        campaign={episode.campaign}
+        sales={sales}
+        freeUntil={episode.freeUntil}
+        locale={locale}
+        price={episode.price}
+        purchaseSurface={episode.purchaseSurface}
+        timeZone={timeZone}
+      />
+    </span>
+  );
+
   return (
     <>
       {/* Outside the rating gate, for the reason the series page gives. */}
@@ -450,30 +467,26 @@ const EpisodeContent = async (
                   <CreatorCredits credits={episode.credits} locale={locale} />
                 </p>
               )}
-              {/* The colophon: what the episode costs, when it appeared, how much
-                of it there is, and how long buying it keeps it open. */}
+              {/* The colophon: what the episode costs or what opens it to this
+                reader, when it appeared, how much of it there is, and how long
+                buying it keeps it open. */}
               <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                <span className="tabular-nums">
-                  <EpisodePrice
-                    campaign={episode.campaign}
-                    sales={sales}
-                    freeUntil={episode.freeUntil}
-                    locale={locale}
-                    price={episode.price}
-                    purchaseSurface={episode.purchaseSurface}
-                    timeZone={timeZone}
-                  />
-                </span>
-                <Suspense fallback={null}>
-                  <EpisodeAccessReason
-                    access={access}
-                    checkoutSessionId={checkoutSessionId}
-                    episodePublicId={episode.publicId}
-                    seriesPublicId={series.publicId}
-                    tenantId={tenantId}
-                    timeZone={timeZone}
-                  />
-                </Suspense>
+                <EpisodeRowErrorCatch fallback={price}>
+                  <Suspense fallback={price}>
+                    <EpisodeAccessReason
+                      access={access}
+                      checkoutSessionId={checkoutSessionId}
+                      episodePublicId={episode.publicId}
+                      isFreePeriodOpen={Boolean(episode.freeUntil)}
+                      seriesId={series.id}
+                      seriesPublicId={series.publicId}
+                      tenantId={tenantId}
+                      timeZone={timeZone}
+                    >
+                      {price}
+                    </EpisodeAccessReason>
+                  </Suspense>
+                </EpisodeRowErrorCatch>
                 {publishedAt ? (
                   <span className="tabular-nums">
                     <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>

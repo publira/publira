@@ -337,6 +337,8 @@ test.describe("web-storefront checkout", () => {
       `${EPISODE_RENTALS_EPISODE.title} (rental, 48 hours)`,
       "¥100"
     );
+    await expect(page.getByText("Rented", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Readable until /u)).toBeVisible();
 
     const card = await libraryCard(page);
     await expect(
@@ -617,6 +619,12 @@ test.describe("web-storefront checkout", () => {
     ).toBeVisible();
 
     await openEpisode(page, second);
+    // The page's own line, and under the pages the next episode, which the
+    // volume holds as well.
+    await expect(page.getByText("Readable with no expiry")).toBeVisible();
+    await expect(
+      episodeRow(page, third.title).getByText("Purchased", { exact: true })
+    ).toBeVisible();
     await openEpisode(page, third);
     await page.goto(
       `${WEB_STOREFRONT_RENTALS_BASE_URL}${episodeRentalsSeriesPath}/episodes/${fourth.publicId}`

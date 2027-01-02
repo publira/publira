@@ -6,6 +6,7 @@ import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type React from "react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -84,6 +85,32 @@ vi.mock("#components/share-control", () => ({
     <button data-path={path} data-text={text} type="button">
       {`Share ${title}`}
     </button>
+  ),
+}));
+
+// What the reader holds takes the price's place in
+// `reader-episode-price.test.tsx`; what this file asserts is which episode each
+// row asks about, and that the price every reader sees is handed over.
+vi.mock("../../../_components/reader-episode-price", () => ({
+  ReaderEpisodePrice: ({
+    children,
+    episodePublicId,
+    isFreePeriodOpen,
+    seriesId,
+  }: {
+    children: ReactNode;
+    episodePublicId: string;
+    isFreePeriodOpen: boolean;
+    seriesId: string;
+  }) => (
+    <span
+      data-episode={episodePublicId}
+      data-free-period={isFreePeriodOpen}
+      data-series={seriesId}
+      data-testid="reader-price"
+    >
+      {children}
+    </span>
   ),
 }));
 
@@ -259,6 +286,32 @@ describe("EpisodeEndPanel", () => {
 
     expect(screen.getByText("¥500")).toBeDefined();
     expect(screen.queryByText("Free")).toBeNull();
+  });
+
+  it("asks what the reader holds of each neighbour, and says which one is priced but free for now", async () => {
+    await renderPanel({
+      neighbor: { ...nextEpisode, isFree: true, price: 500 },
+      previousNeighbor: previousEpisode,
+    });
+
+    expect(
+      screen.getAllByTestId("reader-price").map(({ dataset }) => ({
+        ...dataset,
+      }))
+    ).toEqual([
+      {
+        episode: "EPISODE_001",
+        freePeriod: "false",
+        series: series.id,
+        testid: "reader-price",
+      },
+      {
+        episode: "EPISODE_003",
+        freePeriod: "true",
+        series: series.id,
+        testid: "reader-price",
+      },
+    ]);
   });
 
   it("quotes the campaign price open on a neighbour beside its own, and until when", async () => {
