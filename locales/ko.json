@@ -7039,7 +7039,7 @@
         "enter_fullscreen": "전체 화면으로 보기",
         "exit_fullscreen": "전체 화면 종료",
         "expand_viewer": "창 너비로 넓히기",
-        "key_hint": "{$next_key} 키 또는 Page Down 키로 다음 페이지, {$previous_key} 키 또는 Page Up 키로 이전 페이지로 넘깁니다. Tab 키로 만화 페이지에 포커스를 두고 Enter 키를 누르면 조작 버튼이 표시됩니다.",
+        "key_hint": "{$next_key} 키 또는 Page Down 키로 다음 페이지, {$previous_key} 키 또는 Page Up 키로 이전 페이지로 넘깁니다. Tab 키로 만화 페이지에 포커스를 두면 조작 버튼이 표시됩니다.",
         "loading": "불러오는 중…",
         "navigation": "페이지 이동",
         "no_pages": "페이지가 없습니다",

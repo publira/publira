@@ -10,6 +10,7 @@ import { watchDrawnWidth } from "../drawn-width";
 import { pageProportions, sizeOfPage } from "../page-size";
 import { usePageState, usePageStore } from "./page-context";
 import { PageDrawing } from "./page-drawing";
+import { pageRegionOf } from "./viewer-keyboard";
 
 /**
  * How many times its laid-out size the reader has zoomed `spread` to. It is `1`
@@ -167,6 +168,8 @@ export const ViewerPageRetryButton = ({
     <Button
       onClick={(event) => {
         event.stopPropagation();
+        // The button leaves the page with the error, and the focus with it.
+        pageRegionOf(event.currentTarget)?.focus({ preventScroll: true });
         store.retry(page);
       }}
       size="sm"

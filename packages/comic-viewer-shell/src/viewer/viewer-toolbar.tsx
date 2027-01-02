@@ -14,6 +14,8 @@ import {
 import type { PageStatusValue } from "@publira/comic-viewer";
 import type { JSX, ReactNode } from "react";
 
+import { ControlsKeyboard } from "./viewer-keyboard";
+
 /**
  * A band of the same colour as the mat, told apart from it by a hairline,
  * holding {@link ViewerProgress} and, where the app has any, its own controls
@@ -30,7 +32,7 @@ export const ViewerToolbar = ({
   children: ReactNode;
 }): JSX.Element => (
   <Toolbar className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t border-viewer-rule bg-viewer-mat p-3 transition duration-state ease-state aria-hidden:translate-y-2 aria-hidden:opacity-0 max-sm:has-data-viewer-toolbar-actions:pr-26 max-sm:pointer-coarse:has-data-viewer-toolbar-actions:pr-30">
-    {children}
+    <ControlsKeyboard>{children}</ControlsKeyboard>
   </Toolbar>
 );
 

@@ -656,6 +656,38 @@ test.describe("web-storefront episode reading", () => {
     await expect(readingProgress(page)).toBeFocused();
   });
 
+  test("Tab goes from the pages to the viewer's controls, and the arrow keys turn the pages from a button", async ({
+    page,
+  }) => {
+    await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
+    await expectFirstPageDrawn(page);
+
+    const toolbar = page.locator(".pcv-toolbar");
+    await expect(toolbar).toHaveAttribute("inert");
+
+    // The browser takes a focus no pointer brought for the keyboard's.
+    await page.locator(".pcv-viewport").focus();
+    await expect(toolbar).not.toHaveAttribute("inert");
+
+    await page.keyboard.press("Tab");
+    await expect(readingProgress(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    const button = toolbar.getByRole("button").first();
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(readingProgress(page)).toHaveAttribute(
+      "aria-valuetext",
+      showsLastPage(3)
+    );
+    await page.keyboard.press("ArrowRight");
+    await expect(readingProgress(page)).toHaveAttribute(
+      "aria-valuetext",
+      showsLastPage(1)
+    );
+    await expect(button).toBeFocused();
+  });
+
   test("the series page, the home page, and My Page offer the episode the member stopped in", async ({
     page,
   }) => {
