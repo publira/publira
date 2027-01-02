@@ -1830,6 +1830,73 @@ func (q *Queries) ListReadingPositionsForDataExport(ctx context.Context, arg Lis
 	return items, nil
 }
 
+const ListRemovedEpisodeReadsForDataExport = `-- name: ListRemovedEpisodeReadsForDataExport :many
+SELECT s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title,
+    e.public_id AS episode_public_id,
+    COALESCE(et.title, '')::text AS episode_title,
+    e.order_index AS episode_order_index,
+    r.read_at
+FROM removed_episode_reads r
+    JOIN episodes e ON e.tenant_id = r.tenant_id
+    AND e.id = r.episode_id
+    JOIN series s ON s.tenant_id = e.tenant_id
+    AND s.id = e.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, $1::text) st ON TRUE
+    LEFT JOIN LATERAL episode_translation_for(e.id, $1::text) et ON TRUE
+WHERE r.tenant_id = $2
+    AND r.user_id = $3
+ORDER BY r.read_at,
+    e.id
+`
+
+type ListRemovedEpisodeReadsForDataExportParams struct {
+	Locale   string    `json:"locale"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListRemovedEpisodeReadsForDataExportRow struct {
+	SeriesPublicID    string    `json:"series_public_id"`
+	SeriesTitle       string    `json:"series_title"`
+	EpisodePublicID   string    `json:"episode_public_id"`
+	EpisodeTitle      string    `json:"episode_title"`
+	EpisodeOrderIndex int32     `json:"episode_order_index"`
+	ReadAt            time.Time `json:"read_at"`
+}
+
+// The episodes the reader finished and removed from their reading history,
+// which the install keeps for its statistics and the Authors' shares.
+func (q *Queries) ListRemovedEpisodeReadsForDataExport(ctx context.Context, arg ListRemovedEpisodeReadsForDataExportParams) ([]ListRemovedEpisodeReadsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRemovedEpisodeReadsForDataExport, arg.Locale, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRemovedEpisodeReadsForDataExportRow
+	for rows.Next() {
+		var i ListRemovedEpisodeReadsForDataExportRow
+		if err := rows.Scan(
+			&i.SeriesPublicID,
+			&i.SeriesTitle,
+			&i.EpisodePublicID,
+			&i.EpisodeTitle,
+			&i.EpisodeOrderIndex,
+			&i.ReadAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListSubscriptionsForDataExport = `-- name: ListSubscriptionsForDataExport :many
 SELECT sp.public_id AS plan_public_id,
     sp.name AS plan_name,

@@ -20,8 +20,9 @@ type projectionQuerier interface {
 	ProjectPendingEpisodeCompleteEvents(ctx context.Context, limit int32) (dbmodels.ProjectPendingEpisodeCompleteEventsRow, error)
 }
 
-// Projector files the analytics event for every episode_reads row that has
-// none. The request path writes that event beside the read it came from and
+// Projector files the analytics event for every first read of an episode that
+// has none, whether or not its reader has removed it from their reading history
+// since. The request path writes that event beside the read it came from and
 // swallows its failure, so this is what closes the gap a lost write leaves.
 //
 // A read older than the cutoff the content event purge last applied to its

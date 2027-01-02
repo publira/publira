@@ -270,6 +270,27 @@ WHERE r.tenant_id = sqlc.arg('tenant_id')
 ORDER BY r.read_at,
     r.id;
 
+-- name: ListRemovedEpisodeReadsForDataExport :many
+-- The episodes the reader finished and removed from their reading history,
+-- which the install keeps for its statistics and the Authors' shares.
+SELECT s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title,
+    e.public_id AS episode_public_id,
+    COALESCE(et.title, '')::text AS episode_title,
+    e.order_index AS episode_order_index,
+    r.read_at
+FROM removed_episode_reads r
+    JOIN episodes e ON e.tenant_id = r.tenant_id
+    AND e.id = r.episode_id
+    JOIN series s ON s.tenant_id = e.tenant_id
+    AND s.id = e.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) st ON TRUE
+    LEFT JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et ON TRUE
+WHERE r.tenant_id = sqlc.arg('tenant_id')
+    AND r.user_id = sqlc.arg('user_id')
+ORDER BY r.read_at,
+    e.id;
+
 -- name: ListEpisodeRatingsForDataExport :many
 SELECT s.public_id AS series_public_id,
     COALESCE(st.title, '')::text AS series_title,

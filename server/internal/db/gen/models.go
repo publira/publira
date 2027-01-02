@@ -1379,6 +1379,14 @@ type ReaderIconPresetVariant struct {
 	CreatedAt          time.Time `json:"created_at"`
 }
 
+type RemovedEpisodeRead struct {
+	ID        uuid.UUID `json:"id"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+	ReadAt    time.Time `json:"read_at"`
+}
+
 type RoyaltyLatePurchase struct {
 	TenantID    uuid.UUID `json:"tenant_id"`
 	PurchaseID  uuid.UUID `json:"purchase_id"`

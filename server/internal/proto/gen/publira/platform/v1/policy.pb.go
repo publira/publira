@@ -470,7 +470,9 @@ type PlatformPolicy struct {
 	// when a request leaves it unset.
 	MarkAsRead *MinuteDayLimit `protobuf:"bytes,32,opt,name=mark_as_read,json=markAsRead,proto3" json:"mark_as_read,omitempty"`
 	// How often one reader may ask EpisodeReadService.MarkEpisodeAsRead or
-	// SaveReadingPosition to record how far they have read, counted together.
+	// SaveReadingPosition to record how far they have read, or
+	// DeleteMyReadingHistoryEntry or ClearMyReadingHistory to remove what was
+	// recorded, counted together.
 	// The storefront saves the page a reader rests on as they read, and the app
 	// sends what it recorded offline once it is back online, so this is wider
 	// than the other per-reader limits.

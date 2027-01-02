@@ -138,7 +138,8 @@ const (
 	// An episode recorded as finished, or the page the reader rests on saved.
 	// The storefront saves a page once the reader has rested on it, and the
 	// app sends what it recorded offline in one go, so the budget is wider
-	// than a rating's.
+	// than a rating's. Removing what was recorded shares it, so alternating
+	// the two is no way around it.
 	actionRecordReadingProgress readerAction = "reading_progress"
 	// A comment of the reader's withdrawn.
 	actionWithdrawComment readerAction = "comment.withdraw"

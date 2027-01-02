@@ -91,8 +91,8 @@ func TestDBMarkAsReadRefusesAReaderPastTheAllowance(t *testing.T) {
 	wantResourceExhausted(t, "MarkAllNotificationsAsRead", err)
 }
 
-// Finishing an episode and saving a page share one allowance, and a call past
-// it writes nothing.
+// Finishing an episode, saving a page, and removing either from the history
+// share one allowance, and a call past it writes nothing.
 func TestDBReadingProgressRefusesAReaderPastTheAllowance(t *testing.T) {
 	t.Parallel()
 
@@ -111,6 +111,13 @@ func TestDBReadingProgressRefusesAReaderPastTheAllowance(t *testing.T) {
 	wantResourceExhausted(t, "SaveReadingPosition", err)
 	_, err = client.MarkEpisodeAsRead(ctx, episodeReadRequest(tenant, episode.ID.String()))
 	wantResourceExhausted(t, "MarkEpisodeAsRead", err)
+	_, err = client.DeleteMyReadingHistoryEntry(ctx, &publirav1.DeleteMyReadingHistoryEntryRequest{Tenant: tenantContext(tenant), EpisodeId: episode.ID.String()})
+	wantResourceExhausted(t, "DeleteMyReadingHistoryEntry", err)
+	_, err = client.ClearMyReadingHistory(ctx, &publirav1.ClearMyReadingHistoryRequest{Tenant: tenantContext(tenant)})
+	wantResourceExhausted(t, "ClearMyReadingHistory", err)
+	if got := env.countRows(t, "SELECT COUNT(*) FROM episode_reads WHERE tenant_id = $1 AND user_id = $2", tenant.ID, member.ID); got != 1 {
+		t.Fatalf("episode reads = %d, want the 1 recorded inside the allowance", got)
+	}
 	if got := env.countRows(t, "SELECT COUNT(*) FROM episode_reading_positions WHERE tenant_id = $1 AND user_id = $2", tenant.ID, member.ID); got != 0 {
 		t.Fatalf("reading positions = %d, want none saved past the allowance", got)
 	}

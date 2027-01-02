@@ -95,6 +95,7 @@ The copy is a ZIP file with one JSON file for each kind of record, the purchase 
 | `email_changes.json` | Each change of email address they asked for in the last day, with the address they changed from. A request is deleted when the links that confirm it expire, a day after it was asked for, or later, once the site has finished with the mail telling them the address changed |
 | `follows.json` | The series, episodes, and Authors they follow |
 | `reading_positions.json`, `reading_history.json` | Where they stopped in each episode, and every episode they read |
+| `removed_reads.json` | Every episode they finished and then removed from their reading history. The site keeps these so that a reader counts once for each episode they finish, in the statistics and when a subscription payment is shared among the Authors |
 | `wait_free_tickets.json` | When their next ticket is ready on each series they read under **Free if you wait** |
 | `activity.json`, `active_days.json` | Every series and episode they opened, episode they finished, purchase, comment, and rating, as the site counts them for its statistics and recommendations, and the days they were active in each series |
 | `ratings.json` | The ratings they gave episodes |

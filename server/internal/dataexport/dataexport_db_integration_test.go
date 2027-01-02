@@ -58,6 +58,7 @@ func newExportFixture(t *testing.T) *exportFixture {
 	f.exec(t, `INSERT INTO series_follows (tenant_id, user_id, series_id) VALUES ($1, $2, $3)`, tenant.ID, other.ID, series.ID)
 	f.exec(t, `INSERT INTO episode_reading_positions (tenant_id, user_id, episode_id, page_index, page_count) VALUES ($1, $2, $3, 3, 12)`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO episode_reads (id, tenant_id, user_id, episode_id) VALUES ($1, $2, $3, $4)`, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, episode.ID)
+	f.exec(t, `INSERT INTO removed_episode_reads (id, tenant_id, user_id, episode_id, read_at) VALUES (uuidv7(), $1, $2, $3, now())`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO episode_ratings (tenant_id, user_id, episode_id, score) VALUES ($1, $2, $3, 4)`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO episode_comments (id, tenant_id, public_id, episode_id, user_id, body, status) VALUES ($1, $2, 'EXPORTCOM001', $3, $4, 'What a night.', 'pending')`,
 		uuid.Must(uuid.NewV7()), tenant.ID, episode.ID, reader.ID)
@@ -192,7 +193,7 @@ func TestDBBuildHoldsEveryKindOfRecordOfTheReaderAlone(t *testing.T) {
 	files := unzip(t, archive)
 
 	for _, name := range []string{
-		dataexport.FileFollows, dataexport.FileReadingPositions, dataexport.FileReadingHistory,
+		dataexport.FileFollows, dataexport.FileReadingPositions, dataexport.FileReadingHistory, dataexport.FileRemovedReads,
 		dataexport.FileRatings, dataexport.FileComments, dataexport.FileCommentReports,
 		dataexport.FilePurchases, dataexport.FileSubscriptions, dataexport.FileLegalPageConsent,
 		dataexport.FileAccessTickets, dataexport.FileContactMessages,
@@ -316,6 +317,35 @@ func mustDecode(t *testing.T, data []byte, v any) {
 	}
 }
 
+// What a reader removed from their reading history is in neither file of it.
+// The site keeps that they finished it, so the archive says so in a file of its
+// own.
+func TestDBBuildListsARemovedReadApartFromTheHistory(t *testing.T) {
+	t.Parallel()
+	f := newExportFixture(t)
+	f.exec(t, `DELETE FROM removed_episode_reads WHERE user_id = $1`, f.reader.ID)
+	if err := dbmodels.New(f.pg.DB).ClearMyReadingHistory(context.Background(), dbmodels.ClearMyReadingHistoryParams{TenantID: f.tenant.ID, UserID: f.reader.ID}); err != nil {
+		t.Fatalf("ClearMyReadingHistory: %v", err)
+	}
+
+	archive, err := dataexport.Build(context.Background(), dbmodels.New(f.pg.OpenContentStatsDB(t)), f.bucket, f.tenant.ID, f.reader.ID, "en")
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	files := unzip(t, archive)
+	for name, want := range map[string]int{
+		dataexport.FileReadingPositions: 0,
+		dataexport.FileReadingHistory:   0,
+		dataexport.FileRemovedReads:     1,
+	} {
+		var records []map[string]any
+		mustDecode(t, files[name], &records)
+		if len(records) != want {
+			t.Errorf("%s = %s, want %d records", name, files[name], want)
+		}
+	}
+}
+
 // One worker pass builds what was asked for, stores it, records it, and
 // queues the notice that puts it in the reader's inbox and their mail.
 func TestDBRunPendingBuildsStoresAndNotifiesInOnePass(t *testing.T) {
@@ -347,8 +377,8 @@ func TestDBRunPendingBuildsStoresAndNotifiesInOnePass(t *testing.T) {
 	if !ok || int64(len(stored)) != row.SizeBytes.Int64 {
 		t.Fatalf("stored archive = %d bytes (%v), want the %d the row records", len(stored), ok, row.SizeBytes.Int64)
 	}
-	if files := unzip(t, stored); len(files) != 26 || !bytes.Equal(files["icon.png"], exportIcon) {
-		t.Fatalf("archive holds %d files, want 26, the icon among them", len(files))
+	if files := unzip(t, stored); len(files) != 27 || !bytes.Equal(files["icon.png"], exportIcon) {
+		t.Fatalf("archive holds %d files, want 27, the icon among them", len(files))
 	}
 
 	f.pg.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{

@@ -158,6 +158,12 @@ RETURNING *;
 -- notification returns the same episode_reads row, so the projection lands on
 -- the same source key and the unique index turns the second attempt into a
 -- no-op. Nothing here depends on knowing whether the read row was new.
+--
+-- A reader who removed the episode from their history and finished it again has
+-- a new read row, under a new source key. Each member counts once for each
+-- episode they finish, so that read files nothing. removed_episode_reads is
+-- what tells, rather than the event of the first read, which the purge deletes
+-- once it is past the retention period.
 -- name: ProjectEpisodeCompleteEvent :one
 INSERT INTO content_events (
     id,
@@ -189,6 +195,13 @@ JOIN episodes e
 WHERE r.tenant_id = sqlc.arg('tenant_id')
     AND r.user_id = sqlc.arg('user_id')
     AND r.episode_id = sqlc.arg('episode_id')
+    AND NOT EXISTS (
+        SELECT 1
+        FROM removed_episode_reads rr
+        WHERE rr.tenant_id = r.tenant_id
+            AND rr.user_id = r.user_id
+            AND rr.episode_id = r.episode_id
+    )
 ON CONFLICT (tenant_id, source_table, source_id)
 WHERE source_id IS NOT NULL
 DO NOTHING
@@ -221,27 +234,53 @@ RETURNING *;
 -- cutoff before it deletes anything, so no run sees a read whose event is
 -- already gone as pending.
 --
+-- A read its reader has removed from their history since is a candidate as
+-- well, from removed_episode_reads and under the id it had, so a removal loses
+-- no completion whose event was still missing. A later read of that episode is
+-- left alone, as ProjectEpisodeCompleteEvent leaves it.
+--
 -- id is uuidv7() rather than a value passed in because the statement inserts a
 -- whole batch; content_events ids are UUIDv7 so that events sharing an
 -- occurred_at still order by when they were recorded.
 -- name: ProjectPendingEpisodeCompleteEvents :one
-WITH candidates AS (
+WITH unprojected AS (
+    SELECT er.id, er.tenant_id, er.user_id, er.episode_id, er.read_at
+    FROM episode_reads er
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM content_events ce
+        WHERE ce.tenant_id = er.tenant_id
+            AND ce.source_table = 'episode_reads'
+            AND ce.source_id = er.id
+    )
+    UNION ALL
+    SELECT rr.id, rr.tenant_id, rr.user_id, rr.episode_id, rr.read_at
+    FROM removed_episode_reads rr
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM content_events ce
+        WHERE ce.tenant_id = rr.tenant_id
+            AND ce.source_table = 'episode_reads'
+            AND ce.source_id = rr.id
+    )
+), candidates AS (
     SELECT r.id,
         r.tenant_id,
         r.user_id,
         r.episode_id,
         r.read_at,
         e.series_id
-    FROM episode_reads r
+    FROM unprojected r
     JOIN episodes e
         ON e.tenant_id = r.tenant_id
         AND e.id = r.episode_id
     WHERE NOT EXISTS (
             SELECT 1
-            FROM content_events ce
-            WHERE ce.tenant_id = r.tenant_id
-                AND ce.source_table = 'episode_reads'
-                AND ce.source_id = r.id
+            FROM removed_episode_reads earlier
+            WHERE earlier.tenant_id = r.tenant_id
+                AND earlier.user_id = r.user_id
+                AND earlier.episode_id = r.episode_id
+                AND earlier.id <> r.id
         )
         AND NOT EXISTS (
             SELECT 1

@@ -196,6 +196,11 @@ abstract class EpisodeReadServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $1.ListMyRecentSeriesRequest request);
   $async.Future<$1.ListMyEpisodeReadsResponse> listMyEpisodeReads(
       $pb.ServerContext ctx, $1.ListMyEpisodeReadsRequest request);
+  $async.Future<$1.DeleteMyReadingHistoryEntryResponse>
+      deleteMyReadingHistoryEntry(
+          $pb.ServerContext ctx, $1.DeleteMyReadingHistoryEntryRequest request);
+  $async.Future<$1.ClearMyReadingHistoryResponse> clearMyReadingHistory(
+      $pb.ServerContext ctx, $1.ClearMyReadingHistoryRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -211,6 +216,10 @@ abstract class EpisodeReadServiceBase extends $pb.GeneratedService {
         return $1.ListMyRecentSeriesRequest();
       case 'ListMyEpisodeReads':
         return $1.ListMyEpisodeReadsRequest();
+      case 'DeleteMyReadingHistoryEntry':
+        return $1.DeleteMyReadingHistoryEntryRequest();
+      case 'ClearMyReadingHistory':
+        return $1.ClearMyReadingHistoryRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -234,6 +243,12 @@ abstract class EpisodeReadServiceBase extends $pb.GeneratedService {
         return listMyRecentSeries(ctx, request as $1.ListMyRecentSeriesRequest);
       case 'ListMyEpisodeReads':
         return listMyEpisodeReads(ctx, request as $1.ListMyEpisodeReadsRequest);
+      case 'DeleteMyReadingHistoryEntry':
+        return deleteMyReadingHistoryEntry(
+            ctx, request as $1.DeleteMyReadingHistoryEntryRequest);
+      case 'ClearMyReadingHistory':
+        return clearMyReadingHistory(
+            ctx, request as $1.ClearMyReadingHistoryRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
