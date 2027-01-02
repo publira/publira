@@ -126,7 +126,7 @@ runs:
           gradle-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
 
     - name: Setup / pnpm
-      uses: ./.github/actions/pnpm-setup
+      uses: $/.github/actions/pnpm-setup
 
     - name: Dependencies / Install
       shell: bash

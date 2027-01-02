@@ -42,10 +42,10 @@ jobs:
           ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
 
-      # scripts/release/upgrade-notes.ts reads the section with a Markdown parser
-      # from its own package's dependencies.
+      # Install the Markdown parser from the base checkout. The setup action
+      # must come from that same checkout, even if the PR modifies it.
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository]
 
       - name: Collect the description and the diff
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -111,7 +111,7 @@ jobs:
           fi
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # The Git tag carries a `v` in front of the version, and nothing else
       # does: the package.json files, the image tags, and the binaries carry
@@ -151,7 +151,7 @@ jobs:
       contents: read
       id-token: write
       packages: write
-    uses: ./.github/workflows/release-images.yml
+    uses: $/.github/workflows/release-images.yml
     with:
       version: ${{ needs.version.outputs.version }}
       previous: ${{ needs.version.outputs.previous }}
@@ -277,7 +277,7 @@ jobs:
       # scripts/release/upgrade-notes.ts reads the section with a Markdown parser
       # from its own package's dependencies.
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Write the notes
         env:

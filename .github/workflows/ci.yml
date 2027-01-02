@@ -809,7 +809,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Validate / Lint and Format
         run: pnpm check
@@ -836,16 +836,16 @@ jobs:
 
       - name: Setup / Go
         id: go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
 
       # Flutter rather than Dart alone: the plugin that generates the app's API
       # code is a dependency of mobile/, which only resolves with the Flutter SDK.
       - name: Setup / Flutter
-        uses: ./.github/actions/flutter-setup
+        uses: $/.github/actions/flutter-setup
         timeout-minutes: 10
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:server
@@ -856,7 +856,7 @@ jobs:
       # request or a merge group.
       - name: Cache / Save Go modules
         if: github.ref == 'refs/heads/main' && steps.go.outputs.module-cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ${{ steps.go.outputs.module-cache-path }}
           key: ${{ steps.go.outputs.module-cache-key }}
@@ -918,7 +918,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
 
       # scripts/check-go-mod-tidy.sh carries the reasoning; run it locally
       # before pushing a dependency change.
@@ -926,7 +926,7 @@ jobs:
         run: scripts/check-go-mod-tidy.sh
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Set PATH for golangci-lint-action
         run: printf '%s\n' "${GITHUB_WORKSPACE}/node_modules/.bin" >> "${GITHUB_PATH}"
@@ -953,7 +953,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / nasm
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: nasm
 
@@ -976,7 +976,7 @@ jobs:
     if: needs.changes.outputs.scan_go == 'true' || needs.changes.outputs.scan_dependencies == 'true'
     permissions:
       contents: read
-    uses: ./.github/workflows/scan.yml
+    uses: $/.github/workflows/scan.yml
     with:
       # The commit the change goes onto: a manual run has none, and holds
       # every finding to the ignore file.
@@ -1021,7 +1021,7 @@ jobs:
 
       - name: Setup / Go
         id: go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: test-${{ matrix.share }}
 
@@ -1073,7 +1073,7 @@ jobs:
       # share does, under the same key, so the 18 entry alone saves it.
       - name: Cache / Save Go build
         if: github.ref == 'refs/heads/main' && matrix.postgres == '18' && steps.go.outputs.build-cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ${{ steps.go.outputs.build-cache-path }}
           key: ${{ steps.go.outputs.build-cache-key }}
@@ -1104,7 +1104,7 @@ jobs:
 
       - name: Setup / nasm
         if: matrix.arch == 'amd64'
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: nasm
 
@@ -1119,7 +1119,7 @@ jobs:
       # included. The two speak Protobuf, so one architecture is enough.
       - name: Setup / Go
         if: matrix.arch == 'amd64'
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
 
       - name: Validate / publira server through the service
         if: matrix.arch == 'amd64'
@@ -1197,7 +1197,7 @@ jobs:
         run: scripts/check-migration-order.sh
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # scripts/checks/check-migration-locks.ts carries the reasoning; run it locally
       # before pushing. It reads only the migrations the branch adds.
@@ -1232,7 +1232,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Validate / TypeScript Tests
         run: pnpm test
@@ -1252,7 +1252,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Validate / Bash Style
         run: |
@@ -1282,11 +1282,11 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Flutter
-        uses: ./.github/actions/flutter-setup
+        uses: $/.github/actions/flutter-setup
         timeout-minutes: 10
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:mobile
@@ -1325,11 +1325,11 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Flutter
-        uses: ./.github/actions/flutter-setup
+        uses: $/.github/actions/flutter-setup
         timeout-minutes: 10
 
       - name: Setup / Android build
-        uses: ./.github/actions/mobile-android-setup
+        uses: $/.github/actions/mobile-android-setup
 
       - name: Build / Tenant Android app
         run: |
@@ -1369,12 +1369,12 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Flutter
-        uses: ./.github/actions/flutter-setup
+        uses: $/.github/actions/flutter-setup
         timeout-minutes: 10
 
       - name: Setup / Android build
         id: setup
-        uses: ./.github/actions/mobile-android-setup
+        uses: $/.github/actions/mobile-android-setup
         with:
           emulator: true
 
@@ -1411,7 +1411,7 @@ jobs:
 
       - name: Cache / Save Gradle
         if: github.ref == 'refs/heads/main' && steps.setup.outputs.gradle-cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: |
             ~/.gradle/wrapper/dists
@@ -1447,15 +1447,15 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
       - name: Setup / Image processor
-        uses: ./.github/actions/image-processor-setup
+        uses: $/.github/actions/image-processor-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Build / Server
         run: pnpm build:server
@@ -1500,17 +1500,17 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Flutter
-        uses: ./.github/actions/flutter-setup
+        uses: $/.github/actions/flutter-setup
         timeout-minutes: 10
 
       - name: Setup / Android build
         id: setup
-        uses: ./.github/actions/mobile-android-setup
+        uses: $/.github/actions/mobile-android-setup
         with:
           emulator: true
 
       - name: Setup / Stack packages
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: postgresql-client
 
@@ -1586,11 +1586,11 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Flutter
-        uses: ./.github/actions/flutter-setup
+        uses: $/.github/actions/flutter-setup
         timeout-minutes: 10
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:mobile
@@ -1619,7 +1619,7 @@ jobs:
       # Every part resolves the same packages, so one of them saves the entry.
       - name: Cache / Save Swift packages
         if: github.ref == 'refs/heads/main' && matrix.part == 'dev' && steps.swift-packages.outputs.cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: mobile/build/ios/SourcePackages
           key: ${{ steps.swift-packages.outputs.cache-primary-key }}
@@ -1645,16 +1645,16 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
       - name: Setup / Image processor
         id: image-processor
-        uses: ./.github/actions/image-processor-setup
+        uses: $/.github/actions/image-processor-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:server
@@ -1666,7 +1666,7 @@ jobs:
       # whenever the Rust workspace changes.
       - name: Cache / Save image processor build
         if: github.ref == 'refs/heads/main' && steps.image-processor.outputs.build-cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ${{ steps.image-processor.outputs.build-cache-path }}
           key: ${{ steps.image-processor.outputs.build-cache-key }}
@@ -1765,10 +1765,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:server
@@ -1794,7 +1794,7 @@ jobs:
 
       - name: Setup / Playwright packages
         if: steps.playwright-packages.outputs.packages != ''
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: ${{ steps.playwright-packages.outputs.packages }}
 
@@ -1823,7 +1823,7 @@ jobs:
           key: ${{ steps.playwright-key.outputs.key }}
 
       - name: Setup / Browser image font
-        uses: ./.github/actions/browser-image-font
+        uses: $/.github/actions/browser-image-font
 
       - name: Download / E2E build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1862,7 +1862,7 @@ jobs:
       # finish saves, and the others find the key taken.
       - name: Cache / Save Playwright browsers
         if: github.ref == 'refs/heads/main' && steps.playwright.outputs.cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-key.outputs.key }}
@@ -1920,7 +1920,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Download / E2E blob reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1956,15 +1956,15 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
       - name: Setup / Image processor
-        uses: ./.github/actions/image-processor-setup
+        uses: $/.github/actions/image-processor-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:server
@@ -1986,7 +1986,7 @@ jobs:
 
       - name: Setup / Playwright packages
         if: steps.playwright-packages.outputs.packages != ''
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: ${{ steps.playwright-packages.outputs.packages }}
 
@@ -2010,7 +2010,7 @@ jobs:
           key: ${{ steps.playwright-key.outputs.key }}
 
       - name: Setup / Browser image font
-        uses: ./.github/actions/browser-image-font
+        uses: $/.github/actions/browser-image-font
 
       - name: Build + Readiness + Playwright
         # The same lifecycle as Test / E2E, with the engine in the compose
@@ -2023,7 +2023,7 @@ jobs:
       # Saved on `main` alone, for the reason `Test / E2E` gives.
       - name: Cache / Save Playwright browsers
         if: github.ref == 'refs/heads/main' && steps.playwright.outputs.cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-key.outputs.key }}
@@ -2069,15 +2069,15 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
       - name: Setup / Image processor
-        uses: ./.github/actions/image-processor-setup
+        uses: $/.github/actions/image-processor-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:server
@@ -2099,7 +2099,7 @@ jobs:
 
       - name: Setup / Playwright packages
         if: steps.playwright-packages.outputs.packages != ''
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: ${{ steps.playwright-packages.outputs.packages }}
 
@@ -2130,7 +2130,7 @@ jobs:
       # Saved on `main` alone, for the reason `Test / E2E` gives.
       - name: Cache / Save Playwright browsers
         if: github.ref == 'refs/heads/main' && steps.playwright.outputs.cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-key.outputs.key }}
@@ -2174,15 +2174,15 @@ jobs:
           persist-credentials: false
 
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
       - name: Setup / Image processor
-        uses: ./.github/actions/image-processor-setup
+        uses: $/.github/actions/image-processor-setup
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # Always tears the compose project and dev processes down (trap).
       - name: Bootstrap check
@@ -2216,7 +2216,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # One stack per proxy under infra/proxy — Traefik, nginx, Caddy — each in
       # front of echo backends, no apps. Always tears the compose project down
@@ -2264,11 +2264,11 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # The check runs `publiractl env generate` from the checkout.
       - name: Setup / Go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
@@ -2301,7 +2301,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -2320,7 +2320,7 @@ jobs:
 
       - name: Setup / Playwright packages
         if: steps.playwright-packages.outputs.packages != ''
-        uses: ./.github/actions/apt-install
+        uses: $/.github/actions/apt-install
         with:
           packages: ${{ steps.playwright-packages.outputs.packages }}
 
@@ -2353,7 +2353,7 @@ jobs:
       # Saved on `main` alone, for the reason `Test / E2E` gives.
       - name: Cache / Save Playwright browsers
         if: github.ref == 'refs/heads/main' && steps.playwright.outputs.cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-key.outputs.key }}
@@ -2385,12 +2385,12 @@ jobs:
 
       - name: Setup / Go
         id: go
-        uses: ./.github/actions/go-setup
+        uses: $/.github/actions/go-setup
         with:
           build-cache: build
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       - name: Dependencies / Install
         run: pnpm install:server
@@ -2405,7 +2405,7 @@ jobs:
       # nothing else in Go and runs whenever what it compiles in server/ changes.
       - name: Cache / Save Go build
         if: github.ref == 'refs/heads/main' && steps.go.outputs.build-cache-hit != 'true'
-        uses: ./.github/actions/main-cache-save
+        uses: $/.github/actions/main-cache-save
         with:
           path: ${{ steps.go.outputs.build-cache-path }}
           key: ${{ steps.go.outputs.build-cache-key }}
@@ -2507,7 +2507,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
+        uses: $/.github/actions/pnpm-setup
 
       # Use the default docker driver so `docker build -t …` loads into the local
       # image store (docker-container Buildx does not, and smoke needs docker run).

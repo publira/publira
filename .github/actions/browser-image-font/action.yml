@@ -22,7 +22,7 @@ runs:
     # evicted, so superseded entries are not pruned.
     - name: Cache / Save
       if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
-      uses: ./.github/actions/main-cache-save
+      uses: $/.github/actions/main-cache-save
       with:
         path: e2e/browser/fonts/fonts-noto-cjk.deb
         key: browser-image-font-${{ hashFiles('e2e/browser/fonts/fetch.sh') }}

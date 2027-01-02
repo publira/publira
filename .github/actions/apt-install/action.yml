@@ -127,7 +127,7 @@ runs:
 
     - name: Cache / Save
       if: github.ref == 'refs/heads/main' && steps.resolve.outputs.count != '0' && steps.cache.outputs.cache-hit != 'true'
-      uses: ./.github/actions/main-cache-save
+      uses: $/.github/actions/main-cache-save
       with:
         path: ${{ runner.temp }}/apt-archives/${{ steps.resolve.outputs.set }}
         key: ${{ steps.resolve.outputs.key }}
