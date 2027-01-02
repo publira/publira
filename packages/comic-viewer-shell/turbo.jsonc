@@ -4,10 +4,12 @@
   "tasks": {
     "test": {
       // `src/page-puzzle.test.ts` holds the layout of a page to the examples the
-      // server and the other clients are tested against.
+      // server and the other clients are tested against, and
+      // `src/viewer-fetch.test.ts` its decryption.
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/crates/image-codec/fixtures/puzzle/contract.json",
+        "$TURBO_ROOT$/server/internal/imageserver/testdata/page-encryption.json",
       ],
     },
   },

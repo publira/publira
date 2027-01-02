@@ -100,3 +100,13 @@ export const hdrImageUrl = (src: string): string =>
   withImageServerParams(src, (params) => {
     params.set("hdr", "1");
   });
+
+/**
+ * `src`, an episode page, as a client that decrypts `aes-256-ctr-v1` asks the
+ * image routes for it. A server that does not know the parameter answers with the
+ * algorithm it has, so the response says which one it is.
+ */
+export const aesImageUrl = (src: string): string =>
+  withImageServerParams(src, (params) => {
+    params.set("aes", "1");
+  });

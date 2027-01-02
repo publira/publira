@@ -10,7 +10,7 @@ The parts are the `Viewer` namespace of `@publira/comic-viewer-shell/viewer`, im
 
 From `@publira/comic-viewer-shell/viewer`:
 
-- The root: `Viewer.Root`, which takes the pages, the resolved reading direction and spread start, and the page to open on, and loads the pages the rail holds: each in the narrowest rendition of its `srcset` that covers it on screen, and a wider one once it is drawn larger or a pinch that zooms it has ended, with the `Accept` header image-server resizes by. It decrypts a page delivered encrypted, and fetches a page whose URL was renewed at the width being loaded
+- The root: `Viewer.Root`, which takes the pages, the resolved reading direction and spread start, and the page to open on, and loads the pages the rail holds: each in the narrowest rendition of its `srcset` that covers it on screen, and a wider one once it is drawn larger or a pinch that zooms it has ended, with the `Accept` header image-server resizes by. It asks for each page with `aes=1`, decrypts one delivered encrypted by the algorithm the response names, `aes-256-ctr-v1` or `xor-hmac-sha256-v1`, and fetches a page whose URL was renewed at the width being loaded
 - The rail: `Viewer.Rail`, holding the page template, which takes as `boxHeight` the height `useBoxHeight` measures, so that a box taller than it is wide shows one page at a time, passes `gestures` on to the library's `Viewport`, and sets `aria-describedby` on the region the pages are read in
 - The page template: `Viewer.Page`, one image named by the page's title, whose `data-page-status` is `loading`, `loaded`, or `error`, with `Viewer.PageLoading` and `Viewer.PageError` (`Viewer.PageErrorMessage`, `Viewer.PageRetryButton`) inside it
 - An episode with no pages: `Viewer.Empty`
@@ -36,7 +36,7 @@ The response says how, in `X-Publira-Image-Puzzle`, and nothing else does: not t
 - With the header, the page arrived as an [atlas of shuffled tiles](../../server/README.md#episode-pages-as-puzzles). `Viewer.Page` and `PageThumbnail` compose it as the browser paints, from one SVG `<image>` of the atlas per tile, and never draw the page on a canvas, so what the browser can save of it is the atlas. Each tile lies on `--viewer-mat`, which shows through a translucent page as it does behind one that arrived whole. On a page that arrived encrypted, the header [is encrypted too](../../server/README.md#the-encrypted-layout). A header that cannot be decrypted or breaks the rules of the layout, or an atlas of another size than the header gives, fails the page, which the viewer shows with its reload control.
 - Without it, the page arrived whole, as it does from a tenant that does not shuffle its pages and from a server of the release before, and is drawn on a canvas.
 
-`src/page-puzzle.test.ts` holds the layout to `crates/image-codec/fixtures/puzzle/contract.json`, which the server and the other clients are tested against, and `src/viewer-fetch.test.ts` holds the decryption of the header to the same file.
+`src/page-puzzle.test.ts` holds the layout to `crates/image-codec/fixtures/puzzle/contract.json`, which the server and the other clients are tested against, and `src/viewer-fetch.test.ts` holds the decryption of the header to the same file. It holds the decryption of a page and its header with `aes-256-ctr-v1` to `server/internal/imageserver/testdata/page-encryption.json`.
 
 ## Colours
 

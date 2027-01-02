@@ -305,7 +305,7 @@ Playwright writes a new image and never deletes one a test stops taking; `check-
 
 It runs as its own Playwright project, `viewer-performance`, so nothing else on the machine is being measured with it: in CI it is the `performance` group, on a runner of its own, and on a stack every group shares it runs after every other project but `platform-setup` and `server-logs` has finished.
 
-The suite reads two free episodes signed out and holds both to the same budget: `Seed Episode 001-02`, whose pages are delivered whole, and `Shuffled Episode 001-01` of `970_shuffled_pages.sql`, whose pages are composed of shuffled tiles. The server encrypts a free body as readily as a paid one, so every number above includes reversing `xor-hmac-sha256-v1` in the browser for each page drawn.
+The suite reads two free episodes signed out and holds both to the same budget: `Seed Episode 001-02`, whose pages are delivered whole, and `Shuffled Episode 001-01` of `970_shuffled_pages.sql`, whose pages are composed of shuffled tiles. The server encrypts a free body as readily as a paid one, so every number above includes decrypting each page drawn in the browser.
 
 ### Taking the numbers again
 
