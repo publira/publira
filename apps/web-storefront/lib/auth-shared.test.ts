@@ -8,6 +8,7 @@ import {
   hasActivePublicSessionCookie,
   loginHref,
   sanitizeRedirectPath,
+  withReturnTo,
 } from "./auth-shared";
 
 const PUBLIRA_AUTH_SECRET = "test-secret-value-that-is-long-enough-000000";
@@ -55,6 +56,14 @@ describe("web-storefront auth-shared", () => {
     expect(url.pathname).toBe("/login");
     // `returnTo` is stored with the locale prefix removed.
     expect(url.searchParams.get("returnTo")).toBe("/me?from=settings");
+  });
+
+  it("withReturnTo carries a page of the site and leaves out the home page", () => {
+    expect(withReturnTo("/signup", "/series/abc?page=2")).toBe(
+      "/signup?returnTo=%2Fseries%2Fabc%3Fpage%3D2"
+    );
+    expect(withReturnTo("/signup", "/")).toBe("/signup");
+    expect(withReturnTo("/signup", "https://evil.example")).toBe("/signup");
   });
 
   it("sanitizeRedirectPath drops the locale prefix and refuses other origins and login paths", () => {

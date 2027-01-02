@@ -27,17 +27,48 @@ vi.mock("#lib/tenant-id", () => ({
 }));
 
 vi.mock("./signup-form", () => ({
-  SignupFooter: () => <footer>Already have an account?</footer>,
-  SignupForm: () => <form aria-label="Sign up" />,
+  SignupFooter: ({ returnToPath }: { returnToPath: string }) => (
+    <footer>Already have an account? Back to {returnToPath}</footer>
+  ),
+  SignupForm: ({ returnToPath }: { returnToPath: string }) => (
+    <form aria-label="Sign up">
+      <input name="returnTo" readOnly value={returnToPath} />
+    </form>
+  ),
 }));
 
 afterEach(cleanup);
 
 describe("SignupContent", () => {
+  it.each([
+    ["the page the reader came from", "/en/series/abc", "/series/abc"],
+    ["the home page for another site", "https://evil.example", "/"],
+  ])("hands the form %s", async (_case, returnTo, expected) => {
+    mockGetTenantSignUp.mockResolvedValueOnce({ open: true });
+
+    render(
+      await SignupContent({ searchParams: Promise.resolve({ returnTo }) })
+    );
+
+    expect(screen.getByRole("textbox")).toHaveProperty("value", expected);
+  });
+
+  it("keeps the page on the way back to sign-in while sign-up is closed", async () => {
+    mockGetTenantSignUp.mockResolvedValueOnce({ open: false });
+
+    render(
+      await SignupContent({
+        searchParams: Promise.resolve({ returnTo: "/series/abc" }),
+      })
+    );
+
+    expect(screen.getByText(/Back to \/series\/abc/u)).toBeDefined();
+  });
+
   it("offers the form while the tenant takes new readers", async () => {
     mockGetTenantSignUp.mockResolvedValueOnce({ open: true });
 
-    render(await SignupContent());
+    render(await SignupContent({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByRole("form", { name: "Sign up" })).toBeDefined();
     expect(
@@ -51,7 +82,7 @@ describe("SignupContent", () => {
       open: false,
     });
 
-    render(await SignupContent());
+    render(await SignupContent({ searchParams: Promise.resolve({}) }));
 
     expect(
       screen.getByRole("heading", { name: "Sign-up is closed" })
@@ -60,13 +91,13 @@ describe("SignupContent", () => {
       screen.getByText(/We open again in spring\.\s+Thank you for waiting\./u)
     ).toBeDefined();
     expect(screen.queryByRole("form")).toBeNull();
-    expect(screen.getByText("Already have an account?")).toBeDefined();
+    expect(screen.getByText(/Already have an account\?/u)).toBeDefined();
   });
 
   it("shows the site's own notice where the tenant wrote none", async () => {
     mockGetTenantSignUp.mockResolvedValueOnce({ open: false });
 
-    render(await SignupContent());
+    render(await SignupContent({ searchParams: Promise.resolve({}) }));
 
     expect(
       screen.getByText("This site is not accepting new accounts right now.")

@@ -34,7 +34,9 @@ const SignupFormSkeleton = () => (
   </AuthScreen.Body>
 );
 
-const SignupPage = () => (
+const SignupPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/signup">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
@@ -44,7 +46,7 @@ const SignupPage = () => (
       </AuthHeader>
 
       <Suspense fallback={<SignupFormSkeleton />}>
-        <SignupContent />
+        <SignupContent searchParams={searchParams} />
       </Suspense>
     </AuthScreen.Main>
 

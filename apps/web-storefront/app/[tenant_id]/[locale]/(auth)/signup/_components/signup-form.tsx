@@ -16,6 +16,7 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SocialSignInButtons } from "#components/social-sign-in-buttons";
 import { TenantIdField } from "#components/tenant-id-field";
+import { withReturnTo } from "#lib/auth-shared";
 import { getMessages } from "#lib/get-messages";
 
 import { signupAction } from "../_lib/actions";
@@ -39,7 +40,7 @@ const NameInput = async () => {
 };
 
 /** The way to the sign-in screen, for a reader who already has an account. */
-export const SignupFooter = () => (
+export const SignupFooter = ({ returnToPath }: { returnToPath: string }) => (
   <AuthScreen.Footer>
     <p className="text-muted-foreground">
       <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -47,7 +48,7 @@ export const SignupFooter = () => (
       </Suspense>{" "}
       <Suspense fallback={<SkeletonLine className="inline-block h-4 w-12" />}>
         <LocaleLink
-          href="/login"
+          href={withReturnTo("/login", returnToPath)}
           className="text-primary underline underline-offset-4"
         >
           <Message message="storefront.auth.signup.login" />
@@ -57,12 +58,13 @@ export const SignupFooter = () => (
   </AuthScreen.Footer>
 );
 
-export const SignupForm = () => (
+export const SignupForm = ({ returnToPath }: { returnToPath: string }) => (
   <>
     <AuthScreen.Body>
       <ActionForm.Root action={signupAction} className="grid gap-4">
         <LocaleField />
         <TenantIdField />
+        <input name="returnTo" type="hidden" value={returnToPath} />
 
         <Field.Root>
           <Field.Label>
@@ -171,10 +173,10 @@ export const SignupForm = () => (
       </ActionForm.Root>
 
       <Suspense fallback={null}>
-        <SocialSignInButtons returnTo="/" />
+        <SocialSignInButtons returnTo={returnToPath} />
       </Suspense>
     </AuthScreen.Body>
 
-    <SignupFooter />
+    <SignupFooter returnToPath={returnToPath} />
   </>
 );

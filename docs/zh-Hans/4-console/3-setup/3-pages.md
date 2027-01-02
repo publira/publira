@@ -118,6 +118,7 @@ Publira没有专门用于法律文本的页面类型。服务条款和隐私政�
 | `__Host-publira_web_storefront_auth` | 读者登录时 | 读者的会话，使用只有网站持有的密钥加密 | 直到会话结束：登录一天后，或读者退出登录时 |
 | `__Host-publira_web_storefront_login_device` | 读者输入正确的密码时 | 网站为此浏览器获得的令牌，使别人用同一电子邮件地址试错的密码不会让读者无法从此浏览器登录 | 最后一次用密码登录后90天。退出登录后仍会保留 |
 | `publira_web_storefront_signup_pending_email`、`publira_web_storefront_reset_password_email`、`publira_web_storefront_resend_verification_email` | 读者提交注册表单、请求重置密码或再次请求确认链接时 | 消息所发送到的电子邮件地址，以便下一个页面无需将其放入页面地址即可显示它 | 一分钟 |
+| `publira_web_storefront_sign_up_return` | 读者从网站的某个页面转到登录页面后，提交注册表单或再次请求确认链接时 | 该页面在网站内的地址，以便读者确认电子邮件地址后首次登录时返回该页面 | 一天 |
 | `__Host-publira_web_storefront_sign_in` | 读者选择**通过Apple继续**、**通过Google继续**或**通过Microsoft继续**时 | 正在进行的登录，已加密，用于核对Apple、Google或Microsoft的应答 | 十分钟，或直到应答到达 |
 | `__Host-publira_web_storefront_sign_up` | 首次通过Apple、Google或Microsoft登录的读者看到**完成注册**时 | Apple、Google或Microsoft返回的读者信息，已加密，保存到读者同意条款为止 | 四分钟 |
 | `__Host-publira_web_storefront_mfa` | 开启了多因素认证的读者输入密码，或通过Apple、Google或Microsoft登录后，被要求输入验证码时 | 等待验证码的登录，已加密 | 五分钟，或直到验证码被接受为止 |

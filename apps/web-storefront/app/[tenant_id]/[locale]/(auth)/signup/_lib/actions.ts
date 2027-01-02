@@ -14,9 +14,11 @@ import {
   birthDateFormSchema,
   emailFormSchema,
   newPasswordFormSchema,
+  returnToFormSchema,
   tenantIdFormSchema,
 } from "#lib/auth-input";
 import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
+import { withReturnTo } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   setEmailFlashCookie,
@@ -26,6 +28,10 @@ import { emailRefusalMessage } from "#lib/email-refusal-message";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { passwordRefusalMessage } from "#lib/password-refusal-message";
+import {
+  clearSignUpReturnTo,
+  writeSignUpReturnTo,
+} from "#lib/sign-up-return-cookie";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 import { tenantSiteCacheTag } from "#lib/tenant-resolution";
 
@@ -62,6 +68,7 @@ const signupFormSchema = async (locale: Locale) => {
         .trim()
         .min(1, nameRequired)
         .max(100, t("storefront.auth.validation.name_too_long")),
+      returnTo: returnToFormSchema,
       birthDate,
       email,
       password,
@@ -103,6 +110,7 @@ export const signupAction = async (
       locale: "value",
       name: "value",
       password: "value",
+      returnTo: "value",
       tenantId: "value",
     })
   );
@@ -121,6 +129,7 @@ export const signupAction = async (
     locale,
     name,
     password,
+    returnTo,
     tenantId,
   } = parsed.data;
 
@@ -197,10 +206,15 @@ export const signupAction = async (
   // which of the two happened.
   await setEmailFlashCookie(SIGNUP_PENDING_EMAIL_COOKIE, email);
 
+  // A path an earlier sign-up in this browser left is not this reader's.
+  await (returnTo === "/"
+    ? clearSignUpReturnTo()
+    : writeSignUpReturnTo(returnTo));
+
   const pendingPath = await tenantLocalePath(
     tenantId,
     locale,
-    "/signup/pending"
+    withReturnTo("/signup/pending", returnTo)
   );
 
   redirect(pendingPath);

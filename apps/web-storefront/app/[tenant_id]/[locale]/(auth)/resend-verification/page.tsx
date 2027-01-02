@@ -16,7 +16,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("storefront.auth.resend_verification.title") };
 };
 
-const ResendVerificationPage = () => (
+const ResendVerificationPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/resend-verification">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
@@ -25,7 +27,7 @@ const ResendVerificationPage = () => (
         </Suspense>
       </AuthHeader>
 
-      <ResendVerificationForm />
+      <ResendVerificationForm searchParams={searchParams} />
     </AuthScreen.Main>
 
     <SignInPanel />

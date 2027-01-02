@@ -122,6 +122,7 @@ Publiraには、法務文書のための特別なページはありません。�
 | `__Host-publira_web_storefront_auth` | 読者がログインしたとき | 読者のセッション。サイトだけが持つ鍵で暗号化されています | セッションが終わるまで。ログインから1日後か、読者がログアウトしたときに終わります |
 | `__Host-publira_web_storefront_login_device` | 読者が正しいパスワードを入力したとき | サイトがこのブラウザーのために受け取ったトークン。ほかの人が同じメールアドレスで間違ったパスワードを試しても、読者がこのブラウザーからログインできなくならないようにするために使います | パスワードで最後にログインしてから90日。ログアウトしても残ります |
 | `publira_web_storefront_signup_pending_email`、`publira_web_storefront_reset_password_email`、`publira_web_storefront_resend_verification_email` | 読者が会員登録フォームを送信したとき、パスワードの再設定を申し込んだとき、確認リンクの再送を申し込んだとき | メールを送ったアドレス。ページのアドレスに含めずに、次のページでアドレスを表示するために使います | 1分 |
+| `publira_web_storefront_sign_up_return` | サイトのページからログイン画面に移った読者が、会員登録フォームを送信したとき、または確認リンクの再送を申し込んだとき | 移る前に見ていたページのサイト内でのアドレス。メールアドレスの確認後、最初のログインでそのページに戻すために使います | 1日 |
 | `__Host-publira_web_storefront_sign_in` | 読者が**Appleで続ける**、**Googleで続ける**、**Microsoftで続ける**のいずれかを選んだとき | 進行中のログインの情報を暗号化したもの。Apple、Google、Microsoftからの応答の照合に使います | 10分。応答が届いた時点で消えます |
 | `__Host-publira_web_storefront_sign_up` | Apple、Google、Microsoftで初めてログインした読者に**新規登録を完了**の画面が表示されたとき | Apple、Google、Microsoftから受け取った読者の情報を暗号化したもの。読者が規約に同意するまで保存します | 4分 |
 | `__Host-publira_web_storefront_mfa` | 多要素認証を有効にしている読者がパスワードを入力するか、Apple、Google、Microsoftでログインして、コードを求められたとき | コードの入力を待っているログインを暗号化したもの | 5分。コードが受け付けられた時点で消えます |

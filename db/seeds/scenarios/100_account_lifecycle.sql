@@ -52,11 +52,12 @@ WHERE user_id IN (SELECT id FROM users WHERE public_id = 'AcntMMBRAAA1');
 
 -- The accounts the suite creates through `/signup`. They are created by the
 -- flow under test rather than by this file, and that flow creates nothing when
--- the address is already registered, so a run must start with neither present.
+-- the address is already registered, so a run must start with none of them present.
 DELETE FROM users
 WHERE tenant_id = (SELECT id FROM tenants WHERE public_id = 'SeedTNNTAAA1')
   AND email IN (
       'account-lifecycle-new@example.com',
       'account-lifecycle-expired@example.com',
+      'account-lifecycle-returning@example.com',
       'account-lifecycle-unconfirmed@example.com'
   );

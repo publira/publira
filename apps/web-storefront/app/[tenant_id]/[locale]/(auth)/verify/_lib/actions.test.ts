@@ -1,19 +1,28 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { mockAssertSameOrigin, mockRedirect, mockVerifyPublicEmail } =
-  vi.hoisted(() => ({
-    mockAssertSameOrigin: vi.fn(),
-    mockRedirect: vi.fn((path: string) => {
-      throw new Error(`NEXT_REDIRECT:${path}`);
-    }),
-    mockVerifyPublicEmail: vi.fn(),
-  }));
+const {
+  mockAssertSameOrigin,
+  mockReadSignUpReturnTo,
+  mockRedirect,
+  mockVerifyPublicEmail,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockReadSignUpReturnTo: vi.fn(() => Promise.resolve("/")),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
+  mockVerifyPublicEmail: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/auth", () => ({ verifyPublicEmail: mockVerifyPublicEmail }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/sign-up-return-cookie", () => ({
+  readSignUpReturnTo: mockReadSignUpReturnTo,
+}));
 
 vi.mock("#lib/tenant-locale-path", () => ({
   tenantLocalePath: (_tenantId: string, locale: string, href: string) =>
@@ -53,6 +62,23 @@ describe("verifyEmailAction", () => {
       "NEXT_REDIRECT:/en/verify?status=failed"
     );
   });
+
+  it.each([
+    ["confirmed", true, "verified"],
+    ["refused", false, "failed"],
+  ])(
+    "reports a %s address with the page the reader signed up from",
+    async (_case, verified, status) => {
+      mockReadSignUpReturnTo.mockResolvedValueOnce("/series/abc");
+      mockVerifyPublicEmail.mockResolvedValueOnce(verified);
+
+      const { verifyEmailAction } = await import("./actions");
+
+      await expect(verifyEmailAction(null, verifyForm())).rejects.toThrow(
+        `NEXT_REDIRECT:/en/verify?status=${status}&returnTo=%2Fseries%2Fabc`
+      );
+    }
+  );
 
   it("answers a malformed token on the form without calling the API", async () => {
     const { verifyEmailAction } = await import("./actions");
