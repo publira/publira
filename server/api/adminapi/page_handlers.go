@@ -199,23 +199,20 @@ func pageVersionFromModel(v dbmodels.PageVersion) *publiratypesv1.PageVersion {
 
 // normalizePageSlugForStorage canonicalizes page slugs for DB storage:
 //   - trim whitespace
-//   - empty / "/" → ""
+//   - empty / "/" is refused: the public site serves its home page at "/", so
+//     a page stored there is never reached
 //   - strip leading/trailing slashes, collapse "//"
 //   - each path segment: [a-z0-9][a-z0-9-]*
 //   - the first segment is not one pageslug reserves or finds unreachable
 //   - stored form always has a single leading "/" (e.g. "/privacy", "/legal/terms")
 func normalizePageSlugForStorage(slug string) (string, error) {
 	normalized := strings.TrimSpace(slug)
-	if normalized == "" || normalized == "/" {
-		return "", nil
-	}
-
 	for strings.Contains(normalized, "//") {
 		normalized = strings.ReplaceAll(normalized, "//", "/")
 	}
 	normalized = strings.Trim(normalized, "/")
 	if normalized == "" {
-		return "", nil
+		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("slug is required"), "slug")
 	}
 
 	if len(normalized) > slugMaxLen {
@@ -227,7 +224,7 @@ func normalizePageSlugForStorage(slug string) (string, error) {
 		if segment == "" || !slugSegmentPattern.MatchString(segment) {
 			return "", rpcerrors.NewFieldViolationError(
 				connect.CodeInvalidArgument,
-				errors.New("slug must be empty or path segments of lowercase letters, digits, and hyphens (optionally starting with /)"),
+				errors.New("slug must be path segments of lowercase letters, digits, and hyphens (optionally starting with /)"),
 				"slug",
 			)
 		}

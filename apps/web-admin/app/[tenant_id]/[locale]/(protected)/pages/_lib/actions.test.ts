@@ -398,6 +398,24 @@ describe("createPageAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
+  it.each(["", " ", "/", "//"])(
+    "refuses the slug %j, which names no path, without calling the API",
+    async (slug) => {
+      const data = createForm();
+      data.set("slug", slug);
+
+      const { createPageAction } = await import("./actions");
+      const state = await createPageAction(null, data);
+
+      expect(state).toEqual({
+        fieldErrors: { slug: "Slug is required." },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockCreatePage).not.toHaveBeenCalled();
+    }
+  );
+
   it("refuses a language the site does not offer", async () => {
     mockFindTenantLocales.mockResolvedValueOnce({
       defaultLocale: "ja",
@@ -1106,7 +1124,7 @@ describe("deletePageAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("refuses an empty slug for the page at the site's root", async () => {
+  it("refuses an empty confirmation for a page stored with an empty slug", async () => {
     mockGetPage.mockResolvedValueOnce({
       ok: true,
       page: { id: PAGE_ID, slug: "", title: "Home" },
@@ -1207,6 +1225,21 @@ describe("deletePageAction", () => {
       `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/pages?deleted=1");
+  });
+
+  it("deletes a page stored with an empty slug once / is typed", async () => {
+    mockGetPage.mockResolvedValueOnce({
+      ok: true,
+      page: { id: PAGE_ID, slug: "", title: "Home" },
+    });
+    mockDeletePage.mockResolvedValueOnce({ ok: true });
+
+    await deletePage(deleteForm("/"));
+
+    expect(mockDeletePage).toHaveBeenCalledWith(
+      { pageId: PAGE_ID, tenantId: TENANT_ID },
+      "en"
+    );
   });
 
   it("reads and deletes nothing for an operator the tenant turns away", async () => {

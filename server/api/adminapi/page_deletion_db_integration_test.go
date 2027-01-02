@@ -141,6 +141,32 @@ func TestDBDeletePageTakesItsTranslationsAndVersions(t *testing.T) {
 	}
 }
 
+// A page stored with an empty slug, which CreatePage refuses, is still one the
+// console opens, takes down, and deletes.
+func TestDBPageStoredWithAnEmptySlugCanBeClearedAway(t *testing.T) {
+	t.Parallel()
+
+	f := newPageDeletionFixture(t, newAdminDBEnv(t))
+	page := f.page(t, "Home", true)
+	f.exec(t, "UPDATE pages SET slug = '' WHERE id = $1", page.ID)
+	client := f.env.pagesClient()
+	ctx := testutil.WithBearer(context.Background(), f.admin.token())
+
+	got, err := client.GetPage(ctx, &publiraadminv1.GetPageRequest{Tenant: f.admin.tenantContext(), PageId: page.ID.String()})
+	if err != nil {
+		t.Fatalf("GetPage: %v", err)
+	}
+	if got.Page.Slug != "" || got.Page.Title != "Home" {
+		t.Errorf("page = %q at %q, want Home at an empty slug", got.Page.Title, got.Page.Slug)
+	}
+	if _, err := client.UnpublishPage(ctx, &publiraadminv1.UnpublishPageRequest{Tenant: f.admin.tenantContext(), PageId: page.ID.String()}); err != nil {
+		t.Fatalf("UnpublishPage: %v", err)
+	}
+	if err := f.delete(f.admin, page); err != nil {
+		t.Fatalf("DeletePage: %v", err)
+	}
+}
+
 // A page that has to be kept stays, and the refusal names the first reason in
 // the order the RPC documents.
 func TestDBDeletePageRefusesAPageThatHasToBeKept(t *testing.T) {

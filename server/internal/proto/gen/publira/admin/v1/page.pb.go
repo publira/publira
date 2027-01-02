@@ -30,7 +30,10 @@ const (
 type CreatePageRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Slug   string                 `protobuf:"bytes,2,opt,name=slug,proto3" json:"slug,omitempty"`
+	// Required: lowercase ASCII letters, digits, and hyphens, with "/" between the
+	// parts of a nested path and optional around it. Empty or "/" is refused with
+	// a field violation, because the public site serves its home page there.
+	Slug string `protobuf:"bytes,2,opt,name=slug,proto3" json:"slug,omitempty"`
 	// Required, at most 255 characters once trimmed.
 	Title           string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	DisplayInFooter bool   `protobuf:"varint,4,opt,name=display_in_footer,json=displayInFooter,proto3" json:"display_in_footer,omitempty"`
