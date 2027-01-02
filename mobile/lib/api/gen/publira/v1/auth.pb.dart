@@ -9097,7 +9097,9 @@ class AuthServiceApi {
       _client.invoke<ListAnnouncementsResponse>(ctx, 'AuthService',
           'ListAnnouncements', request, ListAnnouncementsResponse());
 
-  /// resource_exhausted once the reader has spent the allowance
+  /// Marks the announcement read, and with it the caller's notification that it
+  /// was posted, so NotificationService's CountUnreadNotifications counts
+  /// neither. resource_exhausted once the reader has spent the allowance
   /// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
   /// NotificationService's MarkNotificationAsRead and
   /// MarkAllNotificationsAsRead spend as well.
@@ -9107,8 +9109,10 @@ class AuthServiceApi {
       _client.invoke<MarkAnnouncementAsReadResponse>(ctx, 'AuthService',
           'MarkAnnouncementAsRead', request, MarkAnnouncementAsReadResponse());
 
-  /// resource_exhausted once the reader has spent the allowance
-  /// MarkAnnouncementAsRead spends.
+  /// Marks every unread announcement listed to the caller read, and with each
+  /// the caller's notification that it was posted. marked_count counts the
+  /// announcements alone. resource_exhausted once the reader has spent the
+  /// allowance MarkAnnouncementAsRead spends.
   /// Authentication: required.
   $async.Future<MarkAllAnnouncementsAsReadResponse> markAllAnnouncementsAsRead(
           $pb.ClientContext? ctx, MarkAllAnnouncementsAsReadRequest request) =>
