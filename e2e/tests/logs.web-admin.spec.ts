@@ -12,6 +12,15 @@ import { unexpectedServerLogLines } from "../src/server-log";
  * scope. An operator navigated away mid-stream closes the response React is
  * still rendering into.
  *
+ * The sign-in screen asks for the options of a passkey as soon as it opens, to
+ * offer one in the email field, through a Server Action nothing on the page
+ * waits for. A spec that ends on that screen or leaves it at once can therefore
+ * close the request before the server has read it, and Next.js reports the
+ * connection reset as `aborted`, without the `⨯` prefix when the reset lands
+ * while `proxy.ts` holds the request. The line names no request, so a spec that
+ * leaves a screen during an operation of its own is not caught here, and has to
+ * wait for the operation itself.
+ *
  * Node.js prints an error as its class name followed by `[ConnectError]`, and
  * the production build mangles that class name, so the patterns take any.
  */
@@ -20,6 +29,8 @@ const EXPECTED_ERRORS = [
   /^\[web-admin\] \w+ failed \S+ \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
   /^⨯ Error: The signed-in operator could not be read\.$/u,
   /^⨯ Error: The destination stream closed early\.$/u,
+  /^⨯ Error: aborted$/u,
+  /^Error: aborted$/u,
 ];
 
 test.describe("web-admin server log", () => {
