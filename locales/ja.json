@@ -192,6 +192,16 @@
       "total": "お支払いいただいた{$price}のうち、これまでの返金額の合計は{$refunded}です。",
       "volume": "巻「{$volume_title}」"
     },
+    "reader_account_deleted_notice": {
+      "action": "お問い合わせを開く",
+      "body": "{$tenant_name}のアカウントが削除されました。削除したアカウントは元に戻せません。",
+      "deleted_at": "削除日時は{$deleted_at}です。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
+      "heading": "アカウントが削除されました",
+      "preview": "{$tenant_name}のアカウントが削除されました。",
+      "subject": "{$tenant_name}のアカウントが削除されました",
+      "warning": "アカウントの削除に心当たりがない場合は、すぐに{$tenant_name}にお問い合わせください。"
+    },
     "reader_announcement_posted": {
       "action": "お知らせを読む",
       "everyone": "このお知らせは、通知設定にかかわらず{$tenant_name}のすべての読者に送信されています。",

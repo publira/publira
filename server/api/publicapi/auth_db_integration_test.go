@@ -3,6 +3,7 @@ package publicapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outbox"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
@@ -289,6 +291,67 @@ func TestDBDeleteMeRejectsWrongPasswordAsInvalidArgument(t *testing.T) {
 	}
 }
 
+// The notice that an account was deleted goes to the address the account had,
+// once, and a refused deletion announces nothing. The worker finds the address
+// in the event alone, so it is read from there.
+func TestDBDeleteMeQueuesOneNoticeToTheAddressTheAccountHad(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "reader@tenant-a.example.com", "Reader")
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader))
+	notices := func() int {
+		t.Helper()
+		return env.countRows(t,
+			"SELECT count(*) FROM outbox_events WHERE tenant_id = $1 AND event_type = $2",
+			tenant.ID, outbox.EventTypeReaderAccountDeletedNoticeEmail,
+		)
+	}
+
+	_, err := env.authClient().DeleteMe(ctx, &publirav1.DeleteMeRequest{Tenant: tenantContext(tenant), Password: "not-the-password"})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("DeleteMe with a wrong password code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+	}
+	if got := notices(); got != 0 {
+		t.Fatalf("a refused DeleteMe queued %d notices, want none", got)
+	}
+
+	before := time.Now()
+	if _, err := env.authClient().DeleteMe(ctx, &publirav1.DeleteMeRequest{Tenant: tenantContext(tenant), Password: testutil.SeededPassword}); err != nil {
+		t.Fatalf("DeleteMe: %v", err)
+	}
+	after := time.Now()
+	if _, err := env.authClient().DeleteMe(ctx, &publirav1.DeleteMeRequest{Tenant: tenantContext(tenant), Password: testutil.SeededPassword}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("DeleteMe for a deleted account code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
+	}
+	if got := notices(); got != 1 {
+		t.Fatalf("queued %d notices, want 1", got)
+	}
+
+	var raw []byte
+	if err := env.PG.DB.QueryRowContext(context.Background(),
+		"SELECT payload FROM outbox_events WHERE tenant_id = $1 AND event_type = $2",
+		tenant.ID, outbox.EventTypeReaderAccountDeletedNoticeEmail,
+	).Scan(&raw); err != nil {
+		t.Fatalf("read the notice: %v", err)
+	}
+	var payload outbox.ReaderAccountDeletedNoticeEmailPayload
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatalf("decode the notice: %v", err)
+	}
+	if payload.TenantID != tenant.ID.String() || payload.UserID != reader.ID.String() || payload.Email != reader.Email {
+		t.Errorf("payload = %+v, want the account's tenant, id and address", payload)
+	}
+	deletedAt, err := time.Parse(time.RFC3339Nano, payload.DeletedAt)
+	if err != nil {
+		t.Fatalf("parse deleted_at: %v", err)
+	}
+	if deletedAt.Before(before) || deletedAt.After(after) {
+		t.Errorf("deleted_at = %s, want it between %s and %s", deletedAt, before, after)
+	}
+}
+
 // A purchase is a commerce record rather than an entitlement: a past day's
 // revenue figures are recomputed from the purchases table long after the buyer
 // closes their account. Closing it therefore takes the buyer off the row and
@@ -408,6 +471,11 @@ func TestDBDeleteMeRefusesTheLastTenantAdmin(t *testing.T) {
 		"SELECT count(*) FROM tenant_user_roles WHERE user_id = $1 AND role = $2", admin.ID, auth.RoleTenantAdmin,
 	); count != 1 {
 		t.Fatal("the refused deletion took the last tenant_admin's account or role")
+	}
+	if count := env.countRows(t,
+		"SELECT count(*) FROM outbox_events WHERE event_type = $1", outbox.EventTypeReaderAccountDeletedNoticeEmail,
+	); count != 0 {
+		t.Fatalf("the refused deletion queued %d notices, want none", count)
 	}
 }
 

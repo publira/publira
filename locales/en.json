@@ -192,6 +192,16 @@
       "total": "Refunded in total: {$refunded} of the {$price} paid",
       "volume": "Volume: {$volume_title}"
     },
+    "reader_account_deleted_notice": {
+      "action": "Contact the site",
+      "body": "Your account on {$tenant_name} was deleted. This cannot be undone.",
+      "deleted_at": "Deleted at: {$deleted_at}",
+      "fallback_link": "If the button does not work, paste this URL into your browser.",
+      "heading": "Your account was deleted",
+      "preview": "Your account on {$tenant_name} was deleted.",
+      "subject": "Your account on {$tenant_name} was deleted",
+      "warning": "If you did not delete your account, contact {$tenant_name} right away."
+    },
     "reader_announcement_posted": {
       "action": "Read the announcement",
       "everyone": "{$tenant_name} sent this announcement to every reader, whatever their notification settings.",

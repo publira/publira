@@ -192,6 +192,16 @@
       "total": "累计退款：{$refunded}（支付金额{$price}）",
       "volume": "卷：{$volume_title}"
     },
+    "reader_account_deleted_notice": {
+      "action": "联系网站",
+      "body": "您在{$tenant_name}的账户已注销。此操作无法撤销。",
+      "deleted_at": "注销时间：{$deleted_at}",
+      "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
+      "heading": "您的账户已注销",
+      "preview": "您在{$tenant_name}的账户已注销。",
+      "subject": "您在{$tenant_name}的账户已注销",
+      "warning": "如果这不是您本人的操作，请立即联系{$tenant_name}。"
+    },
     "reader_announcement_posted": {
       "action": "查看公告",
       "everyone": "此公告已发送给{$tenant_name}的所有读者，不受通知设置影响。",

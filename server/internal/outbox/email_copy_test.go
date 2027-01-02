@@ -187,6 +187,18 @@ var emailCopyCases = []emailCopyCase{
 		},
 	},
 	{
+		name:     "reader_account_deleted_notice",
+		subjects: map[string]string{"en": "Your account on Aoto Press was deleted", "ja": "Aoto Pressのアカウントが削除されました"},
+		request: emailrenderer.Request{
+			Template: "reader_account_deleted_notice",
+			Data: map[string]any{
+				"contact_url": "https://reader.example.test/contact",
+				"deleted_at":  copyExpiresAt,
+				"tenant_name": "Aoto Press",
+			},
+		},
+	},
+	{
 		name:     "reader_mfa_changed_notice for totp_enabled",
 		subjects: map[string]string{"en": "Aoto Press multi-factor authentication turned on", "ja": "Aoto Press多要素認証の有効化"},
 		request: emailrenderer.Request{

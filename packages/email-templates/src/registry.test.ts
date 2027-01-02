@@ -23,6 +23,7 @@ describe("TEMPLATE_IDS", () => {
       "reader_sign_in_method_changed_notice",
       "reader_mfa_changed_notice",
       "reader_signup_attempt_notice",
+      "reader_account_deleted_notice",
       "admin_console_email_change_confirmation",
       "admin_console_email_changed_notice",
       "admin_console_mfa_changed_notice",

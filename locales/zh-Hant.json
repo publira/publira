@@ -192,6 +192,16 @@
       "total": "累計退款：{$refunded}（支付金額{$price}）",
       "volume": "卷：{$volume_title}"
     },
+    "reader_account_deleted_notice": {
+      "action": "聯絡網站",
+      "body": "您在{$tenant_name}的帳戶已刪除。此操作無法復原。",
+      "deleted_at": "刪除時間：{$deleted_at}",
+      "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
+      "heading": "您的帳戶已刪除",
+      "preview": "您在{$tenant_name}的帳戶已刪除。",
+      "subject": "您在{$tenant_name}的帳戶已刪除",
+      "warning": "如果這不是您本人的操作，請立即聯絡{$tenant_name}。"
+    },
     "reader_announcement_posted": {
       "action": "查看公告",
       "everyone": "此公告已發送給{$tenant_name}的所有讀者，不受通知設定影響。",

@@ -4,16 +4,18 @@
 --
 -- Auth-mail payloads carry the raw token the token tables store only
 -- as a hash, and the *_request events and the sign-up attempt notice
--- carry what a stranger typed into a form. Terminal updates pass the
--- payload through outbox_finished_payload, which drops those keys on
+-- carry what a stranger typed into a form. The account deleted notice
+-- carries the address of an account that is gone. Terminal updates pass
+-- the payload through outbox_finished_payload, which drops those keys on
 -- the event types outbox_strips_on_finish names, so a processed row
--- keeps neither a usable secret nor the form's contents. Other event
--- types keep payload.token, if they have one. The list lives in that
--- function alone: a new type of this kind is added there, by a
--- migration, and every query below reads it. The integration test in
+-- keeps neither a usable secret, the form's contents, nor a deleted
+-- account's address. Other event types keep payload.token, if they have
+-- one. The list lives in that function alone: a new type of this kind is
+-- added there, by a migration, and every query below reads it. The
+-- integration test in
 -- server/internal/db/outbox_finished_payload_db_integration_test.go puts
--- every type of that list through each terminal update, and fails
--- until the type is added to its copy of the list too.
+-- every type of that list through each terminal update, and fails until
+-- the type is added to its copy of the list too.
 --
 -- Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 -- in the integration test to confirm the index is eligible):
@@ -269,12 +271,12 @@ LIMIT sqlc.arg('limit');
 -- ListDeadOutboxEvents.
 --
 -- Two kinds stay dead. The types outbox_strips_on_finish names lost
--- their token and the form's contents on the update that killed them,
--- so there is nothing left to send: the reader asks for a new mail. A
--- webhook_delivery is resent by the tenant's own console
--- (ResendWebhookDelivery), which queues a new event and keeps the
--- delivery's record of the attempts; requeuing the dead one beside it
--- would send the same delivery twice.
+-- their token, the form's contents, or the deleted account's address on
+-- the update that killed them, so there is nothing left to send: the
+-- reader asks for a new mail. A webhook_delivery is resent by the
+-- tenant's own console (ResendWebhookDelivery), which queues a new event
+-- and keeps the delivery's record of the attempts; requeuing the dead one
+-- beside it would send the same delivery twice.
 -- name: RequeueDeadOutboxEvents :many
 UPDATE outbox_events
 SET

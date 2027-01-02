@@ -1113,7 +1113,8 @@ func (s *apiServer) DeleteMe(
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "last_admin_check_failed")
 		return nil, s.internalDBError(ctx, "failed to check the tenant's remaining administrators", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if _, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
+	account, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID})
+	if err != nil {
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -1126,6 +1127,12 @@ func (s *apiServer) DeleteMe(
 	if err := outbox.QueueSubscriptionCancellationsForUser(ctx, txq, tenant.ID, user.ID); err != nil {
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "subscription_cancel_enqueue_failed")
 		return nil, s.internalError(ctx, "failed to queue the subscription cancellations", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	// Read from the row this transaction holds: an address change that completed
+	// since the session was read has moved the account to another inbox.
+	if err := outbox.QueueReaderAccountDeletedNoticeEmail(ctx, txq, account, time.Now()); err != nil {
+		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "notice_enqueue_failed")
+		return nil, s.internalError(ctx, "failed to queue the account deleted notice", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	if err := txq.DeleteUserByID(ctx, dbmodels.DeleteUserByIDParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "delete_failed")

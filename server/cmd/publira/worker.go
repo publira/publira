@@ -538,6 +538,7 @@ func workerConfig(periodic []outbox.PeriodicRegistrar, deps outbox.HandlerConfig
 	handlers.RegisterMessage(outbox.EventTypeReaderSignInMethodChangedNoticeEmail, outbox.NewReaderSignInMethodChangedNoticeEmailHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypeReaderMfaChangedNoticeEmail, outbox.NewReaderMfaChangedNoticeEmailHandler(deps))
 	handlers.RegisterMessage(outbox.EventTypeReaderSignupAttemptNoticeEmail, outbox.NewReaderSignupAttemptNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderAccountDeletedNoticeEmail, outbox.NewReaderAccountDeletedNoticeEmailHandler(deps))
 	handlers.Register(outbox.EventTypeReaderSignupRequest, outbox.NewReaderSignupRequestHandler(deps))
 	handlers.Register(outbox.EventTypeReaderPasswordResetRequest, outbox.NewReaderPasswordResetRequestHandler(deps))
 	handlers.Register(outbox.EventTypeReaderEmailVerificationRequest, outbox.NewReaderEmailVerificationRequestHandler(deps))

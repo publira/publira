@@ -19,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/mfaflow"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/platformconfig"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
@@ -43,6 +44,9 @@ const (
 	// its multi-factor authentication was turned on, turned off, or removed by staff,
 	// or its recovery codes regenerated.
 	EventTypeReaderMfaChangedNoticeEmail = "reader_mfa_changed_notice_email"
+	// EventTypeReaderAccountDeletedNoticeEmail tells the address an account held
+	// that its reader deleted it.
+	EventTypeReaderAccountDeletedNoticeEmail = "reader_account_deleted_notice_email"
 )
 
 // The changes a ReaderSignInMethodChangedNoticeEmailPayload reports. Each is
@@ -148,6 +152,34 @@ type ReaderSignupAttemptNoticeEmailPayload struct {
 	// own address does not. An event queued before the field existed has none
 	// and goes to the account's address.
 	Email string `json:"email,omitempty"`
+}
+
+// ReaderAccountDeletedNoticeEmailPayload carries everything the notice says,
+// because the account's row is gone by the time the mail goes out. Email is
+// dropped once the event finishes, so that the event does not keep the address
+// of a deleted account.
+type ReaderAccountDeletedNoticeEmailPayload struct {
+	TenantID  string `json:"tenant_id"`
+	UserID    string `json:"user_id"`
+	Email     string `json:"email"`
+	DeletedAt string `json:"deleted_at"`
+}
+
+// QueueReaderAccountDeletedNoticeEmail queues, in the transaction that deletes
+// the account, the notice to the address it held.
+func QueueReaderAccountDeletedNoticeEmail(ctx context.Context, queries *dbmodels.Queries, account dbmodels.User, deletedAt time.Time) error {
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypeReaderAccountDeletedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: account.TenantID, Valid: true},
+		Payload: ReaderAccountDeletedNoticeEmailPayload{
+			TenantID:  account.TenantID.String(),
+			UserID:    account.ID.String(),
+			Email:     account.Email,
+			DeletedAt: deletedAt.UTC().Format(time.RFC3339Nano),
+		},
+		IdempotencyKey: EventTypeReaderAccountDeletedNoticeEmail + ":" + account.ID.String(),
+	})
+	return err
 }
 
 // NewReaderEmailVerificationEmailHandler sends a new reader the link that
@@ -752,6 +784,59 @@ func readerSignupAttemptNoticeEmailRequest(delivery tenantDelivery, accountState
 			"action_url":    actionURL,
 			"email":         email,
 			"tenant_name":   delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
+	}
+}
+
+// NewReaderAccountDeletedNoticeEmailHandler tells the address an account held
+// that the account was deleted. Whoever holds a session and one way to confirm
+// it can delete the account, and its owner has no account left to find that out
+// from, so the link the mail carries is the contact form, which needs none.
+func NewReaderAccountDeletedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
+	queries := dbmodels.New(cfg.DB)
+	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
+		if err := cfg.requireMail("reader account deleted notice email"); err != nil {
+			return err
+		}
+		var payload ReaderAccountDeletedNoticeEmailPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			return Permanent(fmt.Errorf("decode reader account deleted notice email payload: %w", err))
+		}
+		tenantID, err := eventTenant(event, payload.TenantID)
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(payload.Email) == "" {
+			return Permanent(fmt.Errorf("%s payload has an empty email", event.EventType))
+		}
+		deletedAt, err := time.Parse(time.RFC3339Nano, payload.DeletedAt)
+		if err != nil {
+			return Permanent(fmt.Errorf("%s payload has an invalid deleted_at: %w", event.EventType, err))
+		}
+
+		delivery, err := resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)
+		if err != nil {
+			return err
+		}
+		contactURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, "/contact")
+		if err != nil {
+			return fmt.Errorf("build reader contact url: %w", err)
+		}
+
+		return deliverEmail(ctx, cfg, delivery.settings, payload.Email, readerAccountDeletedNoticeEmailRequest(delivery, deletedAt, contactURL))
+	}
+}
+
+func readerAccountDeletedNoticeEmailRequest(delivery tenantDelivery, deletedAt time.Time, contactURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_account_deleted_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"contact_url": contactURL,
+			"deleted_at":  deletedAt.UTC().Format(time.RFC3339Nano),
+			"tenant_name": delivery.tenantName,
 		},
 		TimeZone: delivery.timeZone,
 	}

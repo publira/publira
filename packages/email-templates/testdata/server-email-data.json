@@ -588,6 +588,17 @@
     }
   },
   {
+    "name": "reader_account_deleted_notice",
+    "template": "reader_account_deleted_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "contact_url": "https://aoto.example.test/contact",
+      "deleted_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
     "name": "reader_announcement_posted to everyone",
     "template": "reader_announcement_posted",
     "locale": "en",
