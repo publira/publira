@@ -520,7 +520,7 @@ describe("openWithWaitFreeTicketAction", () => {
     expect(mockUseTicket).not.toHaveBeenCalled();
   });
 
-  it("spends the ticket and brings the reader back to the episode it opened", async () => {
+  it("spends the ticket and brings the reader back to the episode, which says what it gave them", async () => {
     mockUseTicket.mockResolvedValueOnce({
       nextAvailableAt: "2026-10-06T11:00:00Z",
       ticket: { episodeId, expiresAt: "2026-10-08T12:00:00Z" },
@@ -529,7 +529,9 @@ describe("openWithWaitFreeTicketAction", () => {
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      new Error(
+        "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?wait_free=used"
+      )
     );
     expect(mockUseTicket).toHaveBeenCalledWith(
       {
@@ -554,7 +556,7 @@ describe("openWithWaitFreeTicketAction", () => {
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1")
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `tenant:${tenantId}:reader-access`

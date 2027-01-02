@@ -439,7 +439,13 @@ const EpisodeContent = async (
               coinName={episode.coinName}
               coins={purchaseSearchParams.coins}
             />
-            <WaitFreeNotice waitFree={purchaseSearchParams.wait_free} />
+            <WaitFreeNotice
+              episodeId={episode.id}
+              seriesId={series.id}
+              tenantId={tenantId}
+              timeZone={timeZone}
+              waitFree={purchaseSearchParams.wait_free}
+            />
             <TipNotice tip={purchaseSearchParams.tip} />
 
             {/* A running head: which instalment this is. The number is part of

@@ -6980,11 +6980,9 @@
         "wait_free_ready": "您可以使用本系列的免费券。使用后可在{$access}内阅读本章。",
         "wait_free_use": "使用免费券免费阅读",
         "wait_free_recharging": "下一张免费券暂不可用。",
-        "wait_free_recharging_at": "下一张免费券将于{$date}可用。",
         "wait_free_recharging_in": "下一张免费券将在{$duration}后可用。",
         "wait_free_excluded": "这是最新的章节之一，无法使用免费券阅读。",
         "wait_free_guest": "本系列等待即可免费阅读：登录后可使用免费券阅读本章。",
-        "wait_free_state_failed": "无法确认您在本系列的免费券。",
         "see_plans": "查看方案",
         "coin_balance": "您持有{$count :integer}{$coin_name}。",
         "coin_short": "本章需要{$price :integer}{$coin_name}，您持有{$balance :integer}。再购买至少{$count :integer}{$coin_name}即可支付。",
@@ -7053,6 +7051,7 @@
         "reload": "重新加载"
       },
       "wait_free_error": "无法使用免费券。请稍后再试。",
+      "wait_free_used": "您已使用免费券，可在{$date}之前阅读本章。",
       "coin_pack_success": "感谢您的购买。付款确认后将为您增加{$coin_name}，之后即可用于支付本章。",
       "coin_pack_cancelled": "购买已取消，未产生任何扣款。",
       "errors": {
@@ -7528,6 +7527,7 @@
         "failed": "无法显示您的评分"
       },
       "wait_free_rule": "等待即可免费：一张免费券可在{$access}内阅读一个付费章节，使用后{$recharge}即可获得下一张。",
+      "wait_free_ready": "您可以使用本系列的免费券。",
       "wait_free_excluded_note": "下方标记的最新章节无法使用免费券阅读。",
       "wait_free_excluded": "不可用免费券",
       "checkout_cancelled": "购买已取消，未产生任何扣款。",
@@ -7938,6 +7938,11 @@
         "address_line_required": "请输入详细地址。"
       },
       "complete_failed": "尚未能确认您的付款。请按按钮再次确认。"
+    },
+    "wait_free": {
+      "next_ready_at": "下一张免费券将于{$date}可用。",
+      "state_error": "无法确认您的免费券",
+      "state_failed": "无法确认您在本系列的免费券。"
     }
   },
   "mobile": {

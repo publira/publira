@@ -45,6 +45,8 @@ import { recordIdSchema } from "#lib/record-id";
 import { submittedEpisode } from "#lib/submitted-episode";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
+import type { PurchaseSearchParams } from "./purchase-search-params";
+
 const episodeFormSchema = z.object({
   episodeId: recordIdSchema,
   episodePublicId: publicIdSchema,
@@ -399,10 +401,15 @@ export const startTipCheckoutAction = async (
   );
 };
 
-const waitFreeErrorPath = (
+const episodeWaitFreePath = (
   seriesPublicId: string,
-  episodePublicId: string
-): string => `${episodePath(seriesPublicId, episodePublicId)}?wait_free=error`;
+  episodePublicId: string,
+  outcome: PurchaseSearchParams["wait_free"]
+): string => {
+  const path = episodePath(seriesPublicId, episodePublicId);
+
+  return outcome ? `${path}?wait_free=${outcome}` : path;
+};
 
 /**
  * Spend the reader's wait-for-free ticket on the episode, and come back to it.
@@ -413,7 +420,9 @@ const waitFreeErrorPath = (
  * — an episode already open, one of the latest the rule keeps a ticket off, a
  * ticket still recharging, a rule an editor turned off, an age the reader has
  * not proved. Those are the states the gate already words, so the Action does
- * not word them a second time.
+ * not word them a second time. A ticket that was used is named in the URL: the
+ * open body alone says neither when it closes nor when the next ticket is
+ * ready.
  */
 export const openWithWaitFreeTicketAction = async (
   formData: FormData
@@ -435,7 +444,8 @@ export const openWithWaitFreeTicketAction = async (
     return await redirectRefusedForm(
       formData,
       submittedLocale,
-      waitFreeErrorPath
+      (seriesPublicId, episodePublicId) =>
+        episodeWaitFreePath(seriesPublicId, episodePublicId, "error")
     );
   }
 
@@ -445,7 +455,7 @@ export const openWithWaitFreeTicketAction = async (
   const returnTo = episodePath(seriesPublicId, episodePublicId);
   const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
-  let failed = false;
+  let outcome: PurchaseSearchParams["wait_free"] = "";
 
   try {
     await withPublicSessionReauth(
@@ -462,17 +472,23 @@ export const openWithWaitFreeTicketAction = async (
         ),
       tenantId
     );
+    outcome = "used";
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
-    // Too many attempts, or an API that could not be reached: nothing the
-    // episode can show tells the reader the ticket was not used.
-    failed = !isRpcError(
-      error,
-      Code.AlreadyExists,
-      Code.FailedPrecondition,
-      Code.NotFound,
-      Code.PermissionDenied
-    );
+
+    if (
+      !isRpcError(
+        error,
+        Code.AlreadyExists,
+        Code.FailedPrecondition,
+        Code.NotFound,
+        Code.PermissionDenied
+      )
+    ) {
+      // Too many attempts, or an API that could not be reached: nothing the
+      // episode can show tells the reader the ticket was not used.
+      outcome = "error";
+    }
   }
 
   // A refusal changes what the gate says as well — a ticket that was not ready
@@ -482,7 +498,7 @@ export const openWithWaitFreeTicketAction = async (
   const returnPath = await tenantLocalePath(
     tenantId,
     locale,
-    failed ? waitFreeErrorPath(seriesPublicId, episodePublicId) : returnTo
+    episodeWaitFreePath(seriesPublicId, episodePublicId, outcome)
   );
 
   redirect(returnPath);

@@ -13,9 +13,14 @@ import { CheckoutNotice } from "./checkout-notice";
 import { CoinsNotice } from "./coins-notice";
 import { WaitFreeNotice } from "./wait-free-notice";
 
-const { mockFindMyEpisodePurchase, mockGetEpisodeViewer } = vi.hoisted(() => ({
+const {
+  mockFindMyEpisodePurchase,
+  mockGetEpisodeViewer,
+  mockGetMyWaitFreeTicketState,
+} = vi.hoisted(() => ({
   mockFindMyEpisodePurchase: vi.fn(),
   mockGetEpisodeViewer: vi.fn(),
+  mockGetMyWaitFreeTicketState: vi.fn(),
 }));
 
 vi.mock("#components/message", () => ({
@@ -38,6 +43,10 @@ vi.mock("#lib/purchases", () => ({
 
 vi.mock("#lib/catalog", () => ({ getEpisodeViewer: mockGetEpisodeViewer }));
 
+vi.mock("#lib/wait-free", () => ({
+  getMyWaitFreeTicketState: mockGetMyWaitFreeTicketState,
+}));
+
 vi.mock("#lib/session", () => ({
   resolveAccessToken: () => Promise.resolve("access-token"),
 }));
@@ -51,6 +60,17 @@ afterEach(() => {
   document.body.replaceChildren();
   window.history.replaceState(null, "", "/");
 });
+
+const waitFreeNotice = (waitFree: "" | "error" | "used") => (
+  <WaitFreeNotice
+    episodeId="EPISODE_ID"
+    key="wait-free"
+    seriesId="SERIES_ID"
+    tenantId="tenant-1"
+    timeZone="Asia/Tokyo"
+    waitFree={waitFree}
+  />
+);
 
 const checkoutNotice = (
   checkout: "" | "cancelled" | "error" | "success",
@@ -90,7 +110,7 @@ describe("the episode's return notices", () => {
     [
       "a refused wait-for-free ticket",
       "wait_free=error",
-      <WaitFreeNotice key="wait-free" waitFree="error" />,
+      waitFreeNotice("error"),
       "ticket",
     ],
   ])("words %s, and takes its query off the URL", (_, query, notice, copy) => {
@@ -190,5 +210,77 @@ describe("the episode's notice of a paid checkout", () => {
     expect(screen.getByText("Unavailable.")).toBeTruthy();
     expect(screen.queryByText(CONFIRMING)).toBeNull();
     expect(screen.queryByText(COMPLETE)).toBeNull();
+  });
+});
+
+describe("the episode's notice of a used wait-for-free ticket", () => {
+  const NEXT_READY = "Your next free ticket is ready on Tue, Oct 6, 12:00 PM.";
+
+  const STAYS_OPEN =
+    "You used your free ticket. This episode stays open until Thu, Oct 8, 1:00 PM.";
+
+  const openUntil = new Map([["EPISODE_ID", "2026-10-08T04:00:00Z"]]);
+
+  beforeEach(() => {
+    mockGetMyWaitFreeTicketState.mockReset();
+  });
+
+  it("says until when the episode is open and when the next ticket is ready, in the tenant's time zone", async () => {
+    mockGetMyWaitFreeTicketState.mockResolvedValue({
+      ok: true,
+      value: {
+        openUntil,
+        nextAvailableAt: "2026-10-06T03:00:00Z",
+        ready: false,
+      },
+    });
+
+    await renderServerTree(waitFreeNotice("used"));
+
+    expect(screen.getByText(STAYS_OPEN)).toBeTruthy();
+    expect(screen.getByText(NEXT_READY)).toBeTruthy();
+  });
+
+  it("names no next ticket once it is ready", async () => {
+    mockGetMyWaitFreeTicketState.mockResolvedValue({
+      ok: true,
+      value: { openUntil, ready: true },
+    });
+
+    await renderServerTree(waitFreeNotice("used"));
+
+    expect(screen.getByText(STAYS_OPEN)).toBeTruthy();
+    expect(screen.queryByText(/next free ticket/u)).toBeNull();
+  });
+
+  it.each([
+    ["a guest", null],
+    [
+      "a reader whose ticket opened another episode",
+      {
+        nextAvailableAt: "2026-10-06T03:00:00Z",
+        openUntil: new Map([["OTHER_EPISODE", "2026-10-08T04:00:00Z"]]),
+        ready: false,
+      },
+    ],
+  ])("says nothing to %s who follows the link", async (_, value) => {
+    mockGetMyWaitFreeTicketState.mockResolvedValue({ ok: true, value });
+
+    await renderServerTree(waitFreeNotice("used"));
+
+    expect(document.body.textContent).toBe("");
+  });
+
+  it("says the ticket could not be checked when its state could not be read", async () => {
+    mockGetMyWaitFreeTicketState.mockResolvedValue({
+      message: "The service is unavailable.",
+      ok: false,
+    });
+
+    await renderServerTree(waitFreeNotice("used"));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Could not check your free ticketThe service is unavailable."
+    );
   });
 });

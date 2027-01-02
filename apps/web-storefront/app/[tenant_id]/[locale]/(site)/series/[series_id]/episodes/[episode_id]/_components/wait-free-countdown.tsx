@@ -73,7 +73,7 @@ export const WaitFreeCountdown = ({
     return (
       <p className="text-sm">
         <ClientMessage
-          message="storefront.episode.gate.wait_free_recharging_at"
+          message="storefront.wait_free.next_ready_at"
           values={{ date: absolute }}
         />
       </p>

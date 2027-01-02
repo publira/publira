@@ -60,7 +60,10 @@ describe("getMyWaitFreeTicketState", () => {
 
     await expect(
       getMyWaitFreeTicketState("TENANT_001", "SERIES_ID", "session", "en")
-    ).resolves.toEqual({ ok: true, value: { ready: true } });
+    ).resolves.toEqual({
+      ok: true,
+      value: { openUntil: new Map(), ready: true },
+    });
     expect(mockGetMyTicketState).toHaveBeenCalledWith(
       {
         seriesId: "SERIES_ID",
@@ -85,17 +88,23 @@ describe("getMyWaitFreeTicketState", () => {
     ).rejects.toThrow("no cache scope");
   });
 
-  it("reads when a recharging ticket is ready", async () => {
+  it("reads when a recharging ticket is ready and how long the used one keeps its episode open", async () => {
     mockGetMyTicketState.mockResolvedValueOnce({
       nextAvailableAt: "2026-10-06T03:00:00Z",
-      openTickets: [],
+      openTickets: [
+        { episodeId: "EPISODE_ID", expiresAt: "2026-10-08T04:00:00Z" },
+      ],
     });
 
     await expect(
       getMyWaitFreeTicketState("TENANT_001", "SERIES_ID", "session", "en")
     ).resolves.toEqual({
       ok: true,
-      value: { nextAvailableAt: "2026-10-06T03:00:00Z", ready: false },
+      value: {
+        nextAvailableAt: "2026-10-06T03:00:00Z",
+        openUntil: new Map([["EPISODE_ID", "2026-10-08T04:00:00Z"]]),
+        ready: false,
+      },
     });
   });
 
