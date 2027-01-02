@@ -149,12 +149,13 @@ export const tenantRoleField = (): z.ZodEnum<{
 
 /**
  * What changed among a tenant console account's second factors, which the
- * notice names so its owner can tell whether they made the change.
+ * notice names so its owner can tell whether they made or asked for the change.
  */
 export const adminConsoleMfaChangeField = (): z.ZodEnum<{
   passkey_registered: "passkey_registered";
   passkey_removed: "passkey_removed";
   recovery_codes_regenerated: "recovery_codes_regenerated";
+  removed_by_staff: "removed_by_staff";
   totp_disabled: "totp_disabled";
   totp_enabled: "totp_enabled";
 }> =>
@@ -164,6 +165,7 @@ export const adminConsoleMfaChangeField = (): z.ZodEnum<{
     "passkey_registered",
     "passkey_removed",
     "recovery_codes_regenerated",
+    "removed_by_staff",
   ]);
 
 /**

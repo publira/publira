@@ -5,10 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/mfaflow"
+	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/tenantwebauthn"
 )
 
@@ -47,6 +51,10 @@ func (p ResetMFAParams) Validate() error {
 // account that has lost all of them: the next sign-in takes the password
 // alone, and asks for an enrollment wherever the platform requires one of the
 // account's role.
+//
+// The account's owner is mailed a notice of the removal, queued inside tx,
+// since whoever asked for it may not have been the owner. An enrollment that
+// was never confirmed protected nothing, so clearing it away queues none.
 func ResetMFA(ctx context.Context, tx *sql.Tx, p ResetMFAParams) (Member, error) {
 	publicID, email, err := normalizeUserRef(uuid.Nil, p.UserPublicID, p.Email)
 	if err != nil {
@@ -62,13 +70,11 @@ func ResetMFA(ctx context.Context, tx *sql.Tx, p ResetMFAParams) (Member, error)
 		return Member{}, fmt.Errorf("lock mfa factors: %w", err)
 	}
 
-	hasTotp := true
-	if _, err := q.GetUserMfaTotpByUserID(ctx, dbmodels.GetUserMfaTotpByUserIDParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			return Member{}, fmt.Errorf("get mfa totp: %w", err)
-		}
-		hasTotp = false
+	totp, err := q.GetUserMfaTotpByUserID(ctx, dbmodels.GetUserMfaTotpByUserIDParams{TenantID: p.TenantID, UserID: member.UserID})
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return Member{}, fmt.Errorf("get mfa totp: %w", err)
 	}
+	hasTotp := err == nil
 	passkeys, err := q.DeleteUserWebauthnCredentialsByUserID(ctx, dbmodels.DeleteUserWebauthnCredentialsByUserIDParams{
 		TenantID:     p.TenantID,
 		UserID:       member.UserID,
@@ -89,7 +95,32 @@ func ResetMFA(ctx context.Context, tx *sql.Tx, p ResetMFAParams) (Member, error)
 	if err := q.ResetUserMfaFailures(ctx, dbmodels.ResetUserMfaFailuresParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
 		return Member{}, fmt.Errorf("reset mfa failures: %w", err)
 	}
+	if totp.EnabledAt.Valid || passkeys > 0 {
+		if err := enqueueMFARemovedNotice(ctx, q, p.TenantID, member.UserID); err != nil {
+			return Member{}, fmt.Errorf("queue mfa removed notice: %w", err)
+		}
+	}
 	return member, nil
+}
+
+// enqueueMFARemovedNotice queues the console's notice for an account that
+// holds a console role, and the site's for one that holds none.
+func enqueueMFARemovedNotice(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.UUID) error {
+	roles, err := q.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return fmt.Errorf("list tenant user roles: %w", err)
+	}
+	event := outboxevent.Event{
+		Type:     outbox.EventTypeReaderMfaChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:  outbox.NewReaderMfaChangedNoticeEmailPayload(tenantID, userID, mfaflow.ChangeRemovedByStaff, time.Now()),
+	}
+	if len(roles) > 0 {
+		event.Type = outbox.EventTypeAdminMfaChangedNoticeEmail
+		event.Payload = outbox.NewAdminMfaChangedNoticeEmailPayload(tenantID, userID, mfaflow.ChangeRemovedByStaff, time.Now())
+	}
+	_, err = outboxevent.Queue(ctx, q, event)
+	return err
 }
 
 // DeleteRecoveryCodesWithTheLastFactor deletes the account's recovery codes

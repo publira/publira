@@ -27,6 +27,7 @@
       "change_passkey_registered": "관리자 콘솔 계정에 패스키가 추가되었습니다.",
       "change_passkey_removed": "관리자 콘솔 계정에서 패스키가 삭제되었습니다.",
       "change_recovery_codes_regenerated": "관리자 콘솔 계정의 복구 코드가 재발급되었습니다. 이전 코드는 더 이상 사용할 수 없습니다.",
+      "change_removed_by_staff": "다른 사람이 관리자 콘솔 계정의 2단계 인증을 해제했습니다. 다시 설정할 때까지 계정은 비밀번호로만 보호됩니다.",
       "change_totp_disabled": "관리자 콘솔 계정의 인증 앱이 해제되었습니다.",
       "change_totp_enabled": "관리자 콘솔 계정에 인증 앱이 설정되었습니다.",
       "changed_at": "변경 일시: {$changed_at}",

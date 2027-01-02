@@ -72,6 +72,17 @@
     }
   },
   {
+    "name": "admin_console_mfa_changed_notice removed_by_staff",
+    "template": "admin_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "removed_by_staff",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
     "name": "admin_console_mfa_changed_notice totp_disabled",
     "template": "admin_console_mfa_changed_notice",
     "locale": "en",

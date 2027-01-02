@@ -178,6 +178,15 @@ func TestDBTenantMemberResetMFA(t *testing.T) {
 	if got := platformActions(t, pg); got != "tenant_member_mfa_reset" {
 		t.Fatalf("audit actions = %s", got)
 	}
+	var notices int
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT count(*) FROM outbox_events WHERE tenant_id = $1 AND event_type = $2 AND payload->>'user_id' = $3
+	`, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail, admin.ID.String()).Scan(&notices); err != nil {
+		t.Fatalf("count outbox_events: %v", err)
+	}
+	if notices != 1 {
+		t.Fatalf("notices to the member = %d, want 1", notices)
+	}
 }
 
 func TestDBTenantInviteCommands(t *testing.T) {

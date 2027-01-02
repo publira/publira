@@ -5,15 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/mfaflow"
-	"github.com/publira/publira/server/internal/outbox"
-	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantmembers"
@@ -27,8 +23,7 @@ const auditActionReaderMfaReset = "reader_mfa_reset"
 // ResetReaderMfa removes the two-step verification of an account of the
 // tenant, for a reader who lost every factor and recovery code, as
 // publiractl tenant member reset-mfa does for staff: it is the same reset,
-// with the Tenant admin as the actor on the tenant's own audit trail, and a
-// reader who holds no console role is told of it by mail. The
+// with the Tenant admin as the actor on the tenant's own audit trail. The
 // caller's own account is refused: a stolen session could otherwise strip the
 // account of the factor that guards every other sign-in to it.
 func (s *adminServer) ResetReaderMfa(
@@ -64,16 +59,6 @@ func (s *adminServer) ResetReaderMfa(
 		if err != nil {
 			return "", err
 		}
-		// The reset also deletes an enrollment the reader never confirmed, and
-		// takes nothing from them worth a mail. Holding the lock first keeps
-		// the factor read here the one the reset removes.
-		if err := queries.LockUserMfaFactors(ctx, row.ID); err != nil {
-			return "", fmt.Errorf("lock mfa factors: %w", err)
-		}
-		enabled, err := readerMfaEnabled(ctx, queries, tenant.ID, row.ID)
-		if err != nil {
-			return "", err
-		}
 		if _, err := tenantmembers.ResetMFA(ctx, tx, tenantmembers.ResetMFAParams{
 			TenantID:     tenant.ID,
 			UserPublicID: row.PublicID,
@@ -82,11 +67,6 @@ func (s *adminServer) ResetReaderMfa(
 				return "", connect.NewError(connect.CodeFailedPrecondition, "the reader has no two-step verification set up")
 			}
 			return "", err
-		}
-		if enabled && row.Role == "" {
-			if err := enqueueReaderMfaRemovedNoticeEmail(ctx, queries, tenant.ID, row.ID); err != nil {
-				return "", err
-			}
 		}
 		reader, err = adminReaderDetail(ctx, queries, tenant.ID, readerRow(row))
 		return row.PublicID, err
@@ -99,18 +79,6 @@ func (s *adminServer) ResetReaderMfa(
 		return nil, err
 	}
 	return &publiraadminv1.ResetReaderMfaResponse{Reader: reader}, nil
-}
-
-// enqueueReaderMfaRemovedNoticeEmail queues the mail that tells a reader the
-// staff removed their two-step verification, since whoever asked for it may not
-// have been the reader.
-func enqueueReaderMfaRemovedNoticeEmail(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.UUID) error {
-	_, err := outboxevent.Queue(ctx, q, outboxevent.Event{
-		Type:     outbox.EventTypeReaderMfaChangedNoticeEmail,
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
-		Payload:  outbox.NewReaderMfaChangedNoticeEmailPayload(tenantID, userID, mfaflow.ChangeRemovedByStaff, time.Now()),
-	})
-	return err
 }
 
 // readerMfaEnabled reports whether the account holds a second factor that

@@ -3,11 +3,14 @@ package tenantmembers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/tenantwebauthn"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -192,5 +195,75 @@ func TestDBResetMFARemovesEveryPasskeyAndTheLock(t *testing.T) {
 	}
 	if got := countRows(t, pg, "SELECT count(*) FROM user_mfa_lockouts WHERE user_id = $1", admin.ID); got != 0 {
 		t.Fatalf("lockout rows = %d, want none", got)
+	}
+}
+
+// The owner of the account is told of the removal by the console's mail when
+// they hold a console role and by the site's when they hold none, once each. An
+// enrollment that was never confirmed protected nothing, and a refused reset
+// changed nothing, so neither is told of.
+func TestDBResetMFANoticesTheOwner(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	authenticator := pg.SeedTenantAdmin(t, tenant.ID, "TATOTP", "totp@tenant-a.example.com", "Totp")
+	passkey := pg.SeedTenantAdmin(t, tenant.ID, "TAPASSKEY", "passkey@tenant-a.example.com", "Passkey")
+	unconfirmed := pg.SeedTenantAdmin(t, tenant.ID, "TAPENDING", "unconfirmed@tenant-a.example.com", "Unconfirmed")
+	pg.SeedTenantAdmin(t, tenant.ID, "TANONE", "none@tenant-a.example.com", "None")
+	reader := pg.SeedEndUser(t, tenant.ID, "TAREADER", "reader@tenant-a.example.com", "Reader")
+	seedMFA(t, pg, tenant.ID, authenticator.ID, true)
+	seedMFA(t, pg, tenant.ID, unconfirmed.ID, false)
+	seedMFA(t, pg, tenant.ID, reader.ID, true)
+	seedPasskey(t, pg, tenant.ID, passkey.ID, "PASSKEY00001", tenantwebauthn.KindAdminConsole, "admin.tenant-a.example.com")
+
+	for _, tc := range []struct {
+		publicID string
+		want     error
+	}{
+		{publicID: "TATOTP"},
+		{publicID: "TATOTP", want: ErrMFANotSetUp},
+		{publicID: "TAPASSKEY"},
+		{publicID: "TAPENDING"},
+		{publicID: "TANONE", want: ErrMFANotSetUp},
+		{publicID: "TAREADER"},
+	} {
+		if err := inPlatformTx(t, pg, func(tx *sql.Tx) error {
+			_, err := ResetMFA(context.Background(), tx, ResetMFAParams{TenantID: tenant.ID, UserPublicID: tc.publicID})
+			return err
+		}); !errors.Is(err, tc.want) {
+			t.Fatalf("ResetMFA of %s = %v, want %v", tc.publicID, err, tc.want)
+		}
+	}
+
+	rows, err := pg.DB.QueryContext(context.Background(), `SELECT event_type, payload FROM outbox_events WHERE tenant_id = $1 ORDER BY created_at, id`, tenant.ID)
+	if err != nil {
+		t.Fatalf("read outbox_events: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	type notice struct{ eventType, userID, change string }
+	var got []notice
+	for rows.Next() {
+		var eventType string
+		var raw []byte
+		if err := rows.Scan(&eventType, &raw); err != nil {
+			t.Fatalf("scan outbox_events: %v", err)
+		}
+		var payload outbox.AdminMfaChangedNoticeEmailPayload
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			t.Fatalf("decode %s payload: %v", eventType, err)
+		}
+		got = append(got, notice{eventType, payload.UserID, payload.Change})
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read outbox_events: %v", err)
+	}
+	want := []notice{
+		{outbox.EventTypeAdminMfaChangedNoticeEmail, authenticator.ID.String(), "removed_by_staff"},
+		{outbox.EventTypeAdminMfaChangedNoticeEmail, passkey.ID.String(), "removed_by_staff"},
+		{outbox.EventTypeReaderMfaChangedNoticeEmail, reader.ID.String(), "removed_by_staff"},
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("notices = %+v, want %+v", got, want)
 	}
 }

@@ -40,17 +40,22 @@ func seedReaderAuthenticator(t *testing.T, env *adminDBEnv, tenantID uuid.UUID, 
 	}
 }
 
-// assertReaderMfaNotices checks that the notices queued of a second factor
-// changed are the readers' own, one for each removal staff made from the
-// accounts of want.
-func assertReaderMfaNotices(t *testing.T, env *adminDBEnv, tenantID uuid.UUID, want ...testutil.TenantUser) {
+// assertMfaRemovalNotices checks that the notices queued of a second factor
+// changed are all of eventType, one for each removal made from the accounts of
+// want. The console's notice and the site's share one payload shape.
+func assertMfaRemovalNotices(t *testing.T, env *adminDBEnv, eventType string, tenantID uuid.UUID, want ...testutil.TenantUser) {
 	t.Helper()
-	if got := env.pendingOutboxEvents(t, outbox.EventTypeAdminMfaChangedNoticeEmail); len(got) != 0 {
-		t.Fatalf("console notices = %d, want none", len(got))
+	for _, other := range []string{outbox.EventTypeAdminMfaChangedNoticeEmail, outbox.EventTypeReaderMfaChangedNoticeEmail} {
+		if other == eventType {
+			continue
+		}
+		if got := env.pendingOutboxEvents(t, other); len(got) != 0 {
+			t.Fatalf("%s events = %d, want none", other, len(got))
+		}
 	}
-	events := env.pendingOutboxEvents(t, outbox.EventTypeReaderMfaChangedNoticeEmail)
+	events := env.pendingOutboxEvents(t, eventType)
 	if len(events) != len(want) {
-		t.Fatalf("reader notices = %d, want %d", len(events), len(want))
+		t.Fatalf("%s events = %d, want %d", eventType, len(events), len(want))
 	}
 	for i, event := range events {
 		var payload outbox.ReaderMfaChangedNoticeEmailPayload
@@ -105,7 +110,7 @@ func TestDBAdminResetReaderMfaRemovesEveryFactor(t *testing.T) {
 		t.Fatalf("audit log count = %d, want 1 (%+v)", len(logs), logs)
 	}
 	assertReaderAuditLog(t, logs[0], "reader_mfa_reset", admin, reader.PublicID)
-	assertReaderMfaNotices(t, env, admin.Tenant.ID, reader)
+	assertMfaRemovalNotices(t, env, outbox.EventTypeReaderMfaChangedNoticeEmail, admin.Tenant.ID, reader)
 
 	// Nothing is left to remove.
 	if _, err := env.resetReaderMfa(admin, reader.ID.String()); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -114,7 +119,7 @@ func TestDBAdminResetReaderMfaRemovesEveryFactor(t *testing.T) {
 	if logs := env.readerAuditLogs(t, admin); len(logs) != 1 {
 		t.Fatalf("audit log count after the refusal = %d, want 1", len(logs))
 	}
-	assertReaderMfaNotices(t, env, admin.Tenant.ID, reader)
+	assertMfaRemovalNotices(t, env, outbox.EventTypeReaderMfaChangedNoticeEmail, admin.Tenant.ID, reader)
 }
 
 // An enrollment the reader never confirmed protected nothing, so clearing it
@@ -132,7 +137,7 @@ func TestDBAdminResetReaderMfaNoticesNoUnconfirmedEnrollment(t *testing.T) {
 	if _, err := env.resetReaderMfa(admin, reader.ID.String()); err != nil {
 		t.Fatalf("ResetReaderMfa: %v", err)
 	}
-	assertReaderMfaNotices(t, env, admin.Tenant.ID)
+	assertMfaRemovalNotices(t, env, outbox.EventTypeReaderMfaChangedNoticeEmail, admin.Tenant.ID)
 }
 
 // A Tenant admin's own factor comes off through DisableMfa, with a code: a
@@ -154,7 +159,8 @@ func TestDBAdminResetReaderMfaRefusesTheCallersOwnAccount(t *testing.T) {
 }
 
 // A member of staff is one of the readers, and the reset takes the passkeys
-// they registered in the console as well, as publiractl's does.
+// they registered in the console as well, as publiractl's does, and the
+// console's notice tells them.
 func TestDBAdminResetReaderMfaTakesAStaffAccountsConsolePasskeys(t *testing.T) {
 	t.Parallel()
 
@@ -175,7 +181,13 @@ func TestDBAdminResetReaderMfaTakesAStaffAccountsConsolePasskeys(t *testing.T) {
 	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_credentials WHERE user_id = $1", editor.ID); got != 0 {
 		t.Fatalf("console passkeys after the reset = %d, want 0", got)
 	}
-	assertReaderMfaNotices(t, env, admin.Tenant.ID)
+	assertMfaRemovalNotices(t, env, outbox.EventTypeAdminMfaChangedNoticeEmail, admin.Tenant.ID, editor)
+
+	// Nothing is left to remove.
+	if _, err := env.resetReaderMfa(admin, editor.ID.String()); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("second ResetReaderMfa = %v, want failed_precondition", err)
+	}
+	assertMfaRemovalNotices(t, env, outbox.EventTypeAdminMfaChangedNoticeEmail, admin.Tenant.ID, editor)
 }
 
 func TestDBAdminResetReaderMfaLeavesOtherTenantsAlone(t *testing.T) {
