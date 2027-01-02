@@ -128,14 +128,18 @@ Future<({String secret, List<String> recoveryCodes})> turnOnTwoStep(
   WidgetTester tester, {
   required String Function(String secret) codeFor,
 }) async {
-  final enable = find.byKey(const ValueKey('multi-factor-authentication-enable'));
+  final enable = find.byKey(
+    const ValueKey('multi-factor-authentication-enable'),
+  );
   await pumpUntilRouteSettled(
     tester,
     enable,
     timeout: const Duration(seconds: 20),
   );
   await tapReachable(tester, enable);
-  final secretText = find.byKey(const ValueKey('multi-factor-authentication-secret'));
+  final secretText = find.byKey(
+    const ValueKey('multi-factor-authentication-secret'),
+  );
   await pumpUntilFound(
     tester,
     secretText,

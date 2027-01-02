@@ -499,7 +499,9 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       if (share != null) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          key: const ValueKey('multi-factor-authentication-recovery-codes-share'),
+          key: const ValueKey(
+            'multi-factor-authentication-recovery-codes-share',
+          ),
           icon: const Icon(Icons.share_outlined),
           onPressed: () => unawaited(
             share.shareText(
@@ -700,9 +702,13 @@ class _DisableFormState extends State<_DisableForm> {
             AccountConfirmationForm(
               confirmation: confirmation,
               busy: _busy,
-              passwordKey: const ValueKey('multi-factor-authentication-password'),
+              passwordKey: const ValueKey(
+                'multi-factor-authentication-password',
+              ),
               passwordLabel: messages.twoStepVerificationPasswordLabel,
-              submitKey: const ValueKey('multi-factor-authentication-disable-submit'),
+              submitKey: const ValueKey(
+                'multi-factor-authentication-disable-submit',
+              ),
               submitLabel: messages.twoStepVerificationDisable,
               signInKeyPrefix: 'multi-factor-authentication-disable-',
               passkeyLabel: messages.twoStepVerificationDisableWithPasskey,
@@ -730,7 +736,9 @@ class _DisableFormState extends State<_DisableForm> {
           else
             AutospacedText(
               messages.twoStepVerificationDisableNoConfirmation,
-              key: const ValueKey('multi-factor-authentication-disable-unavailable'),
+              key: const ValueKey(
+                'multi-factor-authentication-disable-unavailable',
+              ),
             ),
           const SizedBox(height: 8),
           _CancelButton(onPressed: _busy ? null : widget.onCancel),

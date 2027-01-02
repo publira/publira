@@ -305,8 +305,12 @@ void main() {
   });
 
   group('multi-factor authentication on the account screen', () {
-    final status = find.byKey(const ValueKey('multi-factor-authentication-status'));
-    final error = find.byKey(const ValueKey('multi-factor-authentication-error'));
+    final status = find.byKey(
+      const ValueKey('multi-factor-authentication-status'),
+    );
+    final error = find.byKey(
+      const ValueKey('multi-factor-authentication-error'),
+    );
 
     setUp(() {
       auth = fakeAuthController(session: fakeSession, repository: repository);
@@ -350,7 +354,9 @@ void main() {
       await tapKey(tester, 'multi-factor-authentication-enable');
 
       expect(
-        find.bySemanticsLabel('QR code for setting up multi-factor authentication'),
+        find.bySemanticsLabel(
+          'QR code for setting up multi-factor authentication',
+        ),
         findsOneWidget,
       );
       expect(find.text(FakeAuthRepository.mfaSecret), findsOneWidget);
@@ -396,7 +402,9 @@ void main() {
       expect(
         find.descendant(
           of: status,
-          matching: find.textContaining('Multi-factor authentication has been on '),
+          matching: find.textContaining(
+            'Multi-factor authentication has been on ',
+          ),
         ),
         findsOneWidget,
       );
