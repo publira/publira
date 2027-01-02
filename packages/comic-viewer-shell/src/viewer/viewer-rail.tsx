@@ -88,15 +88,18 @@ export const useBoxHeight = (box: HTMLElement | null): number => {
  *
  * `children` is the template every visible page is drawn from, and
  * `aria-label` names the region the pages are read in, in the reader's
- * language. `gestures` reaches the library as it is; without it, the arrow
- * keys turn pages only while the rail holds focus.
+ * language, and `aria-describedby` the element that describes it. `gestures`
+ * reaches the library as it is; without it, the arrow keys turn pages only
+ * while the rail holds focus.
  */
 export const ViewerRail = ({
+  "aria-describedby": ariaDescribedBy,
   "aria-label": ariaLabel,
   boxHeight,
   children,
   gestures,
 }: {
+  "aria-describedby"?: string;
   "aria-label": string;
   boxHeight: number;
   children: ReactNode;
@@ -107,23 +110,41 @@ export const ViewerRail = ({
     [children]
   );
 
+  // `Viewport` takes no `aria-describedby`, so it is set on the region itself.
+  const describeRegion = useCallback(
+    (box: HTMLDivElement) => {
+      const region = box.firstElementChild;
+
+      if (ariaDescribedBy !== undefined) {
+        region?.setAttribute("aria-describedby", ariaDescribedBy);
+      }
+
+      return () => {
+        region?.removeAttribute("aria-describedby");
+      };
+    },
+    [ariaDescribedBy]
+  );
+
   return (
-    <Viewport
-      aria-label={ariaLabel}
-      className="group relative flex size-full min-h-0 min-w-0 flex-1 touch-pan-y items-stretch overflow-hidden data-[pannable]:cursor-grab data-[pannable]:touch-none data-[panning]:cursor-grabbing"
-      doublePageThreshold={Math.max(DOUBLE_PAGE_THRESHOLD, boxHeight)}
-      gestures={gestures}
-      renderPage={renderPage}
-    >
-      <ViewportTrack className="flex h-full w-[300%] shrink-0 basis-[300%] [transform:translateX(calc(-33.3333%_+_var(--pcv-drag-offset,0px)))] items-stretch data-[dragging]:transition-none data-[transition-state=active]:transition-transform data-[transition-state=active]:duration-[260ms] data-[transition-state=active]:ease-out data-[transition-state=active]:data-[slide-direction=left]:[transform:translateX(calc(-66.6667%_+_var(--pcv-drag-offset,0px)))] data-[transition-state=active]:data-[slide-direction=right]:[transform:translateX(var(--pcv-drag-offset,0px))]">
-        <ViewportPageSet className="[container-type:size] relative flex h-full min-w-0 shrink-0 basis-1/3 items-stretch justify-center data-[rail-slot=current]:[transform:translate(var(--pcv-pan-x,0),var(--pcv-pan-y,0))_scale(var(--pcv-zoom-scale,1))]">
-          {/* A slot is the centre line of the viewport, which each page lays its
-            own box out from, so the two pages of a spread meet there as they do
-            on a printed sheet. The page before the first or after the last,
-            which carries `data-page-slot`, fills its half of the sheet. */}
-          <ViewportPageSlot className="not-data-[page-slot]:absolute not-data-[page-slot]:top-1/2 not-data-[page-slot]:left-1/2 not-data-[page-slot]:size-0 data-[page-slot]:flex data-[page-slot]:min-w-0 data-[page-slot]:flex-1 data-[page-slot]:items-center data-[page-slot]:justify-center data-[page-slot]:data-[page-side=left]:mr-auto data-[page-slot]:data-[page-side=right]:ml-auto data-[page-slot]:data-[view-mode=double]:max-w-1/2 data-[page-slot]:data-[view-mode=double]:basis-1/2" />
-        </ViewportPageSet>
-      </ViewportTrack>
-    </Viewport>
+    <div className="contents" ref={describeRegion}>
+      <Viewport
+        aria-label={ariaLabel}
+        className="group relative flex size-full min-h-0 min-w-0 flex-1 touch-pan-y items-stretch overflow-hidden data-[pannable]:cursor-grab data-[pannable]:touch-none data-[panning]:cursor-grabbing"
+        doublePageThreshold={Math.max(DOUBLE_PAGE_THRESHOLD, boxHeight)}
+        gestures={gestures}
+        renderPage={renderPage}
+      >
+        <ViewportTrack className="flex h-full w-[300%] shrink-0 basis-[300%] [transform:translateX(calc(-33.3333%_+_var(--pcv-drag-offset,0px)))] items-stretch data-[dragging]:transition-none data-[transition-state=active]:transition-transform data-[transition-state=active]:duration-[260ms] data-[transition-state=active]:ease-out data-[transition-state=active]:data-[slide-direction=left]:[transform:translateX(calc(-66.6667%_+_var(--pcv-drag-offset,0px)))] data-[transition-state=active]:data-[slide-direction=right]:[transform:translateX(var(--pcv-drag-offset,0px))]">
+          <ViewportPageSet className="[container-type:size] relative flex h-full min-w-0 shrink-0 basis-1/3 items-stretch justify-center data-[rail-slot=current]:[transform:translate(var(--pcv-pan-x,0),var(--pcv-pan-y,0))_scale(var(--pcv-zoom-scale,1))]">
+            {/* A slot is the centre line of the viewport, which each page lays its
+              own box out from, so the two pages of a spread meet there as they do
+              on a printed sheet. The page before the first or after the last,
+              which carries `data-page-slot`, fills its half of the sheet. */}
+            <ViewportPageSlot className="not-data-[page-slot]:absolute not-data-[page-slot]:top-1/2 not-data-[page-slot]:left-1/2 not-data-[page-slot]:size-0 data-[page-slot]:flex data-[page-slot]:min-w-0 data-[page-slot]:flex-1 data-[page-slot]:items-center data-[page-slot]:justify-center data-[page-slot]:data-[page-side=left]:mr-auto data-[page-slot]:data-[page-side=right]:ml-auto data-[page-slot]:data-[view-mode=double]:max-w-1/2 data-[page-slot]:data-[view-mode=double]:basis-1/2" />
+          </ViewportPageSet>
+        </ViewportTrack>
+      </Viewport>
+    </div>
   );
 };

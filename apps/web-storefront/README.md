@@ -133,7 +133,7 @@ The images of series, labels, genres, episodes, and volumes and the campaign ban
 | File | What it holds |
 | --- | --- |
 | `_lib/viewer-layout.ts` | `VIEWER_HEIGHT_CLASS`, the height the reader and the body skeleton share |
-| `_components/episode-comic-viewer.tsx` | The toolbar, the paging, wide-viewer, and full-screen controls, and the per-page reload |
+| `_components/episode-comic-viewer.tsx` | The toolbar, the paging, wide-viewer, and full-screen controls, Page Down and Page Up, the line that names the keys, and the per-page reload |
 
 Zooming and resetting have no on-screen control; they are the library's own gestures.
 

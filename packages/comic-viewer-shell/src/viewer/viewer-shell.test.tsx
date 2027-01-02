@@ -170,6 +170,26 @@ describe("Viewer.Root", () => {
 });
 
 describe("Viewer.Rail", () => {
+  it("has the region the pages are read in described by the element it is given", () => {
+    render(
+      <Viewer.Root pages={pages} readingDirection="rtl" spreadStartIndex={1}>
+        <Viewer.Rail
+          aria-describedby="hint"
+          aria-label="Episode pages"
+          boxHeight={0}
+        >
+          <Viewer.Page />
+        </Viewer.Rail>
+      </Viewer.Root>
+    );
+
+    expect(
+      screen
+        .getByRole("region", { name: "Episode pages" })
+        .getAttribute("aria-describedby")
+    ).toBe("hint");
+  });
+
   it("marks the track active only while a turn is under way, and one slot as the current one", () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", pendingFetch());

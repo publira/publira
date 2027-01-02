@@ -102,6 +102,22 @@ describe("EpisodeNeighborKeyNavigation", () => {
     expect(mockPush).toHaveBeenCalledExactlyOnceWith(`/en${NEXT_HREF}`);
   });
 
+  it("opens the next episode with Page Down and the previous one with Page Up", async () => {
+    await renderViewer(1);
+    fireEvent.keyDown(window, { key: "PageDown" });
+
+    expect(screen.getByRole("status").textContent).toBe(NEXT_HINT);
+
+    fireEvent.keyDown(window, { key: "PageDown" });
+
+    expect(mockPush).toHaveBeenLastCalledWith(`/en${NEXT_HREF}`);
+
+    fireEvent.keyDown(window, { key: "PageUp" });
+    fireEvent.keyDown(window, { key: "PageUp" });
+
+    expect(mockPush).toHaveBeenLastCalledWith(`/en${PREVIOUS_HREF}`);
+  });
+
   it("does not count a held key's own repeat as the second press", async () => {
     await renderViewer(1);
     pressForward();
