@@ -8633,6 +8633,7 @@
       "status_hiatus": "休载中",
       "status_ongoing": "连载中",
       "title": "系列",
+      "checkout_complete": "购买已完成。您现在可以阅读这些章节。",
       "checkout_success": "我们正在确认您的付款。购买生效后即可打开这些章节。",
       "remainder_buy": "以{$price}购买剩余的{$count :integer}章",
       "remainder_buy_tax_included": "以含税价{$price}购买剩余的{$count :integer}章",

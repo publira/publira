@@ -1332,7 +1332,7 @@ void fixturePublicApi() {
         await tapVisible(tester, buy);
         await pumpUntilFound(
           tester,
-          find.byKey(const ValueKey('series-checkout-confirming')),
+          find.byKey(const ValueKey('series-checkout-complete')),
         );
         // The return takes the list back up to the notice.
         await scrollSeriesTo(
@@ -1362,7 +1362,7 @@ void fixturePublicApi() {
         await scrollSeriesTo(tester, paidEpisode);
         await tapVisible(tester, paidEpisode);
         await pumpUntilPagesDrawn(tester);
-        // The re-reads the return started end while the episode is open.
+        // The wait the return started ends while the episode is open.
         for (final delay in checkoutConfirmationDelays) {
           await tester.pump(delay);
         }

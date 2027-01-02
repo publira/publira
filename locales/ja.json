@@ -8633,6 +8633,7 @@
       "status_hiatus": "休載中",
       "status_ongoing": "連載中",
       "title": "シリーズ",
+      "checkout_complete": "購入が完了しました。エピソードを読めます。",
       "checkout_success": "決済を確認しています。購入が反映されるとエピソードを読めるようになります。",
       "remainder_buy": "残りの{$count :integer}話を{$price}で購入",
       "remainder_buy_tax_included": "残りの{$count :integer}話を税込{$price}で購入",

@@ -8633,6 +8633,7 @@
       "status_hiatus": "On hiatus",
       "status_ongoing": "Ongoing",
       "title": "Series",
+      "checkout_complete": "Your purchase is complete. The episodes are ready to read.",
       "checkout_success": "We are confirming your payment. The episodes open once the purchase is applied.",
       "remainder_buy": "Buy remaining episodes ({$count :integer}) for {$price}",
       "remainder_buy_tax_included": "Buy remaining episodes ({$count :integer}) for {$price} incl. tax",

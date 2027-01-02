@@ -4094,6 +4094,11 @@ final class AppMessages {
     return _format('mobile.series.age_rating_r18');
   }
 
+  /// `mobile.series.checkout_complete`
+  String get seriesCheckoutComplete {
+    return _format('mobile.series.checkout_complete');
+  }
+
   /// `mobile.series.checkout_success`
   String get seriesCheckoutSuccess {
     return _format('mobile.series.checkout_success');
@@ -6107,6 +6112,7 @@ const _jaSources = <String, String>{
   'mobile.series.age_gate.unknown_title': '「{\$title}」には年齢制限があります',
   'mobile.series.age_rating_r15': 'R15',
   'mobile.series.age_rating_r18': 'R18',
+  'mobile.series.checkout_complete': '購入が完了しました。エピソードを読めます。',
   'mobile.series.checkout_success': '決済を確認しています。購入が反映されるとエピソードを読めるようになります。',
   'mobile.series.continue_reading': '続きを読む',
   'mobile.series.creators_heading': '著者',
@@ -7419,6 +7425,8 @@ const _enSources = <String, String>{
   'mobile.series.age_gate.unknown_title': '“{\$title}” has an age rating',
   'mobile.series.age_rating_r15': 'R15',
   'mobile.series.age_rating_r18': 'R18',
+  'mobile.series.checkout_complete':
+      'Your purchase is complete. The episodes are ready to read.',
   'mobile.series.checkout_success':
       'We are confirming your payment. The episodes open once the purchase is applied.',
   'mobile.series.continue_reading': 'Continue reading',
@@ -8635,6 +8643,7 @@ const _koSources = <String, String>{
   'mobile.series.age_gate.unknown_title': '“{\$title}”에는 연령 등급이 있습니다',
   'mobile.series.age_rating_r15': 'R15',
   'mobile.series.age_rating_r18': 'R18',
+  'mobile.series.checkout_complete': '구매가 완료되었습니다. 이제 에피소드를 읽을 수 있습니다.',
   'mobile.series.checkout_success': '결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.',
   'mobile.series.continue_reading': '이어 읽기',
   'mobile.series.creators_heading': '작가',
@@ -9700,6 +9709,7 @@ const _zhHansSources = <String, String>{
   'mobile.series.age_gate.unknown_title': '“{\$title}”有年龄分级',
   'mobile.series.age_rating_r15': 'R15',
   'mobile.series.age_rating_r18': 'R18',
+  'mobile.series.checkout_complete': '购买已完成。您现在可以阅读这些章节。',
   'mobile.series.checkout_success': '我们正在确认您的付款。购买生效后即可打开这些章节。',
   'mobile.series.continue_reading': '继续阅读',
   'mobile.series.creators_heading': '作者',
@@ -10740,6 +10750,7 @@ const _zhHantSources = <String, String>{
   'mobile.series.age_gate.unknown_title': '「{\$title}」有年齡分級',
   'mobile.series.age_rating_r15': 'R15',
   'mobile.series.age_rating_r18': 'R18',
+  'mobile.series.checkout_complete': '購買已完成。您現在可以閱讀這些章節。',
   'mobile.series.checkout_success': '我們正在確認您的付款。購買生效後即可開啟這些章節。',
   'mobile.series.continue_reading': '繼續閱讀',
   'mobile.series.creators_heading': '作者',
