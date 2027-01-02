@@ -6,15 +6,21 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  clearMyReadingHistory,
+  deleteMyReadingHistoryEntry,
   listMyEpisodeReads,
   listMyEpisodesInProgress,
 } from "./reading-history";
 
 const {
+  mockClearMyReadingHistory,
+  mockDeleteMyReadingHistoryEntry,
   mockListMyEpisodeReads,
   mockListMyRecentSeries,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockClearMyReadingHistory: vi.fn(),
+  mockDeleteMyReadingHistoryEntry: vi.fn(),
   mockListMyEpisodeReads: vi.fn(),
   mockListMyRecentSeries: vi.fn(),
   mockResolveAccessToken: vi.fn(),
@@ -23,6 +29,8 @@ const {
 vi.mock("./api-client", () => ({
   apiClient: {
     episodeRead: {
+      clearMyReadingHistory: mockClearMyReadingHistory,
+      deleteMyReadingHistoryEntry: mockDeleteMyReadingHistoryEntry,
       listMyEpisodeReads: mockListMyEpisodeReads,
       listMyRecentSeries: mockListMyRecentSeries,
     },
@@ -41,6 +49,7 @@ const ACCESS_TOKEN = "session-token";
 
 const read = {
   episode: {
+    id: "e0000000-0000-4000-8000-000000000002",
     orderIndex: 2,
     publicId: "EPISODE_002",
     title: "The second night",
@@ -331,5 +340,67 @@ describe("listMyEpisodesInProgress", () => {
     await expect(
       listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
     ).rejects.toThrow("boom");
+  });
+});
+
+const EPISODE_ID = "e0000000-0000-4000-8000-000000000002";
+
+describe.each([
+  {
+    call: () =>
+      deleteMyReadingHistoryEntry({
+        episodeId: EPISODE_ID,
+        locale: "en",
+        tenantId: TENANT_ID,
+      }),
+    failed:
+      "Could not remove the episode from your reading history. Please try again later.",
+    name: "deleteMyReadingHistoryEntry",
+    request: { episodeId: EPISODE_ID, tenant: { tenantId: TENANT_ID } },
+    rpc: mockDeleteMyReadingHistoryEntry,
+  },
+  {
+    call: () => clearMyReadingHistory({ locale: "en", tenantId: TENANT_ID }),
+    failed: "Could not clear your reading history. Please try again later.",
+    name: "clearMyReadingHistory",
+    request: { tenant: { tenantId: TENANT_ID } },
+    rpc: mockClearMyReadingHistory,
+  },
+])("$name", ({ call, failed, request, rpc }) => {
+  beforeEach(() => {
+    mockResolveAccessToken.mockResolvedValue(ACCESS_TOKEN);
+    rpc.mockResolvedValue({});
+  });
+
+  it("removes it as the signed-in reader", async () => {
+    await expect(call()).resolves.toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledWith(request, {
+      Authorization: "Bearer session-token",
+    });
+  });
+
+  it("asks a signed-out reader to sign in without calling the API", async () => {
+    mockResolveAccessToken.mockResolvedValue(null);
+
+    await expect(call()).resolves.toMatchObject({ ok: false });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("throws a rejected session for the Action to handle", async () => {
+    rpc.mockRejectedValue(new ConnectError("ended", Code.Unauthenticated));
+
+    await expect(call()).rejects.toThrow("ended");
+  });
+
+  it("says what could not be done when the API refuses", async () => {
+    rpc.mockRejectedValue(new ConnectError("refused", Code.FailedPrecondition));
+
+    await expect(call()).resolves.toEqual({ message: failed, ok: false });
+  });
+
+  it("does not swallow a failure it cannot classify", async () => {
+    rpc.mockRejectedValue(new ConnectError("broken", Code.Internal));
+
+    await expect(call()).rejects.toThrow("broken");
   });
 });

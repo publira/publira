@@ -1,3 +1,4 @@
+import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
@@ -31,6 +32,10 @@ import {
   resolveMyPageToken,
 } from "../_lib/search-params";
 import type { MyPageSearchParams } from "../_lib/search-params";
+import {
+  ClearHistoryButton,
+  RemoveFromHistoryButton,
+} from "./reading-history-controls";
 
 /**
  * The heading names the section, which is what turns the `<section>` into a
@@ -39,11 +44,19 @@ import type { MyPageSearchParams } from "../_lib/search-params";
  */
 const HISTORY_HEADING_ID = "reading-history-heading";
 
+/** The episode as its row names it, and as the row's control does. */
+const episodeName = ({
+  orderIndex,
+  title,
+}: EpisodeReadItem["episode"]): string => `#${orderIndex} ${title}`;
+
 const HistoryRow = ({
   children,
+  control,
   entry: { episode, eyeCatchImageVariants, series },
 }: {
   children: ReactNode;
+  control: ReactNode;
   entry: EpisodeInProgressItem | EpisodeReadItem;
 }) => (
   <AgeRatedVisibility rating={series.ageRating}>
@@ -54,21 +67,43 @@ const HistoryRow = ({
         alt=""
         variants={eyeCatchImageVariants}
       />
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted-foreground">{series.title}</p>
-        <h4 className="mt-1 font-medium">
-          <LocaleLink
-            className="hover:underline"
-            href={episodePath(series.publicId, episode.publicId)}
-          >
-            #{episode.orderIndex} {episode.title}
-          </LocaleLink>
-        </h4>
-        <p className="mt-2 text-sm text-muted-foreground">{children}</p>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">{series.title}</p>
+          <h4 className="mt-1 font-medium">
+            <LocaleLink
+              className="hover:underline"
+              href={episodePath(series.publicId, episode.publicId)}
+            >
+              {episodeName(episode)}
+            </LocaleLink>
+          </h4>
+          <p className="mt-2 text-sm text-muted-foreground">{children}</p>
+        </div>
+        <div className="ml-auto">{control}</div>
       </div>
     </li>
   </AgeRatedVisibility>
 );
+
+/**
+ * A page whose last episode was removed answers only a token back to the rows
+ * around it, so those are what the reader is shown. After the history is
+ * cleared not even they are left.
+ */
+const listFinishedEpisodes = async (
+  tenantId: string,
+  locale: Locale,
+  token: string
+) => {
+  const limit = defaultReadingHistoryPageSize;
+  const page = await listMyEpisodeReads(tenantId, { limit, locale, token });
+  const recoveryToken = page.previousToken || page.nextToken;
+
+  return page.ok && page.reads.length === 0 && recoveryToken
+    ? listMyEpisodeReads(tenantId, { limit, locale, token: recoveryToken })
+    : page;
+};
 
 /**
  * What this reader has read: the episodes they left partway, then the ones
@@ -96,11 +131,7 @@ export const ReadingHistorySection = async ({
 
   const [inProgress, result, t, timeZone] = await Promise.all([
     listMyEpisodesInProgress(tenantId, { locale }),
-    listMyEpisodeReads(tenantId, {
-      limit: defaultReadingHistoryPageSize,
-      locale,
-      token,
-    }),
+    listFinishedEpisodes(tenantId, locale, token),
     getMessagesFor(locale),
     getTenantDisplayTimeZone(tenantId),
   ]);
@@ -114,14 +145,24 @@ export const ReadingHistorySection = async ({
   const episodesInProgress =
     isFirstPage && inProgress.ok ? inProgress.episodes : [];
 
+  const finishedEpisodes = result.ok ? result.reads : [];
+  const returnTo = myPageHref(token);
+
   return (
     <section
       aria-labelledby={HISTORY_HEADING_ID}
       className="border border-border bg-card p-6"
     >
-      <h2 className="mb-4 text-lg font-semibold" id={HISTORY_HEADING_ID}>
-        {t("storefront.my.history_heading")}
-      </h2>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <h2 className="text-lg font-semibold" id={HISTORY_HEADING_ID}>
+          {t("storefront.my.history_heading")}
+        </h2>
+        {episodesInProgress.length > 0 || finishedEpisodes.length > 0 ? (
+          <div className="ml-auto">
+            <ClearHistoryButton returnTo={returnTo} tenantId={tenantId} />
+          </div>
+        ) : null}
+      </div>
       <div className="grid gap-6">
         {isFirstPage && !inProgress.ok ? (
           <SectionError.Root>
@@ -146,7 +187,20 @@ export const ReadingHistorySection = async ({
             </h3>
             <ol className="grid gap-3">
               {episodesInProgress.map((entry) => (
-                <HistoryRow entry={entry} key={entry.episode.publicId}>
+                <HistoryRow
+                  control={
+                    <RemoveFromHistoryButton
+                      aria-label={t("storefront.my.history_remove_aria", {
+                        episode: episodeName(entry.episode),
+                      })}
+                      episodeId={entry.episode.id}
+                      returnTo={returnTo}
+                      tenantId={tenantId}
+                    />
+                  }
+                  entry={entry}
+                  key={entry.episode.publicId}
+                >
                   <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
                     <Message
                       message="storefront.my.history_in_progress_page"
@@ -176,7 +230,7 @@ export const ReadingHistorySection = async ({
           </SectionError.Root>
         )}
         {result.ok &&
-        result.reads.length === 0 &&
+        finishedEpisodes.length === 0 &&
         episodesInProgress.length === 0 &&
         inProgress.ok ? (
           <EmptyState.Root>
@@ -190,7 +244,7 @@ export const ReadingHistorySection = async ({
             </EmptyState.Heading>
           </EmptyState.Root>
         ) : null}
-        {result.ok && result.reads.length > 0 ? (
+        {finishedEpisodes.length > 0 ? (
           <div className="grid gap-3">
             <h3 className="font-medium">
               <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
@@ -198,8 +252,21 @@ export const ReadingHistorySection = async ({
               </Suspense>
             </h3>
             <ol className="grid gap-3">
-              {result.reads.map((read) => (
-                <HistoryRow entry={read} key={read.episode.publicId}>
+              {finishedEpisodes.map((read) => (
+                <HistoryRow
+                  control={
+                    <RemoveFromHistoryButton
+                      aria-label={t("storefront.my.history_remove_aria", {
+                        episode: episodeName(read.episode),
+                      })}
+                      episodeId={read.episode.id}
+                      returnTo={returnTo}
+                      tenantId={tenantId}
+                    />
+                  }
+                  entry={read}
+                  key={read.episode.publicId}
+                >
                   {t("storefront.my.history_finished_at")}{" "}
                   <span className="text-foreground">
                     {formatDateTime(read.readAt, {
