@@ -58,7 +58,7 @@ func newExportFixture(t *testing.T) *exportFixture {
 	f.exec(t, `INSERT INTO series_follows (tenant_id, user_id, series_id) VALUES ($1, $2, $3)`, tenant.ID, other.ID, series.ID)
 	f.exec(t, `INSERT INTO episode_reading_positions (tenant_id, user_id, episode_id, page_index, page_count) VALUES ($1, $2, $3, 3, 12)`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO episode_reads (id, tenant_id, user_id, episode_id) VALUES ($1, $2, $3, $4)`, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, episode.ID)
-	f.exec(t, `INSERT INTO removed_episode_reads (tenant_id, user_id, episode_id, read_at) VALUES ($1, $2, $3, now())`, tenant.ID, reader.ID, episode.ID)
+	f.exec(t, `INSERT INTO removed_episode_reads (id, tenant_id, user_id, episode_id, read_at) VALUES (uuidv7(), $1, $2, $3, now())`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO episode_ratings (tenant_id, user_id, episode_id, score) VALUES ($1, $2, $3, 4)`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO episode_comments (id, tenant_id, public_id, episode_id, user_id, body, status) VALUES ($1, $2, 'EXPORTCOM001', $3, $4, 'What a night.', 'pending')`,
 		uuid.Must(uuid.NewV7()), tenant.ID, episode.ID, reader.ID)
@@ -317,9 +317,9 @@ func mustDecode(t *testing.T, data []byte, v any) {
 	}
 }
 
-// What a reader removed from their reading history is in neither file of it. A
-// subscriber's finished reads are kept for the share of their payments, so the
-// archive says so in a file of their own.
+// What a reader removed from their reading history is in neither file of it.
+// The site keeps that they finished it, so the archive says so in a file of its
+// own.
 func TestDBBuildListsARemovedReadApartFromTheHistory(t *testing.T) {
 	t.Parallel()
 	f := newExportFixture(t)

@@ -36,7 +36,9 @@
 //     (source_table, source_id) so that it can be replayed, and filed at the
 //     read's own read_at, so a late projection still lands on the day the
 //     member finished. MarkEpisodeAsRead swallows a failure to file it, and
-//     [Projector] files whatever the request path lost.
+//     [Projector] files whatever the request path lost. A member counts once
+//     for each episode: one they removed from their reading history stays in
+//     removed_episode_reads, and finishing it again files nothing.
 //   - comment is filed by [ProjectComment] when a comment becomes public — on
 //     posting under the immediate comment mode, on approval under
 //     approval_required — at the comment's published_at. A comment that never

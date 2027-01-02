@@ -1,17 +1,27 @@
 -- A reader may take an episode out of their reading history, which deletes its
--- episode_reads row. The share of a subscription payment counts the episodes
--- its subscriber finished from those rows, and is worked out when the month
--- the payment's period ends in is closed, so a read removed before then would
--- move the money from that episode's Authors to the others'. This keeps the
--- part of a removed read that the share needs, apart from the history.
+-- episode_reads row. Two things count the members who finished an episode from
+-- those rows, and would change with it. The share of a subscription payment is
+-- worked out when the month the payment's period ends in is closed, so a read
+-- removed before then would move the money from that episode's Authors to the
+-- others'. And a member counts once for each episode in the statistics, which
+-- the read row alone remembers once its event is past the retention period.
+-- This keeps what the two need, apart from the history.
 
 -- TABLE: removed_episode_reads
--- The episodes a reader with a subscription finished and then removed from
--- their reading history, with the first time they finished each. Nothing shows
--- them to the reader as read: subscription_payment_completions and the
--- reader's data export are what read them. A reader who never subscribed
--- leaves no row here.
+-- The episodes a reader finished and then removed from their reading history,
+-- with the id and the time of their first read of each. Nothing shows them to
+-- the reader as read: subscription_payment_completions, the projection of
+-- episode_complete, and the reader's data export are what read them.
+--
+-- Every reader's are kept, not only a subscriber's, because neither use can be
+-- told at the time of the removal: a payment is recorded when Stripe reports
+-- it, which can be after the reader finished an episode in the period it paid
+-- for, and anyone may finish the episode again.
+--
+-- id is the id the episode_reads row had, which is the key its event is filed
+-- under, so that a read removed before its event was filed can still get it.
 CREATE TABLE removed_episode_reads (
+    id uuid NOT NULL,
     tenant_id uuid NOT NULL,
     user_id uuid NOT NULL,
     episode_id uuid NOT NULL,

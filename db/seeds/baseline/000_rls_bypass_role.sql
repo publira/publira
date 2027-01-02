@@ -646,8 +646,8 @@ TO publira_public;
 -- reads, what they have read in their inbox, comments and the reports on them,
 -- messages to the publisher, the wait-free tickets they claim, and the events
 -- the statistics are built from. An episode removed from the reading history
--- loses its position and its read, and a subscriber's read is kept apart for
--- the share of their payments.
+-- loses its position and its read, and the read is kept apart for the
+-- statistics and the Authors' shares.
 GRANT INSERT, DELETE ON series_follows, episode_follows, creator_follows TO publira_public;
 GRANT INSERT, UPDATE, DELETE ON episode_reading_positions, episode_reads TO publira_public;
 GRANT INSERT ON removed_episode_reads TO publira_public;

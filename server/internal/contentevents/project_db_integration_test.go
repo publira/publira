@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -119,9 +120,9 @@ func TestDBProjectorFilesOneEventPerUnprojectedRead(t *testing.T) {
 	}
 }
 
-// A reader who removed an episode from their history and finished it again has
-// a new read row, and is still one completion of the episode.
-func TestDBProjectorFilesNoSecondEventForAnEpisodeFinishedAgain(t *testing.T) {
+// A read removed before its event was filed is still a completion, and the one
+// its reader finished again afterwards is not another.
+func TestDBProjectorFilesTheFirstFinishOfARemovedRead(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -134,23 +135,28 @@ func TestDBProjectorFilesNoSecondEventForAnEpisodeFinishedAgain(t *testing.T) {
 	projector := NewProjector(pg.OpenContentStatsDB(t))
 
 	first := insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, episode.ID, readAt)
-	if _, err := projector.Run(context.Background(), ProjectionOptions{}); err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	if _, err := pg.DB.ExecContext(context.Background(), "DELETE FROM episode_reads WHERE id = $1", first); err != nil {
-		t.Fatalf("remove the read: %v", err)
+	if err := dbmodels.New(pg.DB).DeleteMyReadingHistoryEntry(context.Background(), dbmodels.DeleteMyReadingHistoryEntryParams{
+		TenantID: tenant.ID, UserID: member.ID, EpisodeID: episode.ID,
+	}); err != nil {
+		t.Fatalf("DeleteMyReadingHistoryEntry: %v", err)
 	}
 	insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, episode.ID, readAt.Add(48*time.Hour))
 
-	result, err := projector.Run(context.Background(), ProjectionOptions{})
-	if err != nil {
-		t.Fatalf("second Run: %v", err)
+	for range 2 {
+		if _, err := projector.Run(context.Background(), ProjectionOptions{}); err != nil {
+			t.Fatalf("Run: %v", err)
+		}
 	}
-	if result.RowCount != 0 {
-		t.Fatalf("second result = %+v, want nothing filed", result)
+	var sourceID uuid.UUID
+	var occurredAt time.Time
+	if err := pg.DB.QueryRowContext(context.Background(), "SELECT source_id, occurred_at FROM content_events WHERE event_type = 'episode_complete'").Scan(&sourceID, &occurredAt); err != nil {
+		t.Fatalf("read the event: %v", err)
+	}
+	if sourceID != first || !occurredAt.Equal(readAt) {
+		t.Errorf("event = %s at %s, want the first finish, %s at %s", sourceID, occurredAt, first, readAt)
 	}
 	if got := countEvents(t, pg.DB); got != 1 {
-		t.Fatalf("events = %d, want the first completion alone", got)
+		t.Errorf("events = %d, want the first completion alone", got)
 	}
 }
 

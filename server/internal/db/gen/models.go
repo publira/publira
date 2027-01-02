@@ -1345,6 +1345,7 @@ type ReaderIconPresetVariant struct {
 }
 
 type RemovedEpisodeRead struct {
+	ID        uuid.UUID `json:"id"`
 	TenantID  uuid.UUID `json:"tenant_id"`
 	UserID    uuid.UUID `json:"user_id"`
 	EpisodeID uuid.UUID `json:"episode_id"`

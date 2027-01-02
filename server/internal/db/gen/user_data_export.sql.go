@@ -1865,8 +1865,8 @@ type ListRemovedEpisodeReadsForDataExportRow struct {
 	ReadAt            time.Time `json:"read_at"`
 }
 
-// The episodes a subscriber finished and removed from their reading history,
-// which the install keeps to share their payments among the Authors.
+// The episodes the reader finished and removed from their reading history,
+// which the install keeps for its statistics and the Authors' shares.
 func (q *Queries) ListRemovedEpisodeReadsForDataExport(ctx context.Context, arg ListRemovedEpisodeReadsForDataExportParams) ([]ListRemovedEpisodeReadsForDataExportRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListRemovedEpisodeReadsForDataExport, arg.Locale, arg.TenantID, arg.UserID)
 	if err != nil {

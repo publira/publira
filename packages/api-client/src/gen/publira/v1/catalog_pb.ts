@@ -6767,9 +6767,10 @@ export const EpisodeReadService: GenService<{
    * again records it again. Purchases, access, reactions, and comments stay.
    *
    * It succeeds whether or not there was anything to delete, and whether or
-   * not the episode exists or is still published. The member's completion
-   * stays in the tenant's statistics, and that of a member with a subscription
-   * is kept for the share of their payments and listed in their data export.
+   * not the episode exists or is still published. That the member
+   * finished the episode is kept for the tenant's statistics, where each member
+   * counts once for each episode, and for the share of a subscription payment,
+   * and is listed in the member's data export.
    * resource_exhausted once the reader has spent the allowance
    * MarkEpisodeAsRead spends.
    * Authentication: required.

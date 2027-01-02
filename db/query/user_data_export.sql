@@ -271,8 +271,8 @@ ORDER BY r.read_at,
     r.id;
 
 -- name: ListRemovedEpisodeReadsForDataExport :many
--- The episodes a subscriber finished and removed from their reading history,
--- which the install keeps to share their payments among the Authors.
+-- The episodes the reader finished and removed from their reading history,
+-- which the install keeps for its statistics and the Authors' shares.
 SELECT s.public_id AS series_public_id,
     COALESCE(st.title, '')::text AS series_title,
     e.public_id AS episode_public_id,

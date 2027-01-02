@@ -257,55 +257,65 @@ func TestDBDeleteMyReadingHistoryEntryAnswersAnEpisodeTheReaderNeverOpenedAlike(
 }
 
 // The console counts a member once for each episode they finished, so an
-// episode removed and finished again is still one completion.
+// episode removed and finished again is still one completion, whether or not
+// the event of the first one is still inside the retention period.
 func TestDBAnEpisodeRemovedAndFinishedAgainIsOneCompletion(t *testing.T) {
 	t.Parallel()
 
 	f := newReadingHistoryFixture(t)
+	completions := func() int {
+		return f.env.countRows(t, "SELECT COUNT(*) FROM content_events WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3 AND event_type = 'episode_complete'", f.tenant.ID, f.reader.ID, f.first.ID)
+	}
 	if err := f.remove(t, f.first.ID.String()); err != nil {
 		t.Fatalf("DeleteMyReadingHistoryEntry: %v", err)
 	}
 	f.read(t, f.tenant, f.reader, f.first)
-
-	if got := f.env.countRows(t, "SELECT COUNT(*) FROM content_events WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3 AND event_type = 'episode_complete'", f.tenant.ID, f.reader.ID, f.first.ID); got != 1 {
+	if got := completions(); got != 1 {
 		t.Fatalf("episode_complete events = %d, want 1", got)
+	}
+
+	if _, err := f.env.PG.DB.ExecContext(context.Background(), "DELETE FROM content_events WHERE tenant_id = $1", f.tenant.ID); err != nil {
+		t.Fatalf("purge the events: %v", err)
+	}
+	if err := f.remove(t, f.first.ID.String()); err != nil {
+		t.Fatalf("DeleteMyReadingHistoryEntry after the purge: %v", err)
+	}
+	f.read(t, f.tenant, f.reader, f.first)
+	if got := completions(); got != 0 {
+		t.Fatalf("episode_complete events after the purge = %d, want none filed again", got)
 	}
 }
 
-// What a subscriber finished is kept for the share of their payments, at the
-// first time they finished it. A reader with no subscription leaves nothing.
-func TestDBARemovedReadIsKeptForASubscriberAlone(t *testing.T) {
+// What a reader finished is kept apart from their history at the first time
+// they finished it, under the id its event is filed by.
+func TestDBARemovedReadIsKeptAtItsFirstFinish(t *testing.T) {
 	t.Parallel()
 
 	f := newReadingHistoryFixture(t)
-	plan := f.env.PG.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{Scope: "all"})
-	f.env.PG.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
-	var finishedAt time.Time
-	if err := f.env.PG.DB.QueryRowContext(context.Background(), "SELECT read_at FROM episode_reads WHERE user_id = $1 AND episode_id = $2", f.reader.ID, f.first.ID).Scan(&finishedAt); err != nil {
-		t.Fatalf("read when the episode was finished: %v", err)
+	first := func(table string) (id uuid.UUID, readAt time.Time) {
+		t.Helper()
+		if err := f.env.PG.DB.QueryRowContext(context.Background(), "SELECT id, read_at FROM "+table+" WHERE user_id = $1 AND episode_id = $2", f.reader.ID, f.first.ID).Scan(&id, &readAt); err != nil {
+			t.Fatalf("read the first episode's row of %s: %v", table, err)
+		}
+		return id, readAt
 	}
+	wantID, wantAt := first("episode_reads")
 
 	if err := f.remove(t, f.first.ID.String()); err != nil {
 		t.Fatalf("DeleteMyReadingHistoryEntry: %v", err)
 	}
 	f.read(t, f.tenant, f.reader, f.first)
-	for _, reader := range []testutil.TenantUser{f.reader, f.neighbour} {
-		if _, err := f.env.episodeReadClient().ClearMyReadingHistory(f.ctx(t, f.tenant, reader), &publirav1.ClearMyReadingHistoryRequest{Tenant: tenantContext(f.tenant)}); err != nil {
-			t.Fatalf("ClearMyReadingHistory: %v", err)
-		}
+	if _, err := f.env.episodeReadClient().ClearMyReadingHistory(f.ctx(t, f.tenant, f.reader), &publirav1.ClearMyReadingHistoryRequest{Tenant: tenantContext(f.tenant)}); err != nil {
+		t.Fatalf("ClearMyReadingHistory: %v", err)
 	}
 
 	if got := f.env.countRows(t, "SELECT COUNT(*) FROM removed_episode_reads WHERE user_id = $1", f.reader.ID); got != 2 {
-		t.Errorf("the subscriber's kept reads = %d, want one for each of the 2 episodes", got)
+		t.Errorf("kept reads = %d, want one for each of the 2 episodes", got)
 	}
-	var keptAt time.Time
-	if err := f.env.PG.DB.QueryRowContext(context.Background(), "SELECT read_at FROM removed_episode_reads WHERE user_id = $1 AND episode_id = $2", f.reader.ID, f.first.ID).Scan(&keptAt); err != nil {
-		t.Fatalf("read the kept read: %v", err)
+	if id, at := first("removed_episode_reads"); id != wantID || !at.Equal(wantAt) {
+		t.Errorf("kept read = %s at %s, want the first one, %s at %s", id, at, wantID, wantAt)
 	}
-	if !keptAt.Equal(finishedAt) {
-		t.Errorf("kept read_at = %s, want the first time it was finished, %s", keptAt, finishedAt)
-	}
-	if got := f.env.countRows(t, "SELECT COUNT(*) FROM removed_episode_reads WHERE user_id = $1", f.neighbour.ID); got != 0 {
-		t.Errorf("kept reads of a reader with no subscription = %d, want 0", got)
+	if got := f.env.countRows(t, "SELECT COUNT(*) FROM removed_episode_reads WHERE user_id <> $1", f.reader.ID); got != 0 {
+		t.Errorf("kept reads of other readers = %d, want 0", got)
 	}
 }
