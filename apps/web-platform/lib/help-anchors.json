@@ -44,11 +44,11 @@
         "zh-Hans": "第一个运营人员",
         "zh-Hant": "第一位營運人員"
       },
-      "two-step-verification": {
-        "ja": "2段階認証",
-        "ko": "2단계-인증",
-        "zh-Hans": "两步验证",
-        "zh-Hant": "兩步驟驗證"
+      "multi-factor-authentication": {
+        "ja": "多要素認証",
+        "ko": "다중-인증",
+        "zh-Hans": "多因素认证",
+        "zh-Hant": "多重要素驗證"
       }
     },
     "/operations/platform-policies": {

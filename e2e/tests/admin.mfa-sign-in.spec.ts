@@ -30,7 +30,8 @@ const NEXT_PATH = "/series";
 
 const SECURITY_POLICY_PATH = "/policies/security";
 
-const REQUIRE_MFA = "Require two-step verification for tenant administrators";
+const REQUIRE_MFA =
+  "Require multi-factor authentication for tenant administrators";
 
 /**
  * Tick or clear the platform's MFA requirement. The server rereads the policy
@@ -104,7 +105,7 @@ test.describe("admin MFA sign-in", () => {
       totpCode(secret?.trim() ?? "")
     );
     await page
-      .getByRole("button", { name: "Turn on two-step verification" })
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
       .click();
 
     await expect(recoveryCodes(page).first()).toBeVisible();

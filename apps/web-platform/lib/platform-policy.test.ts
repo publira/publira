@@ -232,7 +232,7 @@ describe("getPlatformPolicy", () => {
 
 const listUrl = "https://lists.example.com/disposable.conf";
 
-/** What the security screen submits, requiring two-step verification of operators. */
+/** What the security screen submits, requiring multi-factor authentication of operators. */
 const securitySettings: PlatformSecuritySettings = {
   disposableEmailDomainsUrl: "",
   mfaRequiredForPlatformOperator: true,

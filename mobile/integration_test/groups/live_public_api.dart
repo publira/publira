@@ -1196,7 +1196,7 @@ void livePublicApi() {
     });
 
     testApp(
-      'a reader turns on two-step verification in the app and signs in with its code and a recovery code',
+      'a reader turns on multi-factor authentication in the app and signs in with its code and a recovery code',
       (tester) async {
         await withFailureScreenshot(tester, 'live-two-step-app', () async {
           await pumpLive(tester, initialLocation: AppRoutes.account);
@@ -1228,7 +1228,7 @@ void livePublicApi() {
     );
 
     testApp(
-      'a reader who turned on two-step verification on the site is asked for its code in the app',
+      'a reader who turned on multi-factor authentication on the site is asked for its code in the app',
       (tester) async {
         await withFailureScreenshot(tester, 'live-two-step-site', () async {
           // Turned on through the public API, as the site's Settings ›
@@ -1263,12 +1263,12 @@ void livePublicApi() {
 
           await tapVisible(
             tester,
-            find.byKey(const ValueKey('account-two-step-verification')),
+            find.byKey(const ValueKey('account-multi-factor-authentication')),
             scrollable: accountList(),
           );
           await pumpUntilRouteSettled(
             tester,
-            find.byKey(const ValueKey('two-step-verification-remaining')),
+            find.byKey(const ValueKey('multi-factor-authentication-remaining')),
             timeout: const Duration(seconds: 20),
           );
           expect(find.text('10 recovery codes left'), findsOneWidget);

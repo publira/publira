@@ -40,7 +40,7 @@ func TestDBOperatorResetMFA(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("operator reset-mfa: exit code = %d\n%s", code, stderr)
 	}
-	if stdout != "Removed two-step verification from operator@example.com (PLATRESET01)\n" {
+	if stdout != "Removed multi-factor authentication from operator@example.com (PLATRESET01)\n" {
 		t.Fatalf("operator reset-mfa = %q", stdout)
 	}
 
@@ -69,11 +69,11 @@ func TestDBOperatorCommandsNameTheRefusedFlag(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "reset the two-step verification of no operator", args: []string{"reset-mfa"}, want: "--user or --email: user_public_id or email is required"},
+		{name: "reset the multi-factor authentication of no operator", args: []string{"reset-mfa"}, want: "--user or --email: user_public_id or email is required"},
 		{name: "reset an operator named twice", args: []string{"reset-mfa", "--user", "PLATRESET01", "--email", "operator@example.com"}, want: "--user or --email: user_public_id and email cannot both be set"},
 		{name: "reset a malformed email", args: []string{"reset-mfa", "--email", "nobody"}, want: "--email: invalid email"},
 		{name: "reset an operator that does not exist", args: []string{"reset-mfa", "--user", "NOBODY"}, want: "operator not found"},
-		{name: "reset two-step verification nobody set up", args: []string{"reset-mfa", "--user", "PLATRESET01"}, want: "operator has no two-step verification set up"},
+		{name: "reset multi-factor authentication nobody set up", args: []string{"reset-mfa", "--user", "PLATRESET01"}, want: "operator has no multi-factor authentication set up"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			code, _, stderr := operatorCommand(t, tc.args...)

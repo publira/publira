@@ -339,7 +339,7 @@ test.describe("web-admin readers", () => {
       await expect(row.locator("img")).toHaveCount(0);
     });
 
-    test("staff remove a reader's two-step verification, after which the password alone signs them in", async ({
+    test("staff remove a reader's multi-factor authentication, after which the password alone signs them in", async ({
       page,
     }) => {
       // The seeded authenticator holds the sign-in at the code first.
@@ -351,13 +351,15 @@ test.describe("web-admin readers", () => {
         page,
         `/readers/${READER_MODERATION_MFA.publicId}`
       );
-      const status = page.locator("dt:has-text('Two-step verification') + dd");
+      const status = page.locator(
+        "dt:has-text('Multi-factor authentication') + dd"
+      );
       await expect(status).toContainText("On");
 
       await status.getByRole("button", { exact: true, name: "Remove" }).click();
       const dialog = page.getByRole("alertdialog");
       await expect(dialog).toContainText(
-        `Remove ${READER_MODERATION_MFA.name}'s two-step verification?`
+        `Remove ${READER_MODERATION_MFA.name}'s multi-factor authentication?`
       );
       await expect(dialog).toContainText(
         "Make sure the request really comes from the reader"
@@ -365,7 +367,7 @@ test.describe("web-admin readers", () => {
       await dialog.getByRole("button", { exact: true, name: "Remove" }).click();
 
       await expect(
-        page.getByText("Two-step verification has been removed.")
+        page.getByText("Multi-factor authentication has been removed.")
       ).toBeVisible();
       await expect(status).toHaveText("Off");
       await expect(

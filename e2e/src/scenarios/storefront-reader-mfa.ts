@@ -3,7 +3,7 @@
  * `821_docs_reader_mfa.sql`, and `822_docs_console_reader_mfa.sql`.
  * Re-applying either of the first two drops what was enrolled for its reader,
  * so the account signs in on its password alone again; the third leaves its
- * reader with two-step verification on.
+ * reader with multi-factor authentication on.
  */
 
 export const STOREFRONT_READER_MFA_SCENARIO = "820_storefront_reader_mfa";
@@ -27,7 +27,7 @@ export const READER_MFA_DOCS_READER = {
 export const DOCS_CONSOLE_READER_MFA_SCENARIO = "822_docs_console_reader_mfa";
 
 /**
- * The reader whose two-step verification the console's documentation shows
+ * The reader whose multi-factor authentication the console's documentation shows
  * on, and photographs the removal of without confirming it.
  */
 export const READER_MFA_CONSOLE_DOCS_READER = {

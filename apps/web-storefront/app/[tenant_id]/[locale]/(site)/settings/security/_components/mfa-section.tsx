@@ -37,7 +37,7 @@ import {
 } from "../_lib/mfa-actions";
 import * as MfaSettings from "./mfa-settings";
 
-const MFA_HEADING_ID = "two-step-verification-heading";
+const MFA_HEADING_ID = "multi-factor-authentication-heading";
 
 /** `placeholder` is an attribute rather than a node, so the input waits for the catalog alone. */
 const MfaCodeInput = async ({ accepts }: { accepts: MfaCodeAccepts }) => {
@@ -393,7 +393,7 @@ const MfaEnabled = async ({
 };
 
 /**
- * **Two-step verification**: the authenticator app the reader is asked for a
+ * **Multi-factor authentication**: the authenticator app the reader is asked for a
  * code from after their password, or after signing in with a provider.
  * One authenticator serves the site, the app, and the tenant's console.
  *

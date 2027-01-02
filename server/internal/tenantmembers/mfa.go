@@ -19,7 +19,7 @@ import (
 // ErrMFANotSetUp refuses a reset for an account that has no authenticator,
 // confirmed or not, and no passkey, so an operator who named the wrong account
 // hears so.
-var ErrMFANotSetUp = errors.New("user has no two-step verification set up")
+var ErrMFANotSetUp = errors.New("user has no multi-factor authentication set up")
 
 // ResetMFAParams names the user whose second factors and recovery codes are
 // removed, by UserPublicID or by Email, never both. Any user of the tenant may

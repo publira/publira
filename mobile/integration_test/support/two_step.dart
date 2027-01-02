@@ -115,40 +115,40 @@ Future<void> _pumpUntilClipboardHolds(
   fail('Timed out waiting for $description');
 }
 
-/// The scroll view of the two-step verification screen.
+/// The scroll view of the multi-factor authentication screen.
 final _twoStepVerificationBody = find.descendant(
-  of: find.byKey(const ValueKey('two-step-verification-body')),
+  of: find.byKey(const ValueKey('multi-factor-authentication-body')),
   matching: find.byType(Scrollable),
 );
 
-/// Turns two-step verification on from its screen, which is on screen, with
+/// Turns multi-factor authentication on from its screen, which is on screen, with
 /// the code [codeFor] answers for the setup key the screen shows, and returns
 /// the key and the recovery codes the screen shows once.
 Future<({String secret, List<String> recoveryCodes})> turnOnTwoStep(
   WidgetTester tester, {
   required String Function(String secret) codeFor,
 }) async {
-  final enable = find.byKey(const ValueKey('two-step-verification-enable'));
+  final enable = find.byKey(const ValueKey('multi-factor-authentication-enable'));
   await pumpUntilRouteSettled(
     tester,
     enable,
     timeout: const Duration(seconds: 20),
   );
   await tapReachable(tester, enable);
-  final secretText = find.byKey(const ValueKey('two-step-verification-secret'));
+  final secretText = find.byKey(const ValueKey('multi-factor-authentication-secret'));
   await pumpUntilFound(
     tester,
     secretText,
     timeout: const Duration(seconds: 20),
   );
   expect(
-    find.bySemanticsLabel('QR code for setting up two-step verification'),
+    find.bySemanticsLabel('QR code for setting up multi-factor authentication'),
     findsOneWidget,
   );
   final secret = tester.widget<AutospacedText>(secretText).data!;
   await tapVisible(
     tester,
-    find.byKey(const ValueKey('two-step-verification-secret-copy')),
+    find.byKey(const ValueKey('multi-factor-authentication-secret-copy')),
     scrollable: _twoStepVerificationBody,
   );
   await _pumpUntilClipboardHolds(
@@ -159,17 +159,17 @@ Future<({String secret, List<String> recoveryCodes})> turnOnTwoStep(
 
   await typeText(
     tester,
-    find.byKey(const ValueKey('two-step-verification-code')),
+    find.byKey(const ValueKey('multi-factor-authentication-code')),
     codeFor(secret),
   );
   // Below the setup key and the QR code, which fill a phone's screen.
   await tapVisible(
     tester,
-    find.byKey(const ValueKey('two-step-verification-confirm')),
+    find.byKey(const ValueKey('multi-factor-authentication-confirm')),
     scrollable: _twoStepVerificationBody,
   );
   final codesText = find.byKey(
-    const ValueKey('two-step-verification-recovery-codes'),
+    const ValueKey('multi-factor-authentication-recovery-codes'),
   );
   await pumpUntilFound(tester, codesText, timeout: const Duration(seconds: 20));
   final recoveryCodes = tester
@@ -186,12 +186,12 @@ Future<({String secret, List<String> recoveryCodes})> turnOnTwoStep(
 
   await tapVisible(
     tester,
-    find.byKey(const ValueKey('two-step-verification-done')),
+    find.byKey(const ValueKey('multi-factor-authentication-done')),
     scrollable: _twoStepVerificationBody,
   );
   await pumpUntilFound(
     tester,
-    find.byKey(const ValueKey('two-step-verification-remaining')),
+    find.byKey(const ValueKey('multi-factor-authentication-remaining')),
   );
   return (secret: secret, recoveryCodes: recoveryCodes);
 }

@@ -125,7 +125,7 @@ const MfaRegenerateForm = ({ tenantId }: { tenantId: string }) => (
 );
 
 /**
- * Turning two-step verification off keeps meaning the authenticator app: an
+ * Turning multi-factor authentication off keeps meaning the authenticator app: an
  * account that also holds passkeys keeps them, and the wording says so.
  */
 const MfaDisableForm = ({

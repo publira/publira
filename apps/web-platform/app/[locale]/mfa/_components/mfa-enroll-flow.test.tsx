@@ -78,7 +78,7 @@ const confirmEnrollment = async () => {
     target: { value: "123456" },
   });
   fireEvent.click(
-    screen.getByRole("button", { name: "Turn on two-step verification" })
+    screen.getByRole("button", { name: "Turn on multi-factor authentication" })
   );
   expect(await screen.findByText("AAAAA-BBBBB")).toBeDefined();
 };
@@ -146,7 +146,9 @@ describe("MfaEnrollFlow", () => {
       target: { value: "000000" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Turn on two-step verification" })
+      screen.getByRole("button", {
+        name: "Turn on multi-factor authentication",
+      })
     );
 
     expect(await screen.findByText("The code is incorrect.")).toBeDefined();

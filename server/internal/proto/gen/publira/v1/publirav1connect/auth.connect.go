@@ -535,7 +535,7 @@ type AuthServiceClient interface {
 	// with an MfaChallenge, for the session.
 	// Authentication: none.
 	VerifyMfa(context.Context, *v1.VerifyMfaRequest) (*v1.VerifyMfaResponse, error)
-	// The two-step verification of the signed-in reader's account. The
+	// The multi-factor authentication of the signed-in reader's account. The
 	// authenticator is the account's, so one set up in the tenant's console is
 	// reported, and changed, here too.
 	// Authentication: required.
@@ -736,7 +736,7 @@ type AuthServiceHandler interface {
 	// with an MfaChallenge, for the session.
 	// Authentication: none.
 	VerifyMfa(context.Context, *v1.VerifyMfaRequest) (*v1.VerifyMfaResponse, error)
-	// The two-step verification of the signed-in reader's account. The
+	// The multi-factor authentication of the signed-in reader's account. The
 	// authenticator is the account's, so one set up in the tenant's console is
 	// reported, and changed, here too.
 	// Authentication: required.

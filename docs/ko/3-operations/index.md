@@ -2,7 +2,8 @@
 title: 운영
 description: 테넌트 추가와 로그인할 수 있는 사람의 관리부터 의존하는 서비스의 구성까지, Publira 설치 환경의 일상 운영을 설명합니다.
 published: 2026-11-03
-source_updated: 2026-10-30
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 이 페이지들은 [배포](../2-deployments/index.md)를 마치고 이미 서비스 중인 설치 환경의 운영자를 위한 것입니다. 첫 번째 테넌트 이후의 작업을 다룹니다. 테넌트를 더 추가하는 일, 각 콘솔에 로그인할 수 있는 사람을 관리하는 일, 플랫폼 자체의 계정을 정리하는 일, 그리고 `publiractl setup`이 구성한 서비스를 바꾸는 일입니다.
@@ -24,7 +25,7 @@ source_updated: 2026-10-30
 - [모니터링](./11-monitoring.md): 모든 프로세스가 응답하는 헬스 체크와 그 확인 방법, 알림을 걸 만한 로그 줄과 메트릭, OpenTelemetry 메트릭과 트레이스 켜기.
 - [설치 환경 보호](./12-security/index.md): 테넌트와 자격 증명을 서로 떼어 놓는 것, 그리고 각 시크릿을 둘 수 있는 곳.
   - [시크릿 교체](./12-security/1-rotating-secrets.md): 암호화 키, 데이터베이스 비밀번호, 서명 키, 토큰의 교체.
-  - [2단계 인증](./12-security/2-two-step-verification.md): 테넌트의 스태프와 플랫폼 운영자에게 요구하기.
+  - [다중 인증](./12-security/2-multi-factor-authentication.md): 테넌트의 스태프와 플랫폼 운영자에게 요구하기.
   - [감사 로그](./12-security/3-audit-logs.md): 플랫폼 콘솔의 로그와 테넌트의 로그가 기록하는 것, 그리고 어느 쪽도 기록하지 않는 것.
   - [웹 애플리케이션 방화벽](./12-security/4-waf.md): 켜야 할 관리형 규칙, 그리고 Publira의 업로드와 웹훅에 필요한 예외.
   - [요청 제한](./12-security/5-rate-limits.md): 설치 환경 앞에서 클라이언트별로 제한할 요청, 그리고 그 제한을 WAF 규칙이나 직접 운영하는 프록시에 작성하는 방법.

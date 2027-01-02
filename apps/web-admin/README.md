@@ -105,7 +105,7 @@ Two values carry a sign-in through, each in a cookie, sealed and expiring within
 
 ### Second factor (MFA)
 
-A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an administrator manages their own factor from the Two-step verification card on `/settings/account`.
+A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an administrator manages their own factor from the Multi-factor authentication card on `/settings/account`.
 
 | Part | Where it lives |
 | --- | --- |

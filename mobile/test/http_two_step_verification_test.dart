@@ -165,7 +165,7 @@ void main() {
     }
   });
 
-  group("the signed-in reader's two-step verification", () {
+  group("the signed-in reader's multi-factor authentication", () {
     test('reads as off until an authenticator is turned on', () async {
       final status = await auth.readMfaStatus(member);
 
@@ -342,7 +342,7 @@ void main() {
     }
   });
 
-  group('turning two-step verification off with a linked provider', () {
+  group('turning multi-factor authentication off with a linked provider', () {
     const credential = ProviderCredential(
       provider: IdentityProvider.google,
       idToken: 'google-id-token-1',
@@ -426,7 +426,7 @@ void main() {
     );
   });
 
-  group('turning two-step verification off with a passkey', () {
+  group('turning multi-factor authentication off with a passkey', () {
     const credentialJson = '{"id":"member-passkey"}';
 
     setUp(() {

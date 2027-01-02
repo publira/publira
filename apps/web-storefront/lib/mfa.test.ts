@@ -161,7 +161,7 @@ describe("changes to the reader's authenticator", () => {
     expect(isMfaSetUpInConsoleError(refused)).toBe(true);
   });
 
-  it("turns two-step verification off with the password and a code", async () => {
+  it("turns multi-factor authentication off with the password and a code", async () => {
     const { disableMyMfa } = await import("./mfa");
     mockDisableMfa.mockResolvedValueOnce({});
 
@@ -174,7 +174,7 @@ describe("changes to the reader's authenticator", () => {
     );
   });
 
-  it("turns two-step verification off with a fresh sign-in", async () => {
+  it("turns multi-factor authentication off with a fresh sign-in", async () => {
     const { disableMyMfa } = await import("./mfa");
     mockDisableMfa.mockResolvedValue({});
 

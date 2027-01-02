@@ -1,11 +1,11 @@
 ---
 title: Your account
-description: Change the email address and the password you sign in to the console with, link a Google or Microsoft account, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
+description: Change the email address and the password you sign in to the console with, link a Google or Microsoft account, protect your account with multi-factor authentication, a passkey, and recovery codes, and read the notifications the console sends you.
 published: 2026-10-07
 updated: 2027-01-02
 ---
 
-Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has a card each for **Change the email address**, **Change password**, and **Two-step verification**, and one for **Linked accounts** where the tenant offers Google or Microsoft on the console's sign-in screen.
+Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has a card each for **Change the email address**, **Change password**, and **Multi-factor authentication**, and one for **Linked accounts** where the tenant offers Google or Microsoft on the console's sign-in screen.
 
 ![The account menu opened from the top of the console: the member's name, public ID, and role, then Account settings and Sign out.](./your-account-menu.png)
 
@@ -40,7 +40,7 @@ An account whose invitation was accepted with Google or Microsoft has no passwor
 ![The Linked accounts card: a Google account with its address and the date it was linked, and Microsoft, not linked, with Link.](./your-account-linked-accounts.png)
 
 1. Choose **Link** beside Google or Microsoft, and sign in there with the account you want to use. Its address need not be the one of your console account.
-2. Back in **Account settings**, confirm it's you: enter your **Password** and choose **Link**, or choose **Continue with Google** or **Continue with Microsoft** to sign in to an account you have already linked for the console. If you use two-step verification, the password also needs a code from your authenticator app, a recovery code, or a passkey.
+2. Back in **Account settings**, confirm it's you: enter your **Password** and choose **Link**, or choose **Continue with Google** or **Continue with Microsoft** to sign in to an account you have already linked for the console. If you use multi-factor authentication, the password also needs a code from your authenticator app, a recovery code, or a passkey.
 
 The account then signs you in to the console, and to the tenant's site as well. The console asks for no code from your authenticator app or passkey when you sign in with it.
 
@@ -48,15 +48,15 @@ An account you linked on the site reads "Linked on the site only. Link it here t
 
 To unlink an account, choose **Unlink** beside it under **Settings** › **Security** on the tenant's site. It then signs you in to neither the site nor the console. While password sign-in to the console is off, keep at least one account linked for the console, since you cannot sign in to it without one.
 
-## Two-step verification
+## Multi-factor authentication
 
-Two-step verification asks for a second proof after your password, so a stolen password is not enough to sign in. The proof is either a code from an authenticator app on your phone or a passkey. Any authenticator app that reads a QR code works, including the one built into many password managers. A passkey is unlocked with your device's screen lock, a password manager, or a security key, and asks for nothing to be typed.
+Multi-factor authentication asks for a second proof after your password, so a stolen password is not enough to sign in. The proof is either a code from an authenticator app on your phone or a passkey. Any authenticator app that reads a QR code works, including the one built into many password managers. A passkey is unlocked with your device's screen lock, a password manager, or a security key, and asks for nothing to be typed.
 
-The **Two-step verification** card has a part for each: **Authenticator app** and **Passkeys**. You can use either, or both, and the line at the top of the card says which of them is on. Two-step verification is on as long as you have at least one of them.
+The **Multi-factor authentication** card has a part for each: **Authenticator app** and **Passkeys**. You can use either, or both, and the line at the top of the card says which of them is on. Multi-factor authentication is on as long as you have at least one of them.
 
-The operator can require it of every Tenant admin on the install. A Tenant admin who has not set it up is then asked to, right after their password, before they can use the console, and **Two-step verification** says "This tenant requires two-step verification for administrators." They can answer with either an authenticator app or a passkey, as [Signing in with a passkey](#signing-in-with-a-passkey) describes. Editors and Auditors are never required to, but can turn it on for themselves.
+The operator can require it of every Tenant admin on the install. A Tenant admin who has not set it up is then asked to, right after their password, before they can use the console, and **Multi-factor authentication** says "This tenant requires multi-factor authentication for administrators." They can answer with either an authenticator app or a passkey, as [Signing in with a passkey](#signing-in-with-a-passkey) describes. Editors and Auditors are never required to, but can turn it on for themselves.
 
-![The Two-step verification card while it is off: Set up under Authenticator app, and Add a passkey under Passkeys.](./your-account-two-step.png)
+![The Multi-factor authentication card while it is off: Set up under Authenticator app, and Add a passkey under Passkeys.](./your-account-multi-factor.png)
 
 ### Confirming a change
 
@@ -71,12 +71,12 @@ A code or a passkey the console refuses changes nothing and counts toward the sa
 
 1. Under **Authenticator app**, choose **Set up**. If you already have a passkey, confirm it first, as [Confirming a change](#confirming-a-change) describes.
 2. Scan the QR code with your authenticator app. If you cannot scan it, enter the **Setup key** shown beside it by hand.
-3. Enter the six-digit code the app shows under **Verification code**, and choose **Turn on two-step verification**.
+3. Enter the six-digit code the app shows under **Verification code**, and choose **Turn on multi-factor authentication**.
 4. If the app is your first second factor, the console shows ten **Recovery codes**. Store them somewhere other than your phone, such as a password manager or on paper. They are shown only this once.
 
-![Setting up two-step verification: the QR code to scan and the Setup key beside it, both covered over in this picture, the Verification code field, and Turn on two-step verification.](./your-account-two-step-setup.png)
+![Setting up multi-factor authentication: the QR code to scan and the Setup key beside it, both covered over in this picture, the Verification code field, and Turn on multi-factor authentication.](./your-account-multi-factor-setup.png)
 
-![Two-step verification just turned on: the ten recovery codes, covered over in this picture, the Regenerate recovery codes and Turn off two-step verification forms below them, and the Passkeys part with Add a passkey.](./your-account-recovery-codes.png)
+![Multi-factor authentication just turned on: the ten recovery codes, covered over in this picture, the Regenerate recovery codes and Turn off multi-factor authentication forms below them, and the Passkeys part with Add a passkey.](./your-account-recovery-codes.png)
 
 From then on, the console asks for a code from the app each time you sign in. You have five minutes to enter it after your password. After five wrong codes, the account is locked for fifteen minutes.
 
@@ -95,17 +95,17 @@ The browser refuses to create a second passkey on an authenticator that already 
 
 Choose **Remove** beside the passkey, confirm it with a second factor you have, as [Confirming a change](#confirming-a-change) describes, and choose **Remove**. The passkey you are removing is proof enough. It no longer signs you in to the console. It stays on your device or in your password manager until you delete it there as well.
 
-If it was your last passkey and you have no authenticator app, two-step verification is off, and your recovery codes go with it. When the operator requires two-step verification of Tenant admins, the console refuses to remove a Tenant admin's last second factor: add another passkey or set up an authenticator app first.
+If it was your last passkey and you have no authenticator app, multi-factor authentication is off, and your recovery codes go with it. When the operator requires multi-factor authentication of Tenant admins, the console refuses to remove a Tenant admin's last second factor: add another passkey or set up an authenticator app first.
 
 ### Signing in with a passkey
 
-Once you have added a passkey, from **Account settings** or at sign-in, it answers the screen after your password. When the operator requires two-step verification of Tenant admins and yours is not set up yet, that screen offers **Set up an authenticator app** and **Set up a passkey**. **Set up a passkey** has the browser create a passkey for the console, which you confirm with your device's screen lock, a password manager, or a security key. The console then shows ten **Recovery codes**, as it does for an authenticator app, and goes on to the console once you have stored them.
+Once you have added a passkey, from **Account settings** or at sign-in, it answers the screen after your password. When the operator requires multi-factor authentication of Tenant admins and yours is not set up yet, that screen offers **Set up an authenticator app** and **Set up a passkey**. **Set up a passkey** has the browser create a passkey for the console, which you confirm with your device's screen lock, a password manager, or a security key. The console then shows ten **Recovery codes**, as it does for an authenticator app, and goes on to the console once you have stored them.
 
 From then on, the screen after your password offers **Use a passkey** first. Choose it and unlock the passkey when the browser asks: you are signed in, with no code typed. **Enter a code instead** brings up the field for a code from your authenticator app or a recovery code, and **Use a passkey instead** goes back. If a passkey is the only second factor you have, the link reads **Enter a recovery code instead**.
 
 A passkey answers within the same five minutes as a code, and a passkey the console refuses counts toward the same lock as a wrong code. The browser saying it cannot use a passkey, a prompt you closed or that timed out, and a passkey the console does not recognize each leave a message on the screen, and the code field is still one click away.
 
-A passkey belongs to the console's own host, wherever the console is served, and never to the tenant's domain, even when the console is under it as `admin.<domain>` is. If the operator moves the console to another host, by giving it a new admin domain or by changing the domain of a tenant whose console is on `admin.<domain>`, the console stops offering the passkeys created before. A new domain for a tenant whose console has an admin domain of its own leaves the console where it is, and its passkeys working. If you also have an authenticator app, sign in with it or a recovery code. If a passkey was your only second factor, the console signs you in on your password alone, or, if you are a Tenant admin the operator requires two-step verification of, asks you to set it up again.
+A passkey belongs to the console's own host, wherever the console is served, and never to the tenant's domain, even when the console is under it as `admin.<domain>` is. If the operator moves the console to another host, by giving it a new admin domain or by changing the domain of a tenant whose console is on `admin.<domain>`, the console stops offering the passkeys created before. A new domain for a tenant whose console has an admin domain of its own leaves the console where it is, and its passkeys working. If you also have an authenticator app, sign in with it or a recovery code. If a passkey was your only second factor, the console signs you in on your password alone, or, if you are a Tenant admin the operator requires multi-factor authentication of, asks you to set it up again.
 
 ### Recovery codes
 
@@ -115,17 +115,17 @@ A recovery code stands in for the app or the passkey once, when you do not have 
 
 ### Turning it off
 
-**Turn off two-step verification**, under **Authenticator app**, removes the authenticator app. It asks for a code from the app or a recovery code. Your passkeys stay, and if you have any, two-step verification stays on with them; to turn it off completely, remove each passkey as well. If the operator requires two-step verification of Tenant admins, a Tenant admin cannot turn it off while the authenticator app is their only second factor: add a passkey first. The site does not turn it off for a Tenant admin at all, since it cannot see the console's passkeys.
+**Turn off multi-factor authentication**, under **Authenticator app**, removes the authenticator app. It asks for a code from the app or a recovery code. Your passkeys stay, and if you have any, multi-factor authentication stays on with them; to turn it off completely, remove each passkey as well. If the operator requires multi-factor authentication of Tenant admins, a Tenant admin cannot turn it off while the authenticator app is their only second factor: add a passkey first. The site does not turn it off for a Tenant admin at all, since it cannot see the console's passkeys.
 
 ### A new device, or a lost one
 
-Before you replace the phone with your authenticator app, sign in with a code from the old one, turn two-step verification off, and turn it on again with the new phone. Some authenticator apps can also move their codes to a new phone themselves.
+Before you replace the phone with your authenticator app, sign in with a code from the old one, turn multi-factor authentication off, and turn it on again with the new phone. Some authenticator apps can also move their codes to a new phone themselves.
 
 Before you replace a device that holds a passkey, add a passkey on the new device and remove the old one from the list. A passkey in a password manager that syncs moves with the password manager, and needs nothing done.
 
 If you have lost a device, sign in with what you have left: another passkey, the authenticator app, or a recovery code. Then remove the lost device's passkey, or turn off the authenticator app it held, so that it no longer counts as yours, and add the new device. Each of those asks for a factor you still have; a recovery code does if it is all you have left. Someone who finds the device still needs your password to sign in, but removing it means they never get as far as the second step.
 
-If you have lost every second factor and every recovery code, you cannot sign in to the console any more, and your password alone cannot remove two-step verification from your account. Ask another Tenant admin of the tenant: they can remove it from your page under **Readers**, as [Lost two-step verification](../2-readers/1-accounts.md#lost-two-step-verification) describes. If there is none, ask the operator of the install, who can remove it as [A tenant's staff](../../3-operations/3-tenant-staff.md#lost-two-step-verification) describes. Either way, you then sign in with your password and set it up again.
+If you have lost every second factor and every recovery code, you cannot sign in to the console any more, and your password alone cannot remove multi-factor authentication from your account. Ask another Tenant admin of the tenant: they can remove it from your page under **Readers**, as [Lost multi-factor authentication](../2-readers/1-accounts.md#lost-multi-factor-authentication) describes. If there is none, ask the operator of the install, who can remove it as [A tenant's staff](../../3-operations/3-tenant-staff.md#lost-multi-factor-authentication) describes. Either way, you then sign in with your password and set it up again.
 
 Setting it up, registering, renaming, and removing a passkey, turning it off, regenerating recovery codes, and each sign-in with a code, a passkey, or a recovery code are recorded in the tenant's [audit log](./8-audit-log.md).
 
@@ -138,7 +138,7 @@ The console keeps you signed in for a day, so the changes a session someone else
 - Adding or editing a webhook endpoint, and rotating its secret.
 - Saving a payment provider, the in-app purchase settings, the email settings, the push notification credentials, or the sign-in settings.
 - Refunding a purchase.
-- Deleting a reader's account, and removing a reader's two-step verification.
+- Deleting a reader's account, and removing a reader's multi-factor authentication.
 
 The first of them you make shows **Confirm it's you**. Answer it in one of these ways:
 

@@ -530,7 +530,7 @@ describe("reader lib", () => {
     expect(mockRemoveReaderIcon).not.toHaveBeenCalled();
   });
 
-  it("removes a reader's two-step verification", async () => {
+  it("removes a reader's multi-factor authentication", async () => {
     mockResetReaderMfa.mockResolvedValue({});
 
     const { resetReaderMfa } = await import("./reader");
@@ -558,12 +558,12 @@ describe("reader lib", () => {
       await resetReaderMfa({ readerId: READER_ID, tenantId: "TENANT001" }, "en")
     ).toEqual({
       message:
-        "This is the account you are signed in with, so its two-step verification cannot be removed here.",
+        "This is the account you are signed in with, so its multi-factor authentication cannot be removed here.",
       ok: false,
     });
   });
 
-  it("words a removal refused because the account no longer has two-step verification", async () => {
+  it("words a removal refused because the account no longer has multi-factor authentication", async () => {
     mockResetReaderMfa.mockRejectedValue(
       new ConnectError("not set up", Code.FailedPrecondition)
     );
@@ -574,7 +574,7 @@ describe("reader lib", () => {
       await resetReaderMfa({ readerId: READER_ID, tenantId: "TENANT001" }, "en")
     ).toEqual({
       message:
-        "This reader no longer has two-step verification. Reload the page to see the account as it is now.",
+        "This reader no longer has multi-factor authentication. Reload the page to see the account as it is now.",
       ok: false,
     });
   });
@@ -594,7 +594,7 @@ describe("reader lib", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("rethrows a rejected session when removing two-step verification", async () => {
+  it("rethrows a rejected session when removing multi-factor authentication", async () => {
     mockResetReaderMfa.mockRejectedValue(
       new ConnectError("no session", Code.Unauthenticated)
     );
@@ -606,7 +606,7 @@ describe("reader lib", () => {
     ).rejects.toThrow();
   });
 
-  it("does not remove two-step verification without a session", async () => {
+  it("does not remove multi-factor authentication without a session", async () => {
     mockGetAccessToken.mockResolvedValue("");
 
     const { resetReaderMfa } = await import("./reader");

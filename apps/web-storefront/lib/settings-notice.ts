@@ -100,7 +100,7 @@ export const isProviderNotice = isOneOf([
   "linked_account_linked",
 ] as const);
 
-/** Two-step verification, the passkeys, and the sign-in that confirms them. */
+/** Multi-factor authentication, the passkeys, and the sign-in that confirms them. */
 export const FACTOR_NOTICES = [
   "confirm_unconfirmed",
   "mfa_disable_failed",

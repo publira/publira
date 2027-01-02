@@ -1,15 +1,15 @@
 -- Scenario: readers the admin console's moderation E2E may suspend, delete,
--- take an icon from, or strip of two-step verification
+-- take an icon from, or strip of multi-factor authentication
 --
 -- `admin.readers.spec.ts` suspends one reader, lifts the suspension, deletes
--- another, removes a third one's icon, and removes a fourth one's two-step
--- verification from the reader detail page. The dev seed member cannot absorb
+-- another, removes a third one's icon, and removes a fourth one's multi-factor
+-- authentication from the reader detail page. The dev seed member cannot absorb
 -- any of that: other suites sign in with its address, and a deleted account is
 -- gone for every suite that runs after.
 --
 -- Applying this file is also how the suite puts all four readers back, so
 -- each statement writes the starting value, including re-creating the deleted
--- account, electing the icon again, and turning two-step verification back
+-- account, electing the icon again, and turning multi-factor authentication back
 -- on. Password hash matches the dev seed (`memberpass`).
 -- public_id values are hard-coded in e2e/src/scenarios/reader-moderation.ts.
 --   member RmodMMBRAAA1 (reader-moderation-suspend@example.com)

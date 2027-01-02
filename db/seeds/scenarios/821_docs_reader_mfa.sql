@@ -1,7 +1,7 @@
--- Scenario: a reader for the storefront two-step verification screenshots
+-- Scenario: a reader for the storefront multi-factor authentication screenshots
 --
--- e2e/tests/storefront.reader-mfa.docs-screenshots.spec.ts turns two-step
--- verification on for this reader once for every locale, applying the file
+-- e2e/tests/storefront.reader-mfa.docs-screenshots.spec.ts turns multi-factor
+-- authentication on for this reader once for every locale, applying the file
 -- before each to put the account back to signing in on a password alone. It
 -- is not the reader of 820_storefront_reader_mfa.sql, whose suite may be part
 -- way through its own enrollment meanwhile.

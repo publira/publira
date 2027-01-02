@@ -155,7 +155,7 @@ class _SignedInAccount extends StatelessWidget {
               location: AppRoutes.accountPasskeys,
             ),
           AccountLinkRow(
-            key: const ValueKey('account-two-step-verification'),
+            key: const ValueKey('account-multi-factor-authentication'),
             title: messages.accountTwoStepVerification,
             location: AppRoutes.accountTwoStepVerification,
           ),

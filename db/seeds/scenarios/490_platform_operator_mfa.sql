@@ -1,7 +1,7 @@
--- Scenario: platform operators for the two-step verification E2E
+-- Scenario: platform operators for the multi-factor authentication E2E
 --
--- `platform.mfa-sign-in.spec.ts` makes the platform require two-step
--- verification of every operator, enrolls one operator at the sign-in step
+-- `platform.mfa-sign-in.spec.ts` makes the platform require multi-factor
+-- authentication of every operator, enrolls one operator at the sign-in step
 -- that requirement holds it at, and then signs in with a code and with a
 -- recovery code. `platform.mfa-settings.spec.ts` turns the factor on, renews
 -- its recovery codes, and turns it off from the account settings of another.

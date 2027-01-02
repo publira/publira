@@ -2,10 +2,10 @@
  * Records created by `db/seeds/scenarios/210_reader_moderation.sql`.
  *
  * The suite suspends one of these readers, deletes another, removes the third
- * one's icon, and removes the fourth one's two-step verification, so it owns
+ * one's icon, and removes the fourth one's multi-factor authentication, so it owns
  * accounts no other spec signs in as. Re-applying the scenario is what makes
  * the first active again, re-creates the second, gives the third its icon
- * back, and turns the fourth one's two-step verification on again.
+ * back, and turns the fourth one's multi-factor authentication on again.
  */
 
 export const READER_MODERATION_SCENARIO = "210_reader_moderation";
@@ -36,7 +36,7 @@ export const READER_MODERATION_ICON = {
   publicId: "RmodMMBRAAA3",
 } as const;
 
-/** The reader whose two-step verification the suite removes. */
+/** The reader whose multi-factor authentication the suite removes. */
 export const READER_MODERATION_MFA = {
   email: "reader-moderation-mfa@example.com",
   name: "Reader Moderation E2E Two-step",

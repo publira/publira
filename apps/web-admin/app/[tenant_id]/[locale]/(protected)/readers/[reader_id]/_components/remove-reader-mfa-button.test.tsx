@@ -33,7 +33,7 @@ vi.mock("#components/message", () => ({
 afterEach(cleanup);
 
 describe("RemoveReaderMfaButton", () => {
-  it("removes the reader's two-step verification only once it is confirmed", async () => {
+  it("removes the reader's multi-factor authentication only once it is confirmed", async () => {
     await expectConfirmedSubmission({
       action: remove,
       confirm: "Remove",
@@ -42,7 +42,7 @@ describe("RemoveReaderMfaButton", () => {
         reader_id: "01920000-0000-7000-8000-000000000001",
         tenant_id: "TENANT001",
       },
-      title: "Remove Ada Lovelace's two-step verification?",
+      title: "Remove Ada Lovelace's multi-factor authentication?",
       trigger: "Remove",
       ui: (
         <RemoveReaderMfaButton

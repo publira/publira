@@ -138,7 +138,7 @@ const docsCoinsSpecs = /admin\.coins\.docs-screenshots\./u;
 const adminMfaSignInSpecs = /admin\.mfa-sign-in\./u;
 
 /**
- * The spec that makes the platform require two-step verification of every
+ * The spec that makes the platform require multi-factor authentication of every
  * operator, which every Platform Console sign-in reads. It runs after the
  * admin one, so no other suite's operator is held for an enrollment.
  */
@@ -658,7 +658,7 @@ const exclusiveProjects: PlaywrightTestProject[] = [
   // follows the platform chain, past the web-platform project whose inbox
   // spec its notifications would break, and runs beside the rest of the
   // exclusive chain, which `platform-mfa-sign-in` joins it back into before
-  // the platform starts requiring two-step verification of its operators.
+  // the platform starts requiring multi-factor authentication of its operators.
   {
     dependencies: ["platform-configuration-status"],
     fullyParallel: false,
@@ -755,7 +755,7 @@ const exclusiveProjects: PlaywrightTestProject[] = [
       baseURL: WEB_ADMIN_BASE_URL,
     },
   },
-  // Requires two-step verification of every platform operator for as long as
+  // Requires multi-factor authentication of every platform operator for as long as
   // it runs, so it follows the admin one rather than running beside a suite
   // that signs in to the Platform Console.
   {

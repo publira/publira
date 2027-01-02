@@ -180,7 +180,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       secret: "JBSWY3DPEHPK3PXP",
     });
     confirm.mockResolvedValue({
-      message: "Two-step verification is now on.",
+      message: "Multi-factor authentication is now on.",
       ok: true,
       recoveryCodes: ["AAAAA-BBBBB", "CCCCC-DDDDD"],
       signedIn: true,
@@ -195,7 +195,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       await screen.findByText("JBSWY3DPEHPK3PXP", {}, onScreen)
     ).toBeDefined();
 
-    await submitCode("Turn on two-step verification", "123456");
+    await submitCode("Turn on multi-factor authentication", "123456");
     expect(await screen.findByText("AAAAA-BBBBB", {}, onScreen)).toBeDefined();
 
     const submitted = confirm.mock.calls[0]?.[1];
@@ -206,7 +206,9 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     expect(
       await screen.findByRole("button", { name: "Regenerate" }, onScreen)
     ).toBeDefined();
-    expect(screen.getByText("Two-step verification is now on.")).toBeDefined();
+    expect(
+      screen.getByText("Multi-factor authentication is now on.")
+    ).toBeDefined();
     expect(screen.getByText("AAAAA-BBBBB")).toBeDefined();
     expect(screen.getByText("CCCCC-DDDDD")).toBeDefined();
   });
@@ -282,7 +284,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       recoveryCodes: ["EEEEE-FFFFF"],
     });
     disable.mockResolvedValue({
-      message: "Two-step verification has been turned off.",
+      message: "Multi-factor authentication has been turned off.",
       ok: true,
     });
 
@@ -294,7 +296,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     await submitCode("Turn off", "654321");
     expect(
       await screen.findByText(
-        "Two-step verification has been turned off.",
+        "Multi-factor authentication has been turned off.",
         {},
         onScreen
       )
@@ -306,7 +308,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       await screen.findByRole("button", { name: "Set up" }, onScreen)
     ).toBeDefined();
     expect(
-      screen.getByText("Two-step verification has been turned off.")
+      screen.getByText("Multi-factor authentication has been turned off.")
     ).toBeDefined();
     expect(screen.queryByText("EEEEE-FFFFF")).toBeNull();
   });
@@ -315,7 +317,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
 
     expect(
       await screen.findByText(
-        "Two-step verification cannot be turned off while this platform requires it.",
+        "Multi-factor authentication cannot be turned off while this platform requires it.",
         {},
         onScreen
       )

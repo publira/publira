@@ -168,7 +168,7 @@ describe("SecuritySettingsPage", () => {
     expect(sectionErrors()).toEqual([
       "Could not show the email address change",
       "Could not show your password settings",
-      "Could not show your two-step verification settings",
+      "Could not show your multi-factor authentication settings",
       "Could not show your passkeys",
       "Could not show your linked accounts",
     ]);

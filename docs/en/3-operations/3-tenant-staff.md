@@ -1,6 +1,6 @@
 ---
 title: A tenant's staff
-description: Give a tenant's staff access to its console, choose their roles, remove a two-step verification a member lost, turn password sign-in back on, and recover a tenant that lost its last administrator.
+description: Give a tenant's staff access to its console, choose their roles, remove a multi-factor authentication a member lost, turn password sign-in back on, and recover a tenant that lost its last administrator.
 published: 2026-10-06
 updated: 2027-01-02
 ---
@@ -114,15 +114,15 @@ publiractl tenant member remove --tenant comics.example.com --user <public ID>
 
 The console reads a member's role on every request, so a change applies at once, to a console they already have open as well. A removed member keeps their account as a reader of the tenant, so their purchases and history stay theirs.
 
-## Lost two-step verification
+## Lost multi-factor authentication
 
-A member of staff who turned on two-step verification and has since lost every second factor — the authenticator and their passkeys — and every recovery code cannot sign in to the console. Another Tenant admin of the tenant can remove it from the member's page under **Readers**, as [Lost two-step verification](../4-console/2-readers/1-accounts.md#lost-two-step-verification) describes. When none can, because the member is the tenant's only Tenant admin or every other one is out of reach, you can:
+A member of staff who turned on multi-factor authentication and has since lost every second factor — the authenticator and their passkeys — and every recovery code cannot sign in to the console. Another Tenant admin of the tenant can remove it from the member's page under **Readers**, as [Lost multi-factor authentication](../4-console/2-readers/1-accounts.md#lost-multi-factor-authentication) describes. When none can, because the member is the tenant's only Tenant admin or every other one is out of reach, you can:
 
 ```bash
 publiractl tenant member reset-mfa --tenant comics.example.com --email editor@comics.example.com
 ```
 
-`--user <public ID>` names the account instead of `--email`. The command removes the account's authenticator, every passkey it registered, whichever console address it was registered on, and every recovery code, and nothing else: its password and its role stay as they were. The member then signs in with their password alone and sets two-step verification up again from **Account settings**, as [Your account](../4-console/3-setup/9-your-account.md) describes. If the platform requires two-step verification of their role, the console asks them to set it up as they sign in.
+`--user <public ID>` names the account instead of `--email`. The command removes the account's authenticator, every passkey it registered, whichever console address it was registered on, and every recovery code, and nothing else: its password and its role stay as they were. The member then signs in with their password alone and sets multi-factor authentication up again from **Account settings**, as [Your account](../4-console/3-setup/9-your-account.md) describes. If the platform requires multi-factor authentication of their role, the console asks them to set it up as they sign in.
 
 Removing it leaves the account behind its password alone, which is what someone holding a stolen password would ask for. Before you run the command, confirm that the request comes from the member, through a channel you already know is theirs rather than the one the request arrived on.
 
@@ -148,7 +148,7 @@ The Platform Console and `publiractl` do not keep a last Tenant admin in place, 
 
 - **Someone on the staff should take over.** Give their account the Tenant admin role, with **Change role** or `tenant member update-role --role tenant_admin`.
 - **The new administrator has no account in the tenant.** Invite them, or create the account with `publiractl tenant admin create` when they cannot receive mail.
-- **The last administrator lost their two-step verification.** Remove it with `tenant member reset-mfa`, as [Lost two-step verification](#lost-two-step-verification) describes, and they sign in again with their password.
+- **The last administrator lost their multi-factor authentication.** Remove it with `tenant member reset-mfa`, as [Lost multi-factor authentication](#lost-multi-factor-authentication) describes, and they sign in again with their password.
 - **No administrator can sign in with Google or Microsoft, and password sign-in is off.** Turn it back on with `tenant enable-password-sign-in`, as [Turning password sign-in back on](#turning-password-sign-in-back-on) describes.
 - **The last administrator's account is compromised.** Give the role to someone else first, then take it from the compromised account with **Remove**, which shuts it out of the console at once. The account can still sign in to the tenant's site as a reader; the new administrator can suspend it from **Readers** in the tenant console.
 

@@ -173,7 +173,7 @@ class ConnectFixtureServer {
   static const commonPassword = 'password';
 
   /// The readers `db/seeds/scenarios/830_mobile_reader_mfa.sql` gives the
-  /// mobile E2E stack for two-step verification, both with [memberPassword]:
+  /// mobile E2E stack for multi-factor authentication, both with [memberPassword]:
   /// one the app turns it on for, and one the site's settings do.
   static const mfaAppReaderEmail = 'reader-mfa-app@example.com';
   static const mfaSiteReaderEmail = 'reader-mfa-site@example.com';
@@ -4532,7 +4532,7 @@ class ConnectFixtureServer {
       request,
       HttpStatus.badRequest,
       'failed_precondition',
-      'set up two-step verification in the console',
+      'set up multi-factor authentication in the console',
       details: [errorInfoDetail('MFA_SET_UP_IN_CONSOLE')],
     );
     return false;
@@ -5477,7 +5477,7 @@ class ConnectFixtureServer {
   }
 
   /// Checks the confirmation a step that adds or takes away a way to sign in,
-  /// or turns two-step verification off, is sent with, as the API does:
+  /// or turns multi-factor authentication off, is sent with, as the API does:
   /// exactly one of the password, a fresh sign-in, or a passkey assertion.
   /// Reports whether the request may go on.
   Future<bool> _writeUnlessStepConfirmed(

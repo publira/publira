@@ -145,8 +145,8 @@ export const startMfaEnrollmentAction = async (
 };
 
 /**
- * Confirm the authenticator with a code from it, which turns two-step
- * verification on. The recovery codes come back for the section to show once,
+ * Confirm the authenticator with a code from it, which turns multi-factor
+ * authentication on. The recovery codes come back for the section to show once,
  * and the section is read again so it shows the forms that keep the factor.
  */
 export const confirmMfaEnrollmentAction = async (
@@ -255,7 +255,7 @@ export const regenerateMfaRecoveryCodesAction = async (
 };
 
 /**
- * Turn two-step verification off with `confirmation` and a code, and go back
+ * Turn multi-factor authentication off with `confirmation` and a code, and go back
  * to the section, which then offers to turn it on. A refusal comes back as the
  * message for the form to show.
  */
@@ -295,7 +295,7 @@ const disableWith = async (
 const disableWithPasswordFormSchema = async (locale: Locale) =>
   mfaCodeSchema.extend({ password: await passwordFormSchema(locale) });
 
-/** Turn two-step verification off with the account's password and a code. */
+/** Turn multi-factor authentication off with the account's password and a code. */
 export const disableMfaAction = async (
   _prevState: ActionForm.State,
   formData: FormData
@@ -331,7 +331,7 @@ const disableWithPasskeySchema = mfaCodeSchema.extend({
 });
 
 /**
- * Turn two-step verification off for an account without a password, with an
+ * Turn multi-factor authentication off for an account without a password, with an
  * assertion one of its passkeys made and a code. A refusal stays on the form,
  * beside the button the reader can try again with.
  */
@@ -365,7 +365,7 @@ const disableWithProviderSchema = mfaCodeSchema.extend({
 });
 
 /**
- * Turn two-step verification off for an account without a password, which
+ * Turn multi-factor authentication off for an account without a password, which
  * signs in again with the provider whose button the reader pressed. The code
  * waits with the sign-in, and the callback sends both.
  */

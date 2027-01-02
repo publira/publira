@@ -63,7 +63,7 @@ const MfaPage = () => (
         <AuthScreen.TitleRow>
           <AuthScreen.Title>Publira</AuthScreen.Title>
           <Suspense fallback={<SkeletonButton size="icon" />}>
-            <ConsoleHelpLink href="/operations/platform-console#two-step-verification">
+            <ConsoleHelpLink href="/operations/platform-console#multi-factor-authentication">
               <Message message="platform.auth.mfa.title" />
             </ConsoleHelpLink>
           </Suspense>

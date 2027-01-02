@@ -1,7 +1,7 @@
--- Scenario: two readers for the mobile app's two-step verification tests
+-- Scenario: two readers for the mobile app's multi-factor authentication tests
 --
--- mobile/integration_test/groups/live_public_api.dart turns two-step
--- verification on for the first from the app's account screen, and for the
+-- mobile/integration_test/groups/live_public_api.dart turns multi-factor
+-- authentication on for the first from the app's account screen, and for the
 -- second through the public API the way the site's settings do, before signing
 -- each in through the app. Either holds every later sign-in of its account for
 -- a code, so neither can be an account another test signs in as. Applied by

@@ -51,7 +51,7 @@ var ErrLastRequiredFactor = errors.New("last required second factor")
 func LastRequiredFactorError() error {
 	return rpcerrors.NewErrorInfoError(
 		connect.CodeFailedPrecondition,
-		errors.New("the last second factor cannot be removed while two-step verification is required"),
+		errors.New("the last second factor cannot be removed while multi-factor authentication is required"),
 		rpcerrors.ReasonMfaLastRequiredFactor,
 	)
 }

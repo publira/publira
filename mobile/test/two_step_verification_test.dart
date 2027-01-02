@@ -130,7 +130,7 @@ void main() {
       await pumpUntilFound(tester, codeStep);
 
       expect(auth.isSignedIn, isFalse);
-      expect(find.text('Two-step verification'), findsOneWidget);
+      expect(find.text('Multi-factor authentication'), findsOneWidget);
       expect(
         find.text(
           'Enter the 6-digit code from your authenticator app to finish '
@@ -304,35 +304,35 @@ void main() {
     });
   });
 
-  group('two-step verification on the account screen', () {
-    final status = find.byKey(const ValueKey('two-step-verification-status'));
-    final error = find.byKey(const ValueKey('two-step-verification-error'));
+  group('multi-factor authentication on the account screen', () {
+    final status = find.byKey(const ValueKey('multi-factor-authentication-status'));
+    final error = find.byKey(const ValueKey('multi-factor-authentication-error'));
 
     setUp(() {
       auth = fakeAuthController(session: fakeSession, repository: repository);
     });
 
     Future<List<String>> turnOn(WidgetTester tester) async {
-      await tapKey(tester, 'two-step-verification-enable');
+      await tapKey(tester, 'multi-factor-authentication-enable');
       await enterText(
         tester,
-        'two-step-verification-code',
+        'multi-factor-authentication-code',
         FakeAuthRepository.mfaCode,
       );
-      await tapKey(tester, 'two-step-verification-confirm');
+      await tapKey(tester, 'multi-factor-authentication-confirm');
       return repository.mfaRecoveryCodes;
     }
 
     testWidgets('is reached from the account screen', (tester) async {
       await pumpApp(tester, initialLocation: AppRoutes.account);
 
-      await tapKey(tester, 'account-two-step-verification');
+      await tapKey(tester, 'account-multi-factor-authentication');
       await pumpUntilFound(tester, status);
 
       expect(
         find.descendant(
           of: status,
-          matching: find.text('Two-step verification is off.'),
+          matching: find.text('Multi-factor authentication is off.'),
         ),
         findsOneWidget,
       );
@@ -347,18 +347,18 @@ void main() {
       );
       await pumpUntilFound(tester, status);
 
-      await tapKey(tester, 'two-step-verification-enable');
+      await tapKey(tester, 'multi-factor-authentication-enable');
 
       expect(
-        find.bySemanticsLabel('QR code for setting up two-step verification'),
+        find.bySemanticsLabel('QR code for setting up multi-factor authentication'),
         findsOneWidget,
       );
       expect(find.text(FakeAuthRepository.mfaSecret), findsOneWidget);
-      await tapKey(tester, 'two-step-verification-secret-copy');
+      await tapKey(tester, 'multi-factor-authentication-secret-copy');
       expect(copied, FakeAuthRepository.mfaSecret);
 
-      await enterText(tester, 'two-step-verification-code', '000000');
-      await tapKey(tester, 'two-step-verification-confirm');
+      await enterText(tester, 'multi-factor-authentication-code', '000000');
+      await tapKey(tester, 'multi-factor-authentication-confirm');
       expect(
         find.descendant(
           of: error,
@@ -373,30 +373,30 @@ void main() {
 
       await enterText(
         tester,
-        'two-step-verification-code',
+        'multi-factor-authentication-code',
         FakeAuthRepository.mfaCode,
       );
-      await tapKey(tester, 'two-step-verification-confirm');
+      await tapKey(tester, 'multi-factor-authentication-confirm');
 
       expect(repository.mfaEnabled, isTrue);
       // The key is no use once the authenticator holds it.
       expect(copied, isNull);
       final codes = repository.mfaRecoveryCodes.join('\n');
       expect(find.text(codes), findsOneWidget);
-      await tapKey(tester, 'two-step-verification-recovery-codes-copy');
+      await tapKey(tester, 'multi-factor-authentication-recovery-codes-copy');
       expect(copied, codes);
-      await tapKey(tester, 'two-step-verification-recovery-codes-share');
+      await tapKey(tester, 'multi-factor-authentication-recovery-codes-share');
       expect(share.texts.single.text, codes);
       expect(share.texts.single.title, 'Recovery codes');
 
-      await tapKey(tester, 'two-step-verification-done');
+      await tapKey(tester, 'multi-factor-authentication-done');
 
       expect(find.text(codes), findsNothing);
       expect(copied, isNull);
       expect(
         find.descendant(
           of: status,
-          matching: find.textContaining('Two-step verification has been on '),
+          matching: find.textContaining('Multi-factor authentication has been on '),
         ),
         findsOneWidget,
       );
@@ -411,8 +411,8 @@ void main() {
         initialLocation: AppRoutes.accountTwoStepVerification,
       );
       await pumpUntilFound(tester, status);
-      await tapKey(tester, 'two-step-verification-enable');
-      await tapKey(tester, 'two-step-verification-secret-copy');
+      await tapKey(tester, 'multi-factor-authentication-enable');
+      await tapKey(tester, 'multi-factor-authentication-secret-copy');
       expect(copied, FakeAuthRepository.mfaSecret);
 
       await tapKey(tester, 'tab-home');
@@ -431,20 +431,20 @@ void main() {
       );
       await pumpUntilFound(tester, status);
       final first = await turnOn(tester);
-      await tapKey(tester, 'two-step-verification-done');
+      await tapKey(tester, 'multi-factor-authentication-done');
 
-      await tapKey(tester, 'two-step-verification-regenerate');
-      await enterText(tester, 'two-step-verification-code', first.first);
-      await tapKey(tester, 'two-step-verification-regenerate-submit');
+      await tapKey(tester, 'multi-factor-authentication-regenerate');
+      await enterText(tester, 'multi-factor-authentication-code', first.first);
+      await tapKey(tester, 'multi-factor-authentication-regenerate-submit');
       expect(error, findsOneWidget);
       expect(repository.mfaRecoveryCodes, first);
 
       await enterText(
         tester,
-        'two-step-verification-code',
+        'multi-factor-authentication-code',
         FakeAuthRepository.mfaCode,
       );
-      await tapKey(tester, 'two-step-verification-regenerate-submit');
+      await tapKey(tester, 'multi-factor-authentication-regenerate-submit');
 
       expect(repository.mfaRecoveryCodes, isNot(first));
       expect(find.text(repository.mfaRecoveryCodes.join('\n')), findsOneWidget);
@@ -459,12 +459,12 @@ void main() {
       );
       await pumpUntilFound(tester, status);
       final codes = await turnOn(tester);
-      await tapKey(tester, 'two-step-verification-done');
+      await tapKey(tester, 'multi-factor-authentication-done');
 
-      await tapKey(tester, 'two-step-verification-disable');
-      await enterText(tester, 'two-step-verification-password', 'wrong');
-      await enterText(tester, 'two-step-verification-code', codes.first);
-      await tapKey(tester, 'two-step-verification-disable-submit');
+      await tapKey(tester, 'multi-factor-authentication-disable');
+      await enterText(tester, 'multi-factor-authentication-password', 'wrong');
+      await enterText(tester, 'multi-factor-authentication-code', codes.first);
+      await tapKey(tester, 'multi-factor-authentication-disable-submit');
       expect(
         find.descendant(
           of: error,
@@ -476,17 +476,17 @@ void main() {
 
       await enterText(
         tester,
-        'two-step-verification-password',
+        'multi-factor-authentication-password',
         repository.password,
       );
-      await tapKey(tester, 'two-step-verification-disable-submit');
+      await tapKey(tester, 'multi-factor-authentication-disable-submit');
 
       expect(repository.mfaEnabled, isFalse);
       expect(repository.mfaDisables.last.code, codes.first);
       expect(
         find.descendant(
           of: status,
-          matching: find.text('Two-step verification is off.'),
+          matching: find.text('Multi-factor authentication is off.'),
         ),
         findsOneWidget,
       );
@@ -517,17 +517,17 @@ void main() {
       );
       await pumpUntilFound(tester, status);
 
-      await tapKey(tester, 'two-step-verification-disable');
+      await tapKey(tester, 'multi-factor-authentication-disable');
       expect(
-        find.byKey(const ValueKey('two-step-verification-password')),
+        find.byKey(const ValueKey('multi-factor-authentication-password')),
         findsNothing,
       );
       await enterText(
         tester,
-        'two-step-verification-code',
+        'multi-factor-authentication-code',
         FakeAuthRepository.mfaCode,
       );
-      await tapKey(tester, 'two-step-verification-disable-google');
+      await tapKey(tester, 'multi-factor-authentication-disable-google');
 
       expect(providerSignIn.requested, [IdentityProvider.google]);
       expect(repository.mfaEnabled, isFalse);
@@ -548,21 +548,21 @@ void main() {
       );
       await pumpUntilFound(tester, status);
 
-      await tapKey(tester, 'two-step-verification-enable');
+      await tapKey(tester, 'multi-factor-authentication-enable');
 
       expect(
         find.descendant(
           of: error,
           matching: find.text(
             "This account signs in to the tenant's console with a passkey, "
-            'so set up two-step verification from Account settings in the '
+            'so set up multi-factor authentication from Account settings in the '
             'console.',
           ),
         ),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('two-step-verification-qr')),
+        find.byKey(const ValueKey('multi-factor-authentication-qr')),
         findsNothing,
       );
     });
@@ -573,7 +573,7 @@ void main() {
       (AuthFailureKind.mfaLocked, _lockedCopy),
       (
         AuthFailureKind.unexpected,
-        'Could not turn on two-step verification. Please try again later.',
+        'Could not turn on multi-factor authentication. Please try again later.',
       ),
     ]) {
       testWidgets('stays off and words the ${kind.name} failure of the code '
@@ -617,13 +617,13 @@ void main() {
         );
         await pumpUntilFound(tester, status);
 
-        await tapKey(tester, 'two-step-verification-regenerate');
+        await tapKey(tester, 'multi-factor-authentication-regenerate');
         await enterText(
           tester,
-          'two-step-verification-code',
+          'multi-factor-authentication-code',
           FakeAuthRepository.mfaCode,
         );
-        await tapKey(tester, 'two-step-verification-regenerate-submit');
+        await tapKey(tester, 'multi-factor-authentication-regenerate-submit');
 
         expect(
           find.descendant(of: error, matching: find.text(copy)),
@@ -648,7 +648,7 @@ void main() {
       ),
       (
         AuthFailureKind.unexpected,
-        'Could not turn off two-step verification. Please try again later.',
+        'Could not turn off multi-factor authentication. Please try again later.',
       ),
     ]) {
       testWidgets('stays on and words the ${kind.name} failure of turning it '
@@ -663,18 +663,18 @@ void main() {
         );
         await pumpUntilFound(tester, status);
 
-        await tapKey(tester, 'two-step-verification-disable');
+        await tapKey(tester, 'multi-factor-authentication-disable');
         await enterText(
           tester,
-          'two-step-verification-password',
+          'multi-factor-authentication-password',
           repository.password,
         );
         await enterText(
           tester,
-          'two-step-verification-code',
+          'multi-factor-authentication-code',
           FakeAuthRepository.mfaCode,
         );
-        await tapKey(tester, 'two-step-verification-disable-submit');
+        await tapKey(tester, 'multi-factor-authentication-disable-submit');
 
         expect(
           find.descendant(of: error, matching: find.text(copy)),
@@ -693,12 +693,12 @@ void main() {
         initialLocation: AppRoutes.accountTwoStepVerification,
       );
       final loadError = find.byKey(
-        const ValueKey('two-step-verification-load-error'),
+        const ValueKey('multi-factor-authentication-load-error'),
       );
       await pumpUntilFound(tester, loadError);
 
       repository.mfaStatusFailure = null;
-      await tapKey(tester, 'two-step-verification-retry');
+      await tapKey(tester, 'multi-factor-authentication-retry');
 
       expect(status, findsOneWidget);
     });

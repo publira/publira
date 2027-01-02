@@ -265,7 +265,7 @@ go -C server run ./cmd/publiractl policy show
 | `--mfa-required-for-tenant-admin` | Refuses a tenant administrator with no authenticator a session on a password alone. `=false` stops refusing | Off |
 | `--mfa-required-for-platform-operator` | Holds a Platform Console operator with no authenticator at enrollment instead of giving it a session on a password alone, whatever its role. `=false` stops holding | Off |
 | `--tenant-coins-allowed` | Lets tenants issue coins that readers buy in advance and spend on episodes. `=false` stops every tenant's coins from being sold or spent and keeps every balance | Off |
-| `--password-verification-per-minute`, `--password-verification-per-day` | How often one account's password may be verified by the RPCs that ask for it on top of the session, and the site's two-step verification RPCs may write its authenticator or check a code | 5, 50 |
+| `--password-verification-per-minute`, `--password-verification-per-day` | How often one account's password may be verified by the RPCs that ask for it on top of the session, and the site's multi-factor authentication RPCs may write its authenticator or check a code | 5, 50 |
 | `--store-purchase-confirmation-per-minute`, `--store-purchase-confirmation-per-day` | How many store transactions one reader may hand the server to verify | 10, 100 |
 | `--wait-free-ticket-use-per-minute`, `--wait-free-ticket-use-per-day` | How many times one reader may ask to spend a wait-for-free ticket | 10, 100 |
 | `--legal-page-agreement-per-minute`, `--legal-page-agreement-per-day` | How many times one reader may send an agreement to the tenant's terms and privacy policy | 10, 50 |

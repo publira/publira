@@ -17,7 +17,7 @@ interface RemoveReaderMfaButtonProps {
 }
 
 /**
- * Removes the reader's two-step verification once staff confirm it, for a
+ * Removes the reader's multi-factor authentication once staff confirm it, for a
  * reader who has lost their authenticator and every recovery code. The
  * confirmation is where staff are told to make sure who is asking, since
  * whoever signs in next needs the password alone. Success comes back to the

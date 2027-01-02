@@ -22,13 +22,13 @@ import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/screens/two_step_sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
-/// The signed-in reader's two-step verification, the same one the tenant's
+/// The signed-in reader's multi-factor authentication, the same one the tenant's
 /// site and console ask for, through `AuthService/GetMfaStatus`.
 ///
 /// **Turn on** sets an authenticator up (`AuthService/StartMfaEnrollment`)
 /// and shows the setup key, to copy into an authenticator on this device, and
-/// a QR code, for one on another device; a code from it turns two-step
-/// verification on (`AuthService/ConfirmMfaEnrollment`) and shows the ten
+/// a QR code, for one on another device; a code from it turns multi-factor
+/// authentication on (`AuthService/ConfirmMfaEnrollment`) and shows the ten
 /// recovery codes this once, to copy or share. Either value passes the second
 /// step for the account, so it is copied only through [SensitiveClipboard],
 /// and taken back off the clipboard once the screen stops showing it. Once
@@ -95,7 +95,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
 
   MfaStatus? _status;
 
-  /// How the account confirms turning two-step verification off.
+  /// How the account confirms turning multi-factor authentication off.
   AccountConfirmation? _confirmation;
   var _loadFailed = false;
   var _started = false;
@@ -293,7 +293,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
         child: !signedIn
             ? const SignedOutNotice()
             : SingleChildScrollView(
-                key: const ValueKey('two-step-verification-body'),
+                key: const ValueKey('multi-factor-authentication-body'),
                 padding: const EdgeInsets.all(24),
                 child: ReadableWidth(child: _body(messages)),
               ),
@@ -313,11 +313,11 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
         children: [
           AutospacedText(
             messages.twoStepVerificationLoadFailed,
-            key: const ValueKey('two-step-verification-load-error'),
+            key: const ValueKey('multi-factor-authentication-load-error'),
           ),
           const SizedBox(height: 16),
           OutlinedButton(
-            key: const ValueKey('two-step-verification-retry'),
+            key: const ValueKey('multi-factor-authentication-retry'),
             onPressed: () => unawaited(_load()),
             child: AutospacedText(messages.commonRetry),
           ),
@@ -359,7 +359,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
           MfaStatus(enabled: true) => messages.twoStepVerificationEnabled,
           MfaStatus() => messages.twoStepVerificationStatusDisabled,
         },
-        key: const ValueKey('two-step-verification-status'),
+        key: const ValueKey('multi-factor-authentication-status'),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       if (status.enabled) ...[
@@ -368,14 +368,14 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
           messages.twoStepVerificationRemainingRecoveryCodes(
             count: status.remainingRecoveryCodes,
           ),
-          key: const ValueKey('two-step-verification-remaining'),
+          key: const ValueKey('multi-factor-authentication-remaining'),
         ),
       ],
       ..._failureNotice(messages),
       const SizedBox(height: 24),
       if (!status.enabled)
         FilledButton(
-          key: const ValueKey('two-step-verification-enable'),
+          key: const ValueKey('multi-factor-authentication-enable'),
           onPressed: _busy ? null : () => unawaited(_start()),
           child: _busy
               ? const _Progress()
@@ -383,13 +383,13 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
         )
       else ...[
         OutlinedButton(
-          key: const ValueKey('two-step-verification-regenerate'),
+          key: const ValueKey('multi-factor-authentication-regenerate'),
           onPressed: _busy ? null : () => _show(const _Regenerating()),
           child: AutospacedText(messages.twoStepVerificationRegenerate),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          key: const ValueKey('two-step-verification-disable'),
+          key: const ValueKey('multi-factor-authentication-disable'),
           onPressed: _busy ? null : () => _show(const _Disabling()),
           child: AutospacedText(messages.twoStepVerificationDisable),
         ),
@@ -404,7 +404,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       const SizedBox(height: 24),
       Center(
         child: QrCodeImage(
-          key: const ValueKey('two-step-verification-qr'),
+          key: const ValueKey('multi-factor-authentication-qr'),
           data: enrollment.otpauthUri,
           semanticLabel: messages.twoStepVerificationQrLabel,
         ),
@@ -419,7 +419,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       // unmarked, and the button below copies the whole of it.
       AutospacedText(
         enrollment.secret,
-        key: const ValueKey('two-step-verification-secret'),
+        key: const ValueKey('multi-factor-authentication-secret'),
         style: theme.textTheme.bodyLarge?.copyWith(
           fontFamily: 'monospace',
           letterSpacing: 1,
@@ -427,7 +427,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
-        key: const ValueKey('two-step-verification-secret-copy'),
+        key: const ValueKey('multi-factor-authentication-secret-copy'),
         icon: const Icon(Icons.copy),
         onPressed: () => unawaited(
           _copy(enrollment.secret, messages.twoStepVerificationSecretCopied),
@@ -437,7 +437,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       const SizedBox(height: 24),
       ..._failureNotice(messages, bottom: 16),
       TwoStepCodeField(
-        key: const ValueKey('two-step-verification-code'),
+        key: const ValueKey('multi-factor-authentication-code'),
         controller: _codeController,
         label: messages.twoStepCodeLabel,
         help: messages.twoStepVerificationCodeHelp,
@@ -446,7 +446,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       ),
       const SizedBox(height: 24),
       FilledButton(
-        key: const ValueKey('two-step-verification-confirm'),
+        key: const ValueKey('multi-factor-authentication-confirm'),
         onPressed: _busy ? null : () => unawaited(_confirm()),
         child: _busy
             ? const _Progress()
@@ -479,7 +479,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
           // Not selectable, as the setup key is not.
           child: AutospacedText(
             text,
-            key: const ValueKey('two-step-verification-recovery-codes'),
+            key: const ValueKey('multi-factor-authentication-recovery-codes'),
             style: theme.textTheme.bodyLarge?.copyWith(
               fontFamily: 'monospace',
               height: 1.6,
@@ -489,7 +489,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       ),
       const SizedBox(height: 16),
       OutlinedButton.icon(
-        key: const ValueKey('two-step-verification-recovery-codes-copy'),
+        key: const ValueKey('multi-factor-authentication-recovery-codes-copy'),
         icon: const Icon(Icons.copy),
         onPressed: () => unawaited(
           _copy(text, messages.twoStepVerificationRecoveryCodesCopied),
@@ -499,7 +499,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       if (share != null) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          key: const ValueKey('two-step-verification-recovery-codes-share'),
+          key: const ValueKey('multi-factor-authentication-recovery-codes-share'),
           icon: const Icon(Icons.share_outlined),
           onPressed: () => unawaited(
             share.shareText(
@@ -512,7 +512,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       ],
       const SizedBox(height: 24),
       FilledButton(
-        key: const ValueKey('two-step-verification-done'),
+        key: const ValueKey('multi-factor-authentication-done'),
         onPressed: () => _show(const _Overview()),
         child: AutospacedText(messages.twoStepVerificationDone),
       ),
@@ -530,7 +530,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       const SizedBox(height: 24),
       ..._failureNotice(messages, bottom: 16),
       TwoStepCodeField(
-        key: const ValueKey('two-step-verification-code'),
+        key: const ValueKey('multi-factor-authentication-code'),
         controller: _codeController,
         label: messages.twoStepCodeLabel,
         help: messages.twoStepVerificationCodeHelp,
@@ -540,7 +540,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       ),
       const SizedBox(height: 24),
       FilledButton(
-        key: const ValueKey('two-step-verification-regenerate-submit'),
+        key: const ValueKey('multi-factor-authentication-regenerate-submit'),
         onPressed: _busy ? null : () => unawaited(_regenerate()),
         child: _busy
             ? const _Progress()
@@ -595,7 +595,7 @@ class _CancelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    key: const ValueKey('two-step-verification-cancel'),
+    key: const ValueKey('multi-factor-authentication-cancel'),
     onPressed: onPressed,
     child: AutospacedText(AppMessages.of(context).commonCancel),
   );
@@ -609,12 +609,12 @@ class _FailureText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AutospacedText(
     copy,
-    key: const ValueKey('two-step-verification-error'),
+    key: const ValueKey('multi-factor-authentication-error'),
     style: TextStyle(color: Theme.of(context).colorScheme.error),
   );
 }
 
-/// Turns two-step verification off, for a code from the authenticator or a
+/// Turns multi-factor authentication off, for a code from the authenticator or a
 /// recovery code and what [confirmation] asks for.
 class _DisableForm extends StatefulWidget {
   const _DisableForm({
@@ -700,11 +700,11 @@ class _DisableFormState extends State<_DisableForm> {
             AccountConfirmationForm(
               confirmation: confirmation,
               busy: _busy,
-              passwordKey: const ValueKey('two-step-verification-password'),
+              passwordKey: const ValueKey('multi-factor-authentication-password'),
               passwordLabel: messages.twoStepVerificationPasswordLabel,
-              submitKey: const ValueKey('two-step-verification-disable-submit'),
+              submitKey: const ValueKey('multi-factor-authentication-disable-submit'),
               submitLabel: messages.twoStepVerificationDisable,
-              signInKeyPrefix: 'two-step-verification-disable-',
+              signInKeyPrefix: 'multi-factor-authentication-disable-',
               passkeyLabel: messages.twoStepVerificationDisableWithPasskey,
               providerLabel: (provider) => switch (provider) {
                 IdentityProvider.apple =>
@@ -715,7 +715,7 @@ class _DisableFormState extends State<_DisableForm> {
                   messages.twoStepVerificationDisableWithMicrosoft,
               },
               detail: TwoStepCodeField(
-                key: const ValueKey('two-step-verification-code'),
+                key: const ValueKey('multi-factor-authentication-code'),
                 controller: _codeController,
                 label: messages.twoStepCodeLabel,
                 help: messages.twoStepVerificationCodeOrRecoveryHelp,
@@ -730,7 +730,7 @@ class _DisableFormState extends State<_DisableForm> {
           else
             AutospacedText(
               messages.twoStepVerificationDisableNoConfirmation,
-              key: const ValueKey('two-step-verification-disable-unavailable'),
+              key: const ValueKey('multi-factor-authentication-disable-unavailable'),
             ),
           const SizedBox(height: 8),
           _CancelButton(onPressed: _busy ? null : widget.onCancel),

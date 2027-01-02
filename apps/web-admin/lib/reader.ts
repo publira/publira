@@ -393,8 +393,8 @@ export interface ResetReaderMfaInput {
 
 /**
  * The wording of a removal the API refused for a reason staff can do something
- * about. The page offers the removal only on another account that has two-step
- * verification on, so either refusal reaches here only from a page drawn
+ * about. The page offers the removal only on another account that has multi-factor
+ * authentication on, so either refusal reaches here only from a page drawn
  * before something changed: the reader turned it off, another administrator
  * removed it first, or this browser has since signed in as that account.
  */
@@ -412,7 +412,7 @@ const resetReaderMfaRefusal = async (
 };
 
 /**
- * Removes one reader's two-step verification, so their next sign-in asks for
+ * Removes one reader's multi-factor authentication, so their next sign-in asks for
  * the password alone. A rejected session leaves as a throw so the Action can
  * send the staff member to sign in again.
  */

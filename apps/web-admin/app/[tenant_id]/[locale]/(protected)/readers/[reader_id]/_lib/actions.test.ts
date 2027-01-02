@@ -199,7 +199,7 @@ describe("removeReaderIconAction", () => {
 });
 
 describe("resetReaderMfaAction", () => {
-  it("removes two-step verification and returns to the reader's page with its toast", async () => {
+  it("removes multi-factor authentication and returns to the reader's page with its toast", async () => {
     mockResetReaderMfa.mockResolvedValueOnce({ ok: true });
     const { resetReaderMfaAction } = await import("./actions");
 
@@ -217,7 +217,7 @@ describe("resetReaderMfaAction", () => {
 
   it("shows the refusal beside the button and stays on the page", async () => {
     mockResetReaderMfa.mockResolvedValueOnce({
-      message: "This reader no longer has two-step verification.",
+      message: "This reader no longer has multi-factor authentication.",
       ok: false,
     });
     const { resetReaderMfaAction } = await import("./actions");
@@ -225,7 +225,7 @@ describe("resetReaderMfaAction", () => {
     const result = await resetReaderMfaAction(null, readerForm());
 
     expect(result).toEqual({
-      message: "This reader no longer has two-step verification.",
+      message: "This reader no longer has multi-factor authentication.",
       ok: false,
     });
     expect(mockRedirect).not.toHaveBeenCalled();

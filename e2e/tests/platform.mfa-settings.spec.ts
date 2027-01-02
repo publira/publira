@@ -10,7 +10,7 @@ import {
 import { totpCode } from "../src/totp";
 
 /**
- * A Platform Console operator managing their own two-step verification from
+ * A Platform Console operator managing their own multi-factor authentication from
  * `/account`: turning it on, renewing the recovery codes, and turning it off
  * again, which a code from before the renewal cannot do. The recovery codes
  * are shown only once, so the page the router keeps for Back must not show
@@ -31,7 +31,7 @@ test.afterAll(() => {
 });
 
 test.describe("platform operator MFA account settings", () => {
-  test("an operator turns two-step verification on, renews the recovery codes, and turns it off", async ({
+  test("an operator turns multi-factor authentication on, renews the recovery codes, and turns it off", async ({
     page,
   }) => {
     await signInAsPlatformOperator(
@@ -40,18 +40,20 @@ test.describe("platform operator MFA account settings", () => {
       ACCOUNT_PATH
     );
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`, "u"));
-    await expect(page.getByText("Two-step verification is off.")).toBeVisible();
+    await expect(
+      page.getByText("Multi-factor authentication is off.")
+    ).toBeVisible();
 
     await page.getByRole("button", { exact: true, name: "Set up" }).click();
     const secretText = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
     const secret = secretText?.trim() ?? "";
     await fillField(page.getByLabel("Verification code"), totpCode(secret));
     await page
-      .getByRole("button", { name: "Turn on two-step verification" })
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
       .click();
 
     await expect(
-      page.getByText("Two-step verification is now on.")
+      page.getByText("Multi-factor authentication is now on.")
     ).toBeVisible();
     const recoveryCodes = page.getByRole("listitem").getByRole("code");
     await expect(recoveryCodes).toHaveCount(10);
@@ -67,7 +69,9 @@ test.describe("platform operator MFA account settings", () => {
     await expect(page).toHaveURL(/\/tenants\/?$/u);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`, "u"));
-    await expect(page.getByText("Two-step verification is on.")).toBeVisible();
+    await expect(
+      page.getByText("Multi-factor authentication is on.")
+    ).toBeVisible();
     await expect(page.getByText(issued)).toHaveCount(0);
 
     // A new batch replaces every code, so the first one issued is gone.
@@ -90,7 +94,7 @@ test.describe("platform operator MFA account settings", () => {
     // authenticator is gone, but not one the new batch replaced.
     const turnOffForm = page
       .locator("form")
-      .filter({ hasText: "Turn off two-step verification" });
+      .filter({ hasText: "Turn off multi-factor authentication" });
 
     const turnOffCode = turnOffForm.getByLabel("Verification code");
 
@@ -106,13 +110,17 @@ test.describe("platform operator MFA account settings", () => {
         "The code is incorrect. Check your authenticator app and try again."
       )
     ).toBeVisible();
-    await expect(page.getByText("Two-step verification is on.")).toBeVisible();
+    await expect(
+      page.getByText("Multi-factor authentication is on.")
+    ).toBeVisible();
 
     await fillField(turnOffCode, renewed);
     await turnOff.click();
     await expect(
-      page.getByText("Two-step verification has been turned off.")
+      page.getByText("Multi-factor authentication has been turned off.")
     ).toBeVisible();
-    await expect(page.getByText("Two-step verification is off.")).toBeVisible();
+    await expect(
+      page.getByText("Multi-factor authentication is off.")
+    ).toBeVisible();
   });
 });

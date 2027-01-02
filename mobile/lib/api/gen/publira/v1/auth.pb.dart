@@ -8884,7 +8884,7 @@ class AuthServiceApi {
       _client.invoke<VerifyMfaResponse>(
           ctx, 'AuthService', 'VerifyMfa', request, VerifyMfaResponse());
 
-  /// The two-step verification of the signed-in reader's account. The
+  /// The multi-factor authentication of the signed-in reader's account. The
   /// authenticator is the account's, so one set up in the tenant's console is
   /// reported, and changed, here too.
   /// Authentication: required.

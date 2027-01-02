@@ -293,7 +293,7 @@ const LinkedAccountNoticeText = ({
   }
 };
 
-/** The catalog's sentence for a two-step verification or passkey notice. */
+/** The catalog's sentence for a multi-factor authentication or passkey notice. */
 const FactorNoticeText = ({
   notice,
 }: {

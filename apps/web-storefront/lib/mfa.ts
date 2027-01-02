@@ -1,5 +1,5 @@
 /**
- * A reader's two-step verification: the code a sign-in asks for after the
+ * A reader's multi-factor authentication: the code a sign-in asks for after the
  * password or a provider's sign-in, and the authenticator the reader sets up,
  * keeps the recovery codes of, and turns off from **Security**.
  *
@@ -32,7 +32,7 @@ export interface MyMfaStatus {
 }
 
 /**
- * The signed-in reader's two-step verification, or `null` without a session.
+ * The signed-in reader's multi-factor authentication, or `null` without a session.
  * A session the API rejects is rethrown for the caller's reauthentication.
  */
 export const getMyMfaStatus = async (
@@ -115,7 +115,7 @@ export const startMyMfaEnrollment = async (
 
 /**
  * Confirm the authenticator {@link startMyMfaEnrollment} set up with a code
- * from it, which turns two-step verification on and answers the ten recovery
+ * from it, which turns multi-factor authentication on and answers the ten recovery
  * codes, in plaintext this once.
  */
 export const confirmMyMfaEnrollment = async (
@@ -157,7 +157,7 @@ export const regenerateMyMfaRecoveryCodes = async (
 };
 
 /**
- * Turn two-step verification off with a code, from the authenticator or a
+ * Turn multi-factor authentication off with a code, from the authenticator or a
  * recovery code, and the account's password or, for an account without one, a
  * fresh sign-in. The API spends the fresh sign-in before it checks the code,
  * so a wrong code asks for another sign-in.

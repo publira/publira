@@ -2,7 +2,7 @@
 title: Sign-in with Apple, Google, and Microsoft
 description: Let readers sign in to the site and the app with an Apple, Google, or Microsoft account, and staff to the console with Google or Microsoft, and create what each provider needs for it.
 published: 2026-10-06
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 Readers sign in to a tenant's site with an email address and a password. **Integrations** › **Sign-in** adds up to three buttons beside that form, **Continue with Apple**, **Continue with Google**, and **Continue with Microsoft**, so a reader can sign up and sign in with an account they already have. This page takes a Tenant admin through each provider for the site, and says what readers see once they are on. You can turn on any of them without the others. The app shares the same setup; what only the app needs is on [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft).
@@ -195,7 +195,7 @@ The tenant's staff can sign in to the console with Google and Microsoft, as well
 
 Neither button creates an account or gives anyone a role. A member signs in only with an account linked for the console, by [accepting their invitation](./3-setup/6-members.md#inviting-a-member) with it or from their [account settings](./3-setup/9-your-account.md#linked-accounts).
 
-Signing in this way does not ask for the console's own two-step verification, even where the operator [requires it of Tenant admins](../3-operations/12-security/2-two-step-verification.md#tenant-staff). Require a second factor of those accounts at Google or Microsoft.
+Signing in this way does not ask for the console's own multi-factor authentication, even where the operator [requires it of Tenant admins](../3-operations/12-security/2-multi-factor-authentication.md#tenant-staff). Require a second factor of those accounts at Google or Microsoft.
 
 ### Registering clients for the console alone
 

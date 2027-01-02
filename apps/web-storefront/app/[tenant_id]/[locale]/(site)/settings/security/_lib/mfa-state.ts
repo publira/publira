@@ -14,7 +14,7 @@ export type MfaEnrollmentStartState =
   | null;
 
 /**
- * What a change that keeps two-step verification on answers: the message to
+ * What a change that keeps multi-factor authentication on answers: the message to
  * report, and the recovery codes it issued, in plaintext this once.
  */
 export type MfaSettingsChangeState =

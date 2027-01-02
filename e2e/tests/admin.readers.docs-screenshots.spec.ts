@@ -35,7 +35,7 @@ import {
  * them: the moderation tenant, given a comment in each state by
  * `db/seeds/scenarios/420_docs_comments.sql`, and the help desk tenant of
  * `390_contact_workflow.sql`, whose messages are assigned, annotated, and
- * handled. The reader whose two-step verification is removed is the one
+ * handled. The reader whose multi-factor authentication is removed is the one
  * `822_docs_console_reader_mfa.sql` keeps it on for, and the confirmation is
  * photographed without being confirmed. Nothing here acts on a reader, a
  * comment, or a message.
@@ -115,7 +115,7 @@ for (const locale of DOCS_LOCALES) {
       });
     });
 
-    test("the confirmation that removes a reader's two-step verification", async ({
+    test("the confirmation that removes a reader's multi-factor authentication", async ({
       consoleSessions,
       page,
     }) => {
@@ -137,7 +137,7 @@ for (const locale of DOCS_LOCALES) {
         locale,
         element: page.getByRole("alertdialog"),
         page: "console/readers/accounts",
-        subject: "two-step-remove",
+        subject: "multi-factor-remove",
       });
     });
 

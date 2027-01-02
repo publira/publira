@@ -1,6 +1,6 @@
 -- Scenario: a tenant administrator for the MFA account settings E2E
 --
--- The suite turns two-step verification on from `/settings/account`, which
+-- The suite turns multi-factor authentication on from `/settings/account`, which
 -- holds every later sign-in of this account for a code, so it needs an admin
 -- no other suite signs in as. Re-applying the file drops what the suite
 -- enrolled, which puts the account back to signing in on a password alone.

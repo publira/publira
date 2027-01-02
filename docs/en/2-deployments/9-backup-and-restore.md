@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-12-28
+updated: 2027-01-02
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -43,11 +43,11 @@ Publira keeps nothing else in the bucket.
 - The platform's SMTP password, the object store's secret key, the search engine's passwords, and the Web Push private key.
 - Each tenant's own SMTP password, and its payment provider, App Store, Google Play, Firebase, Sign in with Apple, Microsoft sign-in, and inbound mail credentials.
 - The signing secret of every webhook endpoint a tenant set up.
-- The authenticator secret of everyone who turned on two-step verification with an authenticator app: tenant staff, readers, and Platform Console operators.
+- The authenticator secret of everyone who turned on multi-factor authentication with an authenticator app: tenant staff, readers, and Platform Console operators.
 - The token each Sign in with Apple link holds, which the install revokes with Apple when a reader deletes their account or removes the link.
 - The Sign in with Apple codes and tokens carried by work still waiting for the worker.
 
-A database restored without the keys has every row, but none of these can be read. The worker cannot send mail, the server cannot reach the bucket, and every tenant has to enter its credentials again. Every member of staff, reader, and operator who turned on two-step verification with an authenticator app is refused at that step of the sign-in, until it is removed from their account. No webhook endpoint is sent anything until a Tenant admin rotates its signing secret, and no Sign in with Apple link is revoked with Apple when its reader leaves or removes it.
+A database restored without the keys has every row, but none of these can be read. The worker cannot send mail, the server cannot reach the bucket, and every tenant has to enter its credentials again. Every member of staff, reader, and operator who turned on multi-factor authentication with an authenticator app is refused at that step of the sign-in, until it is removed from their account. No webhook endpoint is sent anything until a Tenant admin rotates its signing secret, and no Sign in with Apple link is revoked with Apple when its reader leaves or removes it.
 
 Keep every key the list holds, including one you rotated away from while a value is still sealed with it, and keep them apart from the database backups. A copy of the database together with the keys is every credential the install stores.
 

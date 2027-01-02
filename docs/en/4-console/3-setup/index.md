@@ -2,7 +2,7 @@
 title: Setting up the tenant
 description: Take a new tenant to a site that carries the publisher's name, look, legal pages, and staff, in the order the console needs them.
 published: 2026-10-07
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 A new tenant starts as a bare site. It has the operator's choice of language and time zone, Publira's default colors, no logo, no pages, no comments, and only the administrators the operator invited. These pages take a Tenant admin through making it the publisher's own. Most of the screens involved are in the sidebar's **Administration** group. The site's pages, announcements, and campaign banners are under **Site**, and the tenant's own mail server is under **Integrations** › **Email**.
@@ -13,7 +13,7 @@ The site is served on its domain from the moment the operator creates the tenant
 
 ## A first session, in order
 
-1. **Turn on two-step verification for yourself**, from **Account settings** in the account menu, if the console has not already asked you to. See [Your account](./9-your-account.md).
+1. **Turn on multi-factor authentication for yourself**, from **Account settings** in the account menu, if the console has not already asked you to. See [Your account](./9-your-account.md).
 2. **Check the language and time zone** under **Settings**. Every date in the console and on the site is shown in that time zone. See [Settings](./1-settings.md#time-zone).
 3. **Give the site its look** under **Branding**: the logo, the browser icon, the colors, and the typefaces. See [Branding](./2-branding.md).
 4. **Write and publish the terms of service and the privacy policy** under **Pages**, then choose them under **Settings** › **Terms and privacy policy**, so readers agree to them when they sign up. See [Pages](./3-pages.md#the-terms-of-service-and-the-privacy-policy).
@@ -44,4 +44,4 @@ A Tenant admin changes every setting these pages describe, and an Editor changes
 - [Members](./6-members.md): inviting staff, changing their roles, and removing them.
 - [Email](./7-email.md): sending the tenant's mail through its own SMTP server, and receiving readers' replies to contact messages in the console.
 - [Audit log](./8-audit-log.md): what the console records about what its staff did.
-- [Your account](./9-your-account.md): changing your email address, two-step verification, and your notifications.
+- [Your account](./9-your-account.md): changing your email address, multi-factor authentication, and your notifications.

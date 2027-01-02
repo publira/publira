@@ -33,7 +33,7 @@ interface ReaderAccountProps {
   locale: Locale;
   /**
    * The account the signed-in administrator is using, which the API refuses
-   * to suspend, delete, or strip of its two-step verification.
+   * to suspend, delete, or strip of its multi-factor authentication.
    */
   ownAccount: boolean;
   reader: ReaderDetail;
@@ -45,7 +45,7 @@ const labelClassName = cn("text-sm text-muted-foreground");
 const valueClassName = cn("min-w-0 text-sm");
 
 /**
- * Whether the account has two-step verification on, with the removal beside
+ * Whether the account has multi-factor authentication on, with the removal beside
  * it on an account other than the administrator's own, which they turn off
  * from their own account settings.
  */

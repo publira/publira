@@ -30,7 +30,7 @@ const NEXT_PATH = "/tenants";
 const SECURITY_POLICY_PATH = "/policies/security";
 
 const REQUIRE_OPERATOR_MFA =
-  "Require two-step verification for every Platform Console operator";
+  "Require multi-factor authentication for every Platform Console operator";
 
 const requireMfaOfOperators = async (browser: Browser): Promise<void> => {
   const context = await browser.newContext();
@@ -84,7 +84,7 @@ test.describe("platform operator MFA sign-in", () => {
     await signInToMfa(page);
 
     await expect(
-      page.getByRole("heading", { name: "Set up two-step verification" })
+      page.getByRole("heading", { name: "Set up multi-factor authentication" })
     ).toBeVisible();
     await page.getByRole("button", { name: "Start setup" }).click();
     const secretText = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
@@ -92,7 +92,7 @@ test.describe("platform operator MFA sign-in", () => {
     expect(secret).not.toBe("");
     await fillField(page.getByLabel("Verification code"), totpCode(secret));
     await page
-      .getByRole("button", { name: "Turn on two-step verification" })
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
       .click();
 
     await expect(recoveryCodes(page)).toHaveCount(10);

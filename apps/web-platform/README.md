@@ -111,7 +111,7 @@ The buttons follow the clients a Super admin registers on `/services/sign-in`, a
 
 ### Second factor (MFA)
 
-A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factor from the Two-step verification card on `/account`.
+A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factor from the Multi-factor authentication card on `/account`.
 
 | Part | Where it lives |
 | --- | --- |

@@ -269,7 +269,7 @@ export const disableAccountMfaAction = async (
 
   // The answer names what was removed and nothing about what is left: the
   // card's status line, read again after `updateTag`, is what says whether a
-  // passkey keeps two-step verification on.
+  // passkey keeps multi-factor authentication on.
   return {
     message: t("admin.settings.mfa.disable_done"),
     ok: true,

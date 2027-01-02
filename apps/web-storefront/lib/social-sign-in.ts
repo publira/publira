@@ -35,7 +35,7 @@ const signInCookieReturnToSchema = z
 /**
  * What the fresh sign-in is for: signing in, confirming that an account
  * without a password is to be deleted, to move to another address, to turn
- * two-step verification off, to add or remove a passkey, or to unlink a
+ * multi-factor authentication off, to add or remove a passkey, or to unlink a
  * provider, or linking the provider account to the signed-in reader's.
  */
 export const SIGN_IN_INTENTS = [
@@ -139,7 +139,7 @@ export interface SignInRequest {
   intent: SignInIntent;
   locale: Locale;
   /**
-   * The code that turns two-step verification off, typed before the reader
+   * The code that turns multi-factor authentication off, typed before the reader
    * left for the provider. The API takes it with the provider's sign-in, in
    * one request.
    */
