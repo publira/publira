@@ -741,9 +741,20 @@ void main() {
 
       incoming.deliver(returnLink('success'));
       await pumpUntilFound(tester, confirming);
+      await tester.pump();
+      final screen = tester.getRect(
+        find.byKey(const ValueKey('series-detail-body')),
+      );
+      expect(tester.getRect(confirming).top, greaterThan(screen.top));
+
+      // Still in view once the shorter notice has taken its place.
+      purchases.owned = volume.episodeIds.toSet();
       for (final delay in checkoutConfirmationDelays) {
         await tester.pump(delay);
       }
+      await pumpUntilFound(tester, complete);
+      await tester.pump();
+      expect(tester.getRect(complete).top, greaterThan(screen.top));
     });
 
     testWidgets('a second purchase from the screen is confirmed too', (

@@ -68,10 +68,8 @@ class SeriesHeader extends StatelessWidget {
     // control nor the author rows it would sit in are put on the screen.
     final follows = FollowScope.maybeOf(context) != null;
     final offer = this.offer;
-    return SliverList.list(
+    final header = SliverList.list(
       children: [
-        if (_checkoutNotice(context) case final notice?)
-          Padding(padding: const EdgeInsets.only(bottom: 16), child: notice),
         if (fallbackLanguage != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -191,6 +189,21 @@ class SeriesHeader extends StatelessWidget {
                   context.pushInTab(AppRoutes.creatorDetailPath(creator.id)),
             ),
         ],
+      ],
+    );
+    return SliverMainAxisGroup(
+      slivers: [
+        // Outside the list, which answers a row put in above the ones it has
+        // laid out by scrolling down past it: a reader taken back to the top
+        // for the notice would be left just below it.
+        if (_checkoutNotice(context) case final notice?)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: notice,
+            ),
+          ),
+        header,
       ],
     );
   }
