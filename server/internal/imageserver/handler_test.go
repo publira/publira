@@ -919,8 +919,8 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		if got := rec.Header().Get("Content-Type"); got != "application/octet-stream" {
 			t.Errorf("Content-Type = %q, want application/octet-stream", got)
 		}
-		if got := rec.Header().Get(imageEncryptionHeader); got != imageEncryptionAlgorithm {
-			t.Errorf("%s = %q, want %q", imageEncryptionHeader, got, imageEncryptionAlgorithm)
+		if got := rec.Header().Get(imageEncryptionHeader); got != xorEncryption {
+			t.Errorf("%s = %q, want %q", imageEncryptionHeader, got, xorEncryption)
 		}
 		if got := rec.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
 			t.Errorf("%s = %q, want image/jpeg", imageContentTypeHeader, got)
@@ -1129,8 +1129,8 @@ func TestEpisodeImageMediaTokenEncryptsAfterSharedConversionCache(t *testing.T) 
 	if got := first.Header().Get("Content-Type"); got != "application/octet-stream" {
 		t.Fatalf("first Content-Type = %q, want application/octet-stream", got)
 	}
-	if got := first.Header().Get(imageEncryptionHeader); got != imageEncryptionAlgorithm {
-		t.Fatalf("first %s = %q, want %q", imageEncryptionHeader, got, imageEncryptionAlgorithm)
+	if got := first.Header().Get(imageEncryptionHeader); got != xorEncryption {
+		t.Fatalf("first %s = %q, want %q", imageEncryptionHeader, got, xorEncryption)
 	}
 	if got := first.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
 		t.Fatalf("first %s = %q, want image/jpeg", imageContentTypeHeader, got)

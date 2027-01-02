@@ -1,0 +1,10 @@
+{
+  "algorithm": "aes-256-ctr-v1",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJyZWFkZXItMSJ9.c2lnbmF0dXJl",
+  "subject": "reader-1",
+  "keyId": "rendition-1",
+  "body": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324252627",
+  "encryptedBody": "42826bbf7b2c0babe2ddcbf8d132ef5438a19bb8660e2c2b3cfa39e364c13d8ad3bc951e75660460",
+  "puzzle": "v1;w=10;h=12;tile=16;bleed=8;columns=1;slots=0",
+  "encryptedPuzzle": "GwcUG2KIebMJmbRQlrvgJSoGfsZNALT-d2r8YUnk9DltTxPZISv6WhIy4x33lg"
+}

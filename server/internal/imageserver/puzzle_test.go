@@ -77,7 +77,12 @@ func decryptPuzzle(t *testing.T, cipher *imageCipher, header, keyID string) stri
 	if err != nil {
 		t.Fatalf("%s = %q: %v", imagePuzzleHeader, header, err)
 	}
-	plain, err := cipher.xorWithin(puzzleEncryptionDomain, encrypted, keyID)
+	// Encrypting it once more takes the encryption off.
+	again, err := cipher.encryptPuzzle(string(encrypted), keyID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := base64.RawURLEncoding.DecodeString(again)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,18 +203,22 @@ func TestTheEncryptedPuzzleHeaderIsTheOneOfTheContract(t *testing.T) {
 // Under one key, whoever guesses the text of a puzzle would read the start of its
 // image as well.
 func TestThePuzzleIsNotEncryptedWithTheKeyOfItsImage(t *testing.T) {
-	cipher := imageCipher{rawToken: "token", subject: "reader"}
 	text := readPuzzleContract(t).layoutOfImages(t).Header
-	encrypted, err := cipher.encryptPuzzle(text, "key")
-	if err != nil {
-		t.Fatal(err)
-	}
-	asImage, err := cipher.xor([]byte(text), "key")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if encrypted == base64.RawURLEncoding.EncodeToString(asImage) {
-		t.Error("the puzzle and the image are encrypted with one key")
+	for _, cipher := range []imageCipher{
+		{rawToken: "token", subject: "reader"},
+		{rawToken: "token", subject: "reader", aes: true},
+	} {
+		encrypted, err := cipher.encryptPuzzle(text, "key")
+		if err != nil {
+			t.Fatal(err)
+		}
+		asImage, err := cipher.encryptImage([]byte(text), "key")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if encrypted == base64.RawURLEncoding.EncodeToString(asImage) {
+			t.Errorf("%s: the puzzle and the image are encrypted with one key", cipher.algorithm())
+		}
 	}
 }
 
@@ -276,7 +285,7 @@ func TestAPuzzleIsDeliveredWithItsAtlas(t *testing.T) {
 			}
 			for name, value := range map[string]string{
 				imageContentTypeHeader: want.contentType,
-				imageEncryptionHeader:  imageEncryptionAlgorithm,
+				imageEncryptionHeader:  xorEncryption,
 				imageCacheHeader:       status,
 				"Content-Type":         "application/octet-stream",
 				"Cache-Control":        publicImageCacheControl,

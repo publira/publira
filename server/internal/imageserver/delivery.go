@@ -177,7 +177,7 @@ func (h *Handler) writeConvertedImage(w http.ResponseWriter, entry CacheEntry, c
 		return
 	}
 
-	encrypted, err := cipher.xor(entry.Data, keyID)
+	encrypted, err := cipher.encryptImage(entry.Data, keyID)
 	puzzle := entry.Puzzle
 	if err == nil && puzzle != "" {
 		puzzle, err = cipher.encryptPuzzle(puzzle, keyID)
@@ -187,7 +187,7 @@ func (h *Handler) writeConvertedImage(w http.ResponseWriter, entry CacheEntry, c
 		writeImage(w, "text/plain; charset=utf-8", "", cacheStatus, http.StatusInternalServerError, []byte("internal server error\n"))
 		return
 	}
-	w.Header().Set(imageEncryptionHeader, imageEncryptionAlgorithm)
+	w.Header().Set(imageEncryptionHeader, cipher.algorithm())
 	w.Header().Set(imageContentTypeHeader, entry.ContentType)
 	w.Header().Set(imageKeyIDHeader, keyID)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
