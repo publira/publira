@@ -31,6 +31,6 @@ export const DOCS_CONSOLE_READER_MFA_SCENARIO = "822_docs_console_reader_mfa";
  * on, and photographs the removal of without confirming it.
  */
 export const READER_MFA_CONSOLE_DOCS_READER = {
-  name: "Sample Two-step Reader",
+  name: "Sample Multi-factor Reader",
   publicId: "MfaRMMBRAAA3",
 } as const;

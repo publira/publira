@@ -41,7 +41,7 @@ WITH member_user_seed (id, public_id, email, name) AS (
             '018f0f30-0004-7000-8000-000000000004'::uuid,
             'RmodMMBRAAA4',
             'reader-moderation-mfa@example.com',
-            'Reader Moderation E2E Two-step'
+            'Reader Moderation E2E Multi-factor'
         )
 )
 INSERT INTO users (

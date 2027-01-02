@@ -31,7 +31,7 @@ SELECT
     'MfaRMMBRAAA3',
     'reader-mfa-console-docs@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
-    'Sample Two-step Reader',
+    'Sample Multi-factor Reader',
     'active',
     TIMESTAMPTZ '2026-01-05 10:45:00+00',
     TIMESTAMPTZ '2026-01-05 10:40:00+00'

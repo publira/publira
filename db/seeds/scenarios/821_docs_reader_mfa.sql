@@ -31,7 +31,7 @@ SELECT
     'MfaRMMBRAAA2',
     'reader-mfa-docs@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
-    'Two-step Docs Reader',
+    'Multi-factor Docs Reader',
     'active',
     TIMESTAMPTZ '2026-01-05 09:20:00+00',
     TIMESTAMPTZ '2026-01-05 09:15:00+00'

@@ -39,13 +39,13 @@ CROSS JOIN (
             '018f10f0-0830-7000-8000-000000000001'::uuid,
             'MfaMMMBRAAA1',
             'reader-mfa-app@example.com',
-            'Two-step App Reader'
+            'Multi-factor App Reader'
         ),
         (
             '018f10f0-0830-7000-8000-000000000002'::uuid,
             'MfaMMMBRAAA2',
             'reader-mfa-site@example.com',
-            'Two-step Site Reader'
+            'Multi-factor Site Reader'
         )
 ) AS v (id, public_id, email, name)
 WHERE t.public_id = 'SeedTNNTAAA1'

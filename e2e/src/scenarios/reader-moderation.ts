@@ -39,7 +39,7 @@ export const READER_MODERATION_ICON = {
 /** The reader whose multi-factor authentication the suite removes. */
 export const READER_MODERATION_MFA = {
   email: "reader-moderation-mfa@example.com",
-  name: "Reader Moderation E2E Two-step",
+  name: "Reader Moderation E2E Multi-factor",
   password: "memberpass",
   publicId: "RmodMMBRAAA4",
 } as const;

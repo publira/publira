@@ -27,7 +27,7 @@ SELECT
     'MfaRMMBRAAA1',
     'reader-mfa@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
-    'Two-step E2E Reader',
+    'Multi-factor E2E Reader',
     'active',
     NOW()
 FROM tenants t
