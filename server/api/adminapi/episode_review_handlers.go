@@ -448,18 +448,21 @@ func (s *adminServer) ApproveEpisode(
 		// passed, rather than on the scheduled publication job's next pass. One
 		// with no body yet stays scheduled, for the job to publish once its
 		// first page or its text is there.
+		//
+		// One left scheduled can be the series' next episode from now on, whose
+		// time the series read answers.
 		if listing.Status != "scheduled" || !listing.ScheduledAt.Valid || listing.ScheduledAt.Time.After(time.Now()) {
-			return nil, nil
+			return episodeRevalidateTags(tenant.ID.String()), nil
 		}
 		published, err := q.PublishEpisodeNowByIDForTenant(txCtx, dbmodels.PublishEpisodeNowByIDForTenantParams{TenantID: tenant.ID, ID: episodeID, ScheduledAt: listing.ScheduledAt.Time})
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
+			return episodeRevalidateTags(tenant.ID.String()), nil
 		}
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to publish the approved episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
 		if !published {
-			return nil, nil
+			return episodeRevalidateTags(tenant.ID.String()), nil
 		}
 		if err := recordEpisodePublication(txCtx, q, tenant.ID, listing.SeriesID, episodeID); err != nil {
 			return nil, s.internalDBError(ctx, "failed to record the publication of the approved episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())

@@ -782,6 +782,13 @@ const Series$json = {
       '5': 5,
       '10': 'bundleDiscountPercent'
     },
+    {
+      '1': 'next_episode_scheduled_at',
+      '3': 26,
+      '4': 1,
+      '5': 9,
+      '10': 'nextEpisodeScheduledAt'
+    },
   ],
   '9': [
     {'1': 7, '2': 8},
@@ -811,8 +818,9 @@ final $typed_data.Uint8List seriesDescriptor = $convert.base64Decode(
     'U3VyZmFjZUF2YWlsYWJpbGl0eVIMYXZhaWxhYmlsaXR5Eg4KAmlkGBYgASgJUgJpZBIuChNyZW'
     '50YWxfcGVyaW9kX2hvdXJzGBcgASgFUhFyZW50YWxQZXJpb2RIb3VycxIWCgZsb2NhbGUYGCAB'
     'KAlSBmxvY2FsZRI2ChdidW5kbGVfZGlzY291bnRfcGVyY2VudBgZIAEoBVIVYnVuZGxlRGlzY2'
-    '91bnRQZXJjZW50SgQIBxAISgQICBAJUhNleWVfY2F0Y2hfaW1hZ2VfdXJsUh9leWVfY2F0Y2hf'
-    'aW1hZ2VfZmlsZV9zaXplX2J5dGVz');
+    '91bnRQZXJjZW50EjkKGW5leHRfZXBpc29kZV9zY2hlZHVsZWRfYXQYGiABKAlSFm5leHRFcGlz'
+    'b2RlU2NoZWR1bGVkQXRKBAgHEAhKBAgIEAlSE2V5ZV9jYXRjaF9pbWFnZV91cmxSH2V5ZV9jYX'
+    'RjaF9pbWFnZV9maWxlX3NpemVfYnl0ZXM=');
 
 @$core.Deprecated('Use episodeDescriptor instead')
 const Episode$json = {

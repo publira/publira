@@ -1540,6 +1540,12 @@ type Querier interface {
 	GetMySubscription(ctx context.Context, arg GetMySubscriptionParams) (GetMySubscriptionRow, error)
 	// One subscription of the reader's, shaped as GetMySubscription answers it.
 	GetMySubscriptionByID(ctx context.Context, arg GetMySubscriptionByIDParams) (GetMySubscriptionByIDRow, error)
+	// When the next episode of a series is to be published, for readers on one
+	// surface. It counts the episodes
+	// ListEpisodesReadyToPublishWithTenantInfoAcrossTenants lists once their time
+	// comes, so readers are never given the time of an episode that would not be
+	// published at it. A series with none answers no row.
+	GetNextEpisodeScheduledAt(ctx context.Context, arg GetNextEpisodeScheduledAtParams) (time.Time, error)
 	// GetNextPublishedFreeEpisodeForTenant, previewed.
 	GetNextPreviewedFreeEpisodeForTenant(ctx context.Context, arg GetNextPreviewedFreeEpisodeForTenantParams) (GetNextPreviewedFreeEpisodeForTenantRow, error)
 	// The first published episode after one episode in its own series whose body

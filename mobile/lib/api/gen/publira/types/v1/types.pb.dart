@@ -1462,6 +1462,7 @@ class Series extends $pb.GeneratedMessage {
     $core.int? rentalPeriodHours,
     $core.String? locale,
     $core.int? bundleDiscountPercent,
+    $core.String? nextEpisodeScheduledAt,
   }) {
     final result = Series._();
     if (publicId != null) result.publicId = publicId;
@@ -1492,6 +1493,8 @@ class Series extends $pb.GeneratedMessage {
     if (locale != null) result.locale = locale;
     if (bundleDiscountPercent != null)
       result.bundleDiscountPercent = bundleDiscountPercent;
+    if (nextEpisodeScheduledAt != null)
+      result.nextEpisodeScheduledAt = nextEpisodeScheduledAt;
     return result;
   }
 
@@ -1542,6 +1545,7 @@ class Series extends $pb.GeneratedMessage {
     ..aI(23, _omitFieldNames ? '' : 'rentalPeriodHours')
     ..aOS(24, _omitFieldNames ? '' : 'locale')
     ..aI(25, _omitFieldNames ? '' : 'bundleDiscountPercent')
+    ..aOS(26, _omitFieldNames ? '' : 'nextEpisodeScheduledAt')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1782,6 +1786,23 @@ class Series extends $pb.GeneratedMessage {
   $core.bool hasBundleDiscountPercent() => $_has(22);
   @$pb.TagNumber(25)
   void clearBundleDiscountPercent() => $_clearField(25);
+
+  /// RFC 3339. When the next episode of the series is to be published: the
+  /// earliest time among its scheduled episodes that the calling surface may
+  /// show and that will be published once their time comes, so one with no body
+  /// yet, or one still waiting for the review its tenant requires, does not
+  /// count. The time can be a moment in the past, until the episode it belongs
+  /// to is published. Nothing else says that episode exists. Empty when there is
+  /// none. Set on CatalogService.GetSeriesDetail alone, and empty on every other
+  /// read.
+  @$pb.TagNumber(26)
+  $core.String get nextEpisodeScheduledAt => $_getSZ(23);
+  @$pb.TagNumber(26)
+  set nextEpisodeScheduledAt($core.String value) => $_setString(23, value);
+  @$pb.TagNumber(26)
+  $core.bool hasNextEpisodeScheduledAt() => $_has(23);
+  @$pb.TagNumber(26)
+  void clearNextEpisodeScheduledAt() => $_clearField(26);
 }
 
 class Episode extends $pb.GeneratedMessage {
