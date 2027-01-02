@@ -1243,7 +1243,9 @@
         "login_failed": "The email address or password is incorrect. Check them and try again.",
         "reset_link_expired": "This reset link has expired. Request the reset email again.",
         "reset_request_invalid_email": "Check the email address.",
-        "password_sign_in_off": "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft."
+        "password_sign_in_off": "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft.",
+        "passkey_cancelled": "The passkey request was cancelled or timed out. Try again, or sign in with your email address and password.",
+        "passkey_sign_in_not_enabled": "This passkey cannot sign you in on its own yet. Sign in with your email address and password, then use this passkey when you are asked for it. From then on, it signs you in on its own."
       },
       "validation": {
         "name_and_password_required": "Enter your name and password.",
@@ -1281,7 +1283,9 @@
         "reset_done_password_off": "Your password has been reset. This console takes no passwords to sign in, so continue with Google or Microsoft.",
         "session_revoked": "Your session has expired. Please sign in again.",
         "submit": "Sign in",
-        "title": "Sign in"
+        "title": "Sign in",
+        "passkey_pending": "Waiting for your passkey…",
+        "passkey_submit": "Sign in with a passkey"
       },
       "providers": {
         "accepted": "The invitation is accepted. Sign in with {$provider}.",
@@ -1354,7 +1358,8 @@
       "accept_invite_failed": "Could not accept the invitation. Please try again later.",
       "login_processing_failed": "Could not sign you in. Please try again later.",
       "reset_confirm_failed": "Could not reset your password. Please try again later.",
-      "reset_request_failed": "Could not send the reset email. Please try again later."
+      "reset_request_failed": "Could not send the reset email. Please try again later.",
+      "passkey_failed": "Could not sign in with this passkey. Try again, or sign in with your email address and password."
     },
     "common": {
       "back_to_dashboard": "Back to dashboard",
@@ -4475,7 +4480,7 @@
         "disable_done": "The authenticator app has been turned off.",
         "load_failed": "Could not read the multi-factor authentication status. Please try again later.",
         "passkeys_title": "Passkeys",
-        "passkeys_description": "Confirm a sign-in with your device's screen lock, a password manager, or a security key instead of typing a code.",
+        "passkeys_description": "Sign in with your device's screen lock, a password manager, or a security key instead of typing a code. Once you have used a passkey right after your password, it signs you in on its own.",
         "passkeys_empty": "No passkeys are registered.",
         "passkey_unnamed": "Unnamed passkey",
         "passkey_added_at": "Added {$date}",

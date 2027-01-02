@@ -1,4 +1,5 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
+import * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessage } from "@publira/ui-components/form-message";
 import {
   Skeleton,
@@ -8,6 +9,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
 import { ConsoleHelpLink } from "#components/console-help-link";
@@ -20,6 +22,7 @@ import { getTenantId } from "#lib/tenant-id";
 
 import { LoginForm } from "./_components/login-form";
 import { LoginNoticeMessage } from "./_components/login-notice";
+import { PasskeySignIn } from "./_components/passkey-sign-in";
 import { startProviderLoginAction } from "./_lib/provider-actions";
 import { parseLoginSearchParams } from "./_lib/search-params";
 import type { LoginSearchParams } from "./_lib/search-params";
@@ -132,6 +135,25 @@ const ProviderButtons = ({
   ));
 
 /**
+ * The ways in below the password form, each a form of its own. The passkey
+ * control renders none in a browser that cannot use one, so the divider shows
+ * only while there is a form below it. That control appears once the page has
+ * hydrated, so it comes last, and from `lg` up, where the screen centres the
+ * form, the block keeps its space while it is empty: neither the providers nor
+ * the password form moves as it appears.
+ */
+const OtherWaysIn = ({ children }: { children: ReactNode }) => (
+  <div className="hidden gap-3 has-[form]:grid lg:invisible lg:grid lg:has-[form]:visible">
+    <p className="text-center text-sm text-muted-foreground">
+      <Suspense fallback={<SkeletonLine className="inline-block h-4 w-8" />}>
+        <Message message="admin.auth.providers.divider" />
+      </Suspense>
+    </p>
+    {children}
+  </div>
+);
+
+/**
  * The ways to sign in. The whole screen below the title waits for the tenant's
  * sign-in options, since they say whether there is a form at all.
  */
@@ -168,22 +190,27 @@ const LoginPageContent = async ({
         <LoginForm nextPath={nextPath} tenantId={tenantId}>
           <LoginFlash {...notices} passwordSignInDisabled={false} />
         </LoginForm>
-        {clients.length > 0 ? (
-          <div className="grid gap-3">
-            <p className="text-center text-sm text-muted-foreground">
-              <Suspense
-                fallback={<SkeletonLine className="inline-block h-4 w-8" />}
-              >
-                <Message message="admin.auth.providers.divider" />
-              </Suspense>
-            </p>
-            <ProviderButtons
-              clients={clients}
-              nextPath={nextPath}
-              tenantId={tenantId}
-            />
-          </div>
-        ) : null}
+        <OtherWaysIn>
+          <ProviderButtons
+            clients={clients}
+            nextPath={nextPath}
+            tenantId={tenantId}
+          />
+          <PasskeySignIn>
+            <input name="tenant_id" type="hidden" value={tenantId} />
+            <input name="next" type="hidden" value={nextPath} />
+            <Suspense fallback={<SkeletonButton className="w-full" />}>
+              <ActionForm.Submit className="w-full" variant="outline">
+                <ActionForm.Idle>
+                  <Message message="admin.auth.login.passkey_submit" />
+                </ActionForm.Idle>
+                <ActionForm.Pending>
+                  <Message message="admin.auth.login.passkey_pending" />
+                </ActionForm.Pending>
+              </ActionForm.Submit>
+            </Suspense>
+          </PasskeySignIn>
+        </OtherWaysIn>
       </AuthScreen.Body>
 
       <AuthScreen.Footer>

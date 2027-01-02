@@ -2,25 +2,30 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import {
   ADMIN_MFA_SETTINGS_ADMIN,
   ADMIN_MFA_SETTINGS_SCENARIO,
 } from "../src/scenarios/admin-mfa-settings";
 import { totpCode } from "../src/totp";
-import { addVirtualAuthenticator } from "../src/webauthn";
+import { adminUrl } from "../src/urls";
+import {
+  addVirtualAuthenticator,
+  withoutPasskeyAutofill,
+} from "../src/webauthn";
 
 /**
  * A tenant administrator turning on their own multi-factor authentication from
  * `/settings/account`. The recovery codes that enrollment issues are shown
  * only once, so the page the router keeps for Back must not show them again.
  * The same administrator, put back to a password alone, then adds a passkey
- * there instead, from Chromium's virtual authenticator, answers the next
- * sign-in with it, and removes it. Once the passkey is a factor, setting up
- * the authenticator app beside it and removing it are each confirmed by the
- * passkey. With that passkey as their only factor, they replace their
- * recovery codes with it, after which the earlier ones no longer sign in, and
- * an assertion the console refuses replaces none.
+ * there instead, from Chromium's virtual authenticator, which signs them in
+ * alone only once it has answered a sign-in with the password, and removes it.
+ * Once the passkey is a factor, setting up the authenticator app beside it and
+ * removing it are each confirmed by the passkey. With that passkey as their
+ * only factor, they replace their recovery codes with it, after which the
+ * earlier ones no longer sign in, and an assertion the console refuses replaces
+ * none.
  *
  * Both use the one account the scenario keeps for this screen, since the
  * documentation photographs the member and reader lists with it in them, so
@@ -28,6 +33,10 @@ import { addVirtualAuthenticator } from "../src/webauthn";
  */
 
 const ACCOUNT_SETTINGS_PATH = "/settings/account";
+
+const LOGIN_URL = adminUrl(
+  `/login?next=${encodeURIComponent(ACCOUNT_SETTINGS_PATH)}`
+);
 
 test.describe.configure({ mode: "serial" });
 
@@ -87,11 +96,12 @@ test.describe("admin MFA account settings", () => {
 });
 
 test.describe("admin passkey account settings", () => {
-  test("a passkey added from the account settings answers the next sign-in and is removed again", async ({
+  test("a passkey added from the account settings signs in alone once it has answered a sign-in with the password, and is removed again", async ({
     page,
   }) => {
     // The test before this one left an authenticator app on the account.
     applyScenarioSql(ADMIN_MFA_SETTINGS_SCENARIO);
+    await withoutPasskeyAutofill(page);
     await addVirtualAuthenticator(page);
     await signInAsAdmin(page, ADMIN_MFA_SETTINGS_ADMIN, ACCOUNT_SETTINGS_PATH);
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_SETTINGS_PATH}$`, "u"));
@@ -118,9 +128,21 @@ test.describe("admin passkey account settings", () => {
 
     await expect(passkey).toContainText("Not used yet");
 
-    // Signing out leaves the passkey in the authenticator, and the next
-    // sign-in stops for it.
+    // Signing out leaves the passkey in the authenticator. No password has
+    // been given beside it, so it does not sign in alone.
+    const signInWithPasskey = page.getByRole("button", {
+      name: "Sign in with a passkey",
+    });
+
     await page.context().clearCookies();
+    await page.goto(LOGIN_URL);
+    await signInWithPasskey.click();
+    await expect(statusMessage(page)).toContainText(
+      "This passkey cannot sign you in on its own yet."
+    );
+    await expect(page).toHaveURL(LOGIN_URL);
+
+    // The next sign-in with the password stops for it.
     await signInAsAdmin(page, ADMIN_MFA_SETTINGS_ADMIN, ACCOUNT_SETTINGS_PATH);
     await expect(page).toHaveURL(/\/mfa$/u);
     await page
@@ -128,6 +150,12 @@ test.describe("admin passkey account settings", () => {
       .click();
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_SETTINGS_PATH}$`, "u"));
     await expect(passkey).toContainText("Last used");
+
+    // From then on it needs no password.
+    await page.context().clearCookies();
+    await page.goto(LOGIN_URL);
+    await signInWithPasskey.click();
+    await expect(page).toHaveURL(new RegExp(`${ACCOUNT_SETTINGS_PATH}$`, "u"));
 
     // The account holds a factor now, so adding another is confirmed with
     // it: the confirmation field is left empty and the passkey answers.
@@ -158,6 +186,7 @@ test.describe("admin passkey account settings", () => {
     page,
   }) => {
     applyScenarioSql(ADMIN_MFA_SETTINGS_SCENARIO);
+    await withoutPasskeyAutofill(page);
     const authenticator = await addVirtualAuthenticator(page);
     await signInAsAdmin(page, ADMIN_MFA_SETTINGS_ADMIN, ACCOUNT_SETTINGS_PATH);
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_SETTINGS_PATH}$`, "u"));

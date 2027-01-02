@@ -124,6 +124,10 @@ for (const locale of DOCS_LOCALES) {
       await expect(
         page.getByRole("heading", { level: 1, name: SEED_TENANT.name })
       ).toBeVisible();
+      // Offered only once the page has hydrated.
+      await expect(
+        page.getByRole("button", { name: t("admin.auth.login.passkey_submit") })
+      ).toBeVisible();
 
       await expectDocsScreenshot(page, {
         locale,

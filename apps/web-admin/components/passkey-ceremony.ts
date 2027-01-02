@@ -28,26 +28,31 @@ type CeremonyFormState<State extends ActionForm.Result | null> =
   | null;
 
 /**
+ * Whether the browser's half of a ceremony ended with the operator closing its
+ * prompt. Browsers answer a prompt that timed out with the same
+ * `NotAllowedError`, so this holds for that one as well.
+ */
+export const isPasskeyPromptClosed = (cause: unknown): boolean =>
+  cause instanceof Error &&
+  (cause.name === "NotAllowedError" || cause.name === "AbortError");
+
+/**
  * What to tell the operator when the browser's half of a ceremony failed.
  *
- * Browsers answer a closed prompt and one that timed out with the same
- * `NotAllowedError`, so the two share a message. `InvalidStateError` is an
- * authenticator that already holds a credential the registration excluded.
- * Anything else — a relying party ID the page's origin does not match, an
- * authenticator that broke — has nothing the operator can do about it here
- * but try again or use another factor instead.
+ * `InvalidStateError` is an authenticator that already holds a credential the
+ * registration excluded. Anything else — a relying party ID the page's origin
+ * does not match, an authenticator that broke — has nothing the operator can do
+ * about it here but try again or use another factor instead.
  */
 const useCeremonyFailureMessage = () => {
   const t = useClientMessages();
 
   return (cause: unknown): string => {
-    const name = cause instanceof Error ? cause.name : "";
-
-    if (name === "NotAllowedError" || name === "AbortError") {
+    if (isPasskeyPromptClosed(cause)) {
       return t("admin.auth.mfa.errors.passkey_cancelled");
     }
 
-    if (name === "InvalidStateError") {
+    if (cause instanceof Error && cause.name === "InvalidStateError") {
       return t("admin.auth.mfa.errors.passkey_already_registered");
     }
 

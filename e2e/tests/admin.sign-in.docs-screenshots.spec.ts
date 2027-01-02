@@ -255,6 +255,12 @@ for (const locale of DOCS_LOCALES) {
       await expect(
         page.getByRole("button", { name: /Microsoft/u })
       ).toBeVisible();
+      // Offered only once the page has hydrated.
+      await expect(
+        page.getByRole("button", {
+          name: docsText(locale, "admin.auth.login.passkey_submit"),
+        })
+      ).toBeVisible();
       await expectDocsScreenshot(page, {
         locale,
         element: page.getByRole("main"),

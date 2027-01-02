@@ -1243,7 +1243,9 @@
         "login_failed": "이메일 주소 또는 비밀번호가 올바르지 않습니다.",
         "reset_link_expired": "재설정 링크가 만료되었습니다. 재설정 메일을 다시 요청해 주세요.",
         "reset_request_invalid_email": "이메일 주소를 확인해 주세요.",
-        "password_sign_in_off": "이 콘솔의 비밀번호 로그인이 꺼져 있습니다. 화면을 새로고침한 뒤 Google 또는 Microsoft로 계속해 주세요."
+        "password_sign_in_off": "이 콘솔의 비밀번호 로그인이 꺼져 있습니다. 화면을 새로고침한 뒤 Google 또는 Microsoft로 계속해 주세요.",
+        "passkey_cancelled": "패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도하거나 이메일 주소와 비밀번호로 로그인해 주세요.",
+        "passkey_sign_in_not_enabled": "아직 이 패스키만으로는 로그인할 수 없습니다. 이메일 주소와 비밀번호를 입력한 뒤 이 패스키로 확인해 주세요. 다음부터는 이 패스키만으로 로그인할 수 있습니다."
       },
       "validation": {
         "name_and_password_required": "이름과 비밀번호를 입력해 주세요.",
@@ -1281,7 +1283,9 @@
         "reset_done_password_off": "비밀번호를 재설정했습니다. 이 콘솔에는 비밀번호로 로그인할 수 없으므로 Google 또는 Microsoft로 계속해 주세요.",
         "session_revoked": "세션이 만료되었습니다. 다시 로그인해 주세요.",
         "submit": "로그인",
-        "title": "로그인"
+        "title": "로그인",
+        "passkey_pending": "패스키를 기다리는 중…",
+        "passkey_submit": "패스키로 로그인"
       },
       "providers": {
         "accepted": "초대를 수락했습니다. {$provider}로 로그인해 주세요.",
@@ -1354,7 +1358,8 @@
       "accept_invite_failed": "초대를 수락하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "login_processing_failed": "로그인을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "reset_confirm_failed": "비밀번호를 재설정하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      "reset_request_failed": "재설정 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."
+      "reset_request_failed": "재설정 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "passkey_failed": "이 패스키로 로그인하지 못했습니다. 다시 시도하거나 이메일 주소와 비밀번호로 로그인해 주세요."
     },
     "common": {
       "back_to_dashboard": "대시보드로 돌아가기",
@@ -4475,7 +4480,7 @@
         "disable_done": "인증 앱을 해제했습니다.",
         "load_failed": "다중 인증 상태를 불러오지 못했습니다.",
         "passkeys_title": "패스키",
-        "passkeys_description": "코드를 입력하는 대신 기기의 화면 잠금, 비밀번호 관리자 또는 보안 키로 로그인을 확인합니다.",
+        "passkeys_description": "코드를 입력하는 대신 기기의 화면 잠금, 비밀번호 관리자 또는 보안 키로 로그인합니다. 비밀번호를 입력한 뒤 이어서 한 번 사용한 패스키는 다음부터 패스키만으로 로그인할 수 있습니다.",
         "passkeys_empty": "등록된 패스키가 없습니다.",
         "passkey_unnamed": "이름 없는 패스키",
         "passkey_added_at": "{$date}에 추가",
