@@ -14,8 +14,8 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// GetSeriesEpisodeAccess answers, for every published episode of one series,
-// the access state GetEpisodeDetail answers for that episode alone.
+// GetSeriesEpisodeAccess answers, for every episode GetSeriesDetail lists of one
+// series, the access state GetEpisodeDetail answers for that episode alone.
 func (s *apiServer) GetSeriesEpisodeAccess(
 	ctx context.Context,
 	req *publirav1.GetSeriesEpisodeAccessRequest,
@@ -32,10 +32,12 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 	if err != nil {
 		return nil, err
 	}
+	previewedSeriesID := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant)
 	series, err := s.queriesFor(ctx).GetPublishedSeriesAgeRating(ctx, dbmodels.GetPublishedSeriesAgeRatingParams{
-		TenantID: tenant.ID,
-		Surface:  surface,
-		ID:       seriesID,
+		TenantID:          tenant.ID,
+		Surface:           surface,
+		ID:                seriesID,
+		PreviewedSeriesID: previewedSeriesID,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -75,10 +77,11 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 	}
 
 	rows, err := s.queriesFor(ctx).ListPublishedEpisodeAccessInSeries(ctx, dbmodels.ListPublishedEpisodeAccessInSeriesParams{
-		Surface:  surface,
-		UserID:   userID,
-		TenantID: tenant.ID,
-		SeriesID: series.ID,
+		Surface:           surface,
+		UserID:            userID,
+		TenantID:          tenant.ID,
+		SeriesID:          series.ID,
+		PreviewedSeriesID: previewedSeriesID,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode access in a series", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
@@ -103,7 +106,7 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 			EntitlementSource: entitlementSource,
 		})
 	}
-	res.Remainder, err = s.seriesRemainderOffer(ctx, tenant.ID, series.ID, surface, userID)
+	res.Remainder, err = s.seriesRemainderOffer(ctx, tenant.ID, series.ID, surface, userID, previewedSeriesID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to quote the rest of a series", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}

@@ -610,6 +610,7 @@
         "series_unpublished": "取消发布了系列",
         "series_deleted": "删除了系列",
         "series_translation_deleted": "删除了系列翻译",
+        "series_preview_grant_issued": "生成了系列预览",
         "episode_created": "创建了章节",
         "creator_created": "创建了作者",
         "creator_updated": "更新了作者",

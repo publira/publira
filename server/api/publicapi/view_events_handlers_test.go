@@ -85,7 +85,7 @@ func newContentViewFixture(t *testing.T) *contentViewFixture {
 	// test server reads once and keeps.
 	expectNoSavedPlatformPolicy(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("", fixture.tenantID, viewedEpisodeID, nil, "web").
+		WithArgs("", nil, fixture.tenantID, viewedEpisodeID, nil, "web").
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "public_id", "title", "title_locale", "order_index", "series_id", "price",
 			"reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at",
@@ -448,7 +448,7 @@ func TestRecordContentViewRejectsUnknownTarget(t *testing.T) {
 				}
 			case publirav1.ContentViewTargetType_CONTENT_VIEW_TARGET_TYPE_EPISODE:
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-					WithArgs("", tenantID, missingViewTargetID, nil, "web").
+					WithArgs("", nil, tenantID, missingViewTargetID, nil, "web").
 					WillReturnError(sql.ErrNoRows)
 			case publirav1.ContentViewTargetType_CONTENT_VIEW_TARGET_TYPE_UNSPECIFIED:
 			}
@@ -513,7 +513,7 @@ func TestGetEpisodeDetailRecordsNoViewEvent(t *testing.T) {
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
+		WithArgs("ja", nil, tenantID, nil, "EPISODE001", "web").
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "public_id", "title", "title_locale", "order_index", "series_id", "price",
 			"reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at",
@@ -572,7 +572,7 @@ func TestGetSeriesDetailRecordsNoViewEvent(t *testing.T) {
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
-		WithArgs("web", "ja", "SERIES001", tenantID).
+		WithArgs(nil, "web", "ja", "SERIES001", tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "public_id", "title", "label_public_id", "label_name",
 			"eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale",

@@ -171,17 +171,18 @@ WHERE s.tenant_id = $1
     AND s.id = $2
     AND EXISTS (
         SELECT 1
-        FROM published_series_surfaces pss
+        FROM readable_series_surfaces($3::uuid) pss
         WHERE pss.series_id = s.id
-            AND pss.surface = $3::text
+            AND pss.surface = $4::text
     )
 LIMIT 1
 `
 
 type GetPublishedSeriesAgeRatingParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	ID       uuid.UUID `json:"id"`
-	Surface  string    `json:"surface"`
+	TenantID          uuid.UUID     `json:"tenant_id"`
+	ID                uuid.UUID     `json:"id"`
+	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
+	Surface           string        `json:"surface"`
 }
 
 type GetPublishedSeriesAgeRatingRow struct {
@@ -191,8 +192,16 @@ type GetPublishedSeriesAgeRatingRow struct {
 
 // A currently public series and the rating the tenant's age rule is applied
 // to, for a read that decides access to its episodes.
+//
+// previewed_series_id is the series a preview grant names, which is answered
+// whether or not it is published, and NULL for a request without one.
 func (q *Queries) GetPublishedSeriesAgeRating(ctx context.Context, arg GetPublishedSeriesAgeRatingParams) (GetPublishedSeriesAgeRatingRow, error) {
-	row := q.db.QueryRowContext(ctx, GetPublishedSeriesAgeRating, arg.TenantID, arg.ID, arg.Surface)
+	row := q.db.QueryRowContext(ctx, GetPublishedSeriesAgeRating,
+		arg.TenantID,
+		arg.ID,
+		arg.PreviewedSeriesID,
+		arg.Surface,
+	)
 	var i GetPublishedSeriesAgeRatingRow
 	err := row.Scan(&i.ID, &i.AgeRating)
 	return i, err
@@ -461,13 +470,13 @@ SELECT s.id,
     sl.comment_mode,
     (
         SELECT COUNT(*)
-        FROM published_free_episodes fe
+        FROM readable_free_episodes($1::uuid) fe
         WHERE fe.series_id = s.id
             AND EXISTS (
                 SELECT 1
                 FROM episode_surfaces es
                 WHERE es.episode_id = fe.episode_id
-                    AND es.surface = $1::text
+                    AND es.surface = $2::text
             )
     )::int4 AS free_episode_count,
     -- Collect the several creators into one column as a JSON array
@@ -524,7 +533,7 @@ SELECT s.id,
                 )
             FROM series_genres sg
                 JOIN genres g ON g.id = sg.genre_id
-                CROSS JOIN LATERAL genre_translation_for(g.id, $2::text) gt
+                CROSS JOIN LATERAL genre_translation_for(g.id, $3::text) gt
             WHERE sg.series_id = s.id
         ),
         '[]'
@@ -598,14 +607,29 @@ SELECT s.id,
                         e.id ASC
                 )
             FROM episodes e
-                CROSS JOIN LATERAL episode_translation_for(e.id, $2::text) et
+                CROSS JOIN LATERAL episode_translation_for(e.id, $3::text) et
                 JOIN episode_listings el ON el.episode_id = e.id
-                JOIN published_episode_surfaces pes ON pes.episode_id = e.id
+                JOIN readable_episode_surfaces($1::uuid) pes ON pes.episode_id = e.id
                 JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-                LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
-                LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+                -- LIMIT keeps each of these a lookup for one episode. As plain
+                -- joins they take the list past the number of tables Postgres
+                -- reorders (join_collapse_limit), and it reads them for every
+                -- episode of the tenant.
+                LEFT JOIN LATERAL (
+                    SELECT rfe.free_until
+                    FROM readable_free_episodes($1::uuid) rfe
+                    WHERE rfe.episode_id = e.id
+                    LIMIT 1
+                ) fe ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT rcp.campaign_price,
+                        rcp.campaign_ends_at
+                    FROM readable_episode_campaign_prices($1::uuid) rcp
+                    WHERE rcp.episode_id = e.id
+                    LIMIT 1
+                ) ocp ON TRUE
             WHERE e.series_id = s.id
-                AND pes.surface = $1::text
+                AND pes.surface = $2::text
         ),
         '[]'
     )::jsonb AS episodes,
@@ -621,7 +645,7 @@ SELECT s.id,
         ORDER BY alternate.locale
     )::text [] AS published_locales
 FROM series s
-    CROSS JOIN LATERAL series_translation_for(s.id, $2::text) tr
+    CROSS JOIN LATERAL series_translation_for(s.id, $3::text) tr
     LEFT JOIN series_listings sl ON sl.series_id = s.id
     LEFT JOIN labels l ON s.label_id = l.id
     LEFT JOIN series_creators sc ON s.id = sc.series_id
@@ -638,16 +662,16 @@ FROM series s
         ORDER BY width DESC
         LIMIT 1
     ) civ ON true
-WHERE s.public_id = $3
-    AND s.tenant_id = $4
+WHERE s.public_id = $4
+    AND s.tenant_id = $5
     -- A series that is unpublished, scheduled, or one the calling surface may
     -- not show is no row, so the caller answers it exactly as it answers a
     -- public id that names nothing.
     AND EXISTS (
         SELECT 1
-        FROM published_series_surfaces pss
+        FROM readable_series_surfaces($1::uuid) pss
         WHERE pss.series_id = s.id
-            AND pss.surface = $1::text
+            AND pss.surface = $2::text
     )
 GROUP BY s.id,
     tr.title,
@@ -663,10 +687,11 @@ GROUP BY s.id,
 `
 
 type GetSeriesDetailParams struct {
-	Surface  string    `json:"surface"`
-	Locale   string    `json:"locale"`
-	PublicID string    `json:"public_id"`
-	TenantID uuid.UUID `json:"tenant_id"`
+	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
+	Surface           string        `json:"surface"`
+	Locale            string        `json:"locale"`
+	PublicID          string        `json:"public_id"`
+	TenantID          uuid.UUID     `json:"tenant_id"`
 }
 
 type GetSeriesDetailRow struct {
@@ -695,8 +720,12 @@ type GetSeriesDetailRow struct {
 // series_translation_for picks for the reader's locale, and each episode's
 // title and each genre's name are picked the same way. Each names the locale
 // of the translation it came from.
+//
+// previewed_series_id is the series a preview grant names, which is answered
+// whether or not it is published, and NULL for a request without one.
 func (q *Queries) GetSeriesDetail(ctx context.Context, arg GetSeriesDetailParams) (GetSeriesDetailRow, error) {
 	row := q.db.QueryRowContext(ctx, GetSeriesDetail,
+		arg.PreviewedSeriesID,
 		arg.Surface,
 		arg.Locale,
 		arg.PublicID,

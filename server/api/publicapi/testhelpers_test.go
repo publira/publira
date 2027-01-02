@@ -140,7 +140,7 @@ func expectEpisodeNeighborsLookup(
 		rows.AddRow(neighbor.direction, neighbor.id, neighbor.publicID, neighbor.title, "ja", neighbor.orderIndex, neighbor.price, neighbor.isFree, "all", nil, nil)
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedEpisodeNeighborsForTenant)).
-		WithArgs("ja", tenantID, seriesID, orderIndex, episodeID, "web").
+		WithArgs(nil, "ja", tenantID, seriesID, orderIndex, episodeID, "web").
 		WillReturnRows(rows)
 }
 
@@ -160,7 +160,7 @@ func expectNextFreeEpisodeLookup(
 		rows.AddRow(episode.id, episode.publicID, episode.title, "ja", episode.orderIndex, episode.price, "all")
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetNextPublishedFreeEpisodeForTenant)).
-		WithArgs("ja", tenantID, seriesID, orderIndex, episodeID, "web").
+		WithArgs("ja", tenantID, seriesID, orderIndex, episodeID, nil, "web").
 		WillReturnRows(rows)
 }
 

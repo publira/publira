@@ -74,6 +74,10 @@ func readerClearsMinimumAge(tenant dbmodels.Tenant, minimumAge int, birthDate sq
 // full hour.
 const publicImageCacheControl = "public, max-age=3600"
 
+// privateImageCacheControl is what a body served on somebody's own credential,
+// or on a previewed media token, is served with: no shared cache may hold it.
+const privateImageCacheControl = "private, max-age=60"
+
 // publicImageMaxAgeSeconds is the ceiling above; freeWindowCacheControl never
 // exceeds it.
 const publicImageMaxAgeSeconds = 3600
@@ -363,16 +367,17 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			MasterY:           access.MasterY,
 			MasterWidth:       access.MasterWidth,
 			MasterHeight:      access.MasterHeight,
-		}, pageCacheControl(r, puzzle, "private, max-age=60"), nil, puzzle)
+		}, pageCacheControl(r, puzzle, privateImageCacheControl), nil, puzzle)
 		return
 	}
 
 	var image storedImage
 	cacheControl := publicImageCacheControl
 	var cipher *imageCipher
+	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
 
 	if credential, ok := h.episodeImageCredential(r, tenant.ID); ok {
-		access, err := h.grantedEpisodeImage(ctx, tenantQueries, tenant, mediaID, credential.claims)
+		access, err := h.grantedEpisodeImage(ctx, tenantQueries, tenant, mediaID, credential.claims, previewedEpisodeID)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				http.Error(w, "image not found", http.StatusNotFound)
@@ -395,15 +400,16 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 				MasterWidth:       access.MasterWidth,
 				MasterHeight:      access.MasterHeight,
 			}
-			cacheControl = "private, max-age=60"
+			cacheControl = privateImageCacheControl
 			cipher = &imageCipher{rawToken: credential.rawToken, subject: credential.claims.Subject}
 		}
 	}
 
 	if image.ObjectKey == "" {
 		publicAccess, err := tenantQueries.GetEpisodeImagePublicAccessByIDForTenant(ctx, dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams{
-			ID:       mediaID,
-			TenantID: tenant.ID,
+			ID:                 mediaID,
+			TenantID:           tenant.ID,
+			PreviewedEpisodeID: previewedEpisodeID,
 		})
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
@@ -452,6 +458,9 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			// shared cache afterwards is a paid page being read for free, and
 			// the token that came with it still decrypts what is cached.
 			cacheControl = freeWindowCacheControl(publicAccess.FreeUntil.Time, time.Now())
+		}
+		if previewedEpisodeID.Valid {
+			cacheControl = privateImageCacheControl
 		}
 		// A free body leaves as ciphertext too, so what a page costs to
 		// extract does not depend on whether its episode is sold.
@@ -544,6 +553,29 @@ func (h *Handler) episodeImageCredential(r *http.Request, tenantID uuid.UUID) (*
 	return &imageCredential{claims: claims, rawToken: rawToken}, true
 }
 
+// previewedEpisodeID is the episode the request's media token opens under a
+// preview grant, as the image queries take it, and NULL for a request with no
+// such token. The queries read that one episode as it will be once it is
+// public, and every other rule still applies to it.
+//
+// It reads the token from the URL alone: the API puts one on every image URL it
+// answers under a grant, and no other credential carries the claim.
+func (h *Handler) previewedEpisodeID(r *http.Request, tenantID uuid.UUID) uuid.NullUUID {
+	rawToken := strings.TrimSpace(r.URL.Query().Get(auth.MediaTokenQueryParam))
+	if rawToken == "" || h.tokens == nil {
+		return uuid.NullUUID{}
+	}
+	claims, err := h.tokens.Verify(rawToken, auth.AudienceMedia)
+	if err != nil || !claims.Previewed || claims.TenantID != tenantID.String() {
+		return uuid.NullUUID{}
+	}
+	episodeID, err := uuid.Parse(claims.EpisodeID)
+	if err != nil {
+		return uuid.NullUUID{}
+	}
+	return uuid.NullUUID{UUID: episodeID, Valid: true}
+}
+
 // grantedEpisodeImage evaluates a verified credential against one image. A nil
 // row with a nil error means the credential unlocks nothing here — an unknown,
 // disabled, or password-rotated user, a session signed out of, an unpublished episode, no grant, or a
@@ -555,6 +587,7 @@ func (h *Handler) grantedEpisodeImage(
 	tenant dbmodels.Tenant,
 	mediaID uuid.UUID,
 	claims *auth.AccessTokenClaims,
+	previewedEpisodeID uuid.NullUUID,
 ) (*dbmodels.GetEpisodeImageAccessByIDForUserRow, error) {
 	user, err := h.activeUserForClaims(ctx, tenantQueries, tenant.ID, claims)
 	if err != nil {
@@ -565,9 +598,10 @@ func (h *Handler) grantedEpisodeImage(
 	}
 
 	access, err := tenantQueries.GetEpisodeImageAccessByIDForUser(ctx, dbmodels.GetEpisodeImageAccessByIDForUserParams{
-		ID:       mediaID,
-		TenantID: tenant.ID,
-		UserID:   user.ID,
+		ID:                 mediaID,
+		TenantID:           tenant.ID,
+		UserID:             user.ID,
+		PreviewedEpisodeID: previewedEpisodeID,
 	})
 	if err != nil {
 		return nil, err

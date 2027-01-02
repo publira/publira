@@ -21,6 +21,14 @@ sql:
             go_type:
               type: "int32"
               slice: true
+          # Every read of this view is a LEFT JOIN, since most episodes have no
+          # campaign. sqlc makes the columns nullable when the join names the
+          # view, and not when it names readable_episode_campaign_prices, which
+          # returns rows of it: a missing campaign would then fail at Scan.
+          - column: "open_episode_campaign_prices.campaign_price"
+            go_type: "database/sql.NullInt32"
+          - column: "open_episode_campaign_prices.campaign_ends_at"
+            go_type: "database/sql.NullTime"
           # A nullable jsonb column is otherwise a pqtype.NullRawMessage, a
           # dependency nothing else needs. A nil pointer is the NULL that
           # addresses everyone, and database/sql scans either way into it.

@@ -724,7 +724,7 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
-		WithArgs("web", "ja", "SERIESPUB", tenantID).
+		WithArgs(nil, "web", "ja", "SERIESPUB", tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}).
 			AddRow(
 				seriesID,
@@ -888,7 +888,7 @@ func TestCatalogGetEpisodeDetailReportsTheSeriesAgeRating(t *testing.T) {
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
+		WithArgs("ja", nil, tenantID, nil, "EPISODE001", "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).
 			AddRow(episodeID, "EPISODE001", "Episode Title", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), false, "published", nil, now.UTC(), "SERIES001", "Series Title", "ja", nil, nil, "r18", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 	expectTenantAgeVerification(mock, tenantID, now, ageverification.None)
@@ -932,7 +932,7 @@ func TestCatalogGetEpisodeDetailFailsOnAStoredRatingItDoesNotKnow(t *testing.T) 
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
+		WithArgs("ja", nil, tenantID, nil, "EPISODE001", "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).
 			AddRow(episodeID, "EPISODE001", "Episode Title", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), false, "published", nil, now.UTC(), "SERIES001", "Series Title", "ja", nil, nil, "r12", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 
@@ -955,7 +955,7 @@ func TestCatalogGetSeriesDetailReturnsNotFoundForMissingSeries(t *testing.T) {
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
-		WithArgs("web", "ja", "SERIES_MISSING", tenantID).
+		WithArgs(nil, "web", "ja", "SERIES_MISSING", tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}))
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -978,7 +978,7 @@ func TestCatalogGetSeriesDetailDatabaseErrorIsHidden(t *testing.T) {
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
-		WithArgs("web", "ja", "SERIESPUB", tenantID).
+		WithArgs(nil, "web", "ja", "SERIESPUB", tenantID).
 		WillReturnError(errors.New(`pq: relation "series" does not exist`))
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -1002,7 +1002,7 @@ func TestCatalogGetSeriesDetailPreservesContextCanceled(t *testing.T) {
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
-		WithArgs("web", "ja", "SERIESPUB", tenantID).
+		WithArgs(nil, "web", "ja", "SERIESPUB", tenantID).
 		WillReturnError(context.Canceled)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -1073,7 +1073,7 @@ func TestCatalogGetEpisodeDetailSuccessAndNotFound(t *testing.T) {
 
 			expectTenantScope(mock, tenantID, now)
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-				WithArgs("ja", tenantID, nil, tc.publicID, "web").
+				WithArgs("ja", nil, tenantID, nil, tc.publicID, "web").
 				WillReturnRows(tc.rows)
 			if tc.wantCode == 0 {
 				expectEpisodeNeighborsLookup(mock, tenantID, normalSeriesID, int32(1), normalEpisodeID)
@@ -1261,7 +1261,7 @@ func TestCatalogGetEpisodeDetailAccessEvaluation(t *testing.T) {
 
 			expectTenantScope(mock, tenantID, now)
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-				WithArgs("ja", tenantID, nil, "EPISODE001", "web").
+				WithArgs("ja", nil, tenantID, nil, "EPISODE001", "web").
 				WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).
 					AddRow(episodeID, "EPISODE001", "Episode Title", "ja", int32(1), seriesID, tc.price, int32(24), nil, nil, int32(0), false, "published", nil, now.UTC(), "SERIES001", "Series Title", "ja", nil, nil, "all", nil, nil, nil, nil, nil, tc.price == 0, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 
@@ -1347,7 +1347,7 @@ func TestCatalogGetEpisodeDetailAccessEvaluation(t *testing.T) {
 
 func TestGetPublishedEpisodeQueryHasPublicationGuards(t *testing.T) {
 	requiredSnippets := []string{
-		"FROM published_episode_surfaces pes",
+		"FROM readable_episode_surfaces(",
 		"pes.surface = ",
 	}
 	for _, snippet := range requiredSnippets {
@@ -1371,7 +1371,7 @@ func TestCatalogGetEpisodeDetailCarriesItsNeighbors(t *testing.T) {
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("ja", tenantID, nil, "EPISODE002", "web").
+		WithArgs("ja", nil, tenantID, nil, "EPISODE002", "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).
 			AddRow(episodeID, "EPISODE002", "Chapter Two", "ja", int32(2), seriesID, int32(500), int32(24), nil, nil, int32(0), false, "published", nil, now.UTC(), "SERIES001", "Series Title", "ja", nil, nil, "all", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 	expectEpisodeNeighborsLookup(mock, tenantID, seriesID, int32(2), episodeID,
@@ -1426,7 +1426,7 @@ func TestCatalogGetEpisodeDetailMarksAPricedNeighborInAFreeWindowAsFree(t *testi
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
+		WithArgs("ja", nil, tenantID, nil, "EPISODE001", "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).
 			AddRow(episodeID, "EPISODE001", "Chapter One", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), false, "published", nil, now.UTC(), "SERIES001", "Series Title", "ja", nil, nil, "all", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 	expectEpisodeNeighborsLookup(mock, tenantID, seriesID, int32(1), episodeID,
@@ -1478,7 +1478,7 @@ func TestCatalogGetEpisodeDetailLeavesAMissingNeighborUnset(t *testing.T) {
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
-		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
+		WithArgs("ja", nil, tenantID, nil, "EPISODE001", "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).
 			AddRow(episodeID, "EPISODE001", "Chapter One", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), false, "published", nil, now.UTC(), "SERIES001", "Series Title", "ja", nil, nil, "all", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 	expectEpisodeNeighborsLookup(mock, tenantID, seriesID, int32(1), episodeID,
@@ -1515,10 +1515,10 @@ func TestCatalogGetEpisodeDetailLeavesAMissingNeighborUnset(t *testing.T) {
 // a link on a published one, on both sides of the episode being read.
 func TestListPublishedEpisodeNeighborsQueryHasPublicationGuards(t *testing.T) {
 	requiredSnippets := []string{
-		"FROM published_episode_surfaces pes",
+		"FROM readable_episode_surfaces(",
 		"pes.surface = ",
 		// is_free follows the same rule as the body access it describes.
-		"FROM published_free_episodes fe",
+		"FROM readable_free_episodes(",
 	}
 	for _, snippet := range requiredSnippets {
 		if strings.Count(dbmodels.ListPublishedEpisodeNeighborsForTenant, snippet) != 2 {

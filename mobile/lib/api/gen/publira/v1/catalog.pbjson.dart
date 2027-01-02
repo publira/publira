@@ -472,6 +472,7 @@ const GetSeriesDetailRequest$json = {
       '10': 'surface'
     },
     {'1': 'locale', '3': 4, '4': 1, '5': 9, '10': 'locale'},
+    {'1': 'preview_grant', '3': 5, '4': 1, '5': 9, '10': 'previewGrant'},
   ],
 };
 
@@ -480,7 +481,8 @@ final $typed_data.Uint8List getSeriesDetailRequestDescriptor = $convert.base64De
     'ChZHZXRTZXJpZXNEZXRhaWxSZXF1ZXN0EjcKBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZX'
     'MudjEuVGVuYW50Q29udGV4dFIGdGVuYW50EhsKCXB1YmxpY19pZBgCIAEoCVIIcHVibGljSWQS'
     'OQoHc3VyZmFjZRgDIAEoDjIfLnB1YmxpcmEudHlwZXMudjEuQ2xpZW50U3VyZmFjZVIHc3VyZm'
-    'FjZRIWCgZsb2NhbGUYBCABKAlSBmxvY2FsZQ==');
+    'FjZRIWCgZsb2NhbGUYBCABKAlSBmxvY2FsZRIjCg1wcmV2aWV3X2dyYW50GAUgASgJUgxwcmV2'
+    'aWV3R3JhbnQ=');
 
 @$core.Deprecated('Use waitFreeRuleDescriptor instead')
 const WaitFreeRule$json = {
@@ -570,6 +572,7 @@ const GetSeriesDetailResponse$json = {
       '6': '.publira.types.v1.Volume',
       '10': 'volumes'
     },
+    {'1': 'previewed', '3': 9, '4': 1, '5': 8, '10': 'previewed'},
   ],
 };
 
@@ -582,7 +585,7 @@ final $typed_data.Uint8List getSeriesDetailResponseDescriptor = $convert.base64D
     'Q29tbWVudE1vZGVSC2NvbW1lbnRNb2RlEjUKCXdhaXRfZnJlZRgFIAEoCzIYLnB1YmxpcmEudj'
     'EuV2FpdEZyZWVSdWxlUgh3YWl0RnJlZRIrChFwdWJsaXNoZWRfbG9jYWxlcxgGIAMoCVIQcHVi'
     'bGlzaGVkTG9jYWxlcxIyCgd2b2x1bWVzGAcgAygLMhgucHVibGlyYS50eXBlcy52MS5Wb2x1bW'
-    'VSB3ZvbHVtZXM=');
+    'VSB3ZvbHVtZXMSHAoJcHJldmlld2VkGAkgASgIUglwcmV2aWV3ZWQ=');
 
 @$core.Deprecated('Use getSeriesEpisodeAccessRequestDescriptor instead')
 const GetSeriesEpisodeAccessRequest$json = {
@@ -605,6 +608,7 @@ const GetSeriesEpisodeAccessRequest$json = {
       '10': 'surface'
     },
     {'1': 'series_id', '3': 4, '4': 1, '5': 9, '10': 'seriesId'},
+    {'1': 'preview_grant', '3': 5, '4': 1, '5': 9, '10': 'previewGrant'},
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -617,7 +621,8 @@ final $typed_data.Uint8List getSeriesEpisodeAccessRequestDescriptor = $convert.b
     'Ch1HZXRTZXJpZXNFcGlzb2RlQWNjZXNzUmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaX'
     'JhLnR5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBI5CgdzdXJmYWNlGAMgASgOMh8ucHVi'
     'bGlyYS50eXBlcy52MS5DbGllbnRTdXJmYWNlUgdzdXJmYWNlEhsKCXNlcmllc19pZBgEIAEoCV'
-    'IIc2VyaWVzSWRKBAgCEANSEHNlcmllc19wdWJsaWNfaWQ=');
+    'IIc2VyaWVzSWQSIwoNcHJldmlld19ncmFudBgFIAEoCVIMcHJldmlld0dyYW50SgQIAhADUhBz'
+    'ZXJpZXNfcHVibGljX2lk');
 
 @$core.Deprecated('Use seriesEpisodeAccessDescriptor instead')
 const SeriesEpisodeAccess$json = {
@@ -722,6 +727,7 @@ const GetEpisodeDetailRequest$json = {
       '10': 'surface'
     },
     {'1': 'locale', '3': 4, '4': 1, '5': 9, '10': 'locale'},
+    {'1': 'preview_grant', '3': 5, '4': 1, '5': 9, '10': 'previewGrant'},
   ],
 };
 
@@ -730,7 +736,8 @@ final $typed_data.Uint8List getEpisodeDetailRequestDescriptor = $convert.base64D
     'ChdHZXRFcGlzb2RlRGV0YWlsUmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cG'
     'VzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIbCglwdWJsaWNfaWQYAiABKAlSCHB1YmxpY0lk'
     'EjkKB3N1cmZhY2UYAyABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1cmZhY2VSB3N1cm'
-    'ZhY2USFgoGbG9jYWxlGAQgASgJUgZsb2NhbGU=');
+    'ZhY2USFgoGbG9jYWxlGAQgASgJUgZsb2NhbGUSIwoNcHJldmlld19ncmFudBgFIAEoCVIMcHJl'
+    'dmlld0dyYW50');
 
 @$core.Deprecated('Use episodeNeighborDescriptor instead')
 const EpisodeNeighbor$json = {
@@ -890,6 +897,7 @@ const GetEpisodeDetailResponse$json = {
       '6': '.publira.types.v1.EpisodeText',
       '10': 'previewText'
     },
+    {'1': 'previewed', '3': 17, '4': 1, '5': 8, '10': 'previewed'},
   ],
 };
 
@@ -912,7 +920,7 @@ final $typed_data.Uint8List getEpisodeDetailResponseDescriptor = $convert.base64
     'dHMSLgoTZW50aXRsZW1lbnRfZW5kc19hdBgOIAEoCVIRZW50aXRsZW1lbnRFbmRzQXQSMQoEdG'
     'V4dBgPIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuRXBpc29kZVRleHRSBHRleHQSQAoMcHJldmll'
     'd190ZXh0GBAgASgLMh0ucHVibGlyYS50eXBlcy52MS5FcGlzb2RlVGV4dFILcHJldmlld1RleH'
-    'Q=');
+    'QSHAoJcHJldmlld2VkGBEgASgIUglwcmV2aWV3ZWQ=');
 
 @$core.Deprecated('Use publishedCreatorDescriptor instead')
 const PublishedCreator$json = {

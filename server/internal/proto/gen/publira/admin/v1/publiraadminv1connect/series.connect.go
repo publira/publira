@@ -207,6 +207,9 @@ const (
 	// AdminSeriesServiceDeleteVolumeCoverImageProcedure is the procedure name of the
 	// AdminSeriesService's DeleteVolumeCoverImage RPC.
 	AdminSeriesServiceDeleteVolumeCoverImageProcedure = "/publira.admin.v1.AdminSeriesService/DeleteVolumeCoverImage"
+	// AdminSeriesServiceIssueSeriesPreviewGrantProcedure is the procedure name of the
+	// AdminSeriesService's IssueSeriesPreviewGrant RPC.
+	AdminSeriesServiceIssueSeriesPreviewGrantProcedure = "/publira.admin.v1.AdminSeriesService/IssueSeriesPreviewGrant"
 )
 
 var (
@@ -637,6 +640,13 @@ var (
 			Procedure:  AdminSeriesServiceDeleteVolumeCoverImageProcedure,
 		}
 	})
+	adminSeriesServiceIssueSeriesPreviewGrantSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("IssueSeriesPreviewGrant"),
+			Procedure:  AdminSeriesServiceIssueSeriesPreviewGrantProcedure,
+		}
+	})
 )
 
 // AdminSeriesServiceClient is a client for the publira.admin.v1.AdminSeriesService service.
@@ -810,6 +820,11 @@ type AdminSeriesServiceClient interface {
 	UploadVolumeCoverImage(context.Context, *v1.UploadVolumeCoverImageRequest) (*v1.UploadVolumeCoverImageResponse, error)
 	// Minimum role: tenant_editor.
 	DeleteVolumeCoverImage(context.Context, *v1.DeleteVolumeCoverImageRequest) (*v1.DeleteVolumeCoverImageResponse, error)
+	// Issues a grant that opens one series and its episodes on the tenant's site
+	// whatever their publication state, for staff to check them as readers will
+	// see them. Each call issues a new one and records it in the audit log.
+	// Minimum role: tenant_auditor.
+	IssueSeriesPreviewGrant(context.Context, *v1.IssueSeriesPreviewGrantRequest) (*v1.IssueSeriesPreviewGrantResponse, error)
 }
 
 // NewAdminSeriesServiceClient constructs a client for the publira.admin.v1.AdminSeriesService
@@ -990,6 +1005,11 @@ type AdminSeriesServiceHandler interface {
 	UploadVolumeCoverImage(context.Context, *v1.UploadVolumeCoverImageRequest) (*v1.UploadVolumeCoverImageResponse, error)
 	// Minimum role: tenant_editor.
 	DeleteVolumeCoverImage(context.Context, *v1.DeleteVolumeCoverImageRequest) (*v1.DeleteVolumeCoverImageResponse, error)
+	// Issues a grant that opens one series and its episodes on the tenant's site
+	// whatever their publication state, for staff to check them as readers will
+	// see them. Each call issues a new one and records it in the audit log.
+	// Minimum role: tenant_auditor.
+	IssueSeriesPreviewGrant(context.Context, *v1.IssueSeriesPreviewGrantRequest) (*v1.IssueSeriesPreviewGrantResponse, error)
 }
 
 // RegisterAdminSeriesServiceHandler registers svc as the publira.admin.v1.AdminSeriesService
@@ -1058,6 +1078,7 @@ func RegisterAdminSeriesServiceHandler(server *connect.Server, svc AdminSeriesSe
 		connect.Method{Spec: adminSeriesServiceReorderVolumesSpec(), Handler: adapter.reorderVolumes},
 		connect.Method{Spec: adminSeriesServiceUploadVolumeCoverImageSpec(), Handler: adapter.uploadVolumeCoverImage},
 		connect.Method{Spec: adminSeriesServiceDeleteVolumeCoverImageSpec(), Handler: adapter.deleteVolumeCoverImage},
+		connect.Method{Spec: adminSeriesServiceIssueSeriesPreviewGrantSpec(), Handler: adapter.issueSeriesPreviewGrant},
 	)
 }
 
@@ -1306,6 +1327,10 @@ func (UnimplementedAdminSeriesServiceHandler) UploadVolumeCoverImage(context.Con
 
 func (UnimplementedAdminSeriesServiceHandler) DeleteVolumeCoverImage(context.Context, *v1.DeleteVolumeCoverImageRequest) (*v1.DeleteVolumeCoverImageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.DeleteVolumeCoverImage is not implemented")
+}
+
+func (UnimplementedAdminSeriesServiceHandler) IssueSeriesPreviewGrant(context.Context, *v1.IssueSeriesPreviewGrantRequest) (*v1.IssueSeriesPreviewGrantResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.IssueSeriesPreviewGrant is not implemented")
 }
 
 type adminSeriesServiceClient struct {
@@ -1795,6 +1820,14 @@ func (c *adminSeriesServiceClient) UploadVolumeCoverImage(ctx context.Context, r
 func (c *adminSeriesServiceClient) DeleteVolumeCoverImage(ctx context.Context, req *v1.DeleteVolumeCoverImageRequest) (*v1.DeleteVolumeCoverImageResponse, error) {
 	var res v1.DeleteVolumeCoverImageResponse
 	if err := c.client.CallUnary(ctx, adminSeriesServiceDeleteVolumeCoverImageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminSeriesServiceClient) IssueSeriesPreviewGrant(ctx context.Context, req *v1.IssueSeriesPreviewGrantRequest) (*v1.IssueSeriesPreviewGrantResponse, error) {
+	var res v1.IssueSeriesPreviewGrantResponse
+	if err := c.client.CallUnary(ctx, adminSeriesServiceIssueSeriesPreviewGrantSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -2528,6 +2561,18 @@ func (h adminSeriesServiceHandler) deleteVolumeCoverImage(ctx context.Context, _
 		return err
 	}
 	res, err := h.svc.DeleteVolumeCoverImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminSeriesServiceHandler) issueSeriesPreviewGrant(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.IssueSeriesPreviewGrantRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.IssueSeriesPreviewGrant(ctx, &req)
 	if err != nil {
 		return err
 	}

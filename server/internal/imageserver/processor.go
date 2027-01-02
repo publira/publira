@@ -168,9 +168,10 @@ func (h *Handler) originalFailure(ctx context.Context, r *http.Request, err erro
 // processing service renders of the page under objectKey.
 //
 // Unlike [Handler.serveMiss] it never falls back to the page as it is
-// stored: the route reads no credential, so that would hand the page itself to
-// a reader who may not open it. A failure is an error, and nothing keeps it.
-func (h *Handler) serveProcessedPreview(w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, entryKey string) {
+// stored: the route checks no right to the body, so that would hand the page
+// itself to a reader who may not open it. A failure is an error, and nothing
+// keeps it.
+func (h *Handler) serveProcessedPreview(w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, entryKey, cacheControl string) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.processorTimeout)
 	defer cancel()
 
@@ -190,7 +191,7 @@ func (h *Handler) serveProcessedPreview(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	h.cache.Set(r.Context(), entryKey, CacheEntry{ContentType: preview.ContentType, Data: preview.Data})
-	writeImage(w, preview.ContentType, publicImageCacheControl, "miss", http.StatusOK, preview.Data)
+	writeImage(w, preview.ContentType, cacheControl, "miss", http.StatusOK, preview.Data)
 }
 
 // processPreview reads the page and has its preview rendered. It answers the

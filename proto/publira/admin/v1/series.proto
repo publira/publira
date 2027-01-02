@@ -1712,6 +1712,20 @@ message DeleteVolumeCoverImageResponse {
   AdminVolume volume = 1;
 }
 
+message IssueSeriesPreviewGrantRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string series_id = 2;
+}
+
+message IssueSeriesPreviewGrantResponse {
+  // Sent as preview_grant on CatalogService.GetSeriesDetail,
+  // GetSeriesEpisodeAccess, and GetEpisodeDetail. Whoever holds it can read the
+  // series until it expires, and nothing revokes it before then.
+  string preview_grant = 1;
+  // RFC 3339. A few hours after the request.
+  string expires_at = 2;
+}
+
 service AdminSeriesService {
   // Minimum role: tenant_editor.
   rpc CreateSeries(CreateSeriesRequest) returns (CreateSeriesResponse) {}
@@ -1882,4 +1896,9 @@ service AdminSeriesService {
   rpc UploadVolumeCoverImage(UploadVolumeCoverImageRequest) returns (UploadVolumeCoverImageResponse) {}
   // Minimum role: tenant_editor.
   rpc DeleteVolumeCoverImage(DeleteVolumeCoverImageRequest) returns (DeleteVolumeCoverImageResponse) {}
+  // Issues a grant that opens one series and its episodes on the tenant's site
+  // whatever their publication state, for staff to check them as readers will
+  // see them. Each call issues a new one and records it in the audit log.
+  // Minimum role: tenant_auditor.
+  rpc IssueSeriesPreviewGrant(IssueSeriesPreviewGrantRequest) returns (IssueSeriesPreviewGrantResponse) {}
 }

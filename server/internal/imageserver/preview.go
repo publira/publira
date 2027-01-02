@@ -26,15 +26,17 @@ const episodePreviewRendition = "episode-preview/v1"
 // opening pages: the blurred, downscaled rendition GetEpisodeDetail offers in
 // place of a body the reader may not open.
 //
-// It reads no credential and applies neither the price nor the tenant's age
-// rule, since the rendition is unreadable by construction: anyone who may see
-// the episode at all may hold it, so it leaves in plaintext under a shared
-// cache entry. What it does keep to is the opening pages — a later page is
-// not found — so the route is not a way through a whole body, however blurred.
+// It applies neither the price nor the tenant's age rule, since the rendition
+// is unreadable by construction: anyone who may see the episode at all may hold
+// it, so it leaves in plaintext under a shared cache entry. The one credential
+// it reads is the previewed media token, which shows the episode before it is
+// public and keeps the response out of shared caches. What it does keep to is
+// the opening pages — a later page is not found — so the route is not a way
+// through a whole body, however blurred.
 //
-// Query parameters are ignored. The rendition is one size, so `w` and `h` have
-// nothing to choose between, and passing them on to a converter would be a way
-// to ask for a larger one.
+// Every other query parameter is ignored. The rendition is one size, so `w` and
+// `h` have nothing to choose between, and passing them on to a converter would
+// be a way to ask for a larger one.
 func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -57,10 +59,12 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 	}
 	defer cleanup()
 
+	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
 	page, err := tenantQueries.GetEpisodePreviewImageByIDForTenant(ctx, dbmodels.GetEpisodePreviewImageByIDForTenantParams{
-		ID:        mediaID,
-		TenantID:  tenant.ID,
-		PageCount: imageproc.EpisodePreviewPageCount,
+		ID:                 mediaID,
+		TenantID:           tenant.ID,
+		PageCount:          imageproc.EpisodePreviewPageCount,
+		PreviewedEpisodeID: previewedEpisodeID,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -82,13 +86,17 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.servePreview(w, r, adminHost, page.ObjectKey)
+	cacheControl := publicImageCacheControl
+	if previewedEpisodeID.Valid {
+		cacheControl = privateImageCacheControl
+	}
+	h.servePreview(w, r, adminHost, page.ObjectKey, cacheControl)
 }
 
 // servePreview answers with the preview rendered from objectKey, rendering it
 // on a cache miss, through the image processing service when there is one, and
 // keeping the result in the cache the converted renditions share.
-func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost bool, objectKey string) {
+func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost bool, objectKey, cacheControl string) {
 	ctx := r.Context()
 	objects := h.site(adminHost).Objects
 
@@ -98,11 +106,11 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	}
 	key := imagecachekey.Entry(objectKey, previewCacheKey(h.previewRendition(), storeVersion, objectKey))
 	if entry, ok := h.cache.Get(ctx, key); ok {
-		writeImage(w, entry.ContentType, publicImageCacheControl, "hit", http.StatusOK, entry.Data)
+		writeImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data)
 		return
 	}
 	if h.processor != nil {
-		h.serveProcessedPreview(w, r, objects, objectKey, key)
+		h.serveProcessedPreview(w, r, objects, objectKey, key, cacheControl)
 		return
 	}
 
@@ -140,7 +148,7 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	}
 
 	h.cache.Set(ctx, key, CacheEntry{ContentType: preview.ContentType, Data: preview.Data})
-	writeImage(w, preview.ContentType, publicImageCacheControl, "miss", http.StatusOK, preview.Data)
+	writeImage(w, preview.ContentType, cacheControl, "miss", http.StatusOK, preview.Data)
 }
 
 // previewRendition names what renders the preview; see [previewCacheKey].

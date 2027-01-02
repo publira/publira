@@ -132,6 +132,8 @@ Declare every view `WITH (security_invoker = true)`. Without it a view runs with
 
 A rule that takes an argument from the query, such as which reader is asking, is a SQL function instead, as `reader_may_open_episode` is, and stays `SECURITY INVOKER` for the same reason.
 
+A catalog read that answers to a preview grant reads the `readable_*` function of a published view rather than the view: `readable_episode_surfaces` instead of `published_episode_surfaces`, and so on. Each takes the series the grant names and is the view itself when that is `NULL`. Reading the view in such a query leaves the previewed series out of its answer, and reading the function anywhere else opens nothing more but hides that the read takes no grant.
+
 A function is `SECURITY DEFINER` only when it has to write or read what the calling role may not, as the triggers that keep a tally do. It then runs as the schema's owner, outside every table's row-level security, and declares what keeps a role from steering it elsewhere:
 
 - `SET search_path = pg_catalog, public, pg_temp`, with `pg_temp` last, and every table the body touches named `public.`. Every role may create temporary tables, and a search path that leaves `pg_temp` out searches it first, so a temporary table of the same name would take the body's write and run its own triggers as the owner.

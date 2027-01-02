@@ -1338,11 +1338,15 @@ type Querier interface {
 	GetEpisodeEyeCatchImageIDForTenant(ctx context.Context, arg GetEpisodeEyeCatchImageIDForTenantParams) (GetEpisodeEyeCatchImageIDForTenantRow, error)
 	GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantParams) (GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantRow, error)
 	GetEpisodeFreeWindowByIDForTenant(ctx context.Context, arg GetEpisodeFreeWindowByIDForTenantParams) (GetEpisodeFreeWindowByIDForTenantRow, error)
+	// previewed_episode_id is the episode a previewed media token opens, which is
+	// read as it will be once it is public, and NULL for any other request.
 	GetEpisodeImageAccessByIDForUser(ctx context.Context, arg GetEpisodeImageAccessByIDForUserParams) (GetEpisodeImageAccessByIDForUserRow, error)
 	// Tenant-staff preview: membership and role are evaluated in the handler.
 	// This query only answers whether the image belongs to the tenant, with no
 	// publish or price gate.
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg GetEpisodeImageByIDForTenantParams) (GetEpisodeImageByIDForTenantRow, error)
+	// previewed_episode_id is the episode a previewed media token opens, which is
+	// read as it will be once it is public, and NULL for any other request.
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg GetEpisodeImagePublicAccessByIDForTenantParams) (GetEpisodeImagePublicAccessByIDForTenantRow, error)
 	// The console's drop-off report: how far into one episode its readers got over
 	// a period of the tenant's days, from the episode_page_reach_stats rows
@@ -1360,6 +1364,9 @@ type Querier interface {
 	// Neither the price nor the age rule is read: the preview is unreadable by
 	// construction, so anyone who may see the episode at all may hold it. Whether
 	// they may is the publication state, handed back for the caller to refuse on.
+	//
+	// previewed_episode_id is the episode a previewed media token opens, which is
+	// read as it will be once it is public, and NULL for any other request.
 	GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg GetEpisodePreviewImageByIDForTenantParams) (GetEpisodePreviewImageByIDForTenantRow, error)
 	// How many readers have rated the episode. Zero for one with no tally row,
 	// which is every episode until the first rating arrives. Read after the rating
@@ -1535,11 +1542,14 @@ type Querier interface {
 	GetMySubscriptionByID(ctx context.Context, arg GetMySubscriptionByIDParams) (GetMySubscriptionByIDRow, error)
 	// The first published episode after one episode in its own series whose body
 	// is public at the moment of the read: priced at 0, or inside an open free
-	// window, which is what published_free_episodes answers. It is where a reader
+	// window, which is what readable_free_episodes answers. It is where a reader
 	// stopped at a paid episode can go on reading for nothing, so it is found by
 	// the same (order_index, id) order and the same publication and surface rules
 	// as ListPublishedEpisodeNeighborsForTenant, and is no row when the rest of the
 	// series has no such episode.
+	//
+	// previewed_series_id is the series a preview grant names, whose unpublished
+	// episodes are answered too, and NULL for a request without one.
 	GetNextPublishedFreeEpisodeForTenant(ctx context.Context, arg GetNextPublishedFreeEpisodeForTenantParams) (GetNextPublishedFreeEpisodeForTenantRow, error)
 	// Non-revoked staff ticket for a user+episode pair (may already be expired).
 	// Used for idempotent issue under the unique partial index on non-revoked
@@ -1650,6 +1660,9 @@ type Querier interface {
 	// the caller passes the one it holds. The episode's title and its series' are
 	// those of the translations picked for the reader's locale, each beside the
 	// locale it was picked in.
+	//
+	// previewed_series_id is the series a preview grant names, whose unpublished
+	// episodes are answered too, and NULL for a request without one.
 	GetPublishedEpisodeForTenant(ctx context.Context, arg GetPublishedEpisodeForTenantParams) (GetPublishedEpisodeForTenantRow, error)
 	// Returns a label of the tenant that label_surfaces puts on the surface. The
 	// row comes back even when the label has no published series, because a label
@@ -1664,6 +1677,9 @@ type Querier interface {
 	GetPublishedPageBySlugForTenant(ctx context.Context, arg GetPublishedPageBySlugForTenantParams) (GetPublishedPageBySlugForTenantRow, error)
 	// A currently public series and the rating the tenant's age rule is applied
 	// to, for a read that decides access to its episodes.
+	//
+	// previewed_series_id is the series a preview grant names, which is answered
+	// whether or not it is published, and NULL for a request without one.
 	GetPublishedSeriesAgeRating(ctx context.Context, arg GetPublishedSeriesAgeRatingParams) (GetPublishedSeriesAgeRatingRow, error)
 	// Resolves a currently public series to its internal ID and nothing else.
 	// Shared by every member-facing RPC that acts on a series (follow, rating), so
@@ -1846,9 +1862,16 @@ type Querier interface {
 	// series_translation_for picks for the reader's locale, and each episode's
 	// title and each genre's name are picked the same way. Each names the locale
 	// of the translation it came from.
+	//
+	// previewed_series_id is the series a preview grant names, which is answered
+	// whether or not it is published, and NULL for a request without one.
 	GetSeriesDetail(ctx context.Context, arg GetSeriesDetailParams) (GetSeriesDetailRow, error)
 	// A currently public series the calling surface shows, with the bundle
 	// discount a checkout of its rest takes off.
+	//
+	// previewed_series_id is the series a preview grant names, which is answered
+	// whether or not it is published, and NULL for a request without one.
+	// A checkout passes NULL.
 	GetSeriesForRemainderSale(ctx context.Context, arg GetSeriesForRemainderSaleParams) (GetSeriesForRemainderSaleRow, error)
 	// One series' free-after-publication rule. No row means the rule was never
 	// configured, which the caller answers with the column defaults: off.
@@ -3504,14 +3527,17 @@ type Querier interface {
 	// The backward direction of ListPublishedCreatorsBySearchNameAsc.
 	ListPublishedCreatorsBySearchNameDesc(ctx context.Context, arg ListPublishedCreatorsBySearchNameDescParams) ([]ListPublishedCreatorsBySearchNameDescRow, error)
 	// Every published episode of one series with the two facts its access state is
-	// decided from: whether published_free_episodes counts it free to everyone
+	// decided from: whether readable_free_episodes counts it free to everyone
 	// right now, and which grant in episode_grants opens it to the reader,
 	// in the order GetEpisodeEntitlementSource reports one, or '' when none
 	// does. owned is whether one of those grants is a permanent copy, which is the
 	// grant ListSeriesRemainderEpisodes counts as held. A guest passes a NULL
 	// user_id, which no grant matches. The episodes are the ones
-	// published_episode_surfaces opens on the calling surface, and the order is
+	// readable_episode_surfaces opens on the calling surface, and the order is
 	// the one GetSeriesDetail lists them in.
+	//
+	// previewed_series_id is the series a preview grant names, whose unpublished
+	// episodes are answered too, and NULL for a request without one.
 	ListPublishedEpisodeAccessInSeries(ctx context.Context, arg ListPublishedEpisodeAccessInSeriesParams) ([]ListPublishedEpisodeAccessInSeriesRow, error)
 	// The previous-page half of ListPublishedEpisodeCommentsByCreatedAtDesc. The
 	// handler reverses the returned rows to preserve the newest-first display order.
@@ -3534,17 +3560,20 @@ type Querier interface {
 	// missing row rather than a null column, so an episode at an end of the series
 	// returns one row and the only episode of a series returns none.
 	//
-	// Both branches read published_episode_surfaces so the query answers for
+	// Both branches read readable_episode_surfaces so the query answers for
 	// itself which episodes count as published: an episode of a series that has
 	// been taken down is not a link the storefront may offer, whichever episode
 	// was asked about.
 	//
-	// `is_free` reads published_free_episodes, the free half of the body access
+	// `is_free` reads readable_free_episodes, the free half of the body access
 	// rule, so a link cannot say "paid" about an episode that is free at the
 	// moment the reader would follow it. `purchase_availability` is resolved
 	// through the series and the tenant as the episode read resolves it, and the
-	// campaign price is read from open_episode_campaign_prices as the episode read
-	// reads it, so a link quotes what the checkout would charge.
+	// campaign price is read from readable_episode_campaign_prices as the episode
+	// read reads it, so a link quotes what the checkout would charge.
+	//
+	// previewed_series_id is the series a preview grant names, whose unpublished
+	// episodes are answered too, and NULL for a request without one.
 	ListPublishedEpisodeNeighborsForTenant(ctx context.Context, arg ListPublishedEpisodeNeighborsForTenantParams) ([]ListPublishedEpisodeNeighborsForTenantRow, error)
 	// The surfaces a reader can open an episode on at this moment, which are the
 	// surfaces the fan-out lets its notification be shown on. The notification
@@ -4125,6 +4154,10 @@ type Querier interface {
 	// linked to a creator it credits, which refuses the sale, as each does for the
 	// episode's own checkout. A guest passes a NULL user_id, which holds nothing
 	// and is credited on nothing.
+	//
+	// previewed_series_id is the series a preview grant names, whose unpublished
+	// episodes are answered too, and NULL for a request without one.
+	// A checkout passes NULL.
 	ListSeriesRemainderEpisodes(ctx context.Context, arg ListSeriesRemainderEpisodesParams) ([]ListSeriesRemainderEpisodesRow, error)
 	// ListSeriesRevenueDesc walked the other way, to build a previous page. The
 	// order it describes is the same one.

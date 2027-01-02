@@ -153,6 +153,12 @@ message GetSeriesDetailRequest {
   // answer is that of the translation in this locale, else the tenant's default
   // locale's, else the oldest one. Empty means the tenant's default locale.
   string locale = 4;
+  // A grant AdminSeriesService.IssueSeriesPreviewGrant issued for this series.
+  // With a valid one the series and its episodes are answered whatever their
+  // publication state, and nothing is recorded for the request. One that is
+  // expired, malformed, or for another series or tenant is ignored, and the
+  // answer is the one given without it.
+  string preview_grant = 5;
 }
 
 // A series' wait-for-free rule as a reader is told it: a signed-in reader may
@@ -206,6 +212,10 @@ message GetSeriesDetailResponse {
   // the reader: whether the reader already owns one is told by the episodes it
   // holds, which GetSeriesEpisodeAccess reports as entitled.
   repeated publira.types.v1.Volume volumes = 7;
+  // Whether the request's preview_grant was accepted, so that a client knows to
+  // mark the page as a preview and keep it to itself. It is true on a series
+  // that is public too.
+  bool previewed = 9;
 }
 
 message GetSeriesEpisodeAccessRequest {
@@ -216,6 +226,8 @@ message GetSeriesEpisodeAccessRequest {
   // The client making the read. Unspecified is answered as the web storefront.
   publira.types.v1.ClientSurface surface = 3;
   string series_id = 4;
+  // As GetSeriesDetailRequest.preview_grant.
+  string preview_grant = 5;
 }
 
 // What the caller may do with one published episode's body.
@@ -238,8 +250,7 @@ message SeriesEpisodeAccess {
 }
 
 message GetSeriesEpisodeAccessResponse {
-  // Every published episode of the series, in the order GetSeriesDetail lists
-  // them.
+  // Every episode of the series GetSeriesDetail lists, in its order.
   repeated SeriesEpisodeAccess episodes = 1;
   // The rest of the series as StartSeriesRemainderCheckout would sell it to the
   // caller from this surface now, a guest as a reader who holds nothing.
@@ -275,6 +286,10 @@ message GetEpisodeDetailRequest {
   // answer is that of the translation in this locale, else the tenant's default
   // locale's, else the oldest one. Empty means the tenant's default locale.
   string locale = 4;
+  // As GetSeriesDetailRequest.preview_grant, for the series the episode
+  // belongs to. The image URLs of an answer given under a grant carry a media
+  // token of their own, preview_images included, and work for minutes.
+  string preview_grant = 5;
 }
 
 // Viewer access state for an episode body on GetEpisodeDetail.
@@ -379,8 +394,9 @@ message GetEpisodeDetailResponse {
   // The published episodes either side of this one in the same series, by
   // order_index and then id, which is the order the series detail lists them
   // in. Unset at the ends of the series, and both unset when the series has
-  // this episode alone. A draft or scheduled episode is never one of them, so
-  // the pair moves as episodes are published, reordered, or taken down.
+  // this episode alone. A draft or scheduled episode is never one of them
+  // without a preview_grant, so the pair moves as episodes are published,
+  // reordered, or taken down.
   EpisodeNeighbor previous_episode = 6;
   EpisodeNeighbor next_episode = 7;
   // Set only when access is EPISODE_ACCESS_ENTITLED, and unspecified
@@ -393,11 +409,11 @@ message GetEpisodeDetailResponse {
   //
   // The blur is the server's, applied before the image leaves it, so what a
   // client holds is the rendition and never the page: a client draws it as it
-  // comes and adds no blur of its own. Each image_url needs no token and is
-  // the same for every reader. width and height are the rendition's own,
-  // which keeps the page's aspect ratio and is far smaller than the page;
-  // file_size_bytes is 0, since the rendition is rendered on request and its
-  // size is not known until then.
+  // comes and adds no blur of its own. Without a preview_grant each image_url
+  // needs no token and is the same for every reader. width and height are the
+  // rendition's own, which keeps the page's aspect ratio and is far smaller
+  // than the page; file_size_bytes is 0, since the rendition is rendered on
+  // request and its size is not known until then.
   repeated publira.types.v1.EpisodeImage preview_images = 9;
   // The first published episode after this one in the same series, in the
   // order previous_episode and next_episode follow, whose body is public at
@@ -455,6 +471,8 @@ message GetEpisodeDetailResponse {
   // which preview_images are not, so a reader the tenant's age rule stops is
   // answered none of it.
   publira.types.v1.EpisodeText preview_text = 16;
+  // As GetSeriesDetailResponse.previewed.
+  bool previewed = 17;
 }
 
 // A creator that currently has at least one published series.
@@ -1129,6 +1147,9 @@ service CatalogService {
   // reader may open.
   // Authentication: none.
   rpc ListPublishedEpisodes(ListPublishedEpisodesRequest) returns (ListPublishedEpisodesResponse) {}
+  // Returns only a currently published series, unless the request carries a
+  // preview_grant for it. An unpublished, cross-tenant, or missing series, and
+  // one the calling surface may not show, are all surfaced as not_found.
   // Authentication: none.
   rpc GetSeriesDetail(GetSeriesDetailRequest) returns (GetSeriesDetailResponse) {}
   // The access state GetEpisodeDetail would answer for each published episode
@@ -1136,13 +1157,15 @@ service CatalogService {
   // read stays the same for every reader. A caller whose bearer this server
   // cannot verify is answered as a guest. Unpublished, cross-tenant, and
   // missing series, and a series the calling surface may not show, are all
-  // surfaced as not_found.
+  // surfaced as not_found. A preview_grant answers the series it names before
+  // it is published.
   // Authentication: optional.
   rpc GetSeriesEpisodeAccess(GetSeriesEpisodeAccessRequest) returns (GetSeriesEpisodeAccessResponse) {}
   // Returns only currently published episodes in the requested tenant.
   // Unpublished, cross-tenant, and missing episodes, and an episode the calling
   // surface may not show, are all surfaced as not_found to prevent content
-  // existence leakage.
+  // existence leakage. A preview_grant answers the episodes of the series it
+  // names before they are published.
   // Authentication: optional.
   rpc GetEpisodeDetail(GetEpisodeDetailRequest) returns (GetEpisodeDetailResponse) {}
   // Authentication: none.

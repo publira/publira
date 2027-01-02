@@ -69,6 +69,10 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "series_translation_deleted",
             },
             {
+              label: t("admin.audit.actions.series_preview_grant_issued"),
+              value: "series_preview_grant_issued",
+            },
+            {
               label: t("admin.audit.actions.episode_created"),
               value: "episode_created",
             },

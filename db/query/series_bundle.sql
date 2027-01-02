@@ -1,6 +1,10 @@
 -- name: GetSeriesForRemainderSale :one
 -- A currently public series the calling surface shows, with the bundle
 -- discount a checkout of its rest takes off.
+--
+-- previewed_series_id is the series a preview grant names, which is answered
+-- whether or not it is published, and NULL for a request without one.
+-- A checkout passes NULL.
 SELECT s.id,
     s.public_id,
     sl.bundle_discount_percent
@@ -10,7 +14,7 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = sqlc.arg('id')
     AND EXISTS (
         SELECT 1
-        FROM published_series_surfaces pss
+        FROM readable_series_surfaces(sqlc.narg('previewed_series_id')::uuid) pss
         WHERE pss.series_id = s.id
             AND pss.surface = sqlc.arg('surface')::text
     )
@@ -25,6 +29,10 @@ LIMIT 1;
 -- linked to a creator it credits, which refuses the sale, as each does for the
 -- episode's own checkout. A guest passes a NULL user_id, which holds nothing
 -- and is credited on nothing.
+--
+-- previewed_series_id is the series a preview grant names, whose unpublished
+-- episodes are answered too, and NULL for a request without one.
+-- A checkout passes NULL.
 SELECT e.id,
     et.title,
     -- What the permanent copy sells for on its own at this moment: the
@@ -53,10 +61,17 @@ SELECT e.id,
     ) AS credited
 FROM episodes e
     CROSS JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et
-    JOIN published_episode_surfaces pes ON pes.episode_id = e.id
+    JOIN readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes ON pes.episode_id = e.id
     JOIN episode_listings el ON el.episode_id = e.id
     JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-    LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+    -- LIMIT keeps this a lookup for one episode, as in GetSeriesDetail.
+    LEFT JOIN LATERAL (
+        SELECT rcp.campaign_price,
+            rcp.campaign_ends_at
+        FROM readable_episode_campaign_prices(sqlc.narg('previewed_series_id')::uuid) rcp
+        WHERE rcp.episode_id = e.id
+        LIMIT 1
+    ) ocp ON TRUE
 WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.series_id = sqlc.arg('series_id')
     AND pes.surface = sqlc.arg('surface')::text

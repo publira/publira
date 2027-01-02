@@ -143,6 +143,13 @@ type AccessTokenClaims struct {
 	// EpisodeID scopes an AudienceMedia or AudienceAdminMedia token to one
 	// episode (primary key UUID). API access tokens leave it empty.
 	EpisodeID string `json:"eid,omitempty"`
+	// SeriesID names, on an AudienceSeriesPreview grant, the series it opens
+	// (primary key UUID). Every other token leaves it empty.
+	SeriesID string `json:"ser,omitempty"`
+	// Previewed marks an AudienceMedia token handed out under a preview grant,
+	// whose episode is opened as it will be once it is public. Every other
+	// token leaves it false.
+	Previewed bool `json:"pvw,omitempty"`
 	// BoundSessionID names, on an AudienceAdminStepUp or AudiencePlatformStepUp
 	// token, the `jti` of the session it was earned on. Every other token leaves it empty.
 	BoundSessionID string `json:"sid,omitempty"`
@@ -505,6 +512,19 @@ func (m *TokenManager) issueScopedMediaToken(
 	now time.Time,
 	audience string,
 ) (token string, expiresAt time.Time, err error) {
+	return m.issueMediaToken(AccessTokenClaims{
+		TenantID:           tenantID,
+		CredentialsVersion: credentialsVersion,
+		EpisodeID:          episodeID,
+	}, subjectPublicID, audience, now)
+}
+
+func (m *TokenManager) issueMediaToken(
+	claims AccessTokenClaims,
+	subjectPublicID string,
+	audience string,
+	now time.Time,
+) (token string, expiresAt time.Time, err error) {
 	subjectPublicID = strings.TrimSpace(subjectPublicID)
 	if subjectPublicID == "" {
 		return "", time.Time{}, errors.New("subject is required")
@@ -513,19 +533,15 @@ func (m *TokenManager) issueScopedMediaToken(
 	// skip the tenant check when it is absent. A media token that took that
 	// route would be accepted by every tenant's image-server, so it is
 	// required here rather than merely expected.
-	tenantID = strings.TrimSpace(tenantID)
-	if tenantID == "" {
+	claims.TenantID = strings.TrimSpace(claims.TenantID)
+	if claims.TenantID == "" {
 		return "", time.Time{}, errors.New("tenant is required")
 	}
-	episodeID = strings.TrimSpace(episodeID)
-	if episodeID == "" {
+	claims.EpisodeID = strings.TrimSpace(claims.EpisodeID)
+	if claims.EpisodeID == "" {
 		return "", time.Time{}, errors.New("episode is required")
 	}
-	return m.sign(AccessTokenClaims{
-		TenantID:           tenantID,
-		CredentialsVersion: credentialsVersion,
-		EpisodeID:          episodeID,
-	}, subjectPublicID, audience, "", MediaTokenTTL, now)
+	return m.sign(claims, subjectPublicID, audience, "", MediaTokenTTL, now)
 }
 
 // WithMediaTokenQuery hands an image URL the short-lived credential a

@@ -758,10 +758,10 @@ type NotificationRead struct {
 }
 
 type OpenEpisodeCampaignPrice struct {
-	EpisodeID      uuid.UUID `json:"episode_id"`
-	TenantID       uuid.UUID `json:"tenant_id"`
-	CampaignPrice  int32     `json:"campaign_price"`
-	CampaignEndsAt time.Time `json:"campaign_ends_at"`
+	EpisodeID      uuid.UUID     `json:"episode_id"`
+	TenantID       uuid.UUID     `json:"tenant_id"`
+	CampaignPrice  sql.NullInt32 `json:"campaign_price"`
+	CampaignEndsAt sql.NullTime  `json:"campaign_ends_at"`
 }
 
 type OutboxEvent struct {
