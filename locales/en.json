@@ -2778,7 +2778,8 @@
         "schedule_description": "A time that has passed publishes the episode now (once its pages are added, if it has none yet), a time ahead schedules it, and leaving the field blank makes it a draft. A published episode stays published with a time that has passed, but a blank field takes it off the site, and a time ahead takes it off until then.",
         "schedule_publish_at_description": "The date and time are interpreted as wall-clock time in the tenant time zone ({$time_zone}).",
         "schedule_update": "Update publication date and time",
-        "published_admin_only": "This episode is published and the tenant requires review, so only a Tenant admin can change its pages, title, price, layout, cover image, credits, or where it is shown and sold. To change them yourself, take it off the site by leaving its time blank under Publishing settings, or give it a time still ahead, which puts it back in review.",
+        "published_admin_only": "This episode is published and the tenant requires review, so only a Tenant admin can change its pages, title, price, free reading periods, campaign prices, layout, cover image, credits, or where it is shown and sold. To change them yourself, take it off the site by leaving its time blank under Publishing settings, or give it a time still ahead, which puts it back in review.",
+        "bulk_published_admin_only": "This tenant requires review, so only a Tenant admin can change a published episode. If any of the episodes is published, nothing is added. Leave published episodes out, or ask a Tenant admin.",
         "updating": "Updating…",
         "credits_updated": "Episode credits updated.",
         "credits_list_failed": "Could not load the episode credits. Please try again later.",
@@ -3049,6 +3050,7 @@
           "first_count": "Number of episodes",
           "bulk_submit": "Add",
           "bulk_created": ".input {$count :integer}\n.match $count\none {{Added a free reading period to {$count} episode.}}\n* {{Added a free reading period to {$count} episodes.}}",
+          "bulk_created_in_review": ".input {$count :integer}\n.match $count\none {{Added a free reading period to {$count} episode. It is in review again and will not be published until a Tenant admin approves it.}}\n* {{Added a free reading period to {$count} episodes. Those that had been approved are in review again and will not be published until a Tenant admin approves them.}}",
           "bulk_failed": "Could not add the free reading period. Please try again later.",
           "validation": {
             "target_invalid": "Choose which episodes to make free.",
@@ -3100,6 +3102,7 @@
           "bulk_price_description": "In {$currency}, lower than the price of every selected episode.",
           "bulk_submit": "Add",
           "bulk_created": ".input {$count :integer}\n.match $count\none {{Added a campaign price to {$count} episode.}}\n* {{Added a campaign price to {$count} episodes.}}",
+          "bulk_created_in_review": ".input {$count :integer}\n.match $count\none {{Added a campaign price to {$count} episode. It is in review again and will not be published until a Tenant admin approves it.}}\n* {{Added a campaign price to {$count} episodes. Those that had been approved are in review again and will not be published until a Tenant admin approves them.}}",
           "bulk_failed": "Could not add the campaign price. Please try again later.",
           "validation": {
             "price_invalid": "Campaign price must be more than 0, with no more decimal places than the currency has.",
@@ -3148,7 +3151,7 @@
           "schedule_note": "This tenant requires review: saving a time submits the episode for review, and it is published at that time once a Tenant admin approves it.",
           "created_submitted": "Episode created and submitted for review.",
           "schedule_submitted": "Publication date and time updated. The episode was submitted for review.",
-          "approved_notice": "This episode is approved. Giving it another time, or saving a change to its pages, title, price, layout, cover image, credits, or where it is shown and sold, sends it back to review, and it is not published until a Tenant admin approves it again.",
+          "approved_notice": "This episode is approved. Giving it another time, or saving a change to its pages, title, price, free reading periods, campaign prices, layout, cover image, credits, or where it is shown and sold, sends it back to review, and it is not published until a Tenant admin approves it again.",
           "reopened": "Saved. The episode is in review again and will not be published until a Tenant admin approves it.",
           "submit_returned_description": "A Tenant admin returned this episode. Once the changes the review asks for are made, submit it again. Its time stays as it is.",
           "submit_unreviewed_description": "This episode has not been submitted for review, so it is not published at its time. Submit it to put it in front of a Tenant admin.",
@@ -3222,6 +3225,7 @@
         "app": "App only",
         "none": "Not shown anywhere"
       },
+      "free_rules_admin_only": "This tenant requires review, so only a Tenant admin can change Free if you wait and Free after publication, which open published episodes without payment.",
       "wait_free": {
         "title": "Free if you wait",
         "description": "Signed-in readers can open one paid episode of this series with a free ticket, and get the next ticket after a wait.",
@@ -3815,7 +3819,7 @@
         "title": "Review before publishing",
         "description": "Whether a Tenant admin has to approve each episode before it is published.",
         "required_label": "Require review before publishing",
-        "required_description": "Saving an episode's publication time submits it for review, and it is published at that time only once a Tenant admin approves it. Turning this on submits every scheduled episode for review; turning it off lets every scheduled episode be published at its time. While it is on, only a Tenant admin can change a published episode's pages, title, price, layout, cover image, credits, or where it is shown and sold.",
+        "required_description": "Saving an episode's publication time submits it for review, and it is published at that time only once a Tenant admin approves it. Turning this on submits every scheduled episode for review; turning it off lets every scheduled episode be published at its time. While it is on, only a Tenant admin can change a published episode's pages, title, price, free reading periods, campaign prices, layout, cover image, credits, or where it is shown and sold, and a series' Free if you wait and Free after publication settings.",
         "load_error_hint": "Saving now would overwrite the stored setting, so reload the page before changing it.",
         "confirm_on_title": "Submit every scheduled episode for review?",
         "confirm_on_description": "Saving submits every scheduled episode for review, and none of them is published until a Tenant admin approves it.",

@@ -1628,6 +1628,42 @@ describe("createSeriesFreeWindowsAction", () => {
     expect(result).toEqual({ message: "overlaps", ok: false });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it("says that the approved episodes it covered are in review again", async () => {
+    const approved = {
+      id: campaignEpisodeId(1),
+      reviewState: "approved",
+      status: "scheduled",
+    };
+
+    mockListAllEpisodes
+      .mockResolvedValueOnce({ episodes: [approved], ok: true })
+      .mockResolvedValueOnce({
+        episodes: [{ ...approved, reviewState: "in_review" }],
+        ok: true,
+      });
+    mockCreateSeriesFreeWindows.mockResolvedValueOnce({
+      freeWindows: [{ episodeId: campaignEpisodeId(1) }],
+      ok: true,
+    });
+
+    const { createSeriesFreeWindowsAction } = await import("./actions");
+
+    const result = await createSeriesFreeWindowsAction(
+      null,
+      bulkFormData({
+        episode_ids: JSON.stringify([campaignEpisodeId(1)]),
+        target: "selected",
+      })
+    );
+
+    expect(result).toEqual({
+      message:
+        "Added a free reading period to 1 episode. It is in review again and will not be published until a Tenant admin approves it.",
+      ok: true,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
+  });
 });
 
 describe("createSeriesCampaignPricesAction", () => {
@@ -1882,6 +1918,41 @@ describe("createSeriesCampaignPricesAction", () => {
 
     expect(result).toEqual({ message: "not cheaper", ok: false });
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("says that the approved episodes it covered are in review again", async () => {
+    const approved = {
+      id: campaignEpisodeId(1),
+      reviewState: "approved",
+      status: "scheduled",
+    };
+
+    mockListAllEpisodes
+      .mockResolvedValueOnce({ episodes: [approved], ok: true })
+      .mockResolvedValueOnce({
+        episodes: [{ ...approved, reviewState: "in_review" }],
+        ok: true,
+      });
+    mockCreateSeriesCampaignPrices.mockResolvedValueOnce({
+      campaignPrices: [{ episodeId: campaignEpisodeId(1) }],
+      ok: true,
+    });
+
+    const { createSeriesCampaignPricesAction } = await import("./actions");
+
+    const result = await createSeriesCampaignPricesAction(
+      null,
+      bulkFormData({
+        episode_ids: JSON.stringify([campaignEpisodeId(1)]),
+      })
+    );
+
+    expect(result).toEqual({
+      message:
+        "Added a campaign price to 1 episode. It is in review again and will not be published until a Tenant admin approves it.",
+      ok: true,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
   });
 });
 

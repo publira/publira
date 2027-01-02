@@ -9,7 +9,7 @@ import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
 import { useState } from "react";
 
-import { useClientMessages } from "#components/client-message";
+import { ClientMessage, useClientMessages } from "#components/client-message";
 import { InstantInput } from "#components/instant-input";
 import { SettledToast } from "#components/settled-toast";
 import { useTenantId } from "#lib/use-tenant-id";
@@ -26,6 +26,8 @@ interface EpisodeFreeWindowsDialogProps {
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
+  /** Whether the API lets the signed-in member change a published episode. */
+  canChangePublished: boolean;
   seriesId: string;
   /** The tenant's zone, `null` when it could not be read. */
   timeZone: string | null;
@@ -38,6 +40,7 @@ const isFreeWindowTarget = (value: unknown): value is FreeWindowTarget =>
 
 const EpisodeFreeWindowsForm = ({
   action,
+  canChangePublished,
   onSucceeded,
   seriesId,
   timeZone,
@@ -71,6 +74,12 @@ const EpisodeFreeWindowsForm = ({
           onSucceeded();
         }}
       />
+
+      {canChangePublished ? null : (
+        <FormMessage>
+          <ClientMessage message="admin.series.episodes.bulk_published_admin_only" />
+        </FormMessage>
+      )}
 
       <ActionForm.Fieldset className="grid gap-4">
         <Field.Root>

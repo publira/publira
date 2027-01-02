@@ -8,7 +8,7 @@ import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { useState } from "react";
 
-import { useClientMessages } from "#components/client-message";
+import { ClientMessage, useClientMessages } from "#components/client-message";
 import { InstantInput } from "#components/instant-input";
 import { SettledToast } from "#components/settled-toast";
 import { maxPriceInputValue, priceInputStep } from "#lib/price";
@@ -21,6 +21,8 @@ interface EpisodeCampaignPricesDialogProps {
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
+  /** Whether the API lets the signed-in member change a published episode. */
+  canChangePublished: boolean;
   /** ISO 4217 code of the currency the price is entered in, the tenant's. */
   currency: string;
   seriesId: string;
@@ -30,6 +32,7 @@ interface EpisodeCampaignPricesDialogProps {
 
 const EpisodeCampaignPricesForm = ({
   action,
+  canChangePublished,
   currency,
   onSucceeded,
   seriesId,
@@ -58,6 +61,12 @@ const EpisodeCampaignPricesForm = ({
           onSucceeded();
         }}
       />
+
+      {canChangePublished ? null : (
+        <FormMessage>
+          <ClientMessage message="admin.series.episodes.bulk_published_admin_only" />
+        </FormMessage>
+      )}
 
       <p className="text-sm">
         {selectedCount > 0

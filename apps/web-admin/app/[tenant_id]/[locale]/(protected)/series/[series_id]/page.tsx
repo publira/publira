@@ -72,6 +72,7 @@ import {
 } from "../_lib/actions";
 import { SeriesDeleteDialog } from "./_components/series-delete-dialog";
 import { SeriesFreeAfterSection } from "./_components/series-free-after-section";
+import { SeriesFreeRuleGate } from "./_components/series-free-rule-gate";
 import { SeriesTranslationDeleteButton } from "./_components/series-translation-delete-button";
 import { SeriesWaitFreeSection } from "./_components/series-wait-free-section";
 
@@ -438,16 +439,27 @@ const EditSeriesFormData = async ({
         translated={translation !== undefined}
         translationLocale={shownLocale}
       />
-      <SeriesWaitFreeSection
-        seriesId={result.series.id}
-        seriesPublicId={result.series.publicId}
-        tenantId={tenantId}
-      />
-      <SeriesFreeAfterSection
-        seriesId={result.series.id}
-        seriesPublicId={result.series.publicId}
-        tenantId={tenantId}
-      />
+      <Suspense
+        fallback={
+          <>
+            <Skeleton className="h-64" />
+            <Skeleton className="h-64" />
+          </>
+        }
+      >
+        <SeriesFreeRuleGate>
+          <SeriesWaitFreeSection
+            seriesId={result.series.id}
+            seriesPublicId={result.series.publicId}
+            tenantId={tenantId}
+          />
+          <SeriesFreeAfterSection
+            seriesId={result.series.id}
+            seriesPublicId={result.series.publicId}
+            tenantId={tenantId}
+          />
+        </SeriesFreeRuleGate>
+      </Suspense>
       <Suspense fallback={null}>
         <TenantAdminOnly>
           <SeriesDeleteSection

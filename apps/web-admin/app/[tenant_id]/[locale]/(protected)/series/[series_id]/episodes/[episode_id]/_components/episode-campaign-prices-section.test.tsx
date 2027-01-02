@@ -87,6 +87,7 @@ describe("EpisodeCampaignPricesSection", () => {
       action: remove,
       confirm: "Delete",
       sends: {
+        episode_id: target.episodeId,
         campaign_price_id: "018f0e6a-4000-7000-8000-000000000001",
         tenant_id: "TENANT001",
       },

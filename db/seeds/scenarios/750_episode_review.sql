@@ -202,6 +202,6 @@ FROM episodes e
 WHERE e.public_id = 'RvewEPSDAAA1';
 
 INSERT INTO episode_listings (episode_id, price, status, published_at, tenant_id)
-SELECT e.id, 0, 'published', '2026-01-01T00:00:00Z'::timestamptz, e.tenant_id
+SELECT e.id, 300, 'published', '2026-01-01T00:00:00Z'::timestamptz, e.tenant_id
 FROM episodes e
 WHERE e.public_id = 'RvewEPSDAAA2';
