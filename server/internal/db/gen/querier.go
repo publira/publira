@@ -3806,6 +3806,15 @@ type Querier interface {
 	// ListRankedSeriesIDsAsc walked the other way, to build a previous page. The
 	// order it describes is the same one.
 	ListRankedSeriesIDsDesc(ctx context.Context, arg ListRankedSeriesIDsDescParams) ([]ListRankedSeriesIDsDescRow, error)
+	// What a page of a reader's own list says about the reader and each episode on
+	// it: the facts its access state is decided from, as
+	// ListPublishedEpisodeAccessInSeries reads them, with the age rating of its
+	// series because the page crosses series; whether the reader has finished it;
+	// and the price a row quotes while the episode is locked. The price is read
+	// here so that a free window or a campaign that ends between two statements
+	// cannot leave a row quoting one that disagrees with its access.
+	// No ORDER BY: the caller puts the rows on the episodes it asked about.
+	ListReaderEpisodeAccessByIDs(ctx context.Context, arg ListReaderEpisodeAccessByIDsParams) ([]ListReaderEpisodeAccessByIDsRow, error)
 	// Every preset of the tenant with its stored variants, oldest preset first.
 	// created_at leads rather than the id: a UUIDv7 rises monotonically only
 	// within the process that made it, and uploads reach several, while

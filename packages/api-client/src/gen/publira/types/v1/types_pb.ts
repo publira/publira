@@ -911,9 +911,9 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
    * the rule covers it.
    *
    * Set on the public reads that carry `price`: GetEpisodeDetail, the episodes
-   * GetSeriesDetail lists, ListPublishedEpisodes, GetMySeriesProgress and
-   * ListMyRecentSeries. Empty on the console's reads, and in the lists that
-   * carry an episode as a link without a price.
+   * GetSeriesDetail lists, ListPublishedEpisodes, GetMySeriesProgress,
+   * ListMyRecentSeries and ListMyFollowUpdates. Empty on the console's reads,
+   * and in the lists that carry an episode as a link without a price.
    *
    * @generated from field: string free_until = 16;
    */
@@ -974,8 +974,9 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
    * always below `price`. Both are 0 and empty when no campaign is open, and a
    * free window open over a campaign still opens the episode to everyone.
    *
-   * Set on GetEpisodeDetail and on the episodes GetSeriesDetail lists; 0 and
-   * empty elsewhere, the console's reads included.
+   * Set on GetEpisodeDetail, on the episodes GetSeriesDetail lists, and on
+   * ListMyRecentSeries and ListMyFollowUpdates; 0 and empty elsewhere, the
+   * console's reads included.
    *
    * @generated from field: int32 campaign_price = 22;
    */

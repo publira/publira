@@ -3,6 +3,7 @@ package publicapi
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"regexp"
 	"slices"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/ageverification"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -379,6 +381,7 @@ func TestListMyRecentSeriesReturnsTheEpisodeToContinueFrom(t *testing.T) {
 			AddRow(resumed, "SERIES001", "Resumed", "", "ja", "ongoing", []byte("{}"), "all", fixture.now, nil, nil, int32(0), []byte("[]"), []byte("[]"), []byte("[]"), []byte("{}")))
 
 	expectNoEpisodeEyeCatches(fixture.mock, fixture.tenantID)
+	expectReaderEpisodeAccess(fixture.mock, fixture.tenantID, fixture.userID)
 
 	response, err := fixture.recent(2, "")
 	if err != nil {
@@ -425,6 +428,49 @@ func TestListMyRecentSeriesReturnsTheEpisodeToContinueFrom(t *testing.T) {
 	assertPublicExpectations(t, fixture.mock)
 }
 
+// A page of rated series resolves the tenant's age rule once per rating rather
+// than once per row.
+func TestListMyRecentSeriesResolvesTheAgeRuleOncePerRating(t *testing.T) {
+	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
+
+	const size = 3
+	page, display := recentSeriesColumns(), seriesDetailColumns()
+	access := sqlmock.NewRows(readerEpisodeAccessColumns)
+	for i := range size {
+		series, episode := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+		activity := fixture.now.Add(-time.Duration(i) * time.Hour)
+		page.AddRow(series, episode, activity, fmt.Sprintf("EPISODE00%d", i), "Episode", "ja", int32(1), int32(500), nil, "published", nil, fixture.now, nil, nil, nil, nil)
+		display.AddRow(series, fmt.Sprintf("SERIES00%d", i), "Rated", "", "ja", "ongoing", []byte("{}"), ageverification.RatingR18, fixture.now, nil, nil, int32(0), []byte("[]"), []byte("[]"), []byte("[]"), []byte("{}"))
+		access.AddRow(episode, ageverification.RatingR18, false, true, false, int32(500), nil, nil, nil, nil)
+	}
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecentSeriesDesc)).
+		WithArgs(fixture.tenantID, fixture.userID, "web", "ja", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WillReturnRows(page)
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
+		WithArgs("web", "ja", fixture.tenantID, sqlmock.AnyArg()).
+		WillReturnRows(display)
+	expectNoEpisodeEyeCatches(fixture.mock, fixture.tenantID)
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListReaderEpisodeAccessByIDs)).
+		WithArgs(fixture.userID, fixture.tenantID, sqlmock.AnyArg()).
+		WillReturnRows(access)
+	expectTenantAgeVerification(fixture.mock, fixture.tenantID, fixture.now, ageverification.R18)
+
+	response, err := fixture.recent(0, "")
+	if err != nil {
+		t.Fatalf("ListMyRecentSeries: %v", err)
+	}
+	if len(response.Series) != size {
+		t.Fatalf("series = %d, want %d", len(response.Series), size)
+	}
+	for _, row := range response.Series {
+		if row.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED {
+			t.Fatalf("%s: access = %v, want age restricted", row.GetEpisode().GetPublicId(), row.Access)
+		}
+	}
+	assertPublicExpectations(t, fixture.mock)
+}
+
 func TestListMyRecentSeriesPagesForwardOnTheActivityCursor(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
 	expectMemberScope(fixture.mock, fixture.userID)
@@ -443,6 +489,7 @@ func TestListMyRecentSeriesPagesForwardOnTheActivityCursor(t *testing.T) {
 			AddRow(series, "SERIES001", "Resumed", "", "ja", "ongoing", []byte("{}"), "all", fixture.now, nil, nil, int32(0), []byte("[]"), []byte("[]"), []byte("[]"), []byte("{}")))
 
 	expectNoEpisodeEyeCatches(fixture.mock, fixture.tenantID)
+	expectReaderEpisodeAccess(fixture.mock, fixture.tenantID, fixture.userID)
 
 	response, err := fixture.recent(1, "")
 	if err != nil {
@@ -477,6 +524,7 @@ func TestListMyRecentSeriesReadsTheBackwardDirectionAscending(t *testing.T) {
 			AddRow(series, "SERIES001", "Resumed", "", "ja", "ongoing", []byte("{}"), "all", fixture.now, nil, nil, int32(0), []byte("[]"), []byte("[]"), []byte("[]"), []byte("{}")))
 
 	expectNoEpisodeEyeCatches(fixture.mock, fixture.tenantID)
+	expectReaderEpisodeAccess(fixture.mock, fixture.tenantID, fixture.userID)
 
 	response, err := fixture.recent(0, token)
 	if err != nil {
