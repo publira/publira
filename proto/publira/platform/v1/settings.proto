@@ -59,6 +59,10 @@ message PlatformSettings {
   // a platform that has saved no policy of its own answers
   // HELP_LINK_MODE_OFFICIAL.
   HelpLinkPolicy help_link_policy = 6;
+  // The name the operators of this install know its Platform Console by, the
+  // same in every language, which the mail to them uses. Empty while none is
+  // saved: each language's own name for the Platform Console stands then.
+  string console_name = 7;
 }
 
 message GetPlatformSettingsRequest {}
@@ -92,6 +96,12 @@ message UpdatePlatformSettingsRequest {
   // server refuses is invalid_argument, naming the field below
   // help_link_policy, and saves nothing.
   HelpLinkPolicy help_link_policy = 5;
+  // Absent keeps the saved name, so a screen that does not show it saves
+  // nothing over it; empty, or spaces alone, clears it. The name is saved
+  // without the space around it. One of more than 50 characters, or with a
+  // line break or another control character in it, is invalid_argument on this
+  // field and saves nothing.
+  optional string console_name = 6;
 }
 
 message UpdatePlatformSettingsResponse {

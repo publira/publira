@@ -2,6 +2,7 @@ package outbox_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/url"
 	"strings"
@@ -361,6 +362,48 @@ func TestDBPlatformOperatorRoleGrantedEmailLinksToSignIn(t *testing.T) {
 	}
 	if len(mailer.recipients) != 1 || mailer.recipients[0] != operator.Email {
 		t.Fatalf("recipients = %v, want [%s]", mailer.recipients, operator.Email)
+	}
+}
+
+// A mail to an operator calls the console by the name stored when it goes out,
+// and by the catalog's own once the name is cleared.
+func TestDBPlatformEmailNamesTheConsoleAsStored(t *testing.T) {
+	t.Parallel()
+
+	pg, encryptor := newPlatformEmailEnv(t)
+	operator := seedPlatformOperator(t, pg, "PLATOUTBOX11", "returning@example.com")
+
+	for _, tc := range []struct {
+		name    string
+		stored  sql.NullString
+		subject string
+	}{
+		{name: "a name", stored: sql.NullString{String: "Aoto Backstage", Valid: true}, subject: "Aoto Backstage access"},
+		{name: "no name", subject: "Publira Platform Console access"},
+	} {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		_, err := pg.DB.ExecContext(ctx, `UPDATE platform_config SET default_locale = 'en', console_name = $1`, tc.stored)
+		cancel()
+		if err != nil {
+			t.Fatalf("%s: store the console name: %v", tc.name, err)
+		}
+		renderer := &recordingPlatformRenderer{}
+		mailer := &recordingPlatformMailer{}
+		handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.HandlerConfig{
+			DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+		})
+		event := newPlatformOutboxEvent(t, outbox.EventTypePlatformOperatorRoleGrantedEmail,
+			outbox.PlatformOperatorRoleGrantedEmailPayload{PlatformUserID: operator.ID.String()},
+			"platform_operator_role_granted_email:"+uuid.Must(uuid.NewV7()).String())
+		if err := handler(context.Background(), event); err != nil {
+			t.Fatalf("%s: handler: %v", tc.name, err)
+		}
+		if len(renderer.requests) != 1 || renderer.requests[0].Data["console_name"] != tc.stored.String {
+			t.Fatalf("%s: render requests = %v, want one with console_name %q", tc.name, renderer.requests, tc.stored.String)
+		}
+		if len(mailer.emails) != 1 || mailer.emails[0].Subject != tc.subject {
+			t.Fatalf("%s: emails = %v, want the subject %q", tc.name, mailer.emails, tc.subject)
+		}
 	}
 }
 

@@ -14,15 +14,22 @@ import {
   EmailIntro,
   EmailMeta,
 } from "../text";
-import { httpUrlField, instantField } from "./fields";
+import {
+  consoleNameField,
+  httpUrlField,
+  instantField,
+  platformConsoleBrand,
+} from "./fields";
 
 export const platformConsolePasswordResetDataSchema: z.ZodObject<
   {
+    console_name: z.ZodDefault<z.ZodString>;
     expires_at: z.ZodString;
     reset_url: z.ZodString;
   },
   z.core.$strip
 > = z.object({
+  console_name: consoleNameField(),
   expires_at: instantField("expires_at"),
   reset_url: httpUrlField("reset_url"),
 });
@@ -39,10 +46,12 @@ export interface PlatformConsolePasswordResetEmailProps {
 }
 
 export const platformConsolePasswordResetPreview = (
-  _data: PlatformConsolePasswordResetData,
+  data: PlatformConsolePasswordResetData,
   messages: Messages
 ): string =>
-  emailMessage(messages, "email.platform_console_password_reset.preview");
+  emailMessage(messages, "email.platform_console_password_reset.preview", {
+    console_name: data.console_name,
+  });
 
 export const PlatformConsolePasswordResetEmail = ({
   data,
@@ -51,16 +60,20 @@ export const PlatformConsolePasswordResetEmail = ({
   timeZone,
 }: PlatformConsolePasswordResetEmailProps): JSX.Element => (
   <EmailLayout
-    brand={emailMessage(messages, "email.layout.brand")}
+    brand={platformConsoleBrand(data, messages)}
     locale={locale}
     messages={messages}
     preview={platformConsolePasswordResetPreview(data, messages)}
   >
     <EmailHeading>
-      {emailMessage(messages, "email.platform_console_password_reset.heading")}
+      {emailMessage(messages, "email.platform_console_password_reset.heading", {
+        console_name: data.console_name,
+      })}
     </EmailHeading>
     <EmailIntro>
-      {emailMessage(messages, "email.platform_console_password_reset.intro")}
+      {emailMessage(messages, "email.platform_console_password_reset.intro", {
+        console_name: data.console_name,
+      })}
     </EmailIntro>
     <EmailBody>
       {emailMessage(messages, "email.platform_console_password_reset.body")}

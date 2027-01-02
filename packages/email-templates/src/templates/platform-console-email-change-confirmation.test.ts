@@ -6,6 +6,7 @@ import { renderEmail } from "../render";
 import { platformConsoleEmailChangeConfirmationDataSchema } from "./platform-console-email-change-confirmation";
 
 const data = {
+  console_name: "",
   confirm_url: "https://platform.example.test/confirm-email?token=abc",
   current_email: "owner@example.test",
   expires_at: "2030-01-15T12:00:00Z",

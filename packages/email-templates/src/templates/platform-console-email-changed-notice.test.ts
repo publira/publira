@@ -5,6 +5,7 @@ import { renderEmail } from "../render";
 import { platformConsoleEmailChangedNoticeDataSchema } from "./platform-console-email-changed-notice";
 
 const data = {
+  console_name: "",
   new_email: "new-owner@example.test",
   previous_email: "owner@example.test",
 };

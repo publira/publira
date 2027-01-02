@@ -16,15 +16,18 @@ import {
   EmailMeta,
 } from "../text";
 import {
+  consoleNameField,
   emailAddressField,
   httpUrlField,
   instantField,
+  platformConsoleBrand,
   recipientKindField,
 } from "./fields";
 
 export const platformConsoleEmailChangeConfirmationDataSchema: z.ZodObject<
   {
     confirm_url: z.ZodString;
+    console_name: z.ZodDefault<z.ZodString>;
     current_email: z.ZodString;
     expires_at: z.ZodString;
     new_email: z.ZodString;
@@ -36,6 +39,7 @@ export const platformConsoleEmailChangeConfirmationDataSchema: z.ZodObject<
   z.core.$strip
 > = z.object({
   confirm_url: httpUrlField("confirm_url"),
+  console_name: consoleNameField(),
   current_email: emailAddressField("current_email"),
   expires_at: instantField("expires_at"),
   new_email: emailAddressField("new_email"),
@@ -54,12 +58,13 @@ export interface PlatformConsoleEmailChangeConfirmationEmailProps {
 }
 
 export const platformConsoleEmailChangeConfirmationPreview = (
-  _data: PlatformConsoleEmailChangeConfirmationData,
+  data: PlatformConsoleEmailChangeConfirmationData,
   messages: Messages
 ): string =>
   emailMessage(
     messages,
-    "email.platform_console_email_change_confirmation.preview"
+    "email.platform_console_email_change_confirmation.preview",
+    { console_name: data.console_name }
   );
 
 export const PlatformConsoleEmailChangeConfirmationEmail = ({
@@ -69,7 +74,7 @@ export const PlatformConsoleEmailChangeConfirmationEmail = ({
   timeZone,
 }: PlatformConsoleEmailChangeConfirmationEmailProps): JSX.Element => (
   <EmailLayout
-    brand={emailMessage(messages, "email.layout.brand")}
+    brand={platformConsoleBrand(data, messages)}
     locale={locale}
     messages={messages}
     preview={platformConsoleEmailChangeConfirmationPreview(data, messages)}
@@ -77,13 +82,15 @@ export const PlatformConsoleEmailChangeConfirmationEmail = ({
     <EmailHeading>
       {emailMessage(
         messages,
-        "email.platform_console_email_change_confirmation.heading"
+        "email.platform_console_email_change_confirmation.heading",
+        { console_name: data.console_name }
       )}
     </EmailHeading>
     <EmailIntro>
       {emailMessage(
         messages,
-        "email.platform_console_email_change_confirmation.intro"
+        "email.platform_console_email_change_confirmation.intro",
+        { console_name: data.console_name }
       )}
     </EmailIntro>
     <EmailBody>

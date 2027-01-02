@@ -169,8 +169,12 @@ type PlatformSettings struct {
 	// a platform that has saved no policy of its own answers
 	// HELP_LINK_MODE_OFFICIAL.
 	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,6,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The name the operators of this install know its Platform Console by, the
+	// same in every language, which the mail to them uses. Empty while none is
+	// saved: each language's own name for the Platform Console stands then.
+	ConsoleName   string `protobuf:"bytes,7,opt,name=console_name,json=consoleName,proto3" json:"console_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PlatformSettings) Reset() {
@@ -243,6 +247,13 @@ func (x *PlatformSettings) GetHelpLinkPolicy() *HelpLinkPolicy {
 		return x.HelpLinkPolicy
 	}
 	return nil
+}
+
+func (x *PlatformSettings) GetConsoleName() string {
+	if x != nil {
+		return x.ConsoleName
+	}
+	return ""
 }
 
 type GetPlatformSettingsRequest struct {
@@ -351,8 +362,14 @@ type UpdatePlatformSettingsRequest struct {
 	// server refuses is invalid_argument, naming the field below
 	// help_link_policy, and saves nothing.
 	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,5,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Absent keeps the saved name, so a screen that does not show it saves
+	// nothing over it; empty, or spaces alone, clears it. The name is saved
+	// without the space around it. One of more than 50 characters, or with a
+	// line break or another control character in it, is invalid_argument on this
+	// field and saves nothing.
+	ConsoleName   *string `protobuf:"bytes,6,opt,name=console_name,json=consoleName,proto3,oneof" json:"console_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdatePlatformSettingsRequest) Reset() {
@@ -420,6 +437,13 @@ func (x *UpdatePlatformSettingsRequest) GetHelpLinkPolicy() *HelpLinkPolicy {
 	return nil
 }
 
+func (x *UpdatePlatformSettingsRequest) GetConsoleName() string {
+	if x != nil && x.ConsoleName != nil {
+		return *x.ConsoleName
+	}
+	return ""
+}
+
 type UpdatePlatformSettingsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Settings      *PlatformSettings      `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
@@ -471,23 +495,26 @@ const file_publira_platform_v1_settings_proto_rawDesc = "" +
 	"\"publira/platform/v1/settings.proto\x12\x13publira.platform.v1\"o\n" +
 	"\x0eHelpLinkPolicy\x125\n" +
 	"\x04mode\x18\x01 \x01(\x0e2!.publira.platform.v1.HelpLinkModeR\x04mode\x12&\n" +
-	"\x0fcustom_base_url\x18\x02 \x01(\tR\rcustomBaseUrl\"\xb2\x02\n" +
+	"\x0fcustom_base_url\x18\x02 \x01(\tR\rcustomBaseUrl\"\xd5\x02\n" +
 	"\x10PlatformSettings\x12)\n" +
 	"\x10default_timezone\x18\x01 \x01(\tR\x0fdefaultTimezone\x12%\n" +
 	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\x12\x1a\n" +
 	"\brevision\x18\x03 \x01(\x03R\brevision\x12)\n" +
 	"\x10default_currency\x18\x04 \x01(\tR\x0fdefaultCurrency\x126\n" +
 	"\x17default_currency_locked\x18\x05 \x01(\bR\x15defaultCurrencyLocked\x12M\n" +
-	"\x10help_link_policy\x18\x06 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"\x1c\n" +
+	"\x10help_link_policy\x18\x06 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\x12!\n" +
+	"\fconsole_name\x18\a \x01(\tR\vconsoleName\"\x1c\n" +
 	"\x1aGetPlatformSettingsRequest\"`\n" +
 	"\x1bGetPlatformSettingsResponse\x12A\n" +
-	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings\"\x98\x02\n" +
+	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings\"\xd1\x02\n" +
 	"\x1dUpdatePlatformSettingsRequest\x12)\n" +
 	"\x10default_timezone\x18\x01 \x01(\tR\x0fdefaultTimezone\x12%\n" +
 	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\x12+\n" +
 	"\x11expected_revision\x18\x03 \x01(\x03R\x10expectedRevision\x12)\n" +
 	"\x10default_currency\x18\x04 \x01(\tR\x0fdefaultCurrency\x12M\n" +
-	"\x10help_link_policy\x18\x05 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"c\n" +
+	"\x10help_link_policy\x18\x05 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\x12&\n" +
+	"\fconsole_name\x18\x06 \x01(\tH\x00R\vconsoleName\x88\x01\x01B\x0f\n" +
+	"\r_console_name\"c\n" +
 	"\x1eUpdatePlatformSettingsResponse\x12A\n" +
 	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings*\x83\x01\n" +
 	"\fHelpLinkMode\x12\x1e\n" +
@@ -544,6 +571,7 @@ func file_publira_platform_v1_settings_proto_init() {
 	if File_publira_platform_v1_settings_proto != nil {
 		return
 	}
+	file_publira_platform_v1_settings_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

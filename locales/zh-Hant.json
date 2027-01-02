@@ -69,30 +69,30 @@
       "current_email": "目前的電子郵件地址：{$current_email}",
       "expires": "此連結將於{$expires_at}失效。",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
-      "heading": "確認平台主控台的電子郵件地址變更",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{確認平台主控台的電子郵件地址變更}}\n* {{確認{$console_name}帳戶的電子郵件地址變更}}",
       "ignore": "如果您並未預期收到這封郵件，可以直接忽略。",
-      "intro": "我們收到了變更您平台主控台帳戶電子郵件地址的請求。",
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{我們收到了變更您平台主控台帳戶電子郵件地址的請求。}}\n* {{我們收到了變更您的{$console_name}帳戶電子郵件地址的請求。}}",
       "new_email": "新的電子郵件地址：{$new_email}",
-      "preview": "確認平台主控台的電子郵件地址變更。",
-      "subject": "Publira平台主控台電子郵件地址變更確認"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{確認平台主控台的電子郵件地址變更。}}\n* {{確認{$console_name}帳戶的電子郵件地址變更。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台電子郵件地址變更確認}}\n* {{{$console_name}帳戶電子郵件地址變更確認}}"
     },
     "platform_console_email_changed_notice": {
-      "body": "您平台主控台帳戶的電子郵件地址已變更。",
-      "heading": "平台主控台的電子郵件地址已變更",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的電子郵件地址已變更。}}\n* {{您的{$console_name}帳戶的電子郵件地址已變更。}}",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台主控台的電子郵件地址已變更}}\n* {{{$console_name}帳戶的電子郵件地址已變更}}",
       "new_email": "變更後：{$new_email}",
-      "preview": "您平台主控台帳戶的電子郵件地址已變更。",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的電子郵件地址已變更。}}\n* {{您的{$console_name}帳戶的電子郵件地址已變更。}}",
       "previous_email": "變更前：{$previous_email}",
-      "subject": "Publira平台主控台電子郵件地址已變更",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台電子郵件地址已變更}}\n* {{{$console_name}帳戶電子郵件地址已變更}}",
       "warning": "如果這不是您本人的操作，請立即重設密碼。"
     },
     "platform_console_mfa_changed_notice": {
-      "change_recovery_codes_regenerated": "您平台主控台帳戶的復原碼已重新產生。先前的復原碼已無法使用。",
-      "change_totp_disabled": "您平台主控台帳戶的驗證器應用程式已移除。",
-      "change_totp_enabled": "您的平台主控台帳戶已設定驗證器應用程式。",
+      "change_recovery_codes_regenerated": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的復原碼已重新產生。先前的復原碼已無法使用。}}\n* {{您的{$console_name}帳戶的復原碼已重新產生。先前的復原碼已無法使用。}}",
+      "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的驗證器應用程式已移除。}}\n* {{您的{$console_name}帳戶的驗證器應用程式已移除。}}",
+      "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台主控台帳戶已設定驗證器應用程式。}}\n* {{您的{$console_name}帳戶已設定驗證器應用程式。}}",
       "changed_at": "變更時間：{$changed_at}",
-      "heading": "平台主控台的兩步驟驗證已變更",
-      "preview": "您平台主控台帳戶的兩步驟驗證已變更。",
-      "subject": "Publira平台主控台兩步驟驗證已變更",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台主控台的兩步驟驗證已變更}}\n* {{{$console_name}帳戶的兩步驟驗證已變更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的兩步驟驗證已變更。}}\n* {{您的{$console_name}帳戶的兩步驟驗證已變更。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台兩步驟驗證已變更}}\n* {{{$console_name}帳戶兩步驟驗證已變更}}",
       "warning": "如果這不是您本人的操作，請立即重設密碼，並檢查兩步驟驗證的設定。"
     },
     "platform_console_operator_added": {
@@ -101,31 +101,31 @@
       "expired_help": "如果連結已失效，請開啟連結並選擇「寄送重設郵件」以取得新的連結。",
       "expires": "此連結將於{$expires_at}失效。",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
-      "heading": "設定您的平台主控台帳戶",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{設定您的平台主控台帳戶}}\n* {{設定您的{$console_name}帳戶}}",
       "ignore": "如果您並未預期收到這封郵件，可以直接忽略。",
-      "intro": "已為您建立Publira平台主控台帳戶。",
-      "preview": "設定您新的平台主控台帳戶。",
-      "subject": "您的Publira平台主控台帳戶"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{已為您建立Publira平台主控台帳戶。}}\n* {{已為您建立{$console_name}帳戶。}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{設定您新的平台主控台帳戶。}}\n* {{設定您新的{$console_name}帳戶。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{您的Publira平台主控台帳戶}}\n* {{您的{$console_name}帳戶}}"
     },
     "platform_console_operator_role_granted": {
-      "action": "開啟平台主控台",
-      "body": "您的帳戶現在可以登入Publira平台主控台。請使用收到這封郵件的電子郵件地址與您現有的密碼登入。",
+      "action": ".input {$console_name :string}\n.match $console_name\n|| {{開啟平台主控台}}\n* {{開啟{$console_name}}}",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{您的帳戶現在可以登入Publira平台主控台。請使用收到這封郵件的電子郵件地址與您現有的密碼登入。}}\n* {{您的帳戶現在可以登入{$console_name}。請使用收到這封郵件的電子郵件地址與您現有的密碼登入。}}",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
-      "heading": "您現在可以登入平台主控台",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{您現在可以登入平台主控台}}\n* {{您現在可以登入{$console_name}}}",
       "ignore": "如果您並未預期收到這封郵件，可以直接忽略。",
       "password_help": "如果您不記得密碼，請在登入畫面選擇「忘記密碼？」設定新密碼。",
-      "preview": "您的帳戶現在可以登入平台主控台。",
-      "subject": "Publira平台主控台登入通知"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您的帳戶現在可以登入平台主控台。}}\n* {{您的帳戶現在可以登入{$console_name}。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台登入通知}}\n* {{{$console_name}登入通知}}"
     },
     "platform_console_password_changed_notice": {
       "action": "重設密碼",
-      "body": "您平台主控台帳戶的密碼已變更。",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的密碼已變更。}}\n* {{您的{$console_name}帳戶的密碼已變更。}}",
       "email": "電子郵件地址：{$email}",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
-      "heading": "平台主控台的密碼已變更",
-      "preview": "您平台主控台帳戶的密碼已變更。",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台主控台的密碼已變更}}\n* {{{$console_name}帳戶的密碼已變更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的密碼已變更。}}\n* {{您的{$console_name}帳戶的密碼已變更。}}",
       "sessions": "您其他裝置上的登入已登出，需要使用新密碼重新登入。",
-      "subject": "Publira平台主控台密碼已變更",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台密碼已變更}}\n* {{{$console_name}帳戶密碼已變更}}",
       "warning": "如果這不是您本人的操作，請立即重設密碼。"
     },
     "platform_console_password_reset": {
@@ -133,11 +133,11 @@
       "body": "請開啟下方按鈕設定新密碼。",
       "expires": "此連結將於{$expires_at}失效。",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
-      "heading": "重設平台主控台的密碼",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{重設平台主控台的密碼}}\n* {{重設{$console_name}帳戶的密碼}}",
       "ignore": "如果您並未預期收到這封郵件，可以直接忽略。",
-      "intro": "我們收到了重設您平台主控台帳戶密碼的請求。",
-      "preview": "設定新的平台主控台密碼。",
-      "subject": "Publira平台主控台密碼重設"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{我們收到了重設您平台主控台帳戶密碼的請求。}}\n* {{我們收到了重設您的{$console_name}帳戶密碼的請求。}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{設定新的平台主控台密碼。}}\n* {{為{$console_name}帳戶設定新密碼。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台密碼重設}}\n* {{{$console_name}帳戶密碼重設}}"
     },
     "purchase_receipt": {
       "action": "查看已購買",

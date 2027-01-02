@@ -39,7 +39,7 @@ type emailDataContractCase struct {
 // call, one request per template the worker sends, one more for each branch a
 // builder takes on what it was given, and one for each stored text a builder
 // passes on as somebody wrote it, at the edges of what the server stores: a
-// tenant with no name, a title over several lines, a subject with a line break
+// tenant with no name, a Platform Console with the longest one, a title over several lines, a subject with a line break
 // in it, a reader's message of one character, and a review comment as long as
 // the console takes.
 func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
@@ -50,6 +50,8 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	unnamed := delivery
 	unnamed.tenantName = tenantDisplayName("   ")
 	platform := platformDelivery{locale: "en", timeZone: "UTC"}
+	namedPlatform := platform
+	namedPlatform.consoleName = strings.Repeat("📚", 50)
 	change := func(kind string) emailChangeConfirmation {
 		return emailChangeConfirmation{currentEmail: "old@example.com", newEmail: "new@example.com", recipientKind: kind, expiresAt: at}
 	}
@@ -75,6 +77,7 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 		"admin_console_password_changed_notice":                     adminPasswordChangedNoticeEmailRequest(delivery, "staff@example.com", "https://admin.aoto.example.test/forgot-password"),
 		"platform_console_password_changed_notice":                  platformPasswordChangedNoticeEmailRequest(platform, "operator@example.com", "https://platform.example.test/reset-password"),
 		"platform_console_password_reset":                           platformPasswordLinkEmailRequest(platform, "", at, "https://platform.example.test/confirm-password?token=t"),
+		"platform_console_password_reset under the longest name":    platformPasswordLinkEmailRequest(namedPlatform, "", at, "https://platform.example.test/confirm-password?token=t"),
 		"platform_console_operator_added":                           platformPasswordLinkEmailRequest(platform, PlatformPasswordLinkOperatorAdded, at, "https://platform.example.test/confirm-password?token=t"),
 		"platform_console_operator_role_granted":                    platformOperatorRoleGrantedEmailRequest(platform, "https://platform.example.test/login"),
 		"platform_console_email_change_confirmation to the current": platformEmailChangeConfirmationEmailRequest(platform, change("current_email"), "https://platform.example.test/confirm-email?token=t"),

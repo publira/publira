@@ -1,6 +1,8 @@
 package outbox
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,13 +16,17 @@ const (
 	copyPurchasedAt = "2030-01-15T12:00:00Z"
 )
 
-// emailCopyCases is one request per template the worker sends, and one more for
-// each template whose copy branches on a value the sender supplies.
-var emailCopyCases = []struct {
+// emailCopyCase is one mail, with the subjects it has in the languages that
+// state one.
+type emailCopyCase struct {
 	name     string
 	subjects map[string]string
 	request  emailrenderer.Request
-}{
+}
+
+// emailCopyCases is one request per template the worker sends, and one more for
+// each template whose copy branches on a value the sender supplies.
+var emailCopyCases = []emailCopyCase{
 	{
 		name:     "tenant_admin_invitation as a tenant_admin",
 		subjects: map[string]string{"en": "Aoto Press admin invitation", "ja": "Aoto Press管理者招待"},
@@ -379,6 +385,7 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_email_change_confirmation",
 			Data: map[string]any{
+				"console_name":   "",
 				"confirm_url":    "https://platform.example.test/confirm-email?token=confirm",
 				"current_email":  "old@example.com",
 				"expires_at":     copyExpiresAt,
@@ -393,6 +400,7 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_email_changed_notice",
 			Data: map[string]any{
+				"console_name":   "",
 				"new_email":      "new@example.com",
 				"previous_email": "old@example.com",
 			},
@@ -416,8 +424,9 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_mfa_changed_notice",
 			Data: map[string]any{
-				"change":     "totp_enabled",
-				"changed_at": copyExpiresAt,
+				"console_name": "",
+				"change":       "totp_enabled",
+				"changed_at":   copyExpiresAt,
 			},
 		},
 	},
@@ -427,8 +436,9 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_mfa_changed_notice",
 			Data: map[string]any{
-				"change":     "totp_disabled",
-				"changed_at": copyExpiresAt,
+				"console_name": "",
+				"change":       "totp_disabled",
+				"changed_at":   copyExpiresAt,
 			},
 		},
 	},
@@ -438,8 +448,9 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_mfa_changed_notice",
 			Data: map[string]any{
-				"change":     "recovery_codes_regenerated",
-				"changed_at": copyExpiresAt,
+				"console_name": "",
+				"change":       "recovery_codes_regenerated",
+				"changed_at":   copyExpiresAt,
 			},
 		},
 	},
@@ -449,6 +460,7 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_operator_added",
 			Data: map[string]any{
+				"console_name":     "",
 				"expires_at":       copyExpiresAt,
 				"set_password_url": "https://platform.example.test/confirm-password?token=first",
 			},
@@ -460,7 +472,8 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_operator_role_granted",
 			Data: map[string]any{
-				"sign_in_url": "https://platform.example.test/login",
+				"console_name": "",
+				"sign_in_url":  "https://platform.example.test/login",
 			},
 		},
 	},
@@ -470,8 +483,9 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_password_changed_notice",
 			Data: map[string]any{
-				"email":     "operator@example.com",
-				"reset_url": "https://platform.example.test/reset-password",
+				"console_name": "",
+				"email":        "operator@example.com",
+				"reset_url":    "https://platform.example.test/reset-password",
 			},
 		},
 	},
@@ -481,8 +495,9 @@ var emailCopyCases = []struct {
 		request: emailrenderer.Request{
 			Template: "platform_console_password_reset",
 			Data: map[string]any{
-				"expires_at": copyExpiresAt,
-				"reset_url":  "https://platform.example.test/confirm-password?token=reset",
+				"console_name": "",
+				"expires_at":   copyExpiresAt,
+				"reset_url":    "https://platform.example.test/confirm-password?token=reset",
 			},
 		},
 	},
@@ -1752,7 +1767,7 @@ func TestEmailCopyBrandsAPlatformMailWithThePlatform(t *testing.T) {
 	email, err := emailCopy(emailrenderer.Request{
 		Template: "platform_console_email_changed_notice",
 		Locale:   "en",
-		Data:     map[string]any{"new_email": "new@example.com", "previous_email": "old@example.com"},
+		Data:     map[string]any{"console_name": "", "new_email": "new@example.com", "previous_email": "old@example.com"},
 		TimeZone: "UTC",
 	})
 	if err != nil {
@@ -1765,6 +1780,68 @@ func TestEmailCopyBrandsAPlatformMailWithThePlatform(t *testing.T) {
 		"This email was sent by Publira."
 	if email.Text != want {
 		t.Errorf("text =\n%q\nwant\n%q", email.Text, want)
+	}
+}
+
+// platformConsoleCopyCases are the cases of emailCopyCases mailed to an
+// operator.
+func platformConsoleCopyCases() []emailCopyCase {
+	return slices.DeleteFunc(slices.Clone(emailCopyCases), func(testCase emailCopyCase) bool {
+		return !strings.HasPrefix(testCase.request.Template, "platform_console_")
+	})
+}
+
+// platformConsoleTerms are the names the catalogs give the Platform Console,
+// which a mail under a name of its own no longer uses.
+var platformConsoleTerms = map[string]string{
+	"en":      "Platform Console",
+	"ja":      "プラットフォーム管理画面",
+	"ko":      "플랫폼 콘솔",
+	"zh-Hans": "平台控制台",
+	"zh-Hant": "平台主控台",
+}
+
+// Every mail to an operator calls the console by the saved name throughout, in
+// every language, and by the catalog's own name while none is saved.
+func TestEmailCopyNamesThePlatformConsole(t *testing.T) {
+	const name = "Aoto Backstage"
+	for _, testCase := range platformConsoleCopyCases() {
+		for _, code := range locale.Supported {
+			t.Run(testCase.name+" in "+code, func(t *testing.T) {
+				term := platformConsoleTerms[code]
+				request := testCase.request
+				request.Locale = code
+				request.TimeZone = "UTC"
+				unnamed, err := emailCopy(request)
+				if err != nil {
+					t.Fatalf("emailCopy without a name: %v", err)
+				}
+				if !strings.Contains(unnamed.Subject, "Publira") || !strings.Contains(unnamed.Subject, term) {
+					t.Errorf("subject without a name = %q, want it to name Publira and %q", unnamed.Subject, term)
+				}
+				if lines := strings.Split(unnamed.Text, "\n\n"); lines[0] != "Publira" || !strings.Contains(lines[1], term) || !strings.Contains(lines[len(lines)-1], "Publira") {
+					t.Errorf("text without a name = %q, want it from Publira with %q in the heading", unnamed.Text, term)
+				}
+
+				request.Data = maps.Clone(request.Data)
+				request.Data["console_name"] = name
+				named, err := emailCopy(request)
+				if err != nil {
+					t.Fatalf("emailCopy with a name: %v", err)
+				}
+				if !strings.Contains(named.Subject, name) {
+					t.Errorf("subject = %q, want it to name %q", named.Subject, name)
+				}
+				if lines := strings.Split(named.Text, "\n\n"); lines[0] != name || !strings.Contains(lines[1], name) || !strings.Contains(lines[2], name) || !strings.Contains(lines[len(lines)-1], name) {
+					t.Errorf("text = %q, want %q as the sender, in the heading, the body, and the footer", named.Text, name)
+				}
+				for _, replaced := range []string{"Publira", term} {
+					if strings.Contains(named.Subject+named.Text, replaced) {
+						t.Errorf("the named mail still says %q: %q %q", replaced, named.Subject, named.Text)
+					}
+				}
+			})
+		}
 	}
 }
 

@@ -5,6 +5,7 @@ import { renderEmail } from "../render";
 import { platformConsoleOperatorRoleGrantedDataSchema } from "./platform-console-operator-role-granted";
 
 const data = {
+  console_name: "",
   sign_in_url: "https://platform.example.test/login",
 };
 

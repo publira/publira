@@ -6,15 +6,21 @@ import { EmailLayout } from "../layout";
 import { emailMessage } from "../messages";
 import type { Messages } from "../messages";
 import { EmailBody, EmailDetail, EmailHeading, EmailMeta } from "../text";
-import { emailAddressField } from "./fields";
+import {
+  consoleNameField,
+  emailAddressField,
+  platformConsoleBrand,
+} from "./fields";
 
 export const platformConsoleEmailChangedNoticeDataSchema: z.ZodObject<
   {
+    console_name: z.ZodDefault<z.ZodString>;
     new_email: z.ZodString;
     previous_email: z.ZodString;
   },
   z.core.$strip
 > = z.object({
+  console_name: consoleNameField(),
   new_email: emailAddressField("new_email"),
   previous_email: emailAddressField("previous_email"),
 });
@@ -30,10 +36,14 @@ export interface PlatformConsoleEmailChangedNoticeEmailProps {
 }
 
 export const platformConsoleEmailChangedNoticePreview = (
-  _data: PlatformConsoleEmailChangedNoticeData,
+  data: PlatformConsoleEmailChangedNoticeData,
   messages: Messages
 ): string =>
-  emailMessage(messages, "email.platform_console_email_changed_notice.preview");
+  emailMessage(
+    messages,
+    "email.platform_console_email_changed_notice.preview",
+    { console_name: data.console_name }
+  );
 
 export const PlatformConsoleEmailChangedNoticeEmail = ({
   data,
@@ -41,7 +51,7 @@ export const PlatformConsoleEmailChangedNoticeEmail = ({
   messages,
 }: PlatformConsoleEmailChangedNoticeEmailProps): JSX.Element => (
   <EmailLayout
-    brand={emailMessage(messages, "email.layout.brand")}
+    brand={platformConsoleBrand(data, messages)}
     locale={locale}
     messages={messages}
     preview={platformConsoleEmailChangedNoticePreview(data, messages)}
@@ -49,13 +59,15 @@ export const PlatformConsoleEmailChangedNoticeEmail = ({
     <EmailHeading>
       {emailMessage(
         messages,
-        "email.platform_console_email_changed_notice.heading"
+        "email.platform_console_email_changed_notice.heading",
+        { console_name: data.console_name }
       )}
     </EmailHeading>
     <EmailBody>
       {emailMessage(
         messages,
-        "email.platform_console_email_changed_notice.body"
+        "email.platform_console_email_changed_notice.body",
+        { console_name: data.console_name }
       )}
     </EmailBody>
     <EmailDetail>

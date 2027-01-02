@@ -6,6 +6,7 @@ import { renderEmail } from "../render";
 import { platformConsolePasswordResetDataSchema } from "./platform-console-password-reset";
 
 const data = {
+  console_name: "",
   expires_at: "2030-01-15T12:00:00Z",
   reset_url: "https://platform.example.test/confirm-password?token=abc",
 };

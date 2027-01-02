@@ -35,6 +35,7 @@ func (s *platformServer) CheckSetupStatus(
 		return nil, s.internalError(ctx, "failed to resolve the saved platform settings", err)
 	}
 	return &publiraplatformv1.CheckSetupStatusResponse{
+		ConsoleName:    saved.GetConsoleName(),
 		DefaultLocale:  saved.GetDefaultLocale(),
 		HelpLinkPolicy: saved.GetHelpLinkPolicy(),
 		SetupCompleted: count > 0,
@@ -42,17 +43,19 @@ func (s *platformServer) CheckSetupStatus(
 }
 
 // savedSignedOutSettings reports the stored platform settings a screen without
-// a session renders with, the default locale and the Help link policy, or
-// neither when the settings row does not exist yet.
+// a session renders with, the default locale, the Help link policy, and the
+// Platform Console's name, or none of them when the settings row does not
+// exist yet.
 //
-// Only the absent row answers neither. The caller is an unauthenticated
-// visitor on the setup screen, where a platform that has saved nothing is the
-// normal state, and the console has to tell "the platform saved ja" from
-// "nobody has saved anything" because only the second is a reason to fall back
-// to what the visitor's browser asked for, or to link to no documentation of
-// anyone's choosing. A row that exists and names no supported locale or Help
-// link mode is neither: it is the same data fault GetPlatformSettings reports,
-// and answering nothing would report it as a platform that never chose.
+// Only the absent row answers no locale and no policy. The caller is an
+// unauthenticated visitor on the setup screen, where a platform that has saved
+// nothing is the normal state, and the console has to tell "the platform saved
+// ja" from "nobody has saved anything" because only the second is a reason to
+// fall back to what the visitor's browser asked for, or to link to no
+// documentation of anyone's choosing. A row that exists and names no supported
+// locale or Help link mode is neither: it is the same data fault
+// GetPlatformSettings reports, and answering nothing would report it as a
+// platform that never chose.
 func savedSignedOutSettings(ctx context.Context, q Querier) (*publiraplatformv1.CheckSetupStatusResponse, error) {
 	config, saved, err := platformconfig.Get(ctx, q)
 	if err != nil || !saved {
@@ -67,6 +70,7 @@ func savedSignedOutSettings(ctx context.Context, q Querier) (*publiraplatformv1.
 		return nil, err
 	}
 	return &publiraplatformv1.CheckSetupStatusResponse{
+		ConsoleName:    config.ConsoleName.String,
 		DefaultLocale:  defaultLocale,
 		HelpLinkPolicy: helpLinkPolicyToProto(helpLink),
 	}, nil

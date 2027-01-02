@@ -13,15 +13,22 @@ import {
   EmailHeading,
   EmailMeta,
 } from "../text";
-import { emailAddressField, httpUrlField } from "./fields";
+import {
+  consoleNameField,
+  emailAddressField,
+  httpUrlField,
+  platformConsoleBrand,
+} from "./fields";
 
 export const platformConsolePasswordChangedNoticeDataSchema: z.ZodObject<
   {
+    console_name: z.ZodDefault<z.ZodString>;
     email: z.ZodString;
     reset_url: z.ZodString;
   },
   z.core.$strip
 > = z.object({
+  console_name: consoleNameField(),
   email: emailAddressField("email"),
   reset_url: httpUrlField("reset_url"),
 });
@@ -37,12 +44,13 @@ export interface PlatformConsolePasswordChangedNoticeEmailProps {
 }
 
 export const platformConsolePasswordChangedNoticePreview = (
-  _data: PlatformConsolePasswordChangedNoticeData,
+  data: PlatformConsolePasswordChangedNoticeData,
   messages: Messages
 ): string =>
   emailMessage(
     messages,
-    "email.platform_console_password_changed_notice.preview"
+    "email.platform_console_password_changed_notice.preview",
+    { console_name: data.console_name }
   );
 
 export const PlatformConsolePasswordChangedNoticeEmail = ({
@@ -51,7 +59,7 @@ export const PlatformConsolePasswordChangedNoticeEmail = ({
   messages,
 }: PlatformConsolePasswordChangedNoticeEmailProps): JSX.Element => (
   <EmailLayout
-    brand={emailMessage(messages, "email.layout.brand")}
+    brand={platformConsoleBrand(data, messages)}
     locale={locale}
     messages={messages}
     preview={platformConsolePasswordChangedNoticePreview(data, messages)}
@@ -59,13 +67,15 @@ export const PlatformConsolePasswordChangedNoticeEmail = ({
     <EmailHeading>
       {emailMessage(
         messages,
-        "email.platform_console_password_changed_notice.heading"
+        "email.platform_console_password_changed_notice.heading",
+        { console_name: data.console_name }
       )}
     </EmailHeading>
     <EmailBody>
       {emailMessage(
         messages,
-        "email.platform_console_password_changed_notice.body"
+        "email.platform_console_password_changed_notice.body",
+        { console_name: data.console_name }
       )}
     </EmailBody>
     <EmailDetail>

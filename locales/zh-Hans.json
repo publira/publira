@@ -69,30 +69,30 @@
       "current_email": "当前邮箱地址：{$current_email}",
       "expires": "此链接将于{$expires_at}失效。",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
-      "heading": "确认平台控制台邮箱地址变更",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{确认平台控制台邮箱地址变更}}\n* {{确认{$console_name}账户的邮箱地址变更}}",
       "ignore": "如果您并未预期收到这封邮件，可以忽略它。",
-      "intro": "我们收到了变更您平台控制台账户邮箱地址的请求。",
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{我们收到了变更您平台控制台账户邮箱地址的请求。}}\n* {{我们收到了变更您的{$console_name}账户邮箱地址的请求。}}",
       "new_email": "新的邮箱地址：{$new_email}",
-      "preview": "确认平台控制台邮箱地址变更。",
-      "subject": "Publira平台控制台邮箱地址变更确认"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{确认平台控制台邮箱地址变更。}}\n* {{确认{$console_name}账户的邮箱地址变更。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台邮箱地址变更确认}}\n* {{{$console_name}账户邮箱地址变更确认}}"
     },
     "platform_console_email_changed_notice": {
-      "body": "您平台控制台账户的邮箱地址已变更。",
-      "heading": "平台控制台邮箱地址已变更",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的邮箱地址已变更。}}\n* {{您的{$console_name}账户的邮箱地址已变更。}}",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台控制台邮箱地址已变更}}\n* {{{$console_name}账户的邮箱地址已变更}}",
       "new_email": "变更后：{$new_email}",
-      "preview": "您平台控制台账户的邮箱地址已变更。",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的邮箱地址已变更。}}\n* {{您的{$console_name}账户的邮箱地址已变更。}}",
       "previous_email": "变更前：{$previous_email}",
-      "subject": "Publira平台控制台邮箱地址已变更",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台邮箱地址已变更}}\n* {{{$console_name}账户邮箱地址已变更}}",
       "warning": "如果这不是您本人的操作，请立即重设密码。"
     },
     "platform_console_mfa_changed_notice": {
-      "change_recovery_codes_regenerated": "您平台控制台账户的恢复码已重新生成。之前的恢复码已无法使用。",
-      "change_totp_disabled": "您平台控制台账户的身份验证器应用已移除。",
-      "change_totp_enabled": "您的平台控制台账户已设置身份验证器应用。",
+      "change_recovery_codes_regenerated": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的恢复码已重新生成。之前的恢复码已无法使用。}}\n* {{您的{$console_name}账户的恢复码已重新生成。之前的恢复码已无法使用。}}",
+      "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的身份验证器应用已移除。}}\n* {{您的{$console_name}账户的身份验证器应用已移除。}}",
+      "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台控制台账户已设置身份验证器应用。}}\n* {{您的{$console_name}账户已设置身份验证器应用。}}",
       "changed_at": "变更时间：{$changed_at}",
-      "heading": "平台控制台两步验证已变更",
-      "preview": "您平台控制台账户的两步验证已变更。",
-      "subject": "Publira平台控制台两步验证已变更",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台控制台两步验证已变更}}\n* {{{$console_name}账户的两步验证已变更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的两步验证已变更。}}\n* {{您的{$console_name}账户的两步验证已变更。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台两步验证已变更}}\n* {{{$console_name}账户两步验证已变更}}",
       "warning": "如果这不是您本人的操作，请立即重设密码，并检查两步验证的设置。"
     },
     "platform_console_operator_added": {
@@ -101,31 +101,31 @@
       "expired_help": "如果链接已失效，请打开链接并选择“发送重设邮件”以获取新的链接。",
       "expires": "此链接将于{$expires_at}失效。",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
-      "heading": "设置您的平台控制台账户",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{设置您的平台控制台账户}}\n* {{设置您的{$console_name}账户}}",
       "ignore": "如果您并未预期收到这封邮件，可以忽略它。",
-      "intro": "已为您创建Publira平台控制台账户。",
-      "preview": "设置您新的平台控制台账户。",
-      "subject": "您的Publira平台控制台账户"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{已为您创建Publira平台控制台账户。}}\n* {{已为您创建{$console_name}账户。}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{设置您新的平台控制台账户。}}\n* {{设置您新的{$console_name}账户。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{您的Publira平台控制台账户}}\n* {{您的{$console_name}账户}}"
     },
     "platform_console_operator_role_granted": {
-      "action": "打开平台控制台",
-      "body": "您的账户现在可以登录Publira平台控制台。请使用接收此邮件的邮箱地址和您现有的密码登录。",
+      "action": ".input {$console_name :string}\n.match $console_name\n|| {{打开平台控制台}}\n* {{打开{$console_name}}}",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{您的账户现在可以登录Publira平台控制台。请使用接收此邮件的邮箱地址和您现有的密码登录。}}\n* {{您的账户现在可以登录{$console_name}。请使用接收此邮件的邮箱地址和您现有的密码登录。}}",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
-      "heading": "您现在可以登录平台控制台",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{您现在可以登录平台控制台}}\n* {{您现在可以登录{$console_name}}}",
       "ignore": "如果您并未预期收到这封邮件，可以忽略它。",
       "password_help": "如果您不记得密码，请在登录页面选择“忘记密码？”设置新密码。",
-      "preview": "您的账户现在可以登录平台控制台。",
-      "subject": "Publira平台控制台登录通知"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您的账户现在可以登录平台控制台。}}\n* {{您的账户现在可以登录{$console_name}。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台登录通知}}\n* {{{$console_name}登录通知}}"
     },
     "platform_console_password_changed_notice": {
       "action": "重设密码",
-      "body": "您平台控制台账户的密码已变更。",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的密码已变更。}}\n* {{您的{$console_name}账户的密码已变更。}}",
       "email": "邮箱地址：{$email}",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
-      "heading": "平台控制台密码已变更",
-      "preview": "您平台控制台账户的密码已变更。",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台控制台密码已变更}}\n* {{{$console_name}账户的密码已变更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的密码已变更。}}\n* {{您的{$console_name}账户的密码已变更。}}",
       "sessions": "您其他设备上的登录已退出，需要使用新密码重新登录。",
-      "subject": "Publira平台控制台密码已变更",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台密码已变更}}\n* {{{$console_name}账户密码已变更}}",
       "warning": "如果这不是您本人的操作，请立即重设密码。"
     },
     "platform_console_password_reset": {
@@ -133,11 +133,11 @@
       "body": "请打开下方按钮设置新密码。",
       "expires": "此链接将于{$expires_at}失效。",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
-      "heading": "重设平台控制台密码",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{重设平台控制台密码}}\n* {{重设{$console_name}账户的密码}}",
       "ignore": "如果您并未预期收到这封邮件，可以忽略它。",
-      "intro": "我们收到了重设您平台控制台账户密码的请求。",
-      "preview": "设置新的平台控制台密码。",
-      "subject": "Publira平台控制台密码重设"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{我们收到了重设您平台控制台账户密码的请求。}}\n* {{我们收到了重设您的{$console_name}账户密码的请求。}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{设置新的平台控制台密码。}}\n* {{为{$console_name}账户设置新密码。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台密码重设}}\n* {{{$console_name}账户密码重设}}"
     },
     "purchase_receipt": {
       "action": "查看已购买",

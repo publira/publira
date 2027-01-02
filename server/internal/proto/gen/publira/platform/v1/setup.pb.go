@@ -76,8 +76,12 @@ type CheckSetupStatusResponse struct {
 	// as default_locale: the console then has no saved choice to apply, which
 	// is not the same as a platform that saved HELP_LINK_MODE_OFFICIAL.
 	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,3,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The Platform Console's name, for the same screens, as
+	// PlatformSettings.console_name answers it for the rest. Empty while none is
+	// saved, which is also the state before the platform is set up.
+	ConsoleName   string `protobuf:"bytes,4,opt,name=console_name,json=consoleName,proto3" json:"console_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CheckSetupStatusResponse) Reset() {
@@ -129,6 +133,13 @@ func (x *CheckSetupStatusResponse) GetHelpLinkPolicy() *HelpLinkPolicy {
 		return x.HelpLinkPolicy
 	}
 	return nil
+}
+
+func (x *CheckSetupStatusResponse) GetConsoleName() string {
+	if x != nil {
+		return x.ConsoleName
+	}
+	return ""
 }
 
 type CreateInitialUserRequest struct {
@@ -285,11 +296,12 @@ var File_publira_platform_v1_setup_proto protoreflect.FileDescriptor
 const file_publira_platform_v1_setup_proto_rawDesc = "" +
 	"\n" +
 	"\x1fpublira/platform/v1/setup.proto\x12\x13publira.platform.v1\x1a\"publira/platform/v1/settings.proto\"\x19\n" +
-	"\x17CheckSetupStatusRequest\"\xb9\x01\n" +
+	"\x17CheckSetupStatusRequest\"\xdc\x01\n" +
 	"\x18CheckSetupStatusResponse\x12'\n" +
 	"\x0fsetup_completed\x18\x01 \x01(\bR\x0esetupCompleted\x12%\n" +
 	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\x12M\n" +
-	"\x10help_link_policy\x18\x03 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"\xac\x02\n" +
+	"\x10help_link_policy\x18\x03 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\x12!\n" +
+	"\fconsole_name\x18\x04 \x01(\tR\vconsoleName\"\xac\x02\n" +
 	"\x18CreateInitialUserRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1a\n" +

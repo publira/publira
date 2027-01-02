@@ -70,7 +70,8 @@ export interface EmailLayoutProps {
   /**
    * Who the mail is from, as the recipient knows them. A reader signed up on a
    * tenant's site and never met the platform, so a tenant's mail is branded
-   * with the tenant name; only mail to a platform operator names Publira.
+   * with the tenant name; only mail to a platform operator names Publira, and
+   * only while the Platform Console has no name of its own.
    */
   brand: string;
   children: ReactNode;

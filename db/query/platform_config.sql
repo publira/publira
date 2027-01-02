@@ -52,7 +52,7 @@ ORDER BY t.id;
 
 -- name: InsertPlatformSettings :one
 -- Creates the settings row with the platform default time zone, locale, and
--- currency, and the Help link policy.
+-- currency, the Help link policy, and the Platform Console's name.
 -- No ON CONFLICT clause: LockPlatformConfig has nothing to lock when the row is
 -- absent, so a losing racer must fail on the primary key rather than overwrite
 -- the row the winner just created.
@@ -63,6 +63,7 @@ INSERT INTO platform_config (
         default_currency,
         help_link_mode,
         help_link_base_url,
+        console_name,
         updated_at
     )
 VALUES (
@@ -72,20 +73,23 @@ VALUES (
         sqlc.arg('default_currency'),
         sqlc.arg('help_link_mode'),
         sqlc.narg('help_link_base_url'),
+        sqlc.narg('console_name'),
         NOW()
     )
 RETURNING *;
 
 -- name: UpdatePlatformSettings :one
--- Writes the platform default time zone, locale, and currency, and the Help
--- link policy, over the existing row. The revision moves with every write,
--- which is what makes a save based on an earlier read detectable.
+-- Writes the platform default time zone, locale, and currency, the Help link
+-- policy, and the Platform Console's name, over the existing row. The revision
+-- moves with every write, which is what makes a save based on an earlier read
+-- detectable.
 UPDATE platform_config
 SET default_timezone = sqlc.arg('default_timezone'),
     default_locale = sqlc.arg('default_locale'),
     default_currency = sqlc.arg('default_currency'),
     help_link_mode = sqlc.arg('help_link_mode'),
     help_link_base_url = sqlc.narg('help_link_base_url'),
+    console_name = sqlc.narg('console_name'),
     revision = revision + 1,
     updated_at = NOW()
 WHERE singleton = TRUE

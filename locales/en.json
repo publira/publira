@@ -69,30 +69,30 @@
       "current_email": "Current email address: {$current_email}",
       "expires": "This link expires at {$expires_at}.",
       "fallback_link": "If the button does not work, paste this URL into your browser.",
-      "heading": "Confirm your Platform Console email address change",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{Confirm your Platform Console email address change}}\n* {{Confirm your {$console_name} email address change}}",
       "ignore": "If you were not expecting this email, you can ignore it.",
-      "intro": "We received a request to change the email address on your Platform Console account.",
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{We received a request to change the email address on your Platform Console account.}}\n* {{We received a request to change the email address on your {$console_name} account.}}",
       "new_email": "New email address: {$new_email}",
-      "preview": "Confirm your Platform Console email address change.",
-      "subject": "Publira Platform Console email address change confirmation"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{Confirm your Platform Console email address change.}}\n* {{Confirm your {$console_name} email address change.}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira Platform Console email address change confirmation}}\n* {{{$console_name} email address change confirmation}}"
     },
     "platform_console_email_changed_notice": {
-      "body": "The email address on your Platform Console account was changed.",
-      "heading": "Your Platform Console email address was changed",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{The email address on your Platform Console account was changed.}}\n* {{The email address on your {$console_name} account was changed.}}",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{Your Platform Console email address was changed}}\n* {{Your {$console_name} email address was changed}}",
       "new_email": "After: {$new_email}",
-      "preview": "The email address on your Platform Console account was changed.",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{The email address on your Platform Console account was changed.}}\n* {{The email address on your {$console_name} account was changed.}}",
       "previous_email": "Before: {$previous_email}",
-      "subject": "Publira Platform Console email address changed",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira Platform Console email address changed}}\n* {{{$console_name} email address changed}}",
       "warning": "If you did not make this change, reset your password right away."
     },
     "platform_console_mfa_changed_notice": {
-      "change_recovery_codes_regenerated": "The recovery codes on your Platform Console account were regenerated. The previous codes no longer work.",
-      "change_totp_disabled": "The authenticator app on your Platform Console account was turned off.",
-      "change_totp_enabled": "An authenticator app was set up on your Platform Console account.",
+      "change_recovery_codes_regenerated": ".input {$console_name :string}\n.match $console_name\n|| {{The recovery codes on your Platform Console account were regenerated. The previous codes no longer work.}}\n* {{The recovery codes on your {$console_name} account were regenerated. The previous codes no longer work.}}",
+      "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{The authenticator app on your Platform Console account was turned off.}}\n* {{The authenticator app on your {$console_name} account was turned off.}}",
+      "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{An authenticator app was set up on your Platform Console account.}}\n* {{An authenticator app was set up on your {$console_name} account.}}",
       "changed_at": "Changed at: {$changed_at}",
-      "heading": "Your Platform Console two-step verification was changed",
-      "preview": "The two-step verification on your Platform Console account was changed.",
-      "subject": "Publira Platform Console two-step verification changed",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{Your Platform Console two-step verification was changed}}\n* {{Your {$console_name} two-step verification was changed}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{The two-step verification on your Platform Console account was changed.}}\n* {{The two-step verification on your {$console_name} account was changed.}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira Platform Console two-step verification changed}}\n* {{{$console_name} two-step verification changed}}",
       "warning": "If you did not make this change, reset your password right away and review your two-step verification settings."
     },
     "platform_console_operator_added": {
@@ -101,31 +101,31 @@
       "expired_help": "If the link has expired, open it and choose Send reset email to have a new one sent.",
       "expires": "This link expires at {$expires_at}.",
       "fallback_link": "If the button does not work, paste this URL into your browser.",
-      "heading": "Set up your Platform Console account",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{Set up your Platform Console account}}\n* {{Set up your {$console_name} account}}",
       "ignore": "If you were not expecting this email, you can ignore it.",
-      "intro": "An account on the Publira Platform Console was created for you.",
-      "preview": "Set up your new Platform Console account.",
-      "subject": "Your Publira Platform Console account"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{An account on the Publira Platform Console was created for you.}}\n* {{An account on {$console_name} was created for you.}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{Set up your new Platform Console account.}}\n* {{Set up your new {$console_name} account.}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Your Publira Platform Console account}}\n* {{Your {$console_name} account}}"
     },
     "platform_console_operator_role_granted": {
-      "action": "Open the Platform Console",
-      "body": "Your account can now sign in to the Publira Platform Console. Sign in with the email address this mail was sent to and the password you already have.",
+      "action": ".input {$console_name :string}\n.match $console_name\n|| {{Open the Platform Console}}\n* {{Open {$console_name}}}",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{Your account can now sign in to the Publira Platform Console. Sign in with the email address this mail was sent to and the password you already have.}}\n* {{Your account can now sign in to {$console_name}. Sign in with the email address this mail was sent to and the password you already have.}}",
       "fallback_link": "If the button does not work, paste this URL into your browser.",
-      "heading": "You can now sign in to the Platform Console",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{You can now sign in to the Platform Console}}\n* {{You can now sign in to {$console_name}}}",
       "ignore": "If you were not expecting this email, you can ignore it.",
       "password_help": "If you do not remember the password, choose Forgot your password? on the sign-in screen to set a new one.",
-      "preview": "Your account can now sign in to the Platform Console.",
-      "subject": "Publira Platform Console access"
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{Your account can now sign in to the Platform Console.}}\n* {{Your account can now sign in to {$console_name}.}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira Platform Console access}}\n* {{{$console_name} access}}"
     },
     "platform_console_password_changed_notice": {
       "action": "Reset password",
-      "body": "The password on your Platform Console account was changed.",
+      "body": ".input {$console_name :string}\n.match $console_name\n|| {{The password on your Platform Console account was changed.}}\n* {{The password on your {$console_name} account was changed.}}",
       "email": "Email address: {$email}",
       "fallback_link": "If the button does not work, paste this URL into your browser.",
-      "heading": "Your Platform Console password was changed",
-      "preview": "The password on your Platform Console account was changed.",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{Your Platform Console password was changed}}\n* {{Your {$console_name} password was changed}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{The password on your Platform Console account was changed.}}\n* {{The password on your {$console_name} account was changed.}}",
       "sessions": "Your other devices were signed out and need the new password to sign in again.",
-      "subject": "Publira Platform Console password changed",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira Platform Console password changed}}\n* {{{$console_name} password changed}}",
       "warning": "If you did not make this change, reset your password right away."
     },
     "platform_console_password_reset": {
@@ -133,11 +133,11 @@
       "body": "Open the button below to set a new password.",
       "expires": "This link expires at {$expires_at}.",
       "fallback_link": "If the button does not work, paste this URL into your browser.",
-      "heading": "Reset your Platform Console password",
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{Reset your Platform Console password}}\n* {{Reset your {$console_name} password}}",
       "ignore": "If you were not expecting this email, you can ignore it.",
-      "intro": "We received a request to reset the password for your Platform Console account.",
-      "preview": "Set a new Platform Console password.",
-      "subject": "Publira Platform Console password reset"
+      "intro": ".input {$console_name :string}\n.match $console_name\n|| {{We received a request to reset the password for your Platform Console account.}}\n* {{We received a request to reset the password for your {$console_name} account.}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{Set a new Platform Console password.}}\n* {{Set a new {$console_name} password.}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira Platform Console password reset}}\n* {{{$console_name} password reset}}"
     },
     "purchase_receipt": {
       "action": "Open your purchases",

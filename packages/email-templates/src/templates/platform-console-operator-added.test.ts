@@ -6,6 +6,7 @@ import { renderEmail } from "../render";
 import { platformConsoleOperatorAddedDataSchema } from "./platform-console-operator-added";
 
 const data = {
+  console_name: "",
   expires_at: "2030-01-15T12:00:00Z",
   set_password_url: "https://platform.example.test/confirm-password?token=abc",
 };

@@ -43,7 +43,7 @@ var (
 )
 
 // SaveParams replaces the platform default time zone, locale, and currency,
-// and the Help link policy.
+// the Help link policy, and the Platform Console's name.
 type SaveParams struct {
 	DefaultTimezone string
 	DefaultLocale   string
@@ -54,6 +54,9 @@ type SaveParams struct {
 	// HelpLink is where the Platform Console's Help links lead. Nil keeps the
 	// stored policy, which is [HelpLinkOfficial] before any is saved.
 	HelpLink *HelpLinkPolicy
+	// ConsoleName is what the operators know the Platform Console by. Nil
+	// keeps the stored name, and an empty one clears it.
+	ConsoleName *string
 	// ExpectedRevision is the revision the settings were read at, 0 when none
 	// were saved. Nil saves over whatever is stored, for a caller that read
 	// nothing.
@@ -85,10 +88,14 @@ func (p SaveParams) Validate() (SaveParams, error) {
 	if err != nil {
 		return SaveParams{}, err
 	}
+	consoleName, err := validateConsoleName(p.ConsoleName)
+	if err != nil {
+		return SaveParams{}, err
+	}
 	if p.ExpectedRevision != nil && *p.ExpectedRevision < 0 {
 		return SaveParams{}, &fielderr.Invalid{Field: FieldExpectedRevision, Err: errNegativeRevision}
 	}
-	return SaveParams{DefaultTimezone: timezone, DefaultLocale: defaultLocale, DefaultCurrency: defaultCurrency, HelpLink: helpLink, ExpectedRevision: p.ExpectedRevision}, nil
+	return SaveParams{DefaultTimezone: timezone, DefaultLocale: defaultLocale, DefaultCurrency: defaultCurrency, HelpLink: helpLink, ConsoleName: consoleName, ExpectedRevision: p.ExpectedRevision}, nil
 }
 
 // validateHelpLink validates the policy p points to, passing nil through.
@@ -284,7 +291,8 @@ func writeSettingsEntry(ctx context.Context, q *dbmodels.Queries, logger *slog.L
 // anything. An empty DefaultTimezone or DefaultCurrency keeps the stored one,
 // or the constant before any is saved; [SaveParams.Validate] lets only the
 // currency through empty, while [InitialParams.Validate] lets both. A nil
-// HelpLink keeps the stored policy, or [HelpLinkOfficial] before any is saved.
+// HelpLink keeps the stored policy, or [HelpLinkOfficial] before any is saved,
+// and a nil ConsoleName the stored name, or none.
 func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSite SiteRevalidator) (dbmodels.PlatformConfig, bool, error) {
 	current, err := q.LockPlatformConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -304,6 +312,10 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 		if p.HelpLink != nil {
 			helpLink = *p.HelpLink
 		}
+		var consoleName sql.NullString
+		if p.ConsoleName != nil {
+			consoleName = consoleNameColumn(*p.ConsoleName)
+		}
 		if err := prepareCurrencyChange(ctx, q, DefaultCurrency, defaultCurrency, revalidateSite); err != nil {
 			return dbmodels.PlatformConfig{}, false, err
 		}
@@ -313,6 +325,7 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 			DefaultCurrency: defaultCurrency,
 			HelpLinkMode:    string(helpLink.Mode),
 			HelpLinkBaseUrl: helpLink.baseURLColumn(),
+			ConsoleName:     consoleName,
 		})
 		// Two first saves both find nothing to lock; the primary key settles
 		// which one wins.
@@ -340,8 +353,12 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 	if p.HelpLink != nil {
 		helpLinkMode, helpLinkBaseURL = string(p.HelpLink.Mode), p.HelpLink.baseURLColumn()
 	}
+	consoleName := current.ConsoleName
+	if p.ConsoleName != nil {
+		consoleName = consoleNameColumn(*p.ConsoleName)
+	}
 	if current.DefaultTimezone == p.DefaultTimezone && current.DefaultLocale == p.DefaultLocale && current.DefaultCurrency == p.DefaultCurrency &&
-		current.HelpLinkMode == helpLinkMode && current.HelpLinkBaseUrl == helpLinkBaseURL {
+		current.HelpLinkMode == helpLinkMode && current.HelpLinkBaseUrl == helpLinkBaseURL && current.ConsoleName == consoleName {
 		return current, false, nil
 	}
 	if err := prepareCurrencyChange(ctx, q, current.DefaultCurrency, p.DefaultCurrency, revalidateSite); err != nil {
@@ -353,6 +370,7 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 		DefaultCurrency: p.DefaultCurrency,
 		HelpLinkMode:    helpLinkMode,
 		HelpLinkBaseUrl: helpLinkBaseURL,
+		ConsoleName:     consoleName,
 	})
 	if err != nil {
 		return dbmodels.PlatformConfig{}, false, fmt.Errorf("update platform settings: %w", err)
