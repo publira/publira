@@ -543,6 +543,54 @@ export const toEpisodeAccessState = (
   return price > 0 ? "locked" : "free";
 };
 
+/**
+ * What a row of the reader's own episode lists says of its episode's price,
+ * and whether the reader has to pay it.
+ */
+export interface EpisodeRowPriceItem {
+  /** Absent when the API states none, where the row says nothing of a price. */
+  access?: EpisodeAccessState;
+  /** The campaign price open on the episode; absent when none is. */
+  campaign?: EpisodeCampaign;
+  /** RFC3339 end of the open free reading period; absent when none is open. */
+  freeUntil?: string;
+  price: number;
+  purchaseSurface: EpisodePurchaseSurface;
+}
+
+/** The generated `Episode` fields {@link toEpisodeRowPriceItem} reads. */
+type RawEpisodeRowPrice = Pick<
+  Episode,
+  | "campaignEndsAt"
+  | "campaignPrice"
+  | "freeUntil"
+  | "price"
+  | "purchaseAvailability"
+>;
+
+/**
+ * The server of the release before answers no access on these lists, and no
+ * price on one of them, so unspecified stays absent here rather than being
+ * read from the price as {@link toEpisodeAccessState} reads it.
+ *
+ * The lists do not state where an episode is sold yet (#9455), so one sold in
+ * the app alone is quoted at its price.
+ */
+export const toEpisodeRowPriceItem = (
+  episode: RawEpisodeRowPrice,
+  access: EpisodeAccess | undefined
+): EpisodeRowPriceItem => {
+  const price = episode.price ?? 0;
+
+  return {
+    price,
+    access: access ? toEpisodeAccessState(access, price) : undefined,
+    campaign: toEpisodeCampaign(episode),
+    freeUntil: episode.freeUntil || undefined,
+    purchaseSurface: toEpisodePurchaseSurface(episode.purchaseAvailability),
+  };
+};
+
 export const isPublicEpisodeBody = (access: EpisodeAccessState): boolean =>
   access === "free";
 

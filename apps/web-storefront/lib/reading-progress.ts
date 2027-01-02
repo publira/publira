@@ -14,8 +14,8 @@ import { cache } from "react";
 import type { RestrictedAgeRating } from "./age-rating";
 import { withRestrictedAgeRating } from "./age-rating";
 import { apiClient, buildSessionHeaders } from "./api-client";
-import { toEyeCatchImageVariants } from "./catalog";
-import type { EyeCatchImageVariant } from "./catalog";
+import { toEpisodeRowPriceItem, toEyeCatchImageVariants } from "./catalog";
+import type { EpisodeRowPriceItem, EyeCatchImageVariant } from "./catalog";
 import { getMessagesFor } from "./messages";
 import { resolveAccessToken } from "./session";
 
@@ -33,6 +33,7 @@ export interface ReadingProgressEpisode {
 
 export interface RecentSeriesItem {
   episode: ReadingProgressEpisode;
+  price: EpisodeRowPriceItem;
   series: {
     ageRating?: RestrictedAgeRating;
     eyeCatchImageVariants?: EyeCatchImageVariant[];
@@ -71,7 +72,7 @@ export interface ListMyRecentSeriesInput {
   locale: Locale;
 }
 
-type RawRecentSeries = Pick<RecentSeries, "episode" | "series">;
+type RawRecentSeries = Pick<RecentSeries, "access" | "episode" | "series">;
 
 type RawSeriesProgress = Pick<SeriesProgress, "episode" | "isFinished">;
 
@@ -95,12 +96,13 @@ const mapRecentSeries = (item: RawRecentSeries): RecentSeriesItem | null => {
   const episode = mapEpisode(item.episode);
   const seriesPublicId = item.series?.publicId?.trim() ?? "";
 
-  if (!(episode && seriesPublicId)) {
+  if (!(item.episode && episode && seriesPublicId)) {
     return null;
   }
 
   return {
     episode,
+    price: toEpisodeRowPriceItem(item.episode, item.access),
     series: withRestrictedAgeRating(
       {
         eyeCatchImageVariants: toEyeCatchImageVariants(

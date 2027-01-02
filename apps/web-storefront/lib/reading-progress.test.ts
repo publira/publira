@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
+import { EpisodeAccess } from "@publira/api-client/public/catalog";
 import {
   ClientSurface,
   SeriesAgeRating,
@@ -74,6 +75,13 @@ describe("listMyRecentSeries", () => {
       series: [
         {
           episode,
+          price: {
+            access: undefined,
+            campaign: undefined,
+            freeUntil: undefined,
+            price: 0,
+            purchaseSurface: "all",
+          },
           series: {
             eyeCatchImageVariants: series.eyeCatchImageVariants,
             publicId: SERIES_PUBLIC_ID,
@@ -92,6 +100,30 @@ describe("listMyRecentSeries", () => {
       },
       { Authorization: "Bearer session-token" }
     );
+  });
+
+  it("carries what the reader may do with the episode, and its price", async () => {
+    mockListMyRecentSeries.mockResolvedValue({
+      series: [
+        {
+          access: EpisodeAccess.FREE,
+          episode: {
+            ...episode,
+            freeUntil: "2026-10-11T14:59:00Z",
+            price: 100,
+          },
+          series,
+        },
+      ],
+    });
+
+    const result = await listMyRecentSeries(TENANT_ID, { locale: "en" });
+
+    expect(result.ok && result.series[0]?.price).toMatchObject({
+      access: "free",
+      freeUntil: "2026-10-11T14:59:00Z",
+      price: 100,
+    });
   });
 
   it("carries the age rating so the home row can hide a rated series", async () => {

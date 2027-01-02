@@ -7,8 +7,10 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getLocale } from "#lib/locale";
 import { listMyRecentSeries } from "#lib/reading-progress";
+import { getTenantDisplayTimeZone, getTenantSales } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
+import { EpisodeRowPrice } from "./episode-row-price";
 import * as EpisodeRows from "./episode-rows";
 
 /** As many offers as the other rows on this page show. */
@@ -27,10 +29,11 @@ const maxContinueReading = 6;
 const ContinueReading = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const result = await listMyRecentSeries(tenantId, {
-    limit: maxContinueReading,
-    locale,
-  });
+  const [result, sales, timeZone] = await Promise.all([
+    listMyRecentSeries(tenantId, { limit: maxContinueReading, locale }),
+    getTenantSales(tenantId),
+    getTenantDisplayTimeZone(tenantId),
+  ]);
 
   if (!result.ok) {
     return (
@@ -62,7 +65,7 @@ const ContinueReading = async () => {
       </div>
       <div className="mt-2">
         <EpisodeRows.Root>
-          {result.series.map(({ episode, series }) => (
+          {result.series.map(({ episode, price, series }) => (
             <EpisodeRows.Item
               episodeId={episode.publicId}
               key={series.publicId}
@@ -80,6 +83,12 @@ const ContinueReading = async () => {
                 <span className="block truncate text-sm text-muted-foreground">
                   {series.title}
                 </span>
+                <EpisodeRowPrice
+                  locale={locale}
+                  price={price}
+                  sales={sales}
+                  timeZone={timeZone}
+                />
               </span>
             </EpisodeRows.Item>
           ))}
