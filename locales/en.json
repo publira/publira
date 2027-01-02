@@ -7940,6 +7940,7 @@
     },
     "wait_free": {
       "next_ready_at": "Your next free ticket is ready on {$date}.",
+      "state_error": "Could not check your free ticket",
       "state_failed": "Your free ticket for this series could not be checked."
     }
   },

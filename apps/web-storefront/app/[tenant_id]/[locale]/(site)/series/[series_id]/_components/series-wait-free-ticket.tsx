@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTimeWithWeekday } from "@publira/utils";
 import { Suspense } from "react";
@@ -35,9 +36,16 @@ export const SeriesWaitFreeTicket = async ({
 
   if (!state.ok) {
     return (
-      <output className="block text-sm text-muted-foreground">
-        {state.message}
-      </output>
+      <SectionError.Root>
+        <SectionError.Heading>
+          <SectionError.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="storefront.wait_free.state_error" />
+            </Suspense>
+          </SectionError.Title>
+          <SectionError.Description>{state.message}</SectionError.Description>
+        </SectionError.Heading>
+      </SectionError.Root>
     );
   }
 

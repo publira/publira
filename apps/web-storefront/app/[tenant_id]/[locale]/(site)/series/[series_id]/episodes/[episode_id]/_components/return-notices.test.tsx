@@ -273,14 +273,14 @@ describe("the episode's notice of a used wait-for-free ticket", () => {
 
   it("says the ticket could not be checked when its state could not be read", async () => {
     mockGetMyWaitFreeTicketState.mockResolvedValue({
-      message: "Your free ticket for this series could not be checked.",
+      message: "The service is unavailable.",
       ok: false,
     });
 
     await renderServerTree(waitFreeNotice("used"));
 
-    expect(screen.getByRole("status").textContent).toBe(
-      "Your free ticket for this series could not be checked."
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Could not check your free ticketThe service is unavailable."
     );
   });
 });

@@ -751,7 +751,7 @@ const SeriesDetailContent = async (
                 <SectionErrorBoundary
                   title={
                     <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-                      <Message message="storefront.wait_free.state_failed" />
+                      <Message message="storefront.wait_free.state_error" />
                     </Suspense>
                   }
                 >

@@ -7940,6 +7940,7 @@
     },
     "wait_free": {
       "next_ready_at": "下一张免费券将于{$date}可用。",
+      "state_error": "无法确认您的免费券",
       "state_failed": "无法确认您在本系列的免费券。"
     }
   },

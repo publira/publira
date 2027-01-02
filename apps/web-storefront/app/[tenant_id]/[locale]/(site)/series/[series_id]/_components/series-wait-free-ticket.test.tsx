@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderServerTree } from "#lib/render-server-tree";
@@ -90,12 +91,13 @@ describe("SeriesWaitFreeTicket", () => {
 
   it("says the ticket could not be checked when its state could not be read", async () => {
     mockGetMyWaitFreeTicketState.mockResolvedValue({
-      message: "Your free ticket for this series could not be checked.",
+      message: "The service is unavailable.",
       ok: false,
     });
+    await renderTicket();
 
-    await expect(renderTicket()).resolves.toBe(
-      "Your free ticket for this series could not be checked."
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Could not check your free ticketThe service is unavailable."
     );
   });
 });
