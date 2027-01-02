@@ -14,6 +14,25 @@ enum AesCtr {
     guard counter.count == kCCBlockSizeAES128 else {
       throw Failure(status: CCCryptorStatus(kCCParamError))
     }
+    // CommonCrypto increments the low 64 bits alone and drops what they carry, so
+    // the blocks from where they start over are a run of their own.
+    let low = number(counter.suffix(8))
+    let lastBlock = UInt64(max(bytes.count - 1, 0) / kCCBlockSizeAES128)
+    guard lastBlock > UInt64.max - low else {
+      return try run(bytes, key: key, counter: counter)
+    }
+    let carried = (Int(UInt64.max - low) + 1) * kCCBlockSizeAES128
+    let high = number(counter.prefix(8)) &+ 1
+    let next = withUnsafeBytes(of: high.bigEndian) { Data($0) } + Data(count: 8)
+    return try run(bytes.prefix(carried), key: key, counter: counter)
+      + run(bytes.dropFirst(carried), key: key, counter: next)
+  }
+
+  private static func number(_ bytes: Data) -> UInt64 {
+    bytes.reduce(0) { $0 << 8 | UInt64($1) }
+  }
+
+  private static func run(_ bytes: Data, key: Data, counter: Data) throws -> Data {
     var cryptor: CCCryptorRef?
     let created = key.withUnsafeBytes { key in
       counter.withUnsafeBytes { counter in

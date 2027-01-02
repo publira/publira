@@ -13,8 +13,13 @@ enum AesCtrCheck {
         data("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51"),
         key: key, counter: data("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff")),
       "601ec313775789a5b7a7f504bbf3d228f443e3ca4d62b59aca84e990cacaf5c5")
-    // A counter that carries through the whole block, and a body that ends
-    // within one: `openssl enc -aes-256-ctr` over 40 zero bytes.
+    // A counter that carries out of its low half after two blocks, and one that
+    // carries through the whole block, over a body that ends within one:
+    // `openssl enc -aes-256-ctr` over 40 zero bytes.
+    try expect(
+      AesCtr.apply(
+        Data(count: 40), key: key, counter: data("0000000000000000fffffffffffffffe")),
+      "917a0ec37162f7d8d7ad20aee7b1dd04289e23e13ec8c34291f27c4ccf3eaa29579be1a0d8922388")
     try expect(
       AesCtr.apply(
         Data(count: 40), key: key, counter: data("ffffffffffffffffffffffffffffffff")),
