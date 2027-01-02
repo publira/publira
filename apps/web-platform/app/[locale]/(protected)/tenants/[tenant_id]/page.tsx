@@ -25,7 +25,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
-import { AdminDomainPreview } from "#components/admin-domain-preview";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { ImageDomainPreview } from "#components/image-domain-preview";
@@ -43,6 +42,7 @@ import { hasPlatformWriteRole, isPlatformSuperAdmin } from "#lib/roles";
 import { getTenantStatusLabel, getTenantStatusTone } from "#lib/tenant-labels";
 import { getPlatformTenant } from "#lib/tenants";
 
+import { AdminDomainPreview } from "./_components/admin-domain-preview";
 import * as DeleteTenantDialog from "./_components/delete-tenant-dialog";
 import { TenantSectionNav } from "./_components/tenant-section-nav";
 import {
@@ -525,7 +525,6 @@ const TenantDetailContent = async ({
                       <AdminDomainPreview
                         adminDomain={tenant.adminDomain}
                         domain={tenant.domain}
-                        showCurrentDomain
                       />
                     </Field.Root>
                     <Field.Root>

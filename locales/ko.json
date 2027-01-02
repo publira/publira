@@ -10023,7 +10023,7 @@
       "add_member_success": "멤버를 추가했습니다.",
       "admin_domain": "관리자 콘솔 도메인",
       "admin_domain_preview_current": "관리자 콘솔 도메인이 설정되지 않으면 {$domain}이(가) 사용됩니다.",
-      "admin_domain_preview_prefix": "관리자 콘솔 도메인이 설정되지 않으면 공개 도메인 앞에 {$domain}을(를) 붙인 도메인이 관리자 콘솔에 사용됩니다.",
+      "admin_domain_preview_prefix": "관리자 콘솔 도메인이 설정되지 않으면 공개 도메인 앞에 “admin.”을 붙인 도메인이 관리자 콘솔에 사용됩니다.",
       "admin_domain_preview_set": "관리자 콘솔은 {$domain}을(를) 사용합니다.",
       "errors": {
         "admin_domain_taken": "이 관리자 콘솔 도메인은 이미 사용 중입니다.",

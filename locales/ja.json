@@ -10023,7 +10023,7 @@
       "add_member_success": "メンバーを追加しました。",
       "admin_domain": "管理画面ドメイン",
       "admin_domain_preview_current": "管理画面ドメインの設定がない場合は{$domain}が使われます。",
-      "admin_domain_preview_prefix": "管理画面ドメインの設定がない場合は、公開ページのドメインの先頭に{$domain}を付けたドメインが管理画面に使われます。",
+      "admin_domain_preview_prefix": "管理画面ドメインの設定がない場合は、公開ページのドメインの先頭に「admin.」を付けたドメインが管理画面に使われます。",
       "admin_domain_preview_set": "管理画面ドメインとして{$domain}を使用します。",
       "errors": {
         "admin_domain_taken": "管理画面ドメインが既に使用されています。",

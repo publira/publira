@@ -2,21 +2,18 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import { Suspense } from "react";
 
-import { Message } from "./message";
+import { Message } from "#components/message";
 
 export const AdminDomainPreview = ({
   adminDomain = "",
   className,
-  domain = "",
-  showCurrentDomain = false,
+  domain,
 }: {
   adminDomain?: string;
   className?: string;
-  domain?: string;
-  showCurrentDomain?: boolean;
+  domain: string;
 }) => {
   const trimmedAdminDomain = adminDomain.trim();
-  const trimmedDomain = domain.trim();
 
   if (trimmedAdminDomain) {
     return (
@@ -31,27 +28,12 @@ export const AdminDomainPreview = ({
     );
   }
 
-  const prefixedDomain = `admin.${trimmedDomain || "example.com"}`;
-
-  if (showCurrentDomain && trimmedDomain) {
-    return (
-      <p className={cn("text-sm text-muted-foreground", className)}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message
-            message="platform.tenants.admin_domain_preview_current"
-            values={{ domain: prefixedDomain }}
-          />
-        </Suspense>
-      </p>
-    );
-  }
-
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
       <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
         <Message
-          message="platform.tenants.admin_domain_preview_prefix"
-          values={{ domain: prefixedDomain }}
+          message="platform.tenants.admin_domain_preview_current"
+          values={{ domain: `admin.${domain}` }}
         />
       </Suspense>
     </p>

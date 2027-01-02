@@ -10023,7 +10023,7 @@
       "add_member_success": "Member added.",
       "admin_domain": "Admin domain",
       "admin_domain_preview_current": "If no admin domain is set, {$domain} is used.",
-      "admin_domain_preview_prefix": "If no admin domain is set, the public domain is prefixed with {$domain} for the admin console.",
+      "admin_domain_preview_prefix": "If no admin domain is set, the admin console uses the public domain with “admin.” in front.",
       "admin_domain_preview_set": "The admin console will use {$domain}.",
       "errors": {
         "admin_domain_taken": "This admin domain is already in use.",

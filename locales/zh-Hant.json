@@ -10023,7 +10023,7 @@
       "add_member_success": "成員已新增。",
       "admin_domain": "管理網域",
       "admin_domain_preview_current": "未設定管理網域時，將使用{$domain}。",
-      "admin_domain_preview_prefix": "未設定管理網域時，管理主控台將在公開網域前加上{$domain}。",
+      "admin_domain_preview_prefix": "未設定管理網域時，管理主控台將使用在公開網域前加上「admin.」的網域。",
       "admin_domain_preview_set": "管理主控台將使用{$domain}。",
       "errors": {
         "admin_domain_taken": "該管理網域已被使用。",
