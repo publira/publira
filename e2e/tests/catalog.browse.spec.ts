@@ -317,7 +317,7 @@ test.describe("web-storefront catalog browsing", () => {
     ).toBeVisible();
   });
 
-  test("a creator's name finds the creator when no series matches", async ({
+  test("a creator's name finds the creator and the series that credits them", async ({
     page,
   }) => {
     const response = await page.goto(
@@ -326,12 +326,15 @@ test.describe("web-storefront catalog browsing", () => {
 
     expect(response?.status(), await page.content()).toBe(200);
 
-    // The seeded synopses name their own series and never a creator, so this
-    // keyword reaches the creator group alone: the whole point of searching
-    // more than series titles.
+    // The seeded titles and synopses never name a creator, so what finds the
+    // series is its credit.
     await expect(
-      page.getByRole("region", { exact: true, name: "Series" })
-    ).toContainText(`No series match “${SEED_TENANT.creatorName}”.`);
+      page
+        .getByRole("region", { exact: true, name: "Series" })
+        .getByRole("link", {
+          name: new RegExp(`^${SEED_TENANT.series.title}\\b`, "u"),
+        })
+    ).toBeVisible();
 
     const creatorRow = page
       .getByRole("region", { exact: true, name: "Authors" })

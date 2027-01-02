@@ -249,6 +249,19 @@ SELECT s.id,
         WHERE st.series_id = s.id
         ORDER BY t.slug
     )::text [] AS tag_slugs,
+    -- A creator credited in several roles is one name.
+    ARRAY(
+        SELECT c.name
+        FROM creators c
+        WHERE c.tenant_id = s.tenant_id
+            AND EXISTS (
+                SELECT 1
+                FROM series_creators sc
+                WHERE sc.series_id = s.id
+                    AND sc.creator_id = c.id
+            )
+        ORDER BY c.name, c.id
+    )::text [] AS creator_names,
     -- The surfaces on which a free episode of the series is open, which is
     -- what the list's has_free_episodes filter asks of the surface it runs on.
     ARRAY(
@@ -304,13 +317,24 @@ WHERE s.tenant_id = $2
         $3::uuid IS NULL
         OR s.id = $3::uuid
     )
+    AND (
+        $4::uuid IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators credited
+            WHERE credited.tenant_id = $2
+                AND credited.series_id = s.id
+                AND credited.creator_id = $4::uuid
+        )
+    )
 ORDER BY s.id
 `
 
 type ListCatalogIndexSeriesParams struct {
-	Locales  []string      `json:"locales"`
-	TenantID uuid.UUID     `json:"tenant_id"`
-	SeriesID uuid.NullUUID `json:"series_id"`
+	Locales   []string      `json:"locales"`
+	TenantID  uuid.UUID     `json:"tenant_id"`
+	SeriesID  uuid.NullUUID `json:"series_id"`
+	CreatorID uuid.NullUUID `json:"creator_id"`
 }
 
 type ListCatalogIndexSeriesRow struct {
@@ -324,16 +348,23 @@ type ListCatalogIndexSeriesRow struct {
 	ScheduleWeekdays         []int32         `json:"schedule_weekdays"`
 	GenrePublicIds           []string        `json:"genre_public_ids"`
 	TagSlugs                 []string        `json:"tag_slugs"`
+	CreatorNames             []string        `json:"creator_names"`
 	FreeEpisodeSurfaces      []string        `json:"free_episode_surfaces"`
 	LatestEpisodeAtBySurface json.RawMessage `json:"latest_episode_at_by_surface"`
 }
 
-// Every series of the tenant, or the one series_id names, with the title and
-// the synopsis of its translation in the tenant's default locale, and those of
-// the translation series_translation_for picks for each of locales: what a
-// reader in that locale is shown, the translation it falls back to included.
+// Every series of the tenant, the one series_id names, or those crediting the
+// creator creator_id names, with the title and the synopsis of its translation
+// in the tenant's default locale, and those of the translation
+// series_translation_for picks for each of locales: what a reader in that
+// locale is shown, the translation it falls back to included.
 func (q *Queries) ListCatalogIndexSeries(ctx context.Context, arg ListCatalogIndexSeriesParams) ([]ListCatalogIndexSeriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListCatalogIndexSeries, pq.Array(arg.Locales), arg.TenantID, arg.SeriesID)
+	rows, err := q.db.QueryContext(ctx, ListCatalogIndexSeries,
+		pq.Array(arg.Locales),
+		arg.TenantID,
+		arg.SeriesID,
+		arg.CreatorID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -352,6 +383,7 @@ func (q *Queries) ListCatalogIndexSeries(ctx context.Context, arg ListCatalogInd
 			pq.Array(&i.ScheduleWeekdays),
 			pq.Array(&i.GenrePublicIds),
 			pq.Array(&i.TagSlugs),
+			pq.Array(&i.CreatorNames),
 			pq.Array(&i.FreeEpisodeSurfaces),
 			&i.LatestEpisodeAtBySurface,
 		); err != nil {

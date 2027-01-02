@@ -1666,9 +1666,9 @@ export const ListPublishedTagsResponseSchema: GenMessage<ListPublishedTagsRespon
 
 /**
  * Cursor pagination. Field shape and token rules: proto/README.md.
- * Matches published series whose title or synopsis contains `query`
- * (case-insensitive substring), narrowed and sorted the way
- * ListPublishedSeries narrows and sorts the catalogue.
+ * Matches published series whose title or synopsis, or the name of a creator
+ * they credit, contains `query` (case-insensitive substring), narrowed and
+ * sorted the way ListPublishedSeries narrows and sorts the catalogue.
  * The token carries the Unicode-lowercased query it was built for; that same
  * string is the ILIKE pattern. Sending the token with a query that lowers to
  * a different string is invalid_argument. ASCII case changes of the same
@@ -1679,7 +1679,9 @@ export const ListPublishedTagsResponseSchema: GenMessage<ListPublishedTagsRespon
  * and changing any of them restarts at page 1.
  * The query is matched against the title and the synopsis a reader in
  * `locale` is shown: those of the translation in it, else the tenant's
- * default locale's, else the oldest one's.
+ * default locale's, else the oldest one's. A creator's name is the same
+ * in every locale. Only the series' own credits are matched, not those of its
+ * episodes.
  *
  * @generated from message publira.v1.SearchPublishedSeriesRequest
  */
@@ -6344,11 +6346,11 @@ export const CatalogService: GenService<{
     output: typeof ListPublishedTagsResponseSchema;
   },
   /**
-   * Keyword search over published series titles and synopses, narrowed and
-   * sorted by the fields ListPublishedSeries takes. An empty query is
-   * invalid_argument. A token carries the Unicode-lowercased query it was
-   * built for; sending it with a query that lowers to a different string is
-   * invalid_argument.
+   * Keyword search over published series titles, synopses, and the names of
+   * the creators they credit, narrowed and sorted by the fields
+   * ListPublishedSeries takes. An empty query is invalid_argument. A token
+   * carries the Unicode-lowercased query it was built for; sending it with a
+   * query that lowers to a different string is invalid_argument.
    * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.SearchPublishedSeries

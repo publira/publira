@@ -6,8 +6,9 @@
 // free window opening or closing, and a scheduled episode being published. A
 // save that changes a tenant's locales queues one for the whole tenant, since
 // the translation a series falls back to in a language it has none in moves
-// with the default locale. The worker rewrites the named row's document from the row
-// (Syncer), and the search index build and publiractl rebuild the whole
+// with the default locale. The worker rewrites the named row's document from
+// the row, and with a creator's those of the series that credit it, which carry
+// its name (Syncer). The search index build and publiractl rebuild the whole
 // index, or one tenant's documents, from the database (Rebuild, SyncTenant).
 //
 // Every document is written with the instant its row was read at as its
@@ -119,8 +120,9 @@ func NewSyncer(db *sql.DB, index Writer) *Syncer {
 }
 
 // Sync reads the row and writes its document, or a tombstone in its place when
-// the row is gone or no longer published anywhere. A KindTenant event rewrites
-// every document of the tenant the way SyncTenant does.
+// the row is gone or no longer published anywhere. An event for a creator
+// rewrites the series that credit it as well, and a KindTenant event every
+// document of the tenant the way SyncTenant does.
 func (s *Syncer) Sync(ctx context.Context, tenantID uuid.UUID, kind string, id uuid.UUID) error {
 	ref := Ref{Kind: opensearchbackend.Kind(kind), ID: id}
 	only := &ref
@@ -199,6 +201,11 @@ func inSnapshot(ctx context.Context, conn *sql.Conn, read func(q *dbmodels.Queri
 //
 // A series carries its translation for every locale a reader can search in,
 // which is every locale the backend keeps an index for.
+//
+// The series a creator is credited on are read with the creator, because they
+// carry its name. They are found here rather than by the write that renamed it:
+// a credit added while the rename committed is one the rename could not see, and
+// its own event may have read the series before the rename was visible.
 func readDocuments(ctx context.Context, q *dbmodels.Queries, tenantID uuid.UUID, only *Ref, version int64) ([]opensearchbackend.Document, error) {
 	var docs []opensearchbackend.Document
 	filter := func(kind opensearchbackend.Kind) (uuid.NullUUID, bool) {
@@ -208,8 +215,13 @@ func readDocuments(ctx context.Context, q *dbmodels.Queries, tenantID uuid.UUID,
 		return uuid.NullUUID{UUID: only.ID, Valid: true}, only.Kind == kind
 	}
 
-	if id, ok := filter(opensearchbackend.KindSeries); ok {
-		rows, err := q.ListCatalogIndexSeries(ctx, dbmodels.ListCatalogIndexSeriesParams{TenantID: tenantID, SeriesID: id, Locales: locale.Supported})
+	seriesID, readSeries := filter(opensearchbackend.KindSeries)
+	var creditedID uuid.NullUUID
+	if only != nil && only.Kind == opensearchbackend.KindCreator {
+		seriesID, creditedID, readSeries = uuid.NullUUID{}, uuid.NullUUID{UUID: only.ID, Valid: true}, true
+	}
+	if readSeries {
+		rows, err := q.ListCatalogIndexSeries(ctx, dbmodels.ListCatalogIndexSeriesParams{TenantID: tenantID, SeriesID: seriesID, CreatorID: creditedID, Locales: locale.Supported})
 		if err != nil {
 			return nil, fmt.Errorf("catalogindex: list series: %w", err)
 		}
@@ -224,7 +236,7 @@ func readDocuments(ctx context.Context, q *dbmodels.Queries, tenantID uuid.UUID,
 			}
 			docs = append(docs, opensearchbackend.Document{
 				Kind: opensearchbackend.KindSeries, TenantID: tenantID, ID: row.ID, Version: version,
-				Title: row.Title, Synopsis: row.Synopsis, Translations: translations,
+				Title: row.Title, Synopsis: row.Synopsis, Translations: translations, CreatorNames: row.CreatorNames,
 				Surfaces: row.Surfaces, PublishedAt: row.PublishedAt,
 				GenrePublicIDs: row.GenrePublicIds, TagSlugs: row.TagSlugs, Status: row.Status,
 				ScheduleWeekdays: row.ScheduleWeekdays, FreeEpisodeSurfaces: row.FreeEpisodeSurfaces,

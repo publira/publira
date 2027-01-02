@@ -32,6 +32,13 @@
         "keyword": { "type": "keyword", "normalizer": "exact_match" }
       }
     },
+    "creator_names": {
+      "type": "text",
+      "analyzer": "written_form",
+      "fields": {
+        "reading": { "type": "text", "analyzer": "alternate_form" }
+      }
+    },
     "genre_public_ids": { "type": "keyword" },
     "tag_slugs": { "type": "keyword" },
     "status": { "type": "keyword" },

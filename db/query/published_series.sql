@@ -37,9 +37,10 @@
 -- ride a btree, so the scan reads the tenant's published series while the
 -- LIMIT still bites after narrowing by tenant and publication. Once the row
 -- count makes the latency visible, add a pg_trgm GIN index on
--- series_translations.title and synopsis. It matches the translation
--- series_translation_for picks for the reader's locale, the one the reader is
--- shown, as the OpenSearch index of that locale holds.
+-- series_translations.title and synopsis and on creators.name. It matches the
+-- translation series_translation_for picks for the reader's locale, the one the
+-- reader is shown, as the OpenSearch index of that locale holds, and the names
+-- of the creators series_creators credits, which are the same in every locale.
 --
 -- Every query also keeps only what a reader can open on the calling surface,
 -- through published_series_surfaces for the series, and what that surface may
@@ -129,6 +130,14 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
             FROM series_translation_for(s.id, sqlc.arg('locale')::text) qt
             WHERE qt.title ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
                 OR qt.synopsis ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = sqlc.arg('tenant_id')
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
         )
     )
     AND (
@@ -228,6 +237,14 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
             WHERE qt.title ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
                 OR qt.synopsis ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
         )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = sqlc.arg('tenant_id')
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
+        )
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
@@ -326,6 +343,14 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
             WHERE qt.title ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
                 OR qt.synopsis ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
         )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = sqlc.arg('tenant_id')
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
+        )
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
@@ -423,6 +448,14 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
             FROM series_translation_for(s.id, sqlc.arg('locale')::text) qt
             WHERE qt.title ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
                 OR qt.synopsis ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = sqlc.arg('tenant_id')
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
         )
     )
     AND (
@@ -548,6 +581,14 @@ WITH candidate AS (
                 WHERE qt.title ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
                     OR qt.synopsis ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
             )
+            OR EXISTS (
+                SELECT 1
+                FROM series_creators qsc
+                    JOIN creators qc ON qc.id = qsc.creator_id
+                WHERE qsc.tenant_id = sqlc.arg('tenant_id')
+                    AND qsc.series_id = s.id
+                    AND qc.name ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
+            )
         )
 )
 SELECT id,
@@ -659,6 +700,14 @@ WITH candidate AS (
                 FROM series_translation_for(s.id, sqlc.arg('locale')::text) qt
                 WHERE qt.title ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
                     OR qt.synopsis ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM series_creators qsc
+                    JOIN creators qc ON qc.id = qsc.creator_id
+                WHERE qsc.tenant_id = sqlc.arg('tenant_id')
+                    AND qsc.series_id = s.id
+                    AND qc.name ILIKE sqlc.narg('query_pattern')::text ESCAPE '!'
             )
         )
 )

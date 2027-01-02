@@ -393,11 +393,11 @@ type CatalogServiceClient interface {
 	// The tags at least one published series carries, the most-carried first.
 	// Authentication: none.
 	ListPublishedTags(context.Context, *v1.ListPublishedTagsRequest) (*v1.ListPublishedTagsResponse, error)
-	// Keyword search over published series titles and synopses, narrowed and
-	// sorted by the fields ListPublishedSeries takes. An empty query is
-	// invalid_argument. A token carries the Unicode-lowercased query it was
-	// built for; sending it with a query that lowers to a different string is
-	// invalid_argument.
+	// Keyword search over published series titles, synopses, and the names of
+	// the creators they credit, narrowed and sorted by the fields
+	// ListPublishedSeries takes. An empty query is invalid_argument. A token
+	// carries the Unicode-lowercased query it was built for; sending it with a
+	// query that lowers to a different string is invalid_argument.
 	// Authentication: none.
 	SearchPublishedSeries(context.Context, *v1.SearchPublishedSeriesRequest) (*v1.SearchPublishedSeriesResponse, error)
 	// Keyword search over the names of creators who hold at least one currently
@@ -550,11 +550,11 @@ type CatalogServiceHandler interface {
 	// The tags at least one published series carries, the most-carried first.
 	// Authentication: none.
 	ListPublishedTags(context.Context, *v1.ListPublishedTagsRequest) (*v1.ListPublishedTagsResponse, error)
-	// Keyword search over published series titles and synopses, narrowed and
-	// sorted by the fields ListPublishedSeries takes. An empty query is
-	// invalid_argument. A token carries the Unicode-lowercased query it was
-	// built for; sending it with a query that lowers to a different string is
-	// invalid_argument.
+	// Keyword search over published series titles, synopses, and the names of
+	// the creators they credit, narrowed and sorted by the fields
+	// ListPublishedSeries takes. An empty query is invalid_argument. A token
+	// carries the Unicode-lowercased query it was built for; sending it with a
+	// query that lowers to a different string is invalid_argument.
 	// Authentication: none.
 	SearchPublishedSeries(context.Context, *v1.SearchPublishedSeriesRequest) (*v1.SearchPublishedSeriesResponse, error)
 	// Keyword search over the names of creators who hold at least one currently

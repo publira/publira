@@ -49,9 +49,11 @@ type CacheInvalidationRecorder interface {
 // catalogSearchCacheTags names the tag web-storefront holds the public search
 // of kind under. A search answers documents of one kind, and a document changes
 // only through an event naming its kind or its tenant, so that kind's tag, or
-// every kind's, reaches every search the event can have changed. The other tags
-// a search carries answer for what the database tells it, and the writes that
-// change it drop them.
+// every kind's, reaches every search the event can have changed. The one
+// exception is a creator's event, which also rewrites the series that credit the
+// creator, and web-storefront holds the series searches under the creators' tag
+// too. The other tags a search carries answer for what the database tells it,
+// and the writes that change it drop them.
 func catalogSearchCacheTags(tenantID uuid.UUID, kind string) []string {
 	switch kind {
 	case "series":

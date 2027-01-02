@@ -173,9 +173,9 @@ func hitsOf[T any](rows []T, convert func(T) hit) []hit {
 }
 
 // SearchSeries matches the title or the synopsis a reader in the request's
-// locale is shown, narrowed and sorted by the scans of the published series
-// list, which take the keyword as one more filter. Its own order, which it
-// cannot rank by, is the title.
+// locale is shown, or the name of a creator the series credits, narrowed and
+// sorted by the scans of the published series list, which take the keyword as
+// one more filter. Its own order, which it cannot rank by, is the title.
 func (b *Backend) SearchSeries(ctx context.Context, req catalogsearch.SeriesRequest) (catalogsearch.Page, error) {
 	order := req.Order
 	if order == (publishedseries.Order{}) {
