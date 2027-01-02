@@ -284,10 +284,46 @@ func (s *apiServer) purchasePage(
 	return page, nil
 }
 
+// seriesBundleEpisodes reads the episodes of the bundles bought in rows, by
+// bundle. A page that holds no bundle reads nothing.
+func (s *apiServer) seriesBundleEpisodes(
+	ctx context.Context,
+	tenantID uuid.UUID,
+	surface string,
+	locale string,
+	rows []purchasePageRow,
+) (map[uuid.UUID][]*publiratypesv1.Episode, error) {
+	var bundleIDs []uuid.UUID
+	for _, row := range rows {
+		if row.seriesBundleID.Valid {
+			bundleIDs = append(bundleIDs, row.seriesBundleID.UUID)
+		}
+	}
+	if len(bundleIDs) == 0 {
+		return nil, nil
+	}
+	episodes, err := s.queriesFor(ctx).ListSeriesBundleEpisodes(ctx, dbmodels.ListSeriesBundleEpisodesParams{
+		TenantID:        tenantID,
+		SeriesBundleIds: bundleIDs,
+		Locale:          locale,
+		Surface:         sql.NullString{String: surface, Valid: true},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return protomapper.SeriesBundleEpisodes(episodes), nil
+}
+
 // purchaseItemFromRow maps one purchase of the reader's library. coinName is
 // the tenant's word for its coins in the reader's locale, which a purchase
-// paid with coins and a purchase of a pack are answered with.
-func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*publirav1.MyPurchase, error) {
+// paid with coins and a purchase of a pack are answered with, and
+// bundleEpisodes the episodes of each bundle on the page.
+func purchaseItemFromRow(
+	row purchasePageRow,
+	coinName string,
+	bundleEpisodes map[uuid.UUID][]*publiratypesv1.Episode,
+	now time.Time,
+) (*publirav1.MyPurchase, error) {
 	kind, err := protomapper.PurchaseKindFromStored(row.kind)
 	if err != nil {
 		return nil, err
@@ -375,6 +411,7 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 			Id:              row.seriesBundleID.UUID.String(),
 			EpisodeCount:    row.seriesBundleEpisodeCount,
 			DiscountPercent: row.seriesBundleDiscountPercent,
+			Episodes:        bundleEpisodes[row.seriesBundleID.UUID],
 		}
 	default:
 		item.Episode = protomapper.Episode(protomapper.EpisodeRow{
@@ -454,10 +491,14 @@ func (s *apiServer) ListMyPurchases(
 			return nil, err
 		}
 	}
+	bundleEpisodes, err := s.seriesBundleEpisodes(ctx, tenant.ID, surface, readerLocale, rows)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list the episodes of purchased series bundles", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
 	now := time.Now()
 	items := make([]*publirav1.MyPurchase, 0, len(rows))
 	for _, row := range rows {
-		item, err := purchaseItemFromRow(row, coinName, now)
+		item, err := purchaseItemFromRow(row, coinName, bundleEpisodes, now)
 		if err != nil {
 			return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenant.ID.String(), "purchase_id", row.id.String())
 		}

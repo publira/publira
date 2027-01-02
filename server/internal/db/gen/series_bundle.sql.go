@@ -326,6 +326,88 @@ func (q *Queries) GetSeriesForRemainderSale(ctx context.Context, arg GetSeriesFo
 	return i, err
 }
 
+const ListSeriesBundleEpisodes = `-- name: ListSeriesBundleEpisodes :many
+SELECT sbe.series_bundle_id,
+    e.id,
+    e.public_id,
+    e.order_index,
+    COALESCE(et.title, '')::text AS title,
+    COALESCE(et.locale, '')::text AS title_locale
+FROM series_bundle_episodes sbe
+    JOIN episodes e ON e.tenant_id = sbe.tenant_id
+    AND e.id = sbe.episode_id
+    LEFT JOIN LATERAL episode_translation_for(e.id, $1::text) et ON TRUE
+WHERE sbe.tenant_id = $2
+    AND sbe.series_bundle_id = ANY($3::uuid[])
+    AND (
+        $4::text IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM episode_surfaces es
+            WHERE es.episode_id = e.id
+                AND es.surface = $4::text
+        )
+    )
+ORDER BY sbe.series_bundle_id,
+    sbe."position"
+`
+
+type ListSeriesBundleEpisodesParams struct {
+	Locale          string         `json:"locale"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
+	SeriesBundleIds []uuid.UUID    `json:"series_bundle_ids"`
+	Surface         sql.NullString `json:"surface"`
+}
+
+type ListSeriesBundleEpisodesRow struct {
+	SeriesBundleID uuid.UUID `json:"series_bundle_id"`
+	ID             uuid.UUID `json:"id"`
+	PublicID       string    `json:"public_id"`
+	OrderIndex     int32     `json:"order_index"`
+	Title          string    `json:"title"`
+	TitleLocale    string    `json:"title_locale"`
+}
+
+// The episodes of each bundle named, in the bundle's order, titled in locale,
+// or in the tenant's default locale when it is empty. Publication is not
+// checked, so a purchase still names an episode taken down since. A surface
+// leaves out the episodes that surface may not show, as the reader's library
+// does; NULL, the console's read, names them all.
+func (q *Queries) ListSeriesBundleEpisodes(ctx context.Context, arg ListSeriesBundleEpisodesParams) ([]ListSeriesBundleEpisodesRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSeriesBundleEpisodes,
+		arg.Locale,
+		arg.TenantID,
+		pq.Array(arg.SeriesBundleIds),
+		arg.Surface,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSeriesBundleEpisodesRow
+	for rows.Next() {
+		var i ListSeriesBundleEpisodesRow
+		if err := rows.Scan(
+			&i.SeriesBundleID,
+			&i.ID,
+			&i.PublicID,
+			&i.OrderIndex,
+			&i.Title,
+			&i.TitleLocale,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListSeriesRemainderEpisodes = `-- name: ListSeriesRemainderEpisodes :many
 SELECT e.id,
     et.title,

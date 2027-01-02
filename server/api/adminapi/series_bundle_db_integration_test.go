@@ -2,13 +2,16 @@ package adminapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -73,8 +76,10 @@ func TestDBSeriesBundleDiscountIsWrittenWhenStated(t *testing.T) {
 	}
 }
 
-// The console names a purchase of the rest of a series by its bundle, and
-// lists it under the series it was bought from.
+// The console names a purchase of the rest of a series by its bundle, with the
+// episodes it sold in the bundle's order, and lists it under the series it was
+// bought from. Every read of the purchase answers the same bundle, an episode
+// taken down since included.
 func TestDBListPurchasesNamesTheSeriesBundleBought(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +96,17 @@ func TestDBListPurchasesNamesTheSeriesBundleBought(t *testing.T) {
 	if _, err := f.env.PG.DB.ExecContext(ctx, `
 		INSERT INTO series_bundle_episodes (tenant_id, series_bundle_id, episode_id, "position", list_price, price)
 		VALUES ($1, $2, $3, 0, 500, 450), ($1, $2, $4, 1, 500, 450)
-	`, f.admin.Tenant.ID, bundleID, f.episodeA.ID, f.episodeC.ID); err != nil {
+	`, f.admin.Tenant.ID, bundleID, f.episodeC.ID, f.episodeA.ID); err != nil {
 		t.Fatalf("insert the bundle's episodes: %v", err)
+	}
+	f.env.PG.SeedEpisodeTranslation(t, f.admin.Tenant.ID, f.episodeA.ID, "en", "Episode A1 in English")
+	if _, err := f.env.PG.DB.ExecContext(ctx, `
+		UPDATE episode_listings
+		SET status = 'draft',
+			published_at = NULL
+		WHERE episode_id = $1
+	`, f.episodeC.ID); err != nil {
+		t.Fatalf("unpublish an episode of the bundle: %v", err)
 	}
 	purchaseID := uuid.Must(uuid.NewV7())
 	if _, err := f.env.PG.DB.ExecContext(ctx, `
@@ -113,5 +127,33 @@ func TestDBListPurchasesNamesTheSeriesBundleBought(t *testing.T) {
 	}
 	if bundle := bought.SeriesBundle; bundle.GetId() != bundleID.String() || bundle.GetEpisodeCount() != 2 || bundle.GetDiscountPercent() != 10 {
 		t.Fatalf("series bundle = %+v, want 2 episodes at 10%% off", bundle)
+	}
+	want := []*publiratypesv1.Episode{
+		{Id: f.episodeC.ID.String(), PublicId: f.episodeC.PublicID, Title: "Episode A2", OrderIndex: 2},
+		{Id: f.episodeA.ID.String(), PublicId: f.episodeA.PublicID, Title: "Episode A1", OrderIndex: 1},
+	}
+	if got := bought.SeriesBundle.Episodes; !slices.EqualFunc(got, want, func(a, b *publiratypesv1.Episode) bool { return proto.Equal(a, b) }) {
+		t.Fatalf("bundle episodes = %v, want %v", got, want)
+	}
+
+	reader, err := f.client().ListReaderPurchases(f.ctx(), &publiraadminv1.ListReaderPurchasesRequest{
+		Tenant:   f.admin.tenantContext(),
+		ReaderId: f.alice.ID.String(),
+	})
+	if err != nil {
+		t.Fatalf("ListReaderPurchases: %v", err)
+	}
+	if len(reader.Purchases) != 1 || !proto.Equal(reader.Purchases[0], bought) {
+		t.Fatalf("the reader's purchases = %v, want the bundle as ListPurchases answers it", reader.Purchases)
+	}
+	got, err := f.client().GetPurchase(f.ctx(), &publiraadminv1.GetPurchaseRequest{
+		Tenant:     f.admin.tenantContext(),
+		PurchaseId: purchaseID.String(),
+	})
+	if err != nil {
+		t.Fatalf("GetPurchase: %v", err)
+	}
+	if !proto.Equal(got.Purchase, bought) {
+		t.Fatalf("GetPurchase = %v, want the bundle as ListPurchases answers it", got.Purchase)
 	}
 }

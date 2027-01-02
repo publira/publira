@@ -4568,11 +4568,13 @@ class SeriesBundle extends $pb.GeneratedMessage {
     $core.String? id,
     $core.int? episodeCount,
     $core.int? discountPercent,
+    $core.Iterable<Episode>? episodes,
   }) {
     final result = SeriesBundle._();
     if (id != null) result.id = id;
     if (episodeCount != null) result.episodeCount = episodeCount;
     if (discountPercent != null) result.discountPercent = discountPercent;
+    if (episodes != null) result.episodes.addAll(episodes);
     return result;
   }
 
@@ -4593,6 +4595,8 @@ class SeriesBundle extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'id')
     ..aI(2, _omitFieldNames ? '' : 'episodeCount')
     ..aI(3, _omitFieldNames ? '' : 'discountPercent')
+    ..pPM<Episode>(4, _omitFieldNames ? '' : 'episodes',
+        subBuilder: Episode.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4647,6 +4651,15 @@ class SeriesBundle extends $pb.GeneratedMessage {
   $core.bool hasDiscountPercent() => $_has(2);
   @$pb.TagNumber(3)
   void clearDiscountPercent() => $_clearField(3);
+
+  /// The episodes the checkout sold, in the order the series listed them then.
+  /// Each carries its id, public_id, title, and order_index, and on the public
+  /// reads the locale the title was served in. One that is no longer published
+  /// is still named, since it is part of what was paid for. The public reads
+  /// leave out an episode the calling surface may not show, so this may name
+  /// fewer than episode_count.
+  @$pb.TagNumber(4)
+  $pb.PbList<Episode> get episodes => $_getList(3);
 }
 
 /// A pack of the tenant's coins as a purchase bought it: the coins and the bonus

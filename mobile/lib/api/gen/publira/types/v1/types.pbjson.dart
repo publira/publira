@@ -1635,13 +1635,22 @@ const SeriesBundle$json = {
     {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
     {'1': 'episode_count', '3': 2, '4': 1, '5': 5, '10': 'episodeCount'},
     {'1': 'discount_percent', '3': 3, '4': 1, '5': 5, '10': 'discountPercent'},
+    {
+      '1': 'episodes',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.publira.types.v1.Episode',
+      '10': 'episodes'
+    },
   ],
 };
 
 /// Descriptor for `SeriesBundle`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List seriesBundleDescriptor = $convert.base64Decode(
     'CgxTZXJpZXNCdW5kbGUSDgoCaWQYASABKAlSAmlkEiMKDWVwaXNvZGVfY291bnQYAiABKAVSDG'
-    'VwaXNvZGVDb3VudBIpChBkaXNjb3VudF9wZXJjZW50GAMgASgFUg9kaXNjb3VudFBlcmNlbnQ=');
+    'VwaXNvZGVDb3VudBIpChBkaXNjb3VudF9wZXJjZW50GAMgASgFUg9kaXNjb3VudFBlcmNlbnQS'
+    'NQoIZXBpc29kZXMYBCADKAsyGS5wdWJsaXJhLnR5cGVzLnYxLkVwaXNvZGVSCGVwaXNvZGVz');
 
 @$core.Deprecated('Use purchasedCoinPackDescriptor instead')
 const PurchasedCoinPack$json = {

@@ -70,8 +70,8 @@ func purchaseRefundable(row dbmodels.ListPurchasesForTenantByIDsRow, held paymen
 
 // mapPurchase maps one purchase as the console shows it. A purchases.kind this
 // build does not know is an error rather than a sale, as it is in the
-// reader's library.
-func mapPurchase(row dbmodels.ListPurchasesForTenantByIDsRow, payments paymentsettings.Providers) (*publiraadminv1.AdminPurchase, error) {
+// reader's library. bundleEpisodes holds the episodes of the bundle bought.
+func mapPurchase(row dbmodels.ListPurchasesForTenantByIDsRow, bundleEpisodes map[uuid.UUID][]*publiratypesv1.Episode, payments paymentsettings.Providers) (*publiraadminv1.AdminPurchase, error) {
 	kind, err := protomapper.PurchaseKindFromStored(row.Kind)
 	if err != nil {
 		return nil, err
@@ -82,6 +82,7 @@ func mapPurchase(row dbmodels.ListPurchasesForTenantByIDsRow, payments paymentse
 			Id:              row.SeriesBundleID.UUID.String(),
 			EpisodeCount:    row.SeriesBundleEpisodeCount,
 			DiscountPercent: row.SeriesBundleDiscountPercent.Int32,
+			Episodes:        bundleEpisodes[row.SeriesBundleID.UUID],
 		}
 	}
 	var coinPack *publiratypesv1.PurchasedCoinPack
@@ -396,9 +397,13 @@ func (s *adminServer) listPurchasePage(
 	if err != nil {
 		return purchaseListPage{}, s.internalDBError(ctx, "failed to get payment settings for list purchases", err, "tenant_id", filter.tenantID.String())
 	}
+	bundleEpisodes, err := s.seriesBundleEpisodes(ctx, filter.tenantID, rows...)
+	if err != nil {
+		return purchaseListPage{}, err
+	}
 	purchases := make([]*publiraadminv1.AdminPurchase, 0, len(rows))
 	for _, row := range rows {
-		purchase, err := mapPurchase(row, payments)
+		purchase, err := mapPurchase(row, bundleEpisodes, payments)
 		if err != nil {
 			return purchaseListPage{}, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", filter.tenantID.String(), "purchase_id", row.ID.String())
 		}
@@ -436,9 +441,9 @@ func (s *adminServer) GetPurchase(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get payment settings for get purchase", err, "tenant_id", tenant.ID.String())
 	}
-	purchase, err := mapPurchase(row, payments)
+	purchase, err := s.mappedPurchase(ctx, tenant.ID, row, payments)
 	if err != nil {
-		return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenant.ID.String(), "purchase_id", row.ID.String())
+		return nil, err
 	}
 	return &publiraadminv1.GetPurchaseResponse{Purchase: purchase}, nil
 }
@@ -634,10 +639,45 @@ func (s *adminServer) heldPaymentProviders(ctx context.Context, tenantID uuid.UU
 	return paymentsettings.Providers{TenantID: tenantID, List: held}, err
 }
 
-// mappedPurchase is mapPurchase for a handler, which answers a kind this
-// build does not know as an internal error.
+// seriesBundleEpisodes reads the episodes of the bundles bought in rows, by
+// bundle, titled in the tenant's default locale. Rows that hold no bundle read
+// nothing.
+func (s *adminServer) seriesBundleEpisodes(ctx context.Context, tenantID uuid.UUID, rows ...dbmodels.ListPurchasesForTenantByIDsRow) (map[uuid.UUID][]*publiratypesv1.Episode, error) {
+	var bundleIDs []uuid.UUID
+	for _, row := range rows {
+		if row.SeriesBundleID.Valid {
+			bundleIDs = append(bundleIDs, row.SeriesBundleID.UUID)
+		}
+	}
+	if len(bundleIDs) == 0 {
+		return nil, nil
+	}
+	episodes, err := s.queriesFor(ctx).ListSeriesBundleEpisodes(ctx, dbmodels.ListSeriesBundleEpisodesParams{
+		TenantID:        tenantID,
+		SeriesBundleIds: bundleIDs,
+	})
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list the episodes of purchased series bundles", err, "tenant_id", tenantID.String())
+	}
+	byBundle := protomapper.SeriesBundleEpisodes(episodes)
+	// The console's reads name no locale a title was served in.
+	for _, bundle := range byBundle {
+		for _, episode := range bundle {
+			episode.Locale = ""
+		}
+	}
+	return byBundle, nil
+}
+
+// mappedPurchase is mapPurchase for a handler that answers one purchase, which
+// reads the episodes of a bundle and answers a kind this build does not know
+// as an internal error.
 func (s *adminServer) mappedPurchase(ctx context.Context, tenantID uuid.UUID, row dbmodels.ListPurchasesForTenantByIDsRow, payments paymentsettings.Providers) (*publiraadminv1.AdminPurchase, error) {
-	purchase, err := mapPurchase(row, payments)
+	bundleEpisodes, err := s.seriesBundleEpisodes(ctx, tenantID, row)
+	if err != nil {
+		return nil, err
+	}
+	purchase, err := mapPurchase(row, bundleEpisodes, payments)
 	if err != nil {
 		return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenantID.String(), "purchase_id", row.ID.String())
 	}

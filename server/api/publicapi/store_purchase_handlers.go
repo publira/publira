@@ -464,7 +464,7 @@ func (s *apiServer) myPurchase(ctx context.Context, queries Querier, tenantID, u
 		seriesLocale:       row.SeriesTitleLocale,
 		listPrice:          row.ListPrice,
 		promotionCode:      row.PromotionCode,
-	}, coinName, time.Now())
+	}, coinName, nil, time.Now())
 	if err != nil {
 		return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenantID.String(), "purchase_id", purchaseID.String())
 	}
