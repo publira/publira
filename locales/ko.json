@@ -790,6 +790,7 @@
         "admin_identity_signed_in": "Google 또는 Microsoft로 로그인",
         "admin_identity_linked": "Google 또는 Microsoft 계정 연결",
         "admin_passkey_signed_in": "패스키로 로그인",
+        "admin_passkey_sign_in_enabled": "패스키만으로 로그인 활성화",
         "admin_mfa_enrolled": "다중 인증 설정",
         "admin_mfa_verified": "로그인 시 다중 인증",
         "admin_mfa_recovery_code_used": "복구 코드로 로그인",

@@ -111,7 +111,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
         )
     );
 
--- name: EnableUserWebauthnCredentialSignIn :exec
+-- name: EnableUserWebauthnCredentialSignIn :execrows
 -- Lets a console passkey sign its account in alone, for a request that has the
 -- account's password proven as well, for as long as the account stays at the
 -- credentials_version the password was proven at.

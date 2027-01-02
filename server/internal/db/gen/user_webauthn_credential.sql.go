@@ -209,7 +209,7 @@ func (q *Queries) DeleteUserWebauthnCredentialsByUserID(ctx context.Context, arg
 	return result.RowsAffected()
 }
 
-const EnableUserWebauthnCredentialSignIn = `-- name: EnableUserWebauthnCredentialSignIn :exec
+const EnableUserWebauthnCredentialSignIn = `-- name: EnableUserWebauthnCredentialSignIn :execrows
 UPDATE user_webauthn_credentials
 SET sign_in_credentials_version = $1::integer
 WHERE tenant_id = $2
@@ -227,9 +227,12 @@ type EnableUserWebauthnCredentialSignInParams struct {
 // Lets a console passkey sign its account in alone, for a request that has the
 // account's password proven as well, for as long as the account stays at the
 // credentials_version the password was proven at.
-func (q *Queries) EnableUserWebauthnCredentialSignIn(ctx context.Context, arg EnableUserWebauthnCredentialSignInParams) error {
-	_, err := q.db.ExecContext(ctx, EnableUserWebauthnCredentialSignIn, arg.CredentialsVersion, arg.TenantID, arg.ID)
-	return err
+func (q *Queries) EnableUserWebauthnCredentialSignIn(ctx context.Context, arg EnableUserWebauthnCredentialSignInParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, EnableUserWebauthnCredentialSignIn, arg.CredentialsVersion, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const GetUserWebauthnCredentialByPublicID = `-- name: GetUserWebauthnCredentialByPublicID :one

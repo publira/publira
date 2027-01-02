@@ -300,17 +300,45 @@ func refuseVerification(ctx context.Context, acct Account, reason string, err er
 // are counted first for that reason, before the challenge is spent too, so a
 // count that cannot be read does not also cost the account its password step.
 func CompleteVerification(ctx context.Context, acct Account, factor string) (Verification, error) {
+	return CompleteVerificationWith(ctx, acct, factor, nil)
+}
+
+// CompleteVerificationWith is CompleteVerification for a sign-in that changes
+// the account as well. change runs in the transaction that spends the challenge
+// and only once it has, so a challenge that already bought a session changes
+// nothing, and a change that fails leaves the challenge unspent; its error is
+// returned as it is. It writes its own audit entry on q. A nil change makes
+// none.
+func CompleteVerificationWith(ctx context.Context, acct Account, factor string, change func(q dbmodels.Querier) error) (Verification, error) {
 	actions := acct.Actions()
 	remaining, err := RemainingRecoveryCodes(ctx, acct)
 	if err != nil {
 		return refuseVerification(ctx, acct, "recovery_codes_count_failed", err)
 	}
-	claimed, err := SpendChallenge(ctx, acct, acct.Queries(ctx))
-	if err != nil {
-		return refuseVerification(ctx, acct, "challenge_claim_failed", err)
+	spend := func(q dbmodels.Querier) error {
+		claimed, err := SpendChallenge(ctx, acct, q)
+		if err == nil && !claimed {
+			return ErrChallengeSpent
+		}
+		return err
 	}
-	if !claimed {
+	failure := "challenge_claim_failed"
+	if change == nil {
+		err = spend(acct.Queries(ctx))
+	} else {
+		err = acct.InTx(ctx, func(q dbmodels.Querier) error {
+			if err := spend(q); err != nil {
+				return err
+			}
+			failure = "change_failed"
+			return change(q)
+		})
+	}
+	if errors.Is(err, ErrChallengeSpent) {
 		return refuseVerification(ctx, acct, "challenge_spent", invalidSessionError())
+	}
+	if err != nil {
+		return refuseVerification(ctx, acct, failure, err)
 	}
 
 	user, accessToken, err := acct.IssueSession(ctx)

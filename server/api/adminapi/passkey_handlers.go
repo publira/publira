@@ -535,10 +535,11 @@ func (s *adminServer) FinishPasskeyVerification(
 		return nil, err
 	}
 
-	if err := s.enablePasskeySignIn(ctx, s.queriesFor(ctx), actor, used.ID); err != nil {
-		return nil, err
+	var change func(q dbmodels.Querier) error
+	if !passkeySignsInAlone(used, actor.User) {
+		change = func(q dbmodels.Querier) error { return s.enablePasskeySignIn(ctx, q, actor, used.ID) }
 	}
-	verification, err := mfaflow.CompleteVerification(ctx, acct, mfaflow.FactorPasskey)
+	verification, err := mfaflow.CompleteVerificationWith(ctx, acct, mfaflow.FactorPasskey, change)
 	if err != nil {
 		return nil, err
 	}
@@ -653,17 +654,28 @@ func (s *adminServer) refusePasskeyAssertion(ctx context.Context, actor mfaActor
 	return dbmodels.UserWebauthnCredential{}, reason, err
 }
 
-// enablePasskeySignIn lets the passkey sign its account in alone, for a request
-// whose challenge token says the password was right.
+// passkeySignsInAlone is whether the account's current password has been given
+// beside the passkey.
+func passkeySignsInAlone(passkey dbmodels.UserWebauthnCredential, user dbmodels.User) bool {
+	return passkey.SignInCredentialsVersion.Valid && passkey.SignInCredentialsVersion.Int32 == user.CredentialsVersion
+}
+
+// enablePasskeySignIn lets the passkey sign its account in alone, and records
+// that it does, for a request whose challenge token says the password was right.
+// q is the transaction that spends the challenge.
 func (s *adminServer) enablePasskeySignIn(ctx context.Context, q dbmodels.Querier, actor mfaActor, id uuid.UUID) error {
-	if err := q.EnableUserWebauthnCredentialSignIn(ctx, dbmodels.EnableUserWebauthnCredentialSignInParams{
+	enabled, err := q.EnableUserWebauthnCredentialSignIn(ctx, dbmodels.EnableUserWebauthnCredentialSignInParams{
 		TenantID:           actor.Tenant.ID,
 		CredentialsVersion: actor.User.CredentialsVersion,
 		ID:                 id,
-	}); err != nil {
+	})
+	if err != nil {
 		return s.internalDBError(ctx, "failed to enable the passkey's sign-in", err, "user_id", actor.User.ID.String())
 	}
-	return nil
+	if enabled == 0 {
+		return nil
+	}
+	return s.writeChangeAudit(ctx, q, mfaAuditEntry(ctx, actor, auditActionPasskeySignInEnabled, auditlog.OutcomeSuccess, ""))
 }
 
 // BeginPasskeyLogin begins a sign-in that names no account. It charges nothing,
@@ -802,7 +814,7 @@ func (s *adminServer) FinishPasskeyLogin(
 		return refuse(reason, err)
 	}
 	attempt.Verified(ctx)
-	if !used.SignInCredentialsVersion.Valid || used.SignInCredentialsVersion.Int32 != actor.User.CredentialsVersion {
+	if !passkeySignsInAlone(used, actor.User) {
 		return refuse("sign_in_not_enabled", passkeySignInNotEnabledError())
 	}
 	if err := s.writeChangeAudit(ctx, q, mfaAuditEntry(ctx, actor, auditActionPasskeySignedIn, auditlog.OutcomeSuccess, "")); err != nil {

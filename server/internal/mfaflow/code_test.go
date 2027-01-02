@@ -309,6 +309,37 @@ func TestCompleteVerificationBuysOneSessionPerChallenge(t *testing.T) {
 	}
 }
 
+func TestCompleteVerificationWithMakesNoChangeForASpentChallenge(t *testing.T) {
+	acct, _ := newFakeAccount(t)
+	changes := 0
+	change := func(dbmodels.Querier) error { changes++; return nil }
+
+	if _, err := CompleteVerificationWith(context.Background(), acct, FactorPasskey, change); err != nil {
+		t.Fatalf("CompleteVerificationWith: %v", err)
+	}
+	if _, err := CompleteVerificationWith(context.Background(), acct, FactorPasskey, change); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("CompleteVerificationWith with a spent challenge = %v, want unauthenticated", err)
+	}
+	if changes != 1 {
+		t.Fatalf("changes made = %d, want the one of the challenge that bought a session", changes)
+	}
+}
+
+func TestCompleteVerificationWithIssuesNoSessionForAChangeThatFailed(t *testing.T) {
+	acct, _ := newFakeAccount(t)
+	refused := connect.NewError(connect.CodeInternal, "the change was refused")
+
+	if _, err := CompleteVerificationWith(context.Background(), acct, FactorPasskey, func(dbmodels.Querier) error { return refused }); !errors.Is(err, refused) {
+		t.Fatalf("CompleteVerificationWith = %v, want the error of the change", err)
+	}
+	if acct.sessionsIssued != 0 {
+		t.Fatalf("sessions issued = %d, want none", acct.sessionsIssued)
+	}
+	if want := []string{"verified/failure/change_failed"}; !slices.Equal(acct.audits, want) {
+		t.Fatalf("audit entries = %v, want %v", acct.audits, want)
+	}
+}
+
 func TestCompleteVerificationRecordsASessionItCouldNotIssue(t *testing.T) {
 	acct, _ := newFakeAccount(t)
 	acct.issueSessionErr = connect.NewError(connect.CodeInternal, "token manager is not configured")

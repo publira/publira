@@ -38,6 +38,9 @@ const (
 	// A sign-in with a passkey alone; one it is the second factor of is
 	// mfaAuditActions.Verified.
 	auditActionPasskeySignedIn = "admin_passkey_signed_in"
+	// A passkey that was a second factor only signs its account in alone from
+	// then on.
+	auditActionPasskeySignInEnabled = "admin_passkey_sign_in_enabled"
 )
 
 var mfaAuditActions = mfaflow.Actions{

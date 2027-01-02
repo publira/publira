@@ -790,6 +790,7 @@
         "admin_identity_signed_in": "使用Google或Microsoft登录",
         "admin_identity_linked": "关联了Google或Microsoft账户",
         "admin_passkey_signed_in": "使用通行密钥登录",
+        "admin_passkey_sign_in_enabled": "启用了仅使用通行密钥登录",
         "admin_mfa_enrolled": "设置了多因素认证",
         "admin_mfa_verified": "登录时的多因素认证",
         "admin_mfa_recovery_code_used": "使用恢复码登录",

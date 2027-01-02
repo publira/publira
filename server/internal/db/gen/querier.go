@@ -1098,7 +1098,7 @@ type Querier interface {
 	// Lets a console passkey sign its account in alone, for a request that has the
 	// account's password proven as well, for as long as the account stays at the
 	// credentials_version the password was proven at.
-	EnableUserWebauthnCredentialSignIn(ctx context.Context, arg EnableUserWebauthnCredentialSignInParams) error
+	EnableUserWebauthnCredentialSignIn(ctx context.Context, arg EnableUserWebauthnCredentialSignInParams) (int64, error)
 	// Gives a message stored without a reference the one passed, and leaves the
 	// reference of any other alone: a reader may already be quoting it.
 	EnsureContactMessageReferenceByIDForTenant(ctx context.Context, arg EnsureContactMessageReferenceByIDForTenantParams) (ContactMessage, error)

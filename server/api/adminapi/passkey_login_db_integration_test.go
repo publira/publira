@@ -149,6 +149,58 @@ func TestDBAdminPasskeyLoginNeedsThePasswordGivenBesideThePasskeyOnce(t *testing
 	assertPasskeySignsIn(t, env, tenant, authenticator)
 }
 
+// Letting a passkey sign in alone commits with the entry that says so, and
+// takes a challenge that has not bought a session yet.
+func TestDBAdminPasskeySignInIsEnabledWithItsAuditEntry(t *testing.T) {
+	t.Parallel()
+
+	signsInAlone := "SELECT count(*) FROM user_webauthn_credentials WHERE sign_in_credentials_version IS NOT NULL"
+
+	t.Run("recorded once", func(t *testing.T) {
+		t.Parallel()
+
+		env := newChangeAuditDBEnv(t)
+		tenant := seedMfaTenant(t, env)
+		authenticator := registerSignInPasskey(t, env, tenant)
+		answerWithPasskey(t, env, tenant, authenticator)
+		env.wantChangeAuditEntry(t, tenant, auditActionPasskeySignInEnabled, tenant.User.PublicID)
+	})
+
+	t.Run("rolled back without its entry", func(t *testing.T) {
+		t.Parallel()
+
+		env := newChangeAuditDBEnv(t)
+		tenant := seedMfaTenant(t, env)
+		authenticator, _ := registerPasskey(t, env, tenant, "")
+		challenge := verifyChallenge(t, env, tenant)
+		options := beginPasskeyVerification(t, env, tenant, challenge.Token)
+		env.refuseAuditEntries(t)
+		_, err := finishPasskeyVerification(env, tenant, challenge.Token, authenticator.Assert(t, options))
+		assertCode(t, "FinishPasskeyVerification without its audit entry", err, connect.CodeInternal)
+		if got := env.countRows(t, signsInAlone); got != 0 {
+			t.Fatalf("passkeys that sign in alone = %d, want none", got)
+		}
+	})
+
+	t.Run("not for a spent challenge", func(t *testing.T) {
+		t.Parallel()
+
+		env := newChangeAuditDBEnv(t)
+		tenant := seedMfaTenant(t, env)
+		first, _ := registerPasskey(t, env, tenant, "")
+		second, _ := addPasskey(t, env, tenant, "", passkeyConfirmation(t, env, tenant, first))
+		challenge := verifyChallenge(t, env, tenant)
+		if _, err := finishPasskeyVerification(env, tenant, challenge.Token, first.Assert(t, beginPasskeyVerification(t, env, tenant, challenge.Token))); err != nil {
+			t.Fatalf("FinishPasskeyVerification: %v", err)
+		}
+		_, err := finishPasskeyVerification(env, tenant, challenge.Token, second.Assert(t, beginPasskeyVerification(t, env, tenant, challenge.Token)))
+		assertCode(t, "FinishPasskeyVerification with a spent challenge", err, connect.CodeUnauthenticated)
+		if got := env.countRows(t, signsInAlone); got != 1 {
+			t.Fatalf("passkeys that sign in alone = %d, want the one the challenge was answered with", got)
+		}
+	})
+}
+
 func TestDBAdminPasskeyLoginRefusesWhatDoesNotVerify(t *testing.T) {
 	t.Parallel()
 

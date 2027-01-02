@@ -184,6 +184,7 @@ export const auditActions = [
   "admin_identity_signed_in",
   "admin_identity_linked",
   "admin_passkey_signed_in",
+  "admin_passkey_sign_in_enabled",
   "admin_mfa_enrolled",
   "admin_mfa_verified",
   "admin_mfa_recovery_code_used",
