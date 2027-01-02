@@ -8,10 +8,17 @@ import {
   STOREFRONT_PASSKEY_READER,
   STOREFRONT_PASSKEY_SCENARIO,
 } from "../src/scenarios/storefront-passkey";
-import { currentSession, HOST_SESSION_COOKIE_NAME } from "../src/session";
+import { recordServerActions } from "../src/server-action";
+import {
+  currentSession,
+  fillLoginForm,
+  HOST_LOGIN_FAILED_MESSAGE,
+  HOST_SESSION_COOKIE_NAME,
+} from "../src/session";
 import { storefrontUrl } from "../src/urls";
 import {
   addVirtualAuthenticator,
+  holdPasskeyAutofillUntilSubmit,
   withoutPasskeyAutofill,
 } from "../src/webauthn";
 
@@ -198,5 +205,36 @@ test.describe("web-storefront passkey sign-in", () => {
       page.getByRole("heading", { name: "Reading history" })
     ).toBeVisible();
     expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeTruthy();
+  });
+
+  // The Actions of a page run one after another, each posted to the address the
+  // page has by then: an autofill request queued behind a sign-in would reach
+  // the page the reader landed on, which has no such Action.
+  test("a password submitted before the autofill is set up keeps it from starting until it is refused", async ({
+    page,
+  }) => {
+    await holdPasskeyAutofillUntilSubmit(page);
+    const actionIds = recordServerActions(page);
+
+    await page.goto(storefrontUrl("/login?returnTo=%2Fmy"));
+    await expect(passkeyButton(page)).toBeVisible();
+    await fillLoginForm(page, {
+      email: STOREFRONT_PASSKEY_READER.email,
+      password: "wrong-password",
+    });
+
+    await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
+    await expect.poll(() => actionIds).toHaveLength(2);
+    const [signIn, offerPasskeys] = actionIds.splice(0);
+
+    await page.goto(storefrontUrl("/login?returnTo=%2Fmy"));
+    await expect(passkeyButton(page)).toBeVisible();
+    await fillLoginForm(page, STOREFRONT_PASSKEY_READER);
+
+    await expect(
+      page.getByRole("heading", { name: "Reading history" })
+    ).toBeVisible();
+    expect(actionIds).toContain(signIn);
+    expect(actionIds).not.toContain(offerPasskeys);
   });
 });

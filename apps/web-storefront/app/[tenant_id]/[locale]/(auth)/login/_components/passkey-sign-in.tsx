@@ -34,9 +34,6 @@ const supportedOnServer = () => false;
 const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
   const t = useClientMessages();
   const credentialRef = useRef<HTMLInputElement>(null);
-  // Set once the button asks for a passkey, so an autofill request still being
-  // set up does not start after it and cancel the one the reader asked for.
-  const buttonUsedRef = useRef(false);
 
   // A submission that already carries an assertion is the one autofill made
   // below; any other is the button, which asks for one first.
@@ -48,7 +45,6 @@ const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
       return finishPasskeyLoginAction(formData);
     }
 
-    buttonUsedRef.current = true;
     const started = await beginPasskeyLoginAction(formData);
 
     if (!started.ok) {
@@ -80,10 +76,15 @@ const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
   // carries the `webauthn` token, for as long as the page is open. The prompt
   // only opens when the reader picks a passkey there, and the assertion is then
   // submitted through the form, so it finishes, and fails, as the button does.
-  // The button cancels this request when it asks for one of its own, and one
-  // the button was used before is never started. Anything that stops it is
-  // left unreported: the reader has not asked for anything yet, and the button
-  // is still there to ask with.
+  // The button cancels this request when it asks for one of its own. Anything
+  // that stops it is left unreported: the reader has not asked for anything
+  // yet, and the button is still there to ask with.
+  //
+  // None is started once any form of the page has been submitted. Started after
+  // the button, it would cancel the request the reader asked for. Started after
+  // a password, its Action waits for the sign-in and is then posted to the page
+  // the reader landed on, which has no such Action. A refused password redirects
+  // back here, which mounts this anew and offers the passkeys again.
   useEffect(() => {
     const field = credentialRef.current;
     const form = field?.form;
@@ -94,7 +95,18 @@ const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
 
     const cleanup = new AbortController();
 
-    const offering = () => !(cleanup.signal.aborted || buttonUsedRef.current);
+    let submitted = false;
+
+    // Captured, so it is set before React runs the form's Action.
+    document.addEventListener(
+      "submit",
+      () => {
+        submitted = true;
+      },
+      { capture: true, signal: cleanup.signal }
+    );
+
+    const offering = () => !(cleanup.signal.aborted || submitted);
 
     const offerInAutofill = async () => {
       if (!(await browserSupportsWebAuthnAutofill()) || !offering()) {
