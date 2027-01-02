@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -49,6 +50,56 @@ func TestDBSearchPublishedSeriesMatchesTitleAndSynopsis(t *testing.T) {
 	got := seriesPublicIDs(resp.Series)
 	if len(got) != 2 || got[0] != "SERIESSYN01" || got[1] != "SERIESTITLE1" {
 		t.Fatalf("series = %v, want Daybreak then Moonlight Chronicle (title asc)", got)
+	}
+}
+
+// A series is found by the name of a creator it credits in every order, once
+// however many roles the creator is credited in, and not by the name of a
+// creator only another series credits.
+func TestDBSearchPublishedSeriesMatchesCreditedCreators(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant, otherTenant := env.seedTwoTenants(t)
+	now := time.Now().UTC()
+
+	first := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESCRED01", Title: "Alpha", Published: true, PublishedAt: now.Add(-2 * time.Hour)})
+	second := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESCRED02", Title: "Beta", Published: true, PublishedAt: now.Add(-time.Hour)})
+	unrelated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESCRED03", Title: "Gamma", Published: true, PublishedAt: now.Add(-time.Hour)})
+	foreign := env.PG.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{PublicID: "SERIESCRED04", Title: "Delta", Published: true, PublishedAt: now.Add(-time.Hour)})
+
+	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{Name: "Ada Lindqvist"})
+	env.PG.SeedSeriesCreator(t, tenant.ID, first.ID, creator.ID, "")
+	env.PG.SeedSeriesCreatorWithoutRole(t, tenant.ID, first.ID, creator.ID)
+	env.PG.SeedSeriesCreator(t, tenant.ID, second.ID, creator.ID, "")
+	env.PG.SeedSeriesCreator(t, tenant.ID, unrelated.ID, env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{Name: "Mio Harbor"}).ID, "")
+	env.PG.SeedSeriesCreator(t, otherTenant.ID, foreign.ID, env.PG.SeedCreator(t, otherTenant.ID, testutil.CreatorSeed{Name: "Ada Lindqvist"}).ID, "")
+
+	client := env.catalogClient()
+	for _, tt := range []struct {
+		order publirav1.SeriesOrder
+		want  []string
+	}{
+		{publirav1.SeriesOrder_SERIES_ORDER_UNSPECIFIED, []string{"SERIESCRED01", "SERIESCRED02"}},
+		{publirav1.SeriesOrder_SERIES_ORDER_TITLE_ASC, []string{"SERIESCRED01", "SERIESCRED02"}},
+		{publirav1.SeriesOrder_SERIES_ORDER_TITLE_DESC, []string{"SERIESCRED02", "SERIESCRED01"}},
+		{publirav1.SeriesOrder_SERIES_ORDER_PUBLISHED_AT_ASC, []string{"SERIESCRED01", "SERIESCRED02"}},
+		{publirav1.SeriesOrder_SERIES_ORDER_PUBLISHED_AT_DESC, []string{"SERIESCRED02", "SERIESCRED01"}},
+		{publirav1.SeriesOrder_SERIES_ORDER_LATEST_EPISODE_AT_DESC, []string{"SERIESCRED02", "SERIESCRED01"}},
+	} {
+		for _, query := range []string{"Ada Lindqvist", "lindq"} {
+			resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+				Tenant: tenantContext(tenant),
+				Query:  query,
+				Order:  tt.order,
+			})
+			if err != nil {
+				t.Fatalf("SearchPublishedSeries(%q, %s): %v", query, tt.order, err)
+			}
+			if got := seriesPublicIDs(resp.Series); !slices.Equal(got, tt.want) {
+				t.Errorf("search %q in %s = %v, want %v", query, tt.order, got, tt.want)
+			}
+		}
 	}
 }
 

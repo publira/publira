@@ -2,7 +2,7 @@
 title: Search
 description: Choose the engine the storefront search finds works, authors, and labels with, move from the database to OpenSearch or Elasticsearch, and rebuild the index.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2027-01-02
 ---
 
 The search on every tenant's site finds series, authors, and labels through one engine, shared by every tenant. An install starts on the database itself and needs nothing more; OpenSearch or Elasticsearch is an option for an install that wants results ranked by relevance. This page compares the engines, moves the search from one to another, and covers the index an engine keeps.
@@ -19,7 +19,7 @@ Every `publiractl` command here is shown bare; run it the way [The Platform Cons
 
 Whichever engine finds the results, what the storefront shows of each one is read from the database, so a series never shows a stale title, price, or cover because the engine has not caught up. A search can be narrowed and sorted the same ways on every engine.
 
-Every engine finds a series by the title and the synopsis shown in the reader's language: a reader browsing in English finds a series by its English title, and not by a word only its Japanese title has. A series with no English title is found by the one shown in its place, the title in the site's default language. Authors and labels have one name in every language, and are found by it whatever the reader's.
+Every engine finds a series by the title and the synopsis shown in the reader's language: a reader browsing in English finds a series by its English title, and not by a word only its Japanese title has. A series with no English title is found by the one shown in its place, the title in the site's default language. A series is also found by the name of an Author credited on it. Authors and labels have one name in every language, and are found by it whatever the reader's.
 
 PostgreSQL is enough for a catalog readers browse more than they search, or whose titles they type exactly. Move to an engine when readers look for a title by its reading or misspell it, and come away with nothing.
 

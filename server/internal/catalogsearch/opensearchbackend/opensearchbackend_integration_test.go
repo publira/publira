@@ -3,6 +3,7 @@ package opensearchbackend
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"maps"
 	"slices"
@@ -165,6 +166,7 @@ func TestAJapaneseDefinitionMatchesAKanjiTitleByItsReading(t *testing.T) {
 		cat := publishedSeries(tenantID, "吾輩は猫である")
 		other := publishedSeries(tenantID, "走れメロス")
 		creator := Document{Kind: KindCreator, TenantID: tenantID, ID: uuid.Must(uuid.NewV7()), Name: "宮沢賢治", Surfaces: []string{testSurface}, PublishedAt: time.Now().Add(-time.Hour)}
+		night.CreatorNames = []string{creator.Name}
 		put(t, backend, night, cat, other, creator)
 
 		for query, want := range map[string]uuid.UUID{
@@ -172,6 +174,7 @@ func TestAJapaneseDefinitionMatchesAKanjiTitleByItsReading(t *testing.T) {
 			"ギンガテツドウ": night.ID,
 			"銀河鉄道":    night.ID,
 			"わがはいはねこ": cat.ID,
+			"みやざわ":    night.ID,
 		} {
 			assertIDs(t, query, searchSeries(t, backend, tenantID, query, 10, pagination.Cursor{}).IDs, want)
 		}
@@ -261,6 +264,77 @@ func TestSearchesCreatorsAndLabelsByName(t *testing.T) {
 			t.Fatalf("SearchLabels: %v", err)
 		}
 		assertIDs(t, "nigt train", labels.IDs, label.ID)
+	})
+}
+
+// A series is found by the name of a creator it credits, whole or in part, and
+// ranks below one whose title carries the query.
+func TestASeriesIsFoundByTheNamesOfItsCreators(t *testing.T) {
+	t.Parallel()
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		backend := newTestBackend(t, engine)
+		tenantID := uuid.Must(uuid.NewV7())
+
+		credited := publishedSeries(tenantID, "Seed Garden")
+		credited.CreatorNames = []string{"Ada Lindqvist", "宮沢賢治"}
+		titled := publishedSeries(tenantID, "The Lindqvist Papers")
+		titled.CreatorNames = []string{"Mio Harbor"}
+		put(t, backend, credited, titled)
+
+		for query, want := range map[string][]uuid.UUID{
+			"ada lindqvist": {credited.ID},
+			"Ada":           {credited.ID},
+			"lindqvist":     {titled.ID, credited.ID},
+			"宮沢賢治":          {credited.ID},
+			"賢治":            {credited.ID},
+			"harbor":        {titled.ID},
+			"garden":        {credited.ID},
+			"nobody":        nil,
+		} {
+			assertIDs(t, query, searchSeries(t, backend, tenantID, query, 10, pagination.Cursor{}).IDs, want...)
+		}
+	})
+}
+
+// An index an earlier release built has no field for the names, and its mapping
+// is strict. A search of it still finds what it holds, and the first write that
+// carries names adds the field rather than failing.
+func TestAWriteAddsAFieldTheIndexWasBuiltWithout(t *testing.T) {
+	t.Parallel()
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		ctx := context.Background()
+		cfg := Config{URL: engine.URL, Index: "catalog-test-" + uuid.NewString()}
+		backend, err := Open(cfg)
+		if err != nil {
+			t.Fatalf("Open: %v", err)
+		}
+		t.Cleanup(func() { deleteIndices(backend) })
+		body, err := indexDefinition("", backend.index)
+		if err != nil {
+			t.Fatalf("indexDefinition: %v", err)
+		}
+		var definition map[string]any
+		if err := json.Unmarshal(body, &definition); err != nil {
+			t.Fatalf("decode the definition: %v", err)
+		}
+		delete(definition["mappings"].(map[string]any)["properties"].(map[string]any), "creator_names")
+		if body, err = json.Marshal(definition); err != nil {
+			t.Fatalf("encode the definition: %v", err)
+		}
+		if err := backend.createIndex(ctx, backend.index+initialIndexSuffix, body); err != nil {
+			t.Fatalf("createIndex: %v", err)
+		}
+		tenantID := uuid.Must(uuid.NewV7())
+
+		before := publishedSeries(tenantID, "Seed Harbor")
+		put(t, backend, before)
+		assertIDs(t, "harbor", searchSeries(t, backend, tenantID, "harbor", 10, pagination.Cursor{}).IDs, before.ID)
+
+		credited := publishedSeries(tenantID, "Seed Garden")
+		credited.CreatorNames = []string{"Ada Lindqvist"}
+		put(t, backend, credited)
+		assertIDs(t, "lindqvist", searchSeries(t, backend, tenantID, "lindqvist", 10, pagination.Cursor{}).IDs, credited.ID)
+		assertIDs(t, "harbor", searchSeries(t, backend, tenantID, "harbor", 10, pagination.Cursor{}).IDs, before.ID)
 	})
 }
 

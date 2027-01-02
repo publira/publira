@@ -2587,9 +2587,10 @@ type Querier interface {
 	// ride a btree, so the scan reads the tenant's published series while the
 	// LIMIT still bites after narrowing by tenant and publication. Once the row
 	// count makes the latency visible, add a pg_trgm GIN index on
-	// series_translations.title and synopsis. It matches the translation
-	// series_translation_for picks for the reader's locale, the one the reader is
-	// shown, as the OpenSearch index of that locale holds.
+	// series_translations.title and synopsis and on creators.name. It matches the
+	// translation series_translation_for picks for the reader's locale, the one the
+	// reader is shown, as the OpenSearch index of that locale holds, and the names
+	// of the creators series_creators credits, which are the same in every locale.
 	//
 	// Every query also keeps only what a reader can open on the calling surface,
 	// through published_series_surfaces for the series, and what that surface may
@@ -2711,10 +2712,11 @@ type Querier interface {
 	// Every label of the tenant, or the one label_id names, with what the series
 	// under it publish.
 	ListCatalogIndexLabels(ctx context.Context, arg ListCatalogIndexLabelsParams) ([]ListCatalogIndexLabelsRow, error)
-	// Every series of the tenant, or the one series_id names, with the title and
-	// the synopsis of its translation in the tenant's default locale, and those of
-	// the translation series_translation_for picks for each of locales: what a
-	// reader in that locale is shown, the translation it falls back to included.
+	// Every series of the tenant, the one series_id names, or those crediting the
+	// creator creator_id names, with the title and the synopsis of its translation
+	// in the tenant's default locale, and those of the translation
+	// series_translation_for picks for each of locales: what a reader in that
+	// locale is shown, the translation it falls back to included.
 	ListCatalogIndexSeries(ctx context.Context, arg ListCatalogIndexSeriesParams) ([]ListCatalogIndexSeriesRow, error)
 	ListCatalogIndexTenantIDs(ctx context.Context) ([]uuid.UUID, error)
 	// Each lot of coins the reader was granted, by a pack they bought or by

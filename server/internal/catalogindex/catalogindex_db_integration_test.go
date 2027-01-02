@@ -252,6 +252,54 @@ func TestDBEventsKeepTheIndexInStepWithTheCatalog(t *testing.T) {
 	})
 }
 
+// A series' document carries the names of the creators it credits. A change of
+// its credits reaches it through its own event, and a rename through the
+// creator's alone.
+func TestDBASeriesFollowsTheNamesOfItsCreators(t *testing.T) {
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		pg := testutil.StartPostgres(t)
+		pg.Reset(t)
+		idx := newIndex(t, engine)
+		ctx := context.Background()
+		handler := syncHandler(t, pg, idx)
+
+		tenant := pg.SeedTenant(t, "INDEXCREDIT1", "index-credit.example.com", "Index Credit Tenant")
+		series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "INDEXCREDIT2", Title: "Seed Garden", Published: true})
+		other := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "INDEXCREDIT3", Title: "Night Train", Published: true})
+		creator := pg.SeedCreator(t, tenant.ID, testutil.CreatorSeed{Name: "Ada Lindqvist"})
+
+		sync := func(refs ...catalogindex.Ref) {
+			t.Helper()
+			if err := catalogindex.Queue(ctx, dbmodels.New(pg.DB), tenant.ID, refs...); err != nil {
+				t.Fatalf("Queue: %v", err)
+			}
+			drain(t, pg, handler)
+			idx.refresh(t)
+		}
+		sync(catalogindex.SeriesRef(series.ID), catalogindex.SeriesRef(other.ID))
+		idx.assertHits(t, searchSeries, tenant.ID, "lindqvist")
+
+		pg.SeedSeriesCreator(t, tenant.ID, series.ID, creator.ID, "")
+		sync(catalogindex.SeriesRef(series.ID))
+		idx.assertHits(t, searchSeries, tenant.ID, "ada lindqvist", series.ID)
+
+		if _, err := pg.DB.ExecContext(ctx, "UPDATE creators SET name = 'Mio Harbor' WHERE id = $1", creator.ID); err != nil {
+			t.Fatalf("rename creator: %v", err)
+		}
+		sync(catalogindex.CreatorRef(creator.ID))
+		idx.assertHits(t, searchSeries, tenant.ID, "lindqvist")
+		idx.assertHits(t, searchSeries, tenant.ID, "harbor", series.ID)
+		idx.assertHits(t, searchCreators, tenant.ID, "harbor", creator.ID)
+
+		if _, err := pg.DB.ExecContext(ctx, "DELETE FROM series_creators WHERE series_id = $1", series.ID); err != nil {
+			t.Fatalf("remove the credit: %v", err)
+		}
+		sync(catalogindex.SeriesRef(series.ID))
+		idx.assertHits(t, searchSeries, tenant.ID, "harbor")
+		idx.assertHits(t, searchSeries, tenant.ID, "garden", series.ID)
+	})
+}
+
 // A series scheduled for later is indexed with its instant, and the search
 // finds it once that instant has passed without another event. The instant is
 // moved into the past in the indexed document itself, right before the search

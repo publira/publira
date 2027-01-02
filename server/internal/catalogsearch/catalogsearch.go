@@ -36,10 +36,10 @@ type Request struct {
 	// Query is the trimmed, non-empty keyword the reader typed.
 	Query string
 	// Locale is the language the search is made in: a series is matched by
-	// the title and the synopsis a reader in it is shown, and the title order
-	// sorts by that title. A creator or a label is the same in every
-	// language, and its search, whose RPC names no locale, is made in the
-	// tenant's default one.
+	// the title and the synopsis a reader in it is shown, beside the names of
+	// its creators, and the title order sorts by that title. A creator or a
+	// label is the same in every language, and its search, whose RPC names no
+	// locale, is made in the tenant's default one.
 	Locale string
 	// Limit is the page size.
 	Limit int32

@@ -30,10 +30,10 @@ import (
 // one rather than by its own name, so a rebuild can fill new indices under
 // names of their own and move every alias onto them in one step.
 //
-// The title and the name are analyzed twice: as they are written, and in the
-// alternate form a query may be typed in. The keyword sub-fields are the exact
-// match and the sort key of a ranked search, normalized by the exact-match
-// normalizer.
+// The title, the name, and the names of a series' creators are analyzed twice:
+// as they are written, and in the alternate form a query may be typed in. The
+// keyword sub-fields are the exact match and the sort key of a ranked search,
+// normalized by the exact-match normalizer.
 //
 // A series also carries what the published series list narrows and sorts by.
 // title.sort is the title as it is written, which an explicit title order
@@ -75,6 +75,10 @@ type Document struct {
 	// reader in it is shown them, which that language's index carries. A
 	// language they leave out is given Title and Synopsis.
 	Translations map[string]Translation
+	// CreatorNames are the names of the creators a series credits, the same in
+	// every language. Each is a creator's Name, so a write that changes one
+	// rewrites the series that credit the creator as well.
+	CreatorNames []string
 	// Surfaces are the surfaces the row is published on, and PublishedAt the
 	// instant from which it is; a search only finds it on one of those surfaces
 	// once that instant has passed. A creator or a label is published through
@@ -182,6 +186,7 @@ type documentSource struct {
 	Synopsis    string     `json:"synopsis,omitempty"`
 	Name        string     `json:"name,omitempty"`
 
+	CreatorNames        []string             `json:"creator_names,omitempty"`
 	GenrePublicIDs      []string             `json:"genre_public_ids,omitempty"`
 	TagSlugs            []string             `json:"tag_slugs,omitempty"`
 	Status              string               `json:"status,omitempty"`
@@ -212,7 +217,8 @@ const initialIndexSuffix = "-initial"
 // with the analysis the backend was configured with for it, unless the alias, or an
 // index of that name, already exists. What exists is left as it is, its
 // analysis and mappings included: changing them is a rebuild, not something a
-// starting process does on its own.
+// starting process does on its own. A field the mapping has gained is added
+// by the first write that carries it ([Backend.bulk]).
 func (b *Backend) EnsureIndex(ctx context.Context) error {
 	for _, t := range b.targets() {
 		exists, err := b.nameExists(ctx, t.alias)
@@ -322,7 +328,53 @@ func (b *Backend) write(ctx context.Context, into func(target) string, docs []Do
 	return nil
 }
 
+// bulk sends one batch. An index built before the mapping gained a field
+// refuses a document that carries it, because the mapping is strict, so the
+// mapping is brought up to this build's and the batch sent once more: the worker
+// of a new release keeps the index of the release before up to date without a
+// rebuild. What the documents already in the index lack is filled in by the
+// writes that replace them, or by a rebuild for all of them at once.
 func (b *Backend) bulk(ctx context.Context, targets []target, into func(target) string, docs []Document, refresh string) error {
+	err := b.sendBulk(ctx, targets, into, docs, refresh)
+	var refused *unmappedFieldError
+	if !errors.As(err, &refused) {
+		return err
+	}
+	if err := b.addMissingFields(ctx, targets, into); err != nil {
+		return errors.Join(refused, err)
+	}
+	return b.sendBulk(ctx, targets, into, docs, refresh)
+}
+
+// unmappedFieldType is the error both engines refuse a document with when it
+// carries a field a strict mapping does not have.
+const unmappedFieldType = "strict_dynamic_mapping_exception"
+
+// unmappedFieldError is a document refused for a field its index does not map.
+type unmappedFieldError struct {
+	err error
+}
+
+func (e *unmappedFieldError) Error() string { return e.err.Error() }
+func (e *unmappedFieldError) Unwrap() error { return e.err }
+
+// addMissingFields adds the fields of this build's mapping that the indices
+// written into do not have. The engine keeps every field they already have,
+// one this build no longer names included.
+func (b *Backend) addMissingFields(ctx context.Context, targets []target, into func(target) string) error {
+	for _, t := range targets {
+		index := into(t)
+		if _, err := b.client.Indices.PutMapping(ctx, &opensearchapi.IndicesPutMappingReq{
+			Indices:    []string{index},
+			BodyReader: bytes.NewReader(mappings),
+		}); err != nil {
+			return fmt.Errorf("opensearchbackend: add the fields %q is missing to its mapping: %w", index, err)
+		}
+	}
+	return nil
+}
+
+func (b *Backend) sendBulk(ctx context.Context, targets []target, into func(target) string, docs []Document, refresh string) error {
 	var body bytes.Buffer
 	encoder := json.NewEncoder(&body)
 	for _, doc := range docs {
@@ -366,7 +418,11 @@ func (b *Backend) bulk(ctx context.Context, targets []target, into func(target) 
 		if item.Error.Reason != nil {
 			reason += ": " + *item.Error.Reason
 		}
-		return fmt.Errorf("opensearchbackend: index %s in %q: status %d: %s", id, item.Index, item.Status, reason)
+		err := fmt.Errorf("opensearchbackend: index %s in %q: status %d: %s", id, item.Index, item.Status, reason)
+		if item.Error.Type == unmappedFieldType {
+			return &unmappedFieldError{err: err}
+		}
+		return err
 	}
 	return nil
 }
@@ -391,6 +447,7 @@ func encodeDocument(encoder *json.Encoder, index, locale string, doc Document) e
 		source.Surfaces = doc.Surfaces
 		source.Title, source.Synopsis = doc.text(locale)
 		source.Name = doc.Name
+		source.CreatorNames = doc.CreatorNames
 		if !doc.PublishedAt.IsZero() {
 			at := doc.PublishedAt.UTC()
 			source.PublishedAt = &at

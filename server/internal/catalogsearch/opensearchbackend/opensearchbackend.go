@@ -182,32 +182,34 @@ type kindSearch struct {
 	// sortField is the keyword sub-field of the title or the name: the exact
 	// match, and the order of the hits of one score.
 	sortField string
-	// readingField is the reading sub-field of the title or the name, which
-	// the analyzer derives from the text.
-	readingField string
-	fields       []field
+	fields    []field
+	// readingFields are the reading sub-fields of the titles and the names,
+	// which the analyzer derives from the text.
+	readingFields []field
 }
 
 var (
+	// A series is matched by the names of its creators as well, below its title
+	// and above its synopsis.
 	seriesSearch = kindSearch{
-		kind:         KindSeries,
-		sortField:    "title.keyword",
-		readingField: "title.reading",
-		fields:       []field{{name: "title", boost: 3}, {name: "synopsis", boost: 1}},
+		kind:          KindSeries,
+		sortField:     "title.keyword",
+		fields:        []field{{name: "title", boost: 3}, {name: "creator_names", boost: 2}, {name: "synopsis", boost: 1}},
+		readingFields: []field{{name: "title.reading", boost: 2}, {name: "creator_names.reading", boost: 1}},
 	}
 	// A creator is matched by the name alone: profile_text would answer a
 	// creator-name search with everyone whose biography mentions that name.
 	creatorSearch = kindSearch{
-		kind:         KindCreator,
-		sortField:    "name.keyword",
-		readingField: "name.reading",
-		fields:       []field{{name: "name", boost: 3}},
+		kind:          KindCreator,
+		sortField:     "name.keyword",
+		fields:        []field{{name: "name", boost: 3}},
+		readingFields: []field{{name: "name.reading", boost: 2}},
 	}
 	labelSearch = kindSearch{
-		kind:         KindLabel,
-		sortField:    "name.keyword",
-		readingField: "name.reading",
-		fields:       []field{{name: "name", boost: 3}},
+		kind:          KindLabel,
+		sortField:     "name.keyword",
+		fields:        []field{{name: "name", boost: 3}},
+		readingFields: []field{{name: "name.reading", boost: 2}},
 	}
 )
 
@@ -216,9 +218,10 @@ var (
 const relevanceOrder = "relevance"
 
 // SearchSeries matches the title, its reading, and the synopsis a reader in
-// the request's locale is shown, keeps the hits the published series list
-// would keep under the request's filters, and orders them the way that list
-// orders under the request's order, or by relevance where it asks for none.
+// the request's locale is shown, and the names of the series' creators and
+// their readings. It keeps the hits the published series list would keep under
+// the request's filters, and orders them the way that list orders under the
+// request's order, or by relevance where it asks for none.
 func (b *Backend) SearchSeries(ctx context.Context, req catalogsearch.SeriesRequest) (catalogsearch.Page, error) {
 	order := orderFor(seriesSearch)
 	name := relevanceOrder
@@ -492,7 +495,9 @@ func queryFor(search kindSearch, req catalogsearch.Request, query string, filter
 		should = append(should, match(f.name, f.boost, !wholeWords))
 	}
 	if wholeWords {
-		should = append(should, match(search.readingField, 2, false))
+		for _, f := range search.readingFields {
+			should = append(should, match(f.name, f.boost, false))
+		}
 	}
 
 	return map[string]any{

@@ -99,6 +99,14 @@ WITH candidate AS (
                 WHERE qt.title ILIKE $8::text ESCAPE '!'
                     OR qt.synopsis ILIKE $8::text ESCAPE '!'
             )
+            OR EXISTS (
+                SELECT 1
+                FROM series_creators qsc
+                    JOIN creators qc ON qc.id = qsc.creator_id
+                WHERE qsc.tenant_id = $2
+                    AND qsc.series_id = s.id
+                    AND qc.name ILIKE $8::text ESCAPE '!'
+            )
         )
 )
 SELECT id,
@@ -269,6 +277,14 @@ WITH candidate AS (
                 FROM series_translation_for(s.id, $9::text) qt
                 WHERE qt.title ILIKE $8::text ESCAPE '!'
                     OR qt.synopsis ILIKE $8::text ESCAPE '!'
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM series_creators qsc
+                    JOIN creators qc ON qc.id = qsc.creator_id
+                WHERE qsc.tenant_id = $2
+                    AND qsc.series_id = s.id
+                    AND qc.name ILIKE $8::text ESCAPE '!'
             )
         )
 )
@@ -447,6 +463,14 @@ WHERE s.tenant_id = $1
             WHERE qt.title ILIKE $8::text ESCAPE '!'
                 OR qt.synopsis ILIKE $8::text ESCAPE '!'
         )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = $1
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE $8::text ESCAPE '!'
+        )
     )
     AND (
         $10::uuid IS NULL
@@ -605,6 +629,14 @@ WHERE s.tenant_id = $1
             WHERE qt.title ILIKE $8::text ESCAPE '!'
                 OR qt.synopsis ILIKE $8::text ESCAPE '!'
         )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = $1
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE $8::text ESCAPE '!'
+        )
     )
     AND (
         $10::uuid IS NULL
@@ -688,9 +720,10 @@ type ListActiveSeriesIDsByPublishedAtDescRow struct {
 // ride a btree, so the scan reads the tenant's published series while the
 // LIMIT still bites after narrowing by tenant and publication. Once the row
 // count makes the latency visible, add a pg_trgm GIN index on
-// series_translations.title and synopsis. It matches the translation
-// series_translation_for picks for the reader's locale, the one the reader is
-// shown, as the OpenSearch index of that locale holds.
+// series_translations.title and synopsis and on creators.name. It matches the
+// translation series_translation_for picks for the reader's locale, the one the
+// reader is shown, as the OpenSearch index of that locale holds, and the names
+// of the creators series_creators credits, which are the same in every locale.
 //
 // Every query also keeps only what a reader can open on the calling surface,
 // through published_series_surfaces for the series, and what that surface may
@@ -816,6 +849,14 @@ WHERE s.tenant_id = $2
             FROM series_translation_for(s.id, $1::text) qt
             WHERE qt.title ILIKE $9::text ESCAPE '!'
                 OR qt.synopsis ILIKE $9::text ESCAPE '!'
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = $2
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE $9::text ESCAPE '!'
         )
     )
     AND (
@@ -973,6 +1014,14 @@ WHERE s.tenant_id = $2
             FROM series_translation_for(s.id, $1::text) qt
             WHERE qt.title ILIKE $9::text ESCAPE '!'
                 OR qt.synopsis ILIKE $9::text ESCAPE '!'
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators qsc
+                JOIN creators qc ON qc.id = qsc.creator_id
+            WHERE qsc.tenant_id = $2
+                AND qsc.series_id = s.id
+                AND qc.name ILIKE $9::text ESCAPE '!'
         )
     )
     AND (

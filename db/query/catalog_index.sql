@@ -44,10 +44,11 @@ FROM tenants
 ORDER BY id;
 
 -- name: ListCatalogIndexSeries :many
--- Every series of the tenant, or the one series_id names, with the title and
--- the synopsis of its translation in the tenant's default locale, and those of
--- the translation series_translation_for picks for each of locales: what a
--- reader in that locale is shown, the translation it falls back to included.
+-- Every series of the tenant, the one series_id names, or those crediting the
+-- creator creator_id names, with the title and the synopsis of its translation
+-- in the tenant's default locale, and those of the translation
+-- series_translation_for picks for each of locales: what a reader in that
+-- locale is shown, the translation it falls back to included.
 SELECT s.id,
     tr.title,
     tr.synopsis,
@@ -87,6 +88,19 @@ SELECT s.id,
         WHERE st.series_id = s.id
         ORDER BY t.slug
     )::text [] AS tag_slugs,
+    -- A creator credited in several roles is one name.
+    ARRAY(
+        SELECT c.name
+        FROM creators c
+        WHERE c.tenant_id = s.tenant_id
+            AND EXISTS (
+                SELECT 1
+                FROM series_creators sc
+                WHERE sc.series_id = s.id
+                    AND sc.creator_id = c.id
+            )
+        ORDER BY c.name, c.id
+    )::text [] AS creator_names,
     -- The surfaces on which a free episode of the series is open, which is
     -- what the list's has_free_episodes filter asks of the surface it runs on.
     ARRAY(
@@ -141,6 +155,16 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND (
         sqlc.narg('series_id')::uuid IS NULL
         OR s.id = sqlc.narg('series_id')::uuid
+    )
+    AND (
+        sqlc.narg('creator_id')::uuid IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM series_creators credited
+            WHERE credited.tenant_id = sqlc.arg('tenant_id')
+                AND credited.series_id = s.id
+                AND credited.creator_id = sqlc.narg('creator_id')::uuid
+        )
     )
 ORDER BY s.id;
 
