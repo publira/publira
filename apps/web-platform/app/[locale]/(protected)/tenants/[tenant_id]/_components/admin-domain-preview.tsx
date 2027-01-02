@@ -2,7 +2,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import { Suspense } from "react";
 
-import { Message } from "./message";
+import { Message } from "#components/message";
 
 export const AdminDomainPreview = ({
   adminDomain = "",
