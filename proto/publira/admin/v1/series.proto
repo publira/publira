@@ -1251,6 +1251,10 @@ message AdminEpisodeFreeWindow {
   string rule_series_id = 11;
 }
 
+// Schedules a free window on one episode. While the tenant requires review, a
+// window is held to it as the episode's price is: scheduling or deleting one
+// sends an approved episode back to review, and on a published episode is
+// permission_denied for anyone but a Tenant admin.
 message CreateEpisodeFreeWindowRequest {
   reserved 2;
   reserved "episode_public_id";
@@ -1269,8 +1273,9 @@ message CreateEpisodeFreeWindowResponse {
 
 // Schedules the same period on several episodes of one series, which is how a
 // "first week free" campaign is set up in one call. It is all or nothing: when
-// the period overlaps a window any one of those episodes already has, no window
-// is created.
+// the period overlaps a window any one of those episodes already has, or the
+// tenant's review leaves one of them to a Tenant admin as
+// CreateEpisodeFreeWindowRequest says, no window is created.
 message CreateSeriesFreeWindowsRequest {
   reserved 2;
   reserved "series_public_id";
@@ -1323,7 +1328,8 @@ message ListEpisodeFreeWindowsResponse {
 // campaign immediately: the episode is priced again as soon as the caches drop.
 // A window a series' free-after-publication rule wrote is failed_precondition:
 // the rule would write it again, so it is removed by changing the rule or
-// turning it off.
+// turning it off. Held to the tenant's review as
+// CreateEpisodeFreeWindowRequest is.
 message DeleteEpisodeFreeWindowRequest {
   reserved 2;
   reserved "public_id";
@@ -1353,6 +1359,8 @@ message AdminEpisodeCampaignPrice {
   string created_at = 11;
 }
 
+// Schedules a campaign price on one episode, held to the tenant's review as
+// CreateEpisodeFreeWindowRequest is.
 message CreateEpisodeCampaignPriceRequest {
   publira.types.v1.TenantContext tenant = 1;
   string episode_id = 2;
@@ -1378,8 +1386,9 @@ message CreateEpisodeCampaignPriceResponse {
 
 // Schedules the same price and period on several episodes of one series. It
 // is all or nothing: when the price is not below every one of those episodes'
-// own, or the period overlaps a campaign any one of them already has, no
-// campaign is created.
+// own, the period overlaps a campaign any one of them already has, or the
+// tenant's review leaves one of them to a Tenant admin as
+// CreateEpisodeFreeWindowRequest says, no campaign is created.
 message CreateSeriesCampaignPricesRequest {
   publira.types.v1.TenantContext tenant = 1;
   string series_id = 2;
@@ -1426,7 +1435,8 @@ message ListEpisodeCampaignPricesResponse {
 
 // Removes a scheduled campaign. Removing one that is open ends it immediately:
 // the episode sells for its own price again as soon as the caches drop. A
-// purchase already made at the campaign price keeps it.
+// purchase already made at the campaign price keeps it. Held to the tenant's
+// review as CreateEpisodeFreeWindowRequest is.
 message DeleteEpisodeCampaignPriceRequest {
   publira.types.v1.TenantContext tenant = 1;
   string campaign_price_id = 2;
@@ -1463,7 +1473,8 @@ message GetSeriesWaitFreeSettingsResponse {
 
 // Saves the whole rule. Turning it off keeps the numbers for the next time it
 // is turned on, and leaves the tickets readers already used open until they
-// expire.
+// expire. While the tenant requires review, permission_denied for anyone but a
+// Tenant admin: the rule opens episodes already published.
 message UpdateSeriesWaitFreeSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
   string series_id = 2;
@@ -1508,7 +1519,9 @@ message GetSeriesFreeAfterSettingsResponse {
 // hand are left as they are. An episode the saved rule newly covers is opened
 // by the worker's next pass, which also removes the window of an episode that
 // later leaves the rule, such as one reordered among the newest. Turning the
-// rule off keeps the numbers for the next time it is turned on.
+// rule off keeps the numbers for the next time it is turned on. While the
+// tenant requires review, permission_denied for anyone but a Tenant admin, as
+// UpdateSeriesWaitFreeSettingsRequest is.
 message UpdateSeriesFreeAfterSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
   string series_id = 2;

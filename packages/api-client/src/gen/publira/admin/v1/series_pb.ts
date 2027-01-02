@@ -3556,6 +3556,11 @@ export const AdminEpisodeFreeWindowSchema: GenMessage<AdminEpisodeFreeWindow> = 
   messageDesc(file_publira_admin_v1_series, 90);
 
 /**
+ * Schedules a free window on one episode. While the tenant requires review, a
+ * window is held to it as the episode's price is: scheduling or deleting one
+ * sends an approved episode back to review, and on a published episode is
+ * permission_denied for anyone but a Tenant admin.
+ *
  * @generated from message publira.admin.v1.CreateEpisodeFreeWindowRequest
  */
 export type CreateEpisodeFreeWindowRequest = Message<"publira.admin.v1.CreateEpisodeFreeWindowRequest"> & {
@@ -3611,8 +3616,9 @@ export const CreateEpisodeFreeWindowResponseSchema: GenMessage<CreateEpisodeFree
 /**
  * Schedules the same period on several episodes of one series, which is how a
  * "first week free" campaign is set up in one call. It is all or nothing: when
- * the period overlaps a window any one of those episodes already has, no window
- * is created.
+ * the period overlaps a window any one of those episodes already has, or the
+ * tenant's review leaves one of them to a Tenant admin as
+ * CreateEpisodeFreeWindowRequest says, no window is created.
  *
  * @generated from message publira.admin.v1.CreateSeriesFreeWindowsRequest
  */
@@ -3770,7 +3776,8 @@ export const ListEpisodeFreeWindowsResponseSchema: GenMessage<ListEpisodeFreeWin
  * campaign immediately: the episode is priced again as soon as the caches drop.
  * A window a series' free-after-publication rule wrote is failed_precondition:
  * the rule would write it again, so it is removed by changing the rule or
- * turning it off.
+ * turning it off. Held to the tenant's review as
+ * CreateEpisodeFreeWindowRequest is.
  *
  * @generated from message publira.admin.v1.DeleteEpisodeFreeWindowRequest
  */
@@ -3883,6 +3890,9 @@ export const AdminEpisodeCampaignPriceSchema: GenMessage<AdminEpisodeCampaignPri
   messageDesc(file_publira_admin_v1_series, 99);
 
 /**
+ * Schedules a campaign price on one episode, held to the tenant's review as
+ * CreateEpisodeFreeWindowRequest is.
+ *
  * @generated from message publira.admin.v1.CreateEpisodeCampaignPriceRequest
  */
 export type CreateEpisodeCampaignPriceRequest = Message<"publira.admin.v1.CreateEpisodeCampaignPriceRequest"> & {
@@ -3957,8 +3967,9 @@ export const CreateEpisodeCampaignPriceResponseSchema: GenMessage<CreateEpisodeC
 /**
  * Schedules the same price and period on several episodes of one series. It
  * is all or nothing: when the price is not below every one of those episodes'
- * own, or the period overlaps a campaign any one of them already has, no
- * campaign is created.
+ * own, the period overlaps a campaign any one of them already has, or the
+ * tenant's review leaves one of them to a Tenant admin as
+ * CreateEpisodeFreeWindowRequest says, no campaign is created.
  *
  * @generated from message publira.admin.v1.CreateSeriesCampaignPricesRequest
  */
@@ -4121,7 +4132,8 @@ export const ListEpisodeCampaignPricesResponseSchema: GenMessage<ListEpisodeCamp
 /**
  * Removes a scheduled campaign. Removing one that is open ends it immediately:
  * the episode sells for its own price again as soon as the caches drop. A
- * purchase already made at the campaign price keeps it.
+ * purchase already made at the campaign price keeps it. Held to the tenant's
+ * review as CreateEpisodeFreeWindowRequest is.
  *
  * @generated from message publira.admin.v1.DeleteEpisodeCampaignPriceRequest
  */
@@ -4247,7 +4259,8 @@ export const GetSeriesWaitFreeSettingsResponseSchema: GenMessage<GetSeriesWaitFr
 /**
  * Saves the whole rule. Turning it off keeps the numbers for the next time it
  * is turned on, and leaves the tickets readers already used open until they
- * expire.
+ * expire. While the tenant requires review, permission_denied for anyone but a
+ * Tenant admin: the rule opens episodes already published.
  *
  * @generated from message publira.admin.v1.UpdateSeriesWaitFreeSettingsRequest
  */
@@ -4382,7 +4395,9 @@ export const GetSeriesFreeAfterSettingsResponseSchema: GenMessage<GetSeriesFreeA
  * hand are left as they are. An episode the saved rule newly covers is opened
  * by the worker's next pass, which also removes the window of an episode that
  * later leaves the rule, such as one reordered among the newest. Turning the
- * rule off keeps the numbers for the next time it is turned on.
+ * rule off keeps the numbers for the next time it is turned on. While the
+ * tenant requires review, permission_denied for anyone but a Tenant admin, as
+ * UpdateSeriesWaitFreeSettingsRequest is.
  *
  * @generated from message publira.admin.v1.UpdateSeriesFreeAfterSettingsRequest
  */

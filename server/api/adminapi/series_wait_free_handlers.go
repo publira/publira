@@ -13,6 +13,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
 // The column defaults of series_wait_free_settings, which is what a series
@@ -129,6 +130,9 @@ func (s *adminServer) UpdateSeriesWaitFreeSettings(
 	defer tx.Rollback() //nolint:errcheck
 
 	q := dbmodels.New(tx)
+	if err := s.refuseSeriesFreeRuleEdit(rpcmiddleware.WithTenantQueries(ctx, q), tenant.ID); err != nil {
+		return nil, err
+	}
 	saved, err := q.UpsertSeriesWaitFreeSettings(ctx, dbmodels.UpsertSeriesWaitFreeSettingsParams{
 		TenantID:            tenant.ID,
 		SeriesID:            series.ID,

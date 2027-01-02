@@ -270,10 +270,19 @@ func (s *adminServer) CreateEpisodeFreeWindow(
 		}
 		return nil, s.internalDBError(ctx, "failed to create episode free window", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, q)
+	reopened, err := s.reopenEpisodeReviews(txCtx, tenant.ID, []uuid.UUID{episode.ID})
+	if err != nil {
+		return nil, err
+	}
 	var owed revalidate.Owed
 	if period.openAt(time.Now()) {
 		if owed, err = s.recordOpenFreeWindow(ctx, q, tenant.ID, episode.SeriesID, []uuid.UUID{created.ID}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for an open free window", err, "tenant_id", tenant.ID.String(), "free_window_id", created.ID.String())
+		}
+	} else if reopened {
+		if owed, err = s.recordRevalidation(txCtx, tenant.ID, episodeRevalidateTags(tenant.ID.String())); err != nil {
+			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for an approval taken back", err, "tenant_id", tenant.ID.String(), "free_window_id", created.ID.String())
 		}
 	}
 	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "episode_free_window_created", "episode_free_window", created.PublicID); err != nil {
@@ -360,6 +369,7 @@ func (s *adminServer) CreateSeriesFreeWindows(
 	createdBy := createdByUserID(ctx)
 	windows := make([]*publiraadminv1.AdminEpisodeFreeWindow, 0, len(episodes))
 	windowIDs := make([]uuid.UUID, 0, len(episodes))
+	episodeIDs := make([]uuid.UUID, 0, len(episodes))
 	for _, episode := range episodes {
 		windowID, idErr := uuid.NewV7()
 		if idErr != nil {
@@ -383,6 +393,7 @@ func (s *adminServer) CreateSeriesFreeWindows(
 			return nil, s.internalDBError(ctx, "failed to create episode free window", createErr, "tenant_id", tenant.ID.String(), "episode_public_id", episode.PublicID)
 		}
 		windowIDs = append(windowIDs, created.ID)
+		episodeIDs = append(episodeIDs, episode.ID)
 		windows = append(windows, &publiraadminv1.AdminEpisodeFreeWindow{
 			Id:              created.ID.String(),
 			PublicId:        created.PublicID,
@@ -397,10 +408,19 @@ func (s *adminServer) CreateSeriesFreeWindows(
 		})
 	}
 
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, q)
+	reopened, err := s.reopenEpisodeReviews(txCtx, tenant.ID, episodeIDs)
+	if err != nil {
+		return nil, err
+	}
 	var owed revalidate.Owed
 	if period.openAt(time.Now()) {
 		if owed, err = s.recordOpenFreeWindow(ctx, q, tenant.ID, series.ID, windowIDs); err != nil {
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for open free windows", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
+		}
+	} else if reopened {
+		if owed, err = s.recordRevalidation(txCtx, tenant.ID, episodeRevalidateTags(tenant.ID.String())); err != nil {
+			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for approvals taken back", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 	}
 	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "series_free_windows_created", "series", series.PublicID); err != nil {
@@ -524,6 +544,10 @@ func (s *adminServer) DeleteEpisodeFreeWindow(
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete episode free window", err, "tenant_id", tenant.ID.String(), "free_window_id", windowID.String())
 		}
+		reopened, err := s.reopenEpisodeReviews(txCtx, tenant.ID, []uuid.UUID{row.EpisodeID})
+		if err != nil {
+			return nil, err
+		}
 		if err := s.writeScheduleAudit(txCtx, s.queriesFor(txCtx), tenant.ID, "episode_free_window_deleted", "episode_free_window", row.PublicID); err != nil {
 			return nil, err
 		}
@@ -535,6 +559,9 @@ func (s *adminServer) DeleteEpisodeFreeWindow(
 		// boundary the batch would have acted on, so this is the last chance
 		// to ask for what it would have.
 		if row.StartsAt.After(time.Now()) || row.EndRevalidatedAt.Valid {
+			if reopened {
+				return episodeRevalidateTags(tenant.ID.String()), nil
+			}
 			return nil, nil
 		}
 		if err := catalogindex.Queue(txCtx, s.queriesFor(txCtx), tenant.ID, catalogindex.SeriesRef(row.SeriesID)); err != nil {

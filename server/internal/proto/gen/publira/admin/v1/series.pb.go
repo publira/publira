@@ -6642,6 +6642,10 @@ func (x *AdminEpisodeFreeWindow) GetRuleSeriesId() string {
 	return ""
 }
 
+// Schedules a free window on one episode. While the tenant requires review, a
+// window is held to it as the episode's price is: scheduling or deleting one
+// sends an approved episode back to review, and on a published episode is
+// permission_denied for anyone but a Tenant admin.
 type CreateEpisodeFreeWindowRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -6759,8 +6763,9 @@ func (x *CreateEpisodeFreeWindowResponse) GetFreeWindow() *AdminEpisodeFreeWindo
 
 // Schedules the same period on several episodes of one series, which is how a
 // "first week free" campaign is set up in one call. It is all or nothing: when
-// the period overlaps a window any one of those episodes already has, no window
-// is created.
+// the period overlaps a window any one of those episodes already has, or the
+// tenant's review leaves one of them to a Tenant admin as
+// CreateEpisodeFreeWindowRequest says, no window is created.
 type CreateSeriesFreeWindowsRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -7070,7 +7075,8 @@ func (x *ListEpisodeFreeWindowsResponse) GetNextToken() string {
 // campaign immediately: the episode is priced again as soon as the caches drop.
 // A window a series' free-after-publication rule wrote is failed_precondition:
 // the rule would write it again, so it is removed by changing the rule or
-// turning it off.
+// turning it off. Held to the tenant's review as
+// CreateEpisodeFreeWindowRequest is.
 type DeleteEpisodeFreeWindowRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -7289,6 +7295,8 @@ func (x *AdminEpisodeCampaignPrice) GetCreatedAt() string {
 	return ""
 }
 
+// Schedules a campaign price on one episode, held to the tenant's review as
+// CreateEpisodeFreeWindowRequest is.
 type CreateEpisodeCampaignPriceRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -7429,8 +7437,9 @@ func (x *CreateEpisodeCampaignPriceResponse) GetCampaignPrice() *AdminEpisodeCam
 
 // Schedules the same price and period on several episodes of one series. It
 // is all or nothing: when the price is not below every one of those episodes'
-// own, or the period overlaps a campaign any one of them already has, no
-// campaign is created.
+// own, the period overlaps a campaign any one of them already has, or the
+// tenant's review leaves one of them to a Tenant admin as
+// CreateEpisodeFreeWindowRequest says, no campaign is created.
 type CreateSeriesCampaignPricesRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -7750,7 +7759,8 @@ func (x *ListEpisodeCampaignPricesResponse) GetNextToken() string {
 
 // Removes a scheduled campaign. Removing one that is open ends it immediately:
 // the episode sells for its own price again as soon as the caches drop. A
-// purchase already made at the campaign price keeps it.
+// purchase already made at the campaign price keeps it. Held to the tenant's
+// review as CreateEpisodeFreeWindowRequest is.
 type DeleteEpisodeCampaignPriceRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Tenant          *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -8016,7 +8026,8 @@ func (x *GetSeriesWaitFreeSettingsResponse) GetSettings() *SeriesWaitFreeSetting
 
 // Saves the whole rule. Turning it off keeps the numbers for the next time it
 // is turned on, and leaves the tickets readers already used open until they
-// expire.
+// expire. While the tenant requires review, permission_denied for anyone but a
+// Tenant admin: the rule opens episodes already published.
 type UpdateSeriesWaitFreeSettingsRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
 	Tenant        *v1.TenantContext       `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -8296,7 +8307,9 @@ func (x *GetSeriesFreeAfterSettingsResponse) GetSettings() *SeriesFreeAfterSetti
 // hand are left as they are. An episode the saved rule newly covers is opened
 // by the worker's next pass, which also removes the window of an episode that
 // later leaves the rule, such as one reordered among the newest. Turning the
-// rule off keeps the numbers for the next time it is turned on.
+// rule off keeps the numbers for the next time it is turned on. While the
+// tenant requires review, permission_denied for anyone but a Tenant admin, as
+// UpdateSeriesWaitFreeSettingsRequest is.
 type UpdateSeriesFreeAfterSettingsRequest struct {
 	state         protoimpl.MessageState   `protogen:"open.v1"`
 	Tenant        *v1.TenantContext        `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
