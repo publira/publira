@@ -2436,6 +2436,14 @@ const RecentSeries$json = {
       '10': 'position'
     },
     {'1': 'last_activity_at', '3': 4, '4': 1, '5': 9, '10': 'lastActivityAt'},
+    {
+      '1': 'access',
+      '3': 5,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.v1.EpisodeAccess',
+      '10': 'access'
+    },
   ],
 };
 
@@ -2444,7 +2452,8 @@ final $typed_data.Uint8List recentSeriesDescriptor = $convert.base64Decode(
     'CgxSZWNlbnRTZXJpZXMSMAoGc2VyaWVzGAEgASgLMhgucHVibGlyYS50eXBlcy52MS5TZXJpZX'
     'NSBnNlcmllcxIzCgdlcGlzb2RlGAIgASgLMhkucHVibGlyYS50eXBlcy52MS5FcGlzb2RlUgdl'
     'cGlzb2RlEjcKCHBvc2l0aW9uGAMgASgLMhsucHVibGlyYS52MS5SZWFkaW5nUG9zaXRpb25SCH'
-    'Bvc2l0aW9uEigKEGxhc3RfYWN0aXZpdHlfYXQYBCABKAlSDmxhc3RBY3Rpdml0eUF0');
+    'Bvc2l0aW9uEigKEGxhc3RfYWN0aXZpdHlfYXQYBCABKAlSDmxhc3RBY3Rpdml0eUF0EjEKBmFj'
+    'Y2VzcxgFIAEoDjIZLnB1YmxpcmEudjEuRXBpc29kZUFjY2Vzc1IGYWNjZXNz');
 
 @$core.Deprecated('Use listMyRecentSeriesRequestDescriptor instead')
 const ListMyRecentSeriesRequest$json = {
@@ -2877,6 +2886,15 @@ const FollowUpdate$json = {
       '6': '.publira.types.v1.Episode',
       '10': 'episode'
     },
+    {
+      '1': 'access',
+      '3': 3,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.v1.EpisodeAccess',
+      '10': 'access'
+    },
+    {'1': 'finished', '3': 4, '4': 1, '5': 8, '10': 'finished'},
   ],
 };
 
@@ -2884,7 +2902,8 @@ const FollowUpdate$json = {
 final $typed_data.Uint8List followUpdateDescriptor = $convert.base64Decode(
     'CgxGb2xsb3dVcGRhdGUSMAoGc2VyaWVzGAEgASgLMhgucHVibGlyYS50eXBlcy52MS5TZXJpZX'
     'NSBnNlcmllcxIzCgdlcGlzb2RlGAIgASgLMhkucHVibGlyYS50eXBlcy52MS5FcGlzb2RlUgdl'
-    'cGlzb2Rl');
+    'cGlzb2RlEjEKBmFjY2VzcxgDIAEoDjIZLnB1YmxpcmEudjEuRXBpc29kZUFjY2Vzc1IGYWNjZX'
+    'NzEhoKCGZpbmlzaGVkGAQgASgIUghmaW5pc2hlZA==');
 
 @$core.Deprecated('Use listMyFollowUpdatesRequestDescriptor instead')
 const ListMyFollowUpdatesRequest$json = {

@@ -8,7 +8,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
@@ -72,6 +74,69 @@ func episodeAccessFor(clearsAgeGate, freeToEveryone, hasGrant bool) publirav1.Ep
 	default:
 		return publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED
 	}
+}
+
+// readerEpisodeState is what a row of a reader's own list says about the
+// reader and the episode it names. The zero value, whose access is
+// unspecified, stands for an episode deleted since the list was read.
+type readerEpisodeState struct {
+	access   publirav1.EpisodeAccess
+	finished bool
+}
+
+// readerEpisodeStates answers, by episode id, the reader's state on each
+// episode of one page, and puts the price the row quotes onto the episode.
+// The episodes are read with one statement, and the age rule is resolved once
+// per rating on the page rather than once per row.
+func (s *apiServer) readerEpisodeStates(ctx context.Context, tenant dbmodels.Tenant, reader dbmodels.User, episodes ...*publiratypesv1.Episode) (map[string]readerEpisodeState, error) {
+	if len(episodes) == 0 {
+		return nil, nil
+	}
+	ids, err := protomapper.EpisodeIDs(episodes)
+	if err != nil {
+		return nil, s.internalError(ctx, "episode response carries an id that is not one", err, "tenant_id", tenant.ID.String())
+	}
+	rows, err := s.queriesFor(ctx).ListReaderEpisodeAccessByIDs(ctx, dbmodels.ListReaderEpisodeAccessByIDsParams{
+		TenantID:   tenant.ID,
+		UserID:     reader.ID,
+		EpisodeIds: ids,
+	})
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list the reader's access to episodes", err, "tenant_id", tenant.ID.String(), "user_id", reader.ID.String())
+	}
+	protomapper.SetEpisodePrices(episodes, rows)
+
+	clearsByRating := make(map[string]bool)
+	states := make(map[string]readerEpisodeState, len(rows))
+	for _, row := range rows {
+		clearsAgeGate, resolved := clearsByRating[row.AgeRating]
+		if !resolved {
+			clearsAgeGate, err = s.readerClearsAgeRating(ctx, tenant, row.AgeRating, reader)
+			if err != nil {
+				return nil, err
+			}
+			clearsByRating[row.AgeRating] = clearsAgeGate
+		}
+		states[row.ID.String()] = readerEpisodeState{
+			access:   episodeAccessFor(clearsAgeGate, row.FreeToEveryone, row.HasGrant),
+			finished: row.Finished,
+		}
+	}
+	return states, nil
+}
+
+// readerClearsAgeRating reports whether the tenant's age rule lets the reader
+// open a series of the rating.
+func (s *apiServer) readerClearsAgeRating(ctx context.Context, tenant dbmodels.Tenant, ageRating string, reader dbmodels.User) (bool, error) {
+	minimumAge, err := s.requiredMinimumAgeForSeries(ctx, tenant.ID, sql.NullString{String: ageRating, Valid: true})
+	if err != nil {
+		return false, s.internalError(ctx, "failed to resolve the tenant age rule for a rating", err, "tenant_id", tenant.ID.String(), "age_rating", ageRating)
+	}
+	clears, err := s.readerClearsMinimumAge(ctx, tenant, minimumAge, reader.BirthDate)
+	if err != nil {
+		return false, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "age_rating", ageRating)
+	}
+	return clears, nil
 }
 
 // ageRestrictedError refuses a write that needs the body read to a reader the

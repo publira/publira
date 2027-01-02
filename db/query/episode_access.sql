@@ -46,6 +46,45 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
 ORDER BY e.order_index ASC,
     e.id ASC;
 
+-- name: ListReaderEpisodeAccessByIDs :many
+-- What a page of a reader's own list says about the reader and each episode on
+-- it: the facts its access state is decided from, as
+-- ListPublishedEpisodeAccessInSeries reads them, with the age rating of its
+-- series because the page crosses series; whether the reader has finished it;
+-- and the price a row quotes while the episode is locked. The price is read
+-- here so that a free window or a campaign that ends between two statements
+-- cannot leave a row quoting one that disagrees with its access.
+-- No ORDER BY: the caller puts the rows on the episodes it asked about.
+SELECT e.id,
+    sl.age_rating,
+    (fe.episode_id IS NOT NULL)::boolean AS free_to_everyone,
+    EXISTS (
+        SELECT 1
+        FROM episode_grants g
+        WHERE g.tenant_id = e.tenant_id
+            AND g.user_id = sqlc.arg('user_id')::uuid
+            AND g.episode_id = e.id
+    ) AS has_grant,
+    EXISTS (
+        SELECT 1
+        FROM episode_reads er
+        WHERE er.tenant_id = e.tenant_id
+            AND er.user_id = sqlc.arg('user_id')::uuid
+            AND er.episode_id = e.id
+    ) AS finished,
+    el.price,
+    el.reading_period_hours,
+    fe.free_until,
+    ocp.campaign_price,
+    ocp.campaign_ends_at
+FROM episodes e
+    JOIN episode_listings el ON el.episode_id = e.id
+    JOIN series_listings sl ON sl.series_id = e.series_id
+    LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
+    LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = ANY(sqlc.arg('episode_ids')::uuid[]);
+
 -- name: GetEpisodeEntitlementSource :one
 -- Which grant opens the episode to the reader, when one does. A reader can
 -- hold several, and the creator grant is reported first because it is the

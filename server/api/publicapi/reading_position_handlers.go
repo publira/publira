@@ -270,6 +270,13 @@ func (s *apiServer) ListMyRecentSeries(
 	if err := s.fillEpisodeEyeCatches(ctx, images, tenant.ID, episodes...); err != nil {
 		return nil, err
 	}
+	states, err := s.readerEpisodeStates(ctx, tenant, user, episodes...)
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range items {
+		item.Access = states[item.Episode.Id].access
+	}
 
 	res := &publirav1.ListMyRecentSeriesResponse{Series: items}
 	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListMyRecentSeriesDescRow) (time.Time, uuid.UUID) {

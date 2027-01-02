@@ -2548,9 +2548,9 @@ type Episode struct {
 	// the rule covers it.
 	//
 	// Set on the public reads that carry `price`: GetEpisodeDetail, the episodes
-	// GetSeriesDetail lists, ListPublishedEpisodes, GetMySeriesProgress and
-	// ListMyRecentSeries. Empty on the console's reads, and in the lists that
-	// carry an episode as a link without a price.
+	// GetSeriesDetail lists, ListPublishedEpisodes, GetMySeriesProgress,
+	// ListMyRecentSeries and ListMyFollowUpdates. Empty on the console's reads,
+	// and in the lists that carry an episode as a link without a price.
 	FreeUntil string `protobuf:"bytes,16,opt,name=free_until,json=freeUntil,proto3" json:"free_until,omitempty"`
 	// The episode's own eye-catch, in the shape Series carries one. Empty when
 	// the episode has none, which is not an error to show: the series' eye-catch
@@ -2583,8 +2583,9 @@ type Episode struct {
 	// always below `price`. Both are 0 and empty when no campaign is open, and a
 	// free window open over a campaign still opens the episode to everyone.
 	//
-	// Set on GetEpisodeDetail and on the episodes GetSeriesDetail lists; 0 and
-	// empty elsewhere, the console's reads included.
+	// Set on GetEpisodeDetail, on the episodes GetSeriesDetail lists, and on
+	// ListMyRecentSeries and ListMyFollowUpdates; 0 and empty elsewhere, the
+	// console's reads included.
 	CampaignPrice  int32  `protobuf:"varint,22,opt,name=campaign_price,json=campaignPrice,proto3" json:"campaign_price,omitempty"`
 	CampaignEndsAt string `protobuf:"bytes,23,opt,name=campaign_ends_at,json=campaignEndsAt,proto3" json:"campaign_ends_at,omitempty"`
 	// What the episode costs in the tenant's coins, which CoinService.

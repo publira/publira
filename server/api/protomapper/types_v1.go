@@ -361,6 +361,31 @@ func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *p
 	})
 }
 
+// SetEpisodePrices puts onto each episode what opening it costs the reader now,
+// from the rows ListReaderEpisodeAccessByIDs read for them.
+func SetEpisodePrices(episodes []*publiratypesv1.Episode, rows []dbmodels.ListReaderEpisodeAccessByIDsRow) {
+	byID := make(map[string]dbmodels.ListReaderEpisodeAccessByIDsRow, len(rows))
+	for _, row := range rows {
+		byID[row.ID.String()] = row
+	}
+	for _, episode := range episodes {
+		row, ok := byID[episode.GetId()]
+		if !ok {
+			continue
+		}
+		episode.Price = row.Price
+		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
+		episode.FreeUntil = ""
+		if row.FreeUntil.Valid {
+			episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
+		}
+		if row.CampaignPrice.Valid && row.CampaignEndsAt.Valid {
+			episode.CampaignPrice = row.CampaignPrice.Int32
+			episode.CampaignEndsAt = apitime.Format(row.CampaignEndsAt.Time)
+		}
+	}
+}
+
 // EpisodeFromListPublishedEpisodesRow maps an episode of the catalogue-wide
 // list. Backward pages arrive as ListPublishedEpisodesAscRow and are converted
 // to this identical row type by the caller.

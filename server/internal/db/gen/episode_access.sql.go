@@ -10,6 +10,7 @@ import (
 	"database/sql"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 const GetEpisodeEntitlementSource = `-- name: GetEpisodeEntitlementSource :one
@@ -155,6 +156,99 @@ func (q *Queries) ListPublishedEpisodeAccessInSeries(ctx context.Context, arg Li
 			&i.FreeToEveryone,
 			&i.GrantKind,
 			&i.Owned,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListReaderEpisodeAccessByIDs = `-- name: ListReaderEpisodeAccessByIDs :many
+SELECT e.id,
+    sl.age_rating,
+    (fe.episode_id IS NOT NULL)::boolean AS free_to_everyone,
+    EXISTS (
+        SELECT 1
+        FROM episode_grants g
+        WHERE g.tenant_id = e.tenant_id
+            AND g.user_id = $1::uuid
+            AND g.episode_id = e.id
+    ) AS has_grant,
+    EXISTS (
+        SELECT 1
+        FROM episode_reads er
+        WHERE er.tenant_id = e.tenant_id
+            AND er.user_id = $1::uuid
+            AND er.episode_id = e.id
+    ) AS finished,
+    el.price,
+    el.reading_period_hours,
+    fe.free_until,
+    ocp.campaign_price,
+    ocp.campaign_ends_at
+FROM episodes e
+    JOIN episode_listings el ON el.episode_id = e.id
+    JOIN series_listings sl ON sl.series_id = e.series_id
+    LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
+    LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+WHERE e.tenant_id = $2
+    AND e.id = ANY($3::uuid[])
+`
+
+type ListReaderEpisodeAccessByIDsParams struct {
+	UserID     uuid.UUID   `json:"user_id"`
+	TenantID   uuid.UUID   `json:"tenant_id"`
+	EpisodeIds []uuid.UUID `json:"episode_ids"`
+}
+
+type ListReaderEpisodeAccessByIDsRow struct {
+	ID                 uuid.UUID     `json:"id"`
+	AgeRating          string        `json:"age_rating"`
+	FreeToEveryone     bool          `json:"free_to_everyone"`
+	HasGrant           bool          `json:"has_grant"`
+	Finished           bool          `json:"finished"`
+	Price              int32         `json:"price"`
+	ReadingPeriodHours sql.NullInt32 `json:"reading_period_hours"`
+	FreeUntil          sql.NullTime  `json:"free_until"`
+	CampaignPrice      sql.NullInt32 `json:"campaign_price"`
+	CampaignEndsAt     sql.NullTime  `json:"campaign_ends_at"`
+}
+
+// What a page of a reader's own list says about the reader and each episode on
+// it: the facts its access state is decided from, as
+// ListPublishedEpisodeAccessInSeries reads them, with the age rating of its
+// series because the page crosses series; whether the reader has finished it;
+// and the price a row quotes while the episode is locked. The price is read
+// here so that a free window or a campaign that ends between two statements
+// cannot leave a row quoting one that disagrees with its access.
+// No ORDER BY: the caller puts the rows on the episodes it asked about.
+func (q *Queries) ListReaderEpisodeAccessByIDs(ctx context.Context, arg ListReaderEpisodeAccessByIDsParams) ([]ListReaderEpisodeAccessByIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListReaderEpisodeAccessByIDs, arg.UserID, arg.TenantID, pq.Array(arg.EpisodeIds))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReaderEpisodeAccessByIDsRow
+	for rows.Next() {
+		var i ListReaderEpisodeAccessByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AgeRating,
+			&i.FreeToEveryone,
+			&i.HasGrant,
+			&i.Finished,
+			&i.Price,
+			&i.ReadingPeriodHours,
+			&i.FreeUntil,
+			&i.CampaignPrice,
+			&i.CampaignEndsAt,
 		); err != nil {
 			return nil, err
 		}

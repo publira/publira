@@ -7370,12 +7370,14 @@ class RecentSeries extends $pb.GeneratedMessage {
     $0.Episode? episode,
     ReadingPosition? position,
     $core.String? lastActivityAt,
+    EpisodeAccess? access,
   }) {
     final result = RecentSeries._();
     if (series != null) result.series = series;
     if (episode != null) result.episode = episode;
     if (position != null) result.position = position;
     if (lastActivityAt != null) result.lastActivityAt = lastActivityAt;
+    if (access != null) result.access = access;
     return result;
   }
 
@@ -7399,6 +7401,8 @@ class RecentSeries extends $pb.GeneratedMessage {
     ..aOM<ReadingPosition>(3, _omitFieldNames ? '' : 'position',
         subBuilder: ReadingPosition.$_createMessage)
     ..aOS(4, _omitFieldNames ? '' : 'lastActivityAt')
+    ..aE<EpisodeAccess>(5, _omitFieldNames ? '' : 'access',
+        enumValues: EpisodeAccess.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7475,6 +7479,18 @@ class RecentSeries extends $pb.GeneratedMessage {
   $core.bool hasLastActivityAt() => $_has(3);
   @$pb.TagNumber(4)
   void clearLastActivityAt() => $_clearField(4);
+
+  /// What the reader may do with that episode's body. A client draws the row
+  /// without a mark when it is EPISODE_ACCESS_UNSPECIFIED, which is what a server
+  /// from before this field answers.
+  @$pb.TagNumber(5)
+  EpisodeAccess get access => $_getN(4);
+  @$pb.TagNumber(5)
+  set access(EpisodeAccess value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasAccess() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearAccess() => $_clearField(5);
 }
 
 /// Cursor pagination. Field shape and token rules: proto/README.md.
@@ -8826,10 +8842,14 @@ class FollowUpdate extends $pb.GeneratedMessage {
   factory FollowUpdate({
     $0.Series? series,
     $0.Episode? episode,
+    EpisodeAccess? access,
+    $core.bool? finished,
   }) {
     final result = FollowUpdate._();
     if (series != null) result.series = series;
     if (episode != null) result.episode = episode;
+    if (access != null) result.access = access;
+    if (finished != null) result.finished = finished;
     return result;
   }
 
@@ -8850,6 +8870,9 @@ class FollowUpdate extends $pb.GeneratedMessage {
         subBuilder: $0.Series.$_createMessage)
     ..aOM<$0.Episode>(2, _omitFieldNames ? '' : 'episode',
         subBuilder: $0.Episode.$_createMessage)
+    ..aE<EpisodeAccess>(3, _omitFieldNames ? '' : 'access',
+        enumValues: EpisodeAccess.values)
+    ..aOB(4, _omitFieldNames ? '' : 'finished')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8895,6 +8918,30 @@ class FollowUpdate extends $pb.GeneratedMessage {
   void clearEpisode() => $_clearField(2);
   @$pb.TagNumber(2)
   $0.Episode ensureEpisode() => $_ensure(1);
+
+  /// What the reader may do with the episode's body. A client draws the row
+  /// without a mark when it is EPISODE_ACCESS_UNSPECIFIED, which is what a server
+  /// from before this field answers.
+  @$pb.TagNumber(3)
+  EpisodeAccess get access => $_getN(2);
+  @$pb.TagNumber(3)
+  set access(EpisodeAccess value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAccess() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAccess() => $_clearField(3);
+
+  /// Whether the reader has finished the episode, which
+  /// GetMySeriesProgressResponse.finished_episode_public_ids reports for a
+  /// series.
+  @$pb.TagNumber(4)
+  $core.bool get finished => $_getBF(3);
+  @$pb.TagNumber(4)
+  set finished($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFinished() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFinished() => $_clearField(4);
 }
 
 /// Cursor pagination. Field shape and token rules: proto/README.md.

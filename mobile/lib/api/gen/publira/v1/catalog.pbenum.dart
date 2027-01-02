@@ -51,7 +51,9 @@ class SeriesOrder extends $pb.ProtobufEnum {
   const SeriesOrder._(super.value, super.name);
 }
 
-/// Viewer access state for an episode body on GetEpisodeDetail.
+/// Viewer access state for an episode body. GetEpisodeDetail,
+/// GetSeriesEpisodeAccess, ListMyRecentSeries, and ListMyFollowUpdates decide it
+/// alike, so a row that reports it says what opening the episode will answer.
 class EpisodeAccess extends $pb.ProtobufEnum {
   static const EpisodeAccess EPISODE_ACCESS_UNSPECIFIED =
       EpisodeAccess._(0, _omitEnumNames ? '' : 'EPISODE_ACCESS_UNSPECIFIED');

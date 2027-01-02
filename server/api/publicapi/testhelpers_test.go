@@ -177,6 +177,18 @@ func expectNoEpisodeEyeCatches(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 		WillReturnRows(sqlmock.NewRows(episodeEyeCatchVariantColumns))
 }
 
+// readerEpisodeAccessColumns are the columns of ListReaderEpisodeAccessByIDs,
+// the read that decides what a reader may do with each row of a list of theirs.
+var readerEpisodeAccessColumns = []string{"id", "age_rating", "free_to_everyone", "has_grant", "finished", "price", "reading_period_hours", "free_until", "campaign_price", "campaign_ends_at"}
+
+// expectReaderEpisodeAccess answers that read with no row, for a test about
+// something other than the access.
+func expectReaderEpisodeAccess(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListReaderEpisodeAccessByIDs)).
+		WithArgs(userID, tenantID, sqlmock.AnyArg()).
+		WillReturnRows(sqlmock.NewRows(readerEpisodeAccessColumns))
+}
+
 // publishedVolumeColumns are the columns of ListPublishedVolumesForSeries,
 // the read that lists a series' volumes on sale beside its episodes.
 var publishedVolumeColumns = []string{"id", "public_id", "title", "order_index", "price", "cover_image_id", "cover_image_updated_at", "published_at"}
