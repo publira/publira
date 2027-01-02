@@ -670,7 +670,7 @@ const UsersPage = ({ searchParams }: UsersPageProps) => (
           </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.users.page_description" />
           </Suspense>
         </ConsolePage.Description>

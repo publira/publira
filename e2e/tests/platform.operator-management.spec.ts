@@ -594,7 +594,7 @@ test.describe("platform operator management", () => {
     const email = encodeURIComponent(NOTIFICATION_INBOX_MEMBER.email);
     await page.goto(platformUrl(`/users?email=${email}&status=suspended`));
     await expect(
-      page.getByText("No users match these filters.", { exact: true })
+      page.getByText("No readers match these filters.", { exact: true })
     ).toBeVisible();
     await page.goto(platformUrl(`/users?email=${email}&status=active`));
     await expect(listRow(page, NOTIFICATION_INBOX_MEMBER.name)).toBeVisible();
@@ -603,10 +603,24 @@ test.describe("platform operator management", () => {
       platformUrl(`/users?email=${encodeURIComponent("nobody@example.com")}`)
     );
     await expect(
-      page.getByText("No account on any tenant has this email address.", {
-        exact: true,
-      })
+      page.getByText("No reader on any tenant has this email address.")
     ).toBeVisible();
+  });
+
+  test("points to the tenant's Members when the address searched for is staff's", async ({
+    page,
+  }) => {
+    await page.goto(
+      platformUrl(`/users?email=${encodeURIComponent(SEED_ADMIN.email)}`)
+    );
+
+    await expect(
+      page.getByText(
+        "No reader on any tenant has this email address. An account with a role in a tenant's console is managed from that tenant's Members.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(listRow(page, SEED_ADMIN.name)).toHaveCount(0);
   });
 
   test("lists a tenant's members from the tenant detail", async ({ page }) => {
