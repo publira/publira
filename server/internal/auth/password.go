@@ -1,8 +1,11 @@
 package auth
 
 import (
+	"errors"
 	"fmt"
 	"unicode/utf8"
+
+	"github.com/publira/publira/server/internal/emailaddress"
 )
 
 // MinPasswordLength is the fewest characters a password set on any account
@@ -25,22 +28,33 @@ var (
 	// ErrPasswordTooLong refuses a password of more than [MaxPasswordBytes]
 	// bytes, which bcrypt cannot hash.
 	ErrPasswordTooLong = fmt.Errorf("password must be at most %d bytes", MaxPasswordBytes)
+	// ErrPasswordTooCommon refuses a password that is among the first a guesser
+	// tries: one of the most common passwords, or the account's own email
+	// address.
+	ErrPasswordTooCommon = errors.New("password must not be a commonly used password or the account's email address")
 )
 
-// CheckNewPassword refuses a password that an account may not be given, with
-// [ErrPasswordTooShort] or [ErrPasswordTooLong]. Every path that sets a
-// password calls it before [HashPassword], so the length a caller is refused
-// for is reported as the caller's mistake rather than failing inside bcrypt.
+// CheckNewPassword refuses a password that the account of email may not be
+// given, with [ErrPasswordTooShort], [ErrPasswordTooLong], or
+// [ErrPasswordTooCommon]. Every path that sets a password calls it before
+// [HashPassword], so the length a caller is refused for is reported as the
+// caller's mistake rather than failing inside bcrypt.
+//
+// email is "" only where the account is not known yet, and the path then calls
+// it again once it is.
 //
 // It is not called on a password typed to sign in or to confirm the one an
 // account already holds: an account given its password before this rule
 // existed still has to be able to prove it.
-func CheckNewPassword(password string) error {
+func CheckNewPassword(password, email string) error {
 	if utf8.RuneCountInString(password) < MinPasswordLength {
 		return ErrPasswordTooShort
 	}
 	if len(password) > MaxPasswordBytes {
 		return ErrPasswordTooLong
+	}
+	if isCommonPassword(password) || emailaddress.Normalize(password) == emailaddress.Normalize(email) {
+		return ErrPasswordTooCommon
 	}
 	return nil
 }

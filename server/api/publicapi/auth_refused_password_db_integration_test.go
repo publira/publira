@@ -13,31 +13,40 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// refusedPasswords are a password one character short of the minimum and one
-// byte past what bcrypt hashes, with the reason each is refused for.
-var refusedPasswords = []struct {
-	name     string
+// refusedPassword is a password an account may not be given, with the reason it
+// is refused for.
+type refusedPassword struct {
 	password string
 	reason   string
-}{
-	{name: "too short", password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
-	{name: "too long", password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+}
+
+// refusedPasswords are the passwords the account of email may not be given: one
+// character short of the minimum, one byte past what bcrypt hashes, a common
+// one, and the address itself.
+func refusedPasswords(email string) []refusedPassword {
+	return []refusedPassword{
+		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
+		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+		{password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{password: email, reason: rpcerrors.FieldReasonPasswordTooCommon},
+	}
 }
 
 // A sign-up is refused on the password before the mail guard is charged, so
 // nothing is recorded for the worker.
-func TestDBCreateUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
+func TestDBCreateUserRefusesAPasswordItCannotTake(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	client := env.authClient()
 
-	for _, tc := range refusedPasswords {
+	const email = "newcomer@tenant-a.example.com"
+	for _, tc := range refusedPasswords(email) {
 		_, err := client.CreateUser(context.Background(), &publirav1.CreateUserRequest{
 			Tenant:   tenantContext(tenant),
 			Name:     "Newcomer",
-			Email:    "newcomer@tenant-a.example.com",
+			Email:    email,
 			Password: tc.password,
 		})
 		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "password", tc.reason)
@@ -49,7 +58,7 @@ func TestDBCreateUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
 
 // A refused password leaves the reset link unspent, so the reader can follow
 // it again with one that is accepted.
-func TestDBConfirmPasswordResetRefusesAPasswordOfTheWrongLength(t *testing.T) {
+func TestDBConfirmPasswordResetRefusesAPasswordItCannotTake(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
@@ -72,7 +81,7 @@ func TestDBConfirmPasswordResetRefusesAPasswordOfTheWrongLength(t *testing.T) {
 	`).Scan(&token); err != nil {
 		t.Fatalf("read the queued reset link: %v", err)
 	}
-	for _, tc := range refusedPasswords {
+	for _, tc := range refusedPasswords(user.Email) {
 		_, err := client.ConfirmPasswordReset(context.Background(), &publirav1.ConfirmPasswordResetRequest{
 			Tenant:      tenantContext(tenant),
 			Token:       token,
@@ -86,12 +95,12 @@ func TestDBConfirmPasswordResetRefusesAPasswordOfTheWrongLength(t *testing.T) {
 		Token:       token,
 		NewPassword: "a-password-long-enough",
 	}); err != nil {
-		t.Fatalf("ConfirmPasswordReset with a password of an accepted length: %v", err)
+		t.Fatalf("ConfirmPasswordReset with a password it can take: %v", err)
 	}
 }
 
 // A refused change keeps the password the account had.
-func TestDBChangePasswordRefusesAPasswordOfTheWrongLength(t *testing.T) {
+func TestDBChangePasswordRefusesAPasswordItCannotTake(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
@@ -100,7 +109,7 @@ func TestDBChangePasswordRefusesAPasswordOfTheWrongLength(t *testing.T) {
 	client := env.authClient()
 	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, user))
 
-	for _, tc := range refusedPasswords {
+	for _, tc := range refusedPasswords(user.Email) {
 		_, err := client.ChangePassword(ctx, &publirav1.ChangePasswordRequest{
 			Tenant:          tenantContext(tenant),
 			CurrentPassword: testutil.SeededPassword,
@@ -115,5 +124,30 @@ func TestDBChangePasswordRefusesAPasswordOfTheWrongLength(t *testing.T) {
 		Password: testutil.SeededPassword,
 	}); err != nil {
 		t.Fatalf("Login with the password the refused changes left: %v", err)
+	}
+}
+
+// An account given a common password before the rule refused it still signs in.
+func TestDBLoginTakesACommonPasswordSetBeforeItWasRefused(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	user := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
+	const common = "password"
+	hash, err := auth.HashPassword(common)
+	if err != nil {
+		t.Fatalf("hash the common password: %v", err)
+	}
+	if _, err := env.PG.DB.Exec(`UPDATE users SET password_hash = $2 WHERE id = $1`, user.ID, hash); err != nil {
+		t.Fatalf("store the common password: %v", err)
+	}
+
+	if _, err := env.authClient().Login(context.Background(), &publirav1.LoginRequest{
+		Tenant:   tenantContext(tenant),
+		Email:    user.Email,
+		Password: common,
+	}); err != nil {
+		t.Fatalf("Login with a common password the account already had: %v", err)
 	}
 }

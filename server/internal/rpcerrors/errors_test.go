@@ -62,6 +62,7 @@ func TestNewPasswordErrorCarriesItsReason(t *testing.T) {
 	}{
 		{err: auth.ErrPasswordTooShort, want: FieldReasonPasswordTooShort},
 		{err: auth.ErrPasswordTooLong, want: FieldReasonPasswordTooLong},
+		{err: auth.ErrPasswordTooCommon, want: FieldReasonPasswordTooCommon},
 	}
 	for _, tt := range tests {
 		err := NewPasswordError(tt.err, "new_password")

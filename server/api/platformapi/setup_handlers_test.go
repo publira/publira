@@ -289,10 +289,10 @@ func TestCreateInitialUserInvalidInput(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// The first operator's password is held to the length every other password
-// is, before anything is read: the setup form is reachable before anyone has
+// The first operator's password is held to the rule every other password is,
+// before anything is read: the setup form is reachable before anyone has
 // signed in.
-func TestCreateInitialUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
+func TestCreateInitialUserRefusesAPasswordItCannotTake(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
 	for _, tc := range []struct {
@@ -301,10 +301,12 @@ func TestCreateInitialUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
 	}{
 		{password: "short", reason: rpcerrors.FieldReasonPasswordTooShort},
 		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+		{password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{password: "Operator@Example.com", reason: rpcerrors.FieldReasonPasswordTooCommon},
 	} {
 		_, err := server.CreateInitialUser(context.Background(), &publiraplatformv1.CreateInitialUserRequest{
 			Name:          "Name",
-			Email:         "a@b.com",
+			Email:         "operator@example.com",
 			Password:      tc.password,
 			DefaultLocale: "en",
 		})

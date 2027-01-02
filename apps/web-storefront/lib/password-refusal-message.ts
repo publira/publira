@@ -6,10 +6,10 @@ import { getMessagesFor } from "./messages";
 import type { SettingsNotice } from "./settings-notice";
 
 /**
- * What a form says about a new password the API refused for its length, or
- * `fallback` when the password was not what it refused. It is the wording the
- * form's own schema uses, so the reader reads the same sentence whichever of
- * the two caught it.
+ * What a form says about a new password the API refused, or `fallback` when the
+ * password was not what it refused. A length is worded as the form's own schema
+ * words it, so the reader reads the same sentence whichever of the two caught
+ * it; only the API knows which passwords are common.
  */
 export const passwordRefusalMessage = async (
   locale: Locale,
@@ -27,6 +27,10 @@ export const passwordRefusalMessage = async (
 
     case "too_long": {
       return t("storefront.auth.fields.validation.password_too_long");
+    }
+
+    case "too_common": {
+      return t("storefront.auth.fields.validation.password_too_common");
     }
 
     default: {
@@ -50,6 +54,10 @@ export const passwordRefusalNotice = (
 
     case "too_long": {
       return "password_too_long";
+    }
+
+    case "too_common": {
+      return "password_too_common";
     }
 
     default: {

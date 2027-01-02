@@ -945,10 +945,11 @@ const emailRefusalOf = (
 
 /**
  * Why the API refused a password the account was being given: one shorter than
- * the minimum it holds every new password to, or one longer than bcrypt can
- * hash. The form words each so the reader knows what to change.
+ * the minimum it holds every new password to, one longer than bcrypt can hash,
+ * or one that is among the most common passwords or is the account's own email
+ * address. The form words each so the reader knows what to change.
  */
-export type PasswordRefusal = "too_long" | "too_short";
+export type PasswordRefusal = "too_common" | "too_long" | "too_short";
 
 /** The refusal of the new password in `field`, if that is what the API refused. */
 const passwordRefusalOf = (
@@ -973,6 +974,16 @@ const passwordRefusalOf = (
     )
   ) {
     return "too_long";
+  }
+
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      field,
+      RPC_FIELD_VIOLATION_REASON.passwordTooCommon
+    )
+  ) {
+    return "too_common";
   }
 
   return undefined;

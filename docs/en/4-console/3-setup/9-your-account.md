@@ -2,7 +2,7 @@
 title: Your account
 description: Change the email address and the password you sign in to the console with, link a Google or Microsoft account, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
 published: 2026-10-07
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has a card each for **Change the email address**, **Change password**, and **Two-step verification**, and one for **Linked accounts** where the tenant offers Google or Microsoft on the console's sign-in screen.
@@ -23,7 +23,7 @@ Since your console account is also your account on the site, the change applies 
 
 ## Changing your password
 
-Under **Change password**, enter your **Current password** and the **New password**, enter the new one again under **Confirm new password**, and choose **Change password**. The new password needs at least eight characters and has to differ from the current one.
+Under **Change password**, enter your **Current password** and the **New password**, enter the new one again under **Confirm new password**, and choose **Change password**. The new password needs at least eight characters and has to differ from the current one. It cannot be one of the most commonly used passwords, such as `password` or `12345678`, or your own email address.
 
 ![The Change password card: Current password, New password, Confirm new password, and Change password.](./your-account-password.png)
 

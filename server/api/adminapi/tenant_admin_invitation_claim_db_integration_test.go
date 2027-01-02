@@ -69,12 +69,18 @@ func TestDBAcceptingAnInvitationReplacesThePasswordOfAnUnconfirmedSignUp(t *test
 		t.Fatalf("invitation status after a refused acceptance = %q, want pending", state.Status)
 	}
 
-	// The password replacing the sign-up's is held to the length every new
+	// The password replacing the sign-up's is held to the rule every new
 	// password is.
-	_, err = env.authClient().AcceptTenantAdminInvitation(ctx, &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationRequest{
-		Tenant: tenant.tenantContext(), Token: token, Name: "Invitee", Password: "short",
-	})
-	testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "password", rpcerrors.FieldReasonPasswordTooShort)
+	for _, refused := range []struct{ password, reason string }{
+		{password: "short", reason: rpcerrors.FieldReasonPasswordTooShort},
+		{password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{password: email, reason: rpcerrors.FieldReasonPasswordTooCommon},
+	} {
+		_, err = env.authClient().AcceptTenantAdminInvitation(ctx, &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationRequest{
+			Tenant: tenant.tenantContext(), Token: token, Name: "Invitee", Password: refused.password,
+		})
+		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "password", refused.reason)
+	}
 	if role := env.roleOf(t, squatter); role != "" {
 		t.Fatalf("roles after a refused acceptance = %q, want none", role)
 	}

@@ -1246,6 +1246,7 @@
           "email_required": "Enter your email address.",
           "invalid_token": "This confirmation link is invalid. Request a new confirmation email.",
           "password_required": "Enter your password.",
+          "password_too_common": "This password is too common to use, or is your email address. Enter a different one.",
           "password_too_long": "This password is too long. Enter a shorter one.",
           "password_too_short": "Enter a password of at least {$count :integer} characters."
         },
@@ -6623,6 +6624,7 @@
           "email_required": "Enter your email address.",
           "invalid_token": "This confirmation link is not valid. Request a new confirmation email.",
           "password_required": "Enter your password.",
+          "password_too_common": "This password is too common to use, or is your email address. Enter a different one.",
           "password_too_long": "This password is too long. Enter a shorter one.",
           "password_too_short": "Enter a password of at least {$count :integer} characters.",
           "tenant_missing": "Tenant ID not found. Check the URL and try again."
@@ -9402,6 +9404,7 @@
           "email_required": "Enter your email address.",
           "invalid_token": "This confirmation link is invalid. Request a new confirmation email.",
           "password_required": "Enter your password.",
+          "password_too_common": "This password is too common to use, or is your email address. Enter a different one.",
           "password_too_long": "This password is too long. Enter a shorter one.",
           "password_too_short": "Enter a password of at least {$count :integer} characters."
         },

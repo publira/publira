@@ -38,13 +38,15 @@ func TestDBConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 	processPasswordResetRequests(t, pg)
 	resetToken := platformOutboxToken(t, pg, outbox.EventTypePlatformPasswordResetEmail, "")
 
-	// A password of the wrong length is refused and leaves the link unspent.
+	// A password the account may not be given is refused and leaves the link unspent.
 	for _, tc := range []struct {
 		password string
 		reason   string
 	}{
 		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
 		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+		{password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{password: operator.Email, reason: rpcerrors.FieldReasonPasswordTooCommon},
 	} {
 		_, err := authClient.ConfirmPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 			Token:       resetToken,

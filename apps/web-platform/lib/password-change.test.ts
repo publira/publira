@@ -83,6 +83,10 @@ describe("changePlatformPassword", () => {
       RPC_FIELD_VIOLATION_REASON.passwordTooLong,
       t("platform.auth.fields.validation.password_too_long"),
     ],
+    [
+      RPC_FIELD_VIOLATION_REASON.passwordTooCommon,
+      t("platform.auth.fields.validation.password_too_common"),
+    ],
     ["", t("platform.settings.validation.password_change_unchanged")],
   ])(
     "says why the API refused the new password (reason %j)",

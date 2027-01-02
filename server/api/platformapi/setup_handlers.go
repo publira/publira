@@ -84,16 +84,16 @@ func (s *platformServer) CreateInitialUser(
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name, email, and password are required")
 	}
-	if err := auth.CheckNewPassword(password); err != nil {
-		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "password_policy")
-		return nil, rpcerrors.NewPasswordError(err, "password")
-	}
 	address, err := emailaddress.Parse(email)
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}
 	email = emailaddress.Normalize(address)
+	if err := auth.CheckNewPassword(password, email); err != nil {
+		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "password")
+	}
 	// The setup screen offers the supported locales and sends the one the
 	// operator picked; there is no stored preference yet to fall back on, so an
 	// absent or unsupported code is rejected rather than guessed at. The time

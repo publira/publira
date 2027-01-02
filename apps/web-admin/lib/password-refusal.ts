@@ -8,10 +8,10 @@ import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { getMessagesFor } from "./messages";
 
 /**
- * What a form says about a new password the API refused for its length, when
- * the password in `field` is what it refused, and `undefined` otherwise. It is
- * the wording the form's own schema uses, so the operator reads the same
- * sentence whichever of the two caught it.
+ * What a form says about a new password the API refused, when the password in
+ * `field` is what it refused, and `undefined` otherwise. A length is worded as
+ * the form's own schema words it, so the operator reads the same sentence
+ * whichever of the two caught it; only the API knows which passwords are common.
  */
 export const passwordRefusalMessage = async (
   cause: unknown,
@@ -40,6 +40,16 @@ export const passwordRefusalMessage = async (
     )
   ) {
     return t("admin.auth.fields.validation.password_too_long");
+  }
+
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      field,
+      RPC_FIELD_VIOLATION_REASON.passwordTooCommon
+    )
+  ) {
+    return t("admin.auth.fields.validation.password_too_common");
   }
 
   return undefined;

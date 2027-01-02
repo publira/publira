@@ -120,12 +120,16 @@ describe("confirmPlatformPasswordReset", () => {
     });
   });
 
-  // The API refuses the password before it reads the link, so a refusal for
-  // the password keeps the operator on the form rather than the invalid-link
-  // screen.
+  // The API leaves the link unspent when it refuses the password, so a refusal
+  // for the password keeps the operator on the form rather than the
+  // invalid-link screen.
   it.each([
     ["PASSWORD_TOO_SHORT", "Enter a password of at least 8 characters."],
     ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
+    [
+      "PASSWORD_TOO_COMMON",
+      "This password is too common to use, or is your email address. Enter a different one.",
+    ],
   ])(
     "keeps the form open saying why the API refused the password (%s)",
     async (reason, message) => {

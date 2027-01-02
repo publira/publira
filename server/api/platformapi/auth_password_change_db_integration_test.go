@@ -135,6 +135,8 @@ func TestDBChangePasswordRejectsANewPasswordItCannotTake(t *testing.T) {
 	for _, refused := range []struct{ password, reason string }{
 		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
 		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+		{password: "password", reason: rpcerrors.FieldReasonPasswordTooCommon},
+		{password: operator.Email, reason: rpcerrors.FieldReasonPasswordTooCommon},
 		{password: testutil.SeededPassword},
 	} {
 		_, err := changePassword(ts, operator, testutil.SeededPassword, refused.password)

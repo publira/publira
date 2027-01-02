@@ -359,6 +359,8 @@ func TestDBTenantCommandsNameTheRefusedFlag(t *testing.T) {
 		{name: "create an account with a generated password and a file", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--generate-password", "--password-file", "password"}, tenant...), want: "--generate-password and --password-file cannot both be given"},
 		{name: "create an account with a short password", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--password-stdin"}, tenant...), stdin: "short\n", want: "--password-stdin: password must be at least 8 characters"},
 		{name: "create an account with a password bcrypt cannot hash", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--password-stdin"}, tenant...), stdin: strings.Repeat("a", 73) + "\n", want: "--password-stdin: password must be at most 72 bytes"},
+		{name: "create an account with a common password", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--password-stdin"}, tenant...), stdin: "password\n", want: "--password-stdin: password must not be a commonly used password or the account's email address"},
+		{name: "create an account with its address as the password", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--password-stdin"}, tenant...), stdin: "a@example.com\n", want: "--password-stdin: password must not be a commonly used password or the account's email address"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer

@@ -389,16 +389,16 @@ func (s *apiServer) CreateUser(
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name, email, and password are required")
 	}
-	if err := auth.CheckNewPassword(password); err != nil {
-		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "password_policy")
-		return nil, rpcerrors.NewPasswordError(err, "password")
-	}
 	address, err := emailaddress.Parse(email)
 	if err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}
 	email = emailaddress.Normalize(address)
+	if err := auth.CheckNewPassword(password, email); err != nil {
+		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "password")
+	}
 	if reason, err := s.refuseEmail(ctx, s.queriesFor(ctx), tenant.ID, email, "email"); err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", reason)
 		return nil, err

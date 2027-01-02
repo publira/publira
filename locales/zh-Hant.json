@@ -1246,6 +1246,7 @@
           "email_required": "請輸入電子郵件地址。",
           "invalid_token": "此確認連結無效。",
           "password_required": "請輸入密碼。",
+          "password_too_common": "此密碼過於常見或與您的電子郵件地址相同，無法使用。請輸入其他密碼。",
           "password_too_long": "密碼過長，請輸入更短的密碼。",
           "password_too_short": "請輸入至少{$count :integer}個字元的密碼。"
         },
@@ -6623,6 +6624,7 @@
           "email_required": "請輸入電子郵件地址。",
           "invalid_token": "此確認連結無效。",
           "password_required": "請輸入密碼。",
+          "password_too_common": "此密碼過於常見或與您的電子郵件地址相同，無法使用。請輸入其他密碼。",
           "password_too_long": "密碼過長，請輸入更短的密碼。",
           "password_too_short": "請輸入至少{$count :integer}個字元的密碼。",
           "tenant_missing": "找不到租戶ID。"
@@ -9402,6 +9404,7 @@
           "email_required": "請輸入電子郵件地址。",
           "invalid_token": "此確認連結無效。",
           "password_required": "請輸入密碼。",
+          "password_too_common": "此密碼過於常見或與您的電子郵件地址相同，無法使用。請輸入其他密碼。",
           "password_too_long": "密碼過長，請輸入更短的密碼。",
           "password_too_short": "請輸入至少{$count :integer}個字元的密碼。"
         },

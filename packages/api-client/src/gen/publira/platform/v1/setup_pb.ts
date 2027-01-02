@@ -88,7 +88,9 @@ export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitia
   /**
    * A password of fewer than 8 characters is invalid_argument on this field,
    * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
-   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. One of
+   * the most common passwords, or the account's own email address, is refused
+   * with PASSWORD_TOO_COMMON.
    *
    * @generated from field: string password = 3;
    */
