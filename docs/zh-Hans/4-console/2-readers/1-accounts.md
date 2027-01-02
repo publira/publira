@@ -109,8 +109,8 @@ source_updated: 2027-01-02
 | `sign_in_methods.json` | 账户是否设置了密码和第二验证因素、与其关联的Apple、Google和Microsoft账户，以及其通行密钥 |
 | `email_changes.json` | 读者在最近一天内申请过的每次邮箱地址变更，以及变更前的邮箱地址。申请会在其确认链接过期时（即申请一天后）删除；如果届时告知地址已变更的邮件尚未处理完毕，则在处理完毕后删除 |
 | `follows.json` | 读者关注的系列、章节和作者 |
-| `reading_positions.json`、`reading_history.json` | 在每个章节中停在了哪里，以及读过的每个章节 |
-| `removed_reads.json` | 读完后又从阅读记录中删除的每个章节。网站保留这些记录，以便在统计数据中以及将订阅付款分配给作者时，每位读者读完的每个章节只计一次 |
+| `reading_positions.json`、`reading_history.json` | 在每个章节中停在了哪里，以及读完的每个章节，不包括从阅读记录中移除的章节 |
+| `removed_reads.json` | 读完后又在网站**个人中心**的**阅读记录**中逐个或一次性移除的每个章节。网站保留这些记录，以便在统计数据中以及将订阅付款分配给作者时，每位读者读完的每个章节只计一次 |
 | `wait_free_tickets.json` | 读者通过**等待即可免费**阅读的每个系列中，下一张免费券何时发放 |
 | `activity.json`、`active_days.json` | 网站为统计和推荐而记录的、读者打开过的每个系列和章节、读完的章节、购买、评论和评分，以及读者在每个系列中活跃的日期 |
 | `ratings.json` | 读者给章节的评分 |

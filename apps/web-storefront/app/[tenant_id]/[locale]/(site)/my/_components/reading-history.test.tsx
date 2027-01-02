@@ -4,7 +4,14 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,12 +23,24 @@ import type {
 
 import { ReadingHistorySection } from "./reading-history";
 
-const { mockListMyEpisodeReads, mockListMyEpisodesInProgress } = vi.hoisted(
-  () => ({
-    mockListMyEpisodeReads: vi.fn(),
-    mockListMyEpisodesInProgress: vi.fn(),
-  })
-);
+const {
+  clearHistoryAction,
+  mockListMyEpisodeReads,
+  mockListMyEpisodesInProgress,
+  removeFromHistoryAction,
+} = vi.hoisted(() => ({
+  clearHistoryAction: vi.fn(),
+  mockListMyEpisodeReads: vi.fn(),
+  mockListMyEpisodesInProgress: vi.fn(),
+  removeFromHistoryAction: vi.fn(),
+}));
+
+vi.mock("../_lib/reading-history-actions", () => ({
+  clearHistoryAction,
+  removeFromHistoryAction,
+}));
+
+vi.mock("#components/locale-context", () => ({ useLocale: () => "en" }));
 
 vi.mock("#lib/tenant-id", () => ({
   getTenantId: () => Promise.resolve("11111111-1111-4111-8111-111111111111"),
@@ -70,7 +89,12 @@ vi.mock("#components/locale-link", () => ({
 }));
 
 const inProgress: EpisodeInProgressItem = {
-  episode: { orderIndex: 3, publicId: "EPISODE_003", title: "The third night" },
+  episode: {
+    id: "e0000000-0000-4000-8000-000000000003",
+    orderIndex: 3,
+    publicId: "EPISODE_003",
+    title: "The third night",
+  },
   pageCount: 12,
   pageNumber: 4,
   series: { publicId: "SERIES_001", title: "A long night" },
@@ -78,6 +102,7 @@ const inProgress: EpisodeInProgressItem = {
 
 const finished: EpisodeReadItem = {
   episode: {
+    id: "e0000000-0000-4000-8000-000000000002",
     orderIndex: 2,
     publicId: "EPISODE_002",
     title: "The second night",
@@ -221,5 +246,122 @@ describe("ReadingHistorySection", () => {
     await renderSection();
 
     expect(emptyState()).toBeNull();
+  });
+
+  it("goes back to the rows that are left when a page lost its last episode", async () => {
+    mockListMyEpisodeReads.mockImplementation(
+      (_tenantId: string, { token }: { token: string }) =>
+        Promise.resolve(
+          token === "recovery"
+            ? { nextToken: "", ok: true, previousToken: "", reads: [finished] }
+            : { nextToken: "", ok: true, previousToken: "recovery", reads: [] }
+        )
+    );
+
+    await renderSection("emptied");
+
+    expect(row("#2 The second night")).toBeDefined();
+    expect(emptyState()).toBeNull();
+  });
+
+  it("shows the empty state on a later page once the whole history is cleared", async () => {
+    mockListMyEpisodeReads.mockImplementation(
+      (_tenantId: string, { token }: { token: string }) =>
+        Promise.resolve({
+          nextToken: "",
+          ok: true,
+          previousToken: token === "recovery" ? "" : "recovery",
+          reads: [],
+        })
+    );
+
+    await renderSection("emptied");
+
+    expect(emptyState()).not.toBeNull();
+  });
+
+  it("names the episode on each row's control, and sends that episode", async () => {
+    removeFromHistoryAction.mockResolvedValue({ message: "", ok: true });
+    mockListMyEpisodesInProgress.mockResolvedValue({
+      episodes: [inProgress],
+      ok: true,
+    });
+    answerReads([finished], { nextToken: "next" });
+
+    await renderSection("current");
+
+    expect(
+      screen.getByRole("button", {
+        name: "Remove #2 The second night from your reading history",
+      })
+    ).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove #3 The third night from your reading history",
+      })
+    );
+
+    await waitFor(() => {
+      expect(removeFromHistoryAction).toHaveBeenCalledOnce();
+    });
+    const formData: FormData = removeFromHistoryAction.mock.calls[0]?.[1];
+    expect(Object.fromEntries(formData)).toEqual({
+      episodeId: inProgress.episode.id,
+      locale: "en",
+      returnTo: "/my?token=current",
+      tenantId: "11111111-1111-4111-8111-111111111111",
+    });
+  });
+
+  it("reports a refused removal and keeps the row", async () => {
+    removeFromHistoryAction.mockResolvedValue({
+      message: "Too many requests.",
+      ok: false,
+    });
+    answerReads([finished]);
+
+    await renderSection();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove #2 The second night from your reading history",
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Too many requests.")).toBeDefined();
+    });
+    expect(row("#2 The second night")).toBeDefined();
+  });
+
+  it("asks before it clears the history", async () => {
+    clearHistoryAction.mockResolvedValue({
+      message: "Too many requests.",
+      ok: false,
+    });
+    answerReads([finished]);
+
+    await renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "Clear history" }));
+
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Clear your reading history?",
+    });
+
+    expect(clearHistoryAction).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Clear history" })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Too many requests.")).toBeDefined();
+    });
+    expect(clearHistoryAction).toHaveBeenCalledOnce();
+    expect(row("#2 The second night")).toBeDefined();
+  });
+
+  it("offers nothing to clear to a reader with no history", async () => {
+    await renderSection();
+
+    expect(screen.queryByRole("button", { name: "Clear history" })).toBeNull();
   });
 });

@@ -1,7 +1,9 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  isLegalPageAgreementRequiredRpcError,
   isRpcError,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { ClientSurface } from "@publira/api-client/public/types";
@@ -30,7 +32,7 @@ const recentSeriesPageSize = 100;
 
 /** What every row of the history draws, whichever list it is in. */
 interface ReadingHistoryEntry {
-  episode: { orderIndex: number; publicId: string; title: string };
+  episode: { id: string; orderIndex: number; publicId: string; title: string };
   /** The picture the row draws, from {@link toEpisodeRowEyeCatchImageVariants}. */
   eyeCatchImageVariants?: EyeCatchImageVariant[];
   series: { ageRating?: RestrictedAgeRating; publicId: string; title: string };
@@ -93,6 +95,7 @@ const mapHistoryEntry = ({
   series,
 }: Pick<RawEpisodeRead, "episode" | "series">): ReadingHistoryEntry => ({
   episode: {
+    id: episode?.id ?? "",
     orderIndex: episode?.orderIndex ?? 0,
     publicId: episode?.publicId ?? "",
     title: episode?.title ?? "",
@@ -242,6 +245,113 @@ export const listMyEpisodesInProgress = async (
 
     return {
       message: rpcErrorMessage(error, t("storefront.top.continue_failed"), {
+        locale,
+      }),
+      ok: false,
+    };
+  }
+};
+
+export type ChangeReadingHistoryResult =
+  | { ok: true }
+  | { message: string; ok: false };
+
+export interface ClearMyReadingHistoryInput {
+  /** UI locale the failure wording is written in. */
+  locale: Locale;
+  tenantId: string;
+}
+
+export interface DeleteMyReadingHistoryEntryInput extends ClearMyReadingHistoryInput {
+  episodeId: string;
+}
+
+/**
+ * Take one episode out of the signed-in reader's history. The saved page goes
+ * with the finished read, so the episode also leaves Home's series to continue
+ * and the marks on its series page.
+ *
+ * A rejected session, and an agreement the reader owes the tenant's terms, are
+ * thrown: the Action sends both to another screen through
+ * `withPublicSessionReauth`.
+ */
+export const deleteMyReadingHistoryEntry = async ({
+  episodeId,
+  locale,
+  tenantId,
+}: DeleteMyReadingHistoryEntryInput): Promise<ChangeReadingHistoryResult> => {
+  const [t, accessToken] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(),
+  ]);
+
+  if (!accessToken) {
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  }
+
+  try {
+    await apiClient.episodeRead.deleteMyReadingHistoryEntry(
+      { episodeId, tenant: { tenantId } },
+      buildSessionHeaders(accessToken)
+    );
+
+    return { ok: true };
+  } catch (error) {
+    if (
+      isUnauthenticatedRpcError(error) ||
+      isLegalPageAgreementRequiredRpcError(error)
+    ) {
+      throw error;
+    }
+
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: rpcErrorMessage(
+        error,
+        t("storefront.my.history_remove_failed"),
+        {
+          locale,
+        }
+      ),
+      ok: false,
+    };
+  }
+};
+
+/** What {@link deleteMyReadingHistoryEntry} does, for every episode at once. */
+export const clearMyReadingHistory = async ({
+  locale,
+  tenantId,
+}: ClearMyReadingHistoryInput): Promise<ChangeReadingHistoryResult> => {
+  const [t, accessToken] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(),
+  ]);
+
+  if (!accessToken) {
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  }
+
+  try {
+    await apiClient.episodeRead.clearMyReadingHistory(
+      { tenant: { tenantId } },
+      buildSessionHeaders(accessToken)
+    );
+
+    return { ok: true };
+  } catch (error) {
+    if (
+      isUnauthenticatedRpcError(error) ||
+      isLegalPageAgreementRequiredRpcError(error)
+    ) {
+      throw error;
+    }
+
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: rpcErrorMessage(error, t("storefront.my.history_clear_failed"), {
         locale,
       }),
       ok: false,

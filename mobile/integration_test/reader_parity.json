@@ -316,6 +316,13 @@
       ]
     },
     {
+      "name": "Removing one episode, or all of them, from the reading history",
+      "web": {
+        "rpcs": ["DeleteMyReadingHistoryEntry", "ClearMyReadingHistory"]
+      },
+      "exception": "Not in the app yet: #9165."
+    },
+    {
       "name": "My Page: what arrived in the follows and what the member was reading",
       "web": {
         "routes": ["[locale]/(site)/my"],
