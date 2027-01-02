@@ -74,8 +74,20 @@ const coinPackButton = () =>
     name: /^Buy \d+ Points/u,
   });
 
-const purchaseButton = () =>
-  screen.getByRole("button", { name: "Buy this episode" });
+const purchaseButton = () => buyButton("$4.99");
+
+/** Every button that buys the permanent copy, whatever it says. */
+const anyPurchaseButton = () =>
+  screen.queryByRole("button", { name: /^Buy (?:for|this)\b/u });
+
+const PAYABLE_REASON =
+  "This episode can be read once you buy it. If you have already bought it, check whether you are signed in with a different account.";
+
+const GUEST_PAYABLE_REASON =
+  "This episode can be read once you sign in and buy it. If you have already bought it, sign in with the account you bought it with.";
+
+const EXCLUDED_REASON =
+  "This is one of the newest episodes, which a free ticket cannot open.";
 
 /** The badge that says until when a campaign runs. */
 const campaignEnd = () => screen.queryByText(/^Sale until/u);
@@ -121,17 +133,13 @@ const props = {
   timeZone: "UTC",
 };
 
-const subscribeLink = () => screen.queryByRole("link", { name: "Subscribe" });
+const plansLink = () => screen.queryByRole("link", { name: "See plans" });
 
 describe("EpisodeAccessGate", () => {
   it("offers no purchase while the site takes no payments", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments={false} />);
 
-    expect(
-      screen.queryByRole("button", {
-        name: "Buy this episode",
-      })
-    ).toBeNull();
+    expect(anyPurchaseButton()).toBeNull();
     expect(
       screen.getByText(
         "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet."
@@ -141,16 +149,28 @@ describe("EpisodeAccessGate", () => {
   });
 
   describe("the heading", () => {
-    it("says the episode is closed to a reader signed in", () => {
+    it("says the episode is paid and can be read once bought to a reader signed in", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments />);
 
-      expect(screen.getByText("You cannot read this episode")).toBeDefined();
+      expect(screen.getByText("This episode is paid")).toBeDefined();
+      expect(screen.queryByText("You cannot read this episode")).toBeNull();
+      expect(screen.getByText(PAYABLE_REASON)).toBeDefined();
+      expect(document.body.textContent).not.toMatch(/ticket/iu);
     });
 
-    it("says the episode is paid to a guest", () => {
+    it("says the same to a guest, without naming an administrator or a ticket", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments signedIn={false} />);
 
       expect(screen.getByText("This episode is paid")).toBeDefined();
+      expect(screen.getByText(GUEST_PAYABLE_REASON)).toBeDefined();
+      expect(document.body.textContent).not.toMatch(/administrator|ticket/iu);
+    });
+
+    it("says the episode is closed to a reader signed in where the site cannot sell it", () => {
+      render(<EpisodeAccessGate {...props} acceptsPayments={false} />);
+
+      expect(screen.getByText("You cannot read this episode")).toBeDefined();
+      expect(screen.queryByText("This episode is paid")).toBeNull();
     });
 
     it("says the preview has ended after its pages, signed in or not, and keeps the offers", () => {
@@ -159,7 +179,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(screen.getByText("The preview ends here")).toBeDefined();
-      expect(screen.queryByText("You cannot read this episode")).toBeNull();
+      expect(screen.queryByText("This episode is paid")).toBeNull();
       expect(purchaseButton()).toBeDefined();
 
       unmount();
@@ -180,8 +200,22 @@ describe("EpisodeAccessGate", () => {
     });
   });
 
-  it("offers the purchase while the site takes payments", () => {
+  it("offers the purchase, naming its price, while the site takes payments", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments />);
+
+    expect(screen.getByRole("button", { name: "Buy for $4.99" })).toBeDefined();
+  });
+
+  it("says the price includes tax while the tenant states a rate", () => {
+    render(<EpisodeAccessGate {...props} acceptsPayments taxIncluded />);
+
+    expect(
+      screen.getByRole("button", { name: "Buy for $4.99 incl. tax" })
+    ).toBeDefined();
+  });
+
+  it("names no price on the purchase while the currency is unknown", () => {
+    render(<EpisodeAccessGate {...props} acceptsPayments currency={null} />);
 
     expect(
       screen.getByRole("button", { name: "Buy this episode" })
@@ -192,10 +226,8 @@ describe("EpisodeAccessGate", () => {
     it("is offered beside the purchase as a link to the plan page", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments subscribable />);
 
-      expect(subscribeLink()?.getAttribute("href")).toBe("/plans");
-      expect(
-        screen.getByRole("button", { name: "Buy this episode" })
-      ).toBeDefined();
+      expect(plansLink()?.getAttribute("href")).toBe("/plans");
+      expect(purchaseButton()).toBeDefined();
     });
 
     it("is offered to a guest beside signing in", () => {
@@ -208,7 +240,7 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(subscribeLink()?.getAttribute("href")).toBe("/plans");
+      expect(plansLink()?.getAttribute("href")).toBe("/plans");
       expect(
         screen.getByRole("link", { name: "Sign in to read" })
       ).toBeDefined();
@@ -217,7 +249,7 @@ describe("EpisodeAccessGate", () => {
     it("is not offered where no plan opens the episode", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments />);
 
-      expect(subscribeLink()).toBeNull();
+      expect(plansLink()).toBeNull();
     });
   });
 
@@ -234,11 +266,7 @@ describe("EpisodeAccessGate", () => {
     it("offers each store the tenant lists instead of the checkout", () => {
       render(<EpisodeAccessGate {...appOnly} />);
 
-      expect(
-        screen.queryByRole("button", {
-          name: "Buy this episode",
-        })
-      ).toBeNull();
+      expect(anyPurchaseButton()).toBeNull();
       expect(
         screen.getByText(
           "This episode is sold in the app. Buy it there with this account, and it opens here as well."
@@ -335,11 +363,7 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(
-        screen.queryByRole("button", {
-          name: "Buy this episode",
-        })
-      ).toBeNull();
+      expect(anyPurchaseButton()).toBeNull();
       expect(
         screen.getByText(
           "This episode is sold in the app. Buy it there with this account, and it opens here as well."
@@ -438,11 +462,7 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(
-        screen.queryByRole("button", {
-          name: "Buy this episode",
-        })
-      ).toBeNull();
+      expect(anyPurchaseButton()).toBeNull();
       expect(
         screen.getByText(
           "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet."
@@ -479,19 +499,13 @@ describe("EpisodeAccessGate", () => {
           name: "Google Play",
         })
       ).toBeNull();
-      expect(
-        screen.queryByRole("button", {
-          name: "Buy this episode",
-        })
-      ).toBeNull();
+      expect(anyPurchaseButton()).toBeNull();
     });
 
     it("offers the checkout instead once the site takes payments", () => {
       render(<EpisodeAccessGate {...appSells} acceptsPayments />);
 
-      expect(
-        screen.getByRole("button", { name: "Buy this episode" })
-      ).toBeDefined();
+      expect(purchaseButton()).toBeDefined();
       expect(
         screen.queryByRole("link", {
           name: "App Store",
@@ -514,9 +528,7 @@ describe("EpisodeAccessGate", () => {
       expect(kindOf(buyButton("$4.99"))).toBe("purchase");
       expect(kindOf(rentButton())).toBe("rental");
       expect(
-        screen.queryByRole("button", {
-          name: "Buy this episode",
-        })
+        screen.queryByRole("button", { name: "Buy this episode" })
       ).toBeNull();
     });
 
@@ -612,9 +624,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(kindOf(buyButton("$2.99"))).toBe("purchase");
       expect(
-        screen.queryByRole("button", {
-          name: "Buy this episode",
-        })
+        screen.queryByRole("button", { name: "Buy this episode" })
       ).toBeNull();
     });
 
@@ -667,9 +677,7 @@ describe("EpisodeAccessGate", () => {
   it("sends the permanent copy as the one sale of an episode that is not rented", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments />);
 
-    expect(
-      kindOf(screen.getByRole("button", { name: "Buy this episode" }))
-    ).toBe("purchase");
+    expect(kindOf(purchaseButton())).toBe("purchase");
   });
 
   it("offers the checkout for an episode sold on the web alone", () => {
@@ -677,9 +685,7 @@ describe("EpisodeAccessGate", () => {
       <EpisodeAccessGate {...props} acceptsPayments purchaseSurface="web" />
     );
 
-    expect(
-      screen.getByRole("button", { name: "Buy this episode" })
-    ).toBeDefined();
+    expect(purchaseButton()).toBeDefined();
   });
 
   describe("the next free episode", () => {
@@ -709,9 +715,7 @@ describe("EpisodeAccessGate", () => {
         "/series/SERIES_001/episodes/EPISODE_004"
       );
       expect(link.dataset.variant).toBe("link");
-      expect(
-        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
-      ).toBe("secondary");
+      expect(purchaseButton().dataset.variant).toBe("secondary");
     });
 
     it("offers it to a guest as well", () => {
@@ -758,9 +762,7 @@ describe("EpisodeAccessGate", () => {
         )
       ).toBeDefined();
       expect(ticketButton()?.dataset.variant).toBe("secondary");
-      expect(
-        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
-      ).toBe("outline");
+      expect(purchaseButton().dataset.variant).toBe("outline");
       const form = ticketButton()?.closest("form");
       expect(
         form?.querySelector<HTMLInputElement>('input[name="episodeId"]')?.value
@@ -779,12 +781,8 @@ describe("EpisodeAccessGate", () => {
       expect(
         screen.getByText("Your free ticket opens this episode")
       ).toBeDefined();
-      expect(screen.queryByText("You cannot read this episode")).toBeNull();
-      expect(
-        screen.queryByText(
-          "You do not have access. Your ticket has expired or has not been granted yet. If you have already bought this episode, check whether you are signed in with a different account."
-        )
-      ).toBeNull();
+      expect(screen.queryByText("This episode is paid")).toBeNull();
+      expect(screen.queryByText(PAYABLE_REASON)).toBeNull();
     });
 
     it("says when a recharging ticket is ready before why the episode is closed", () => {
@@ -801,9 +799,9 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(document.body.textContent).toMatch(
-        /Your next free ticket is ready in .+You do not have access\./u
+        /Your next free ticket is ready in .+This episode can be read once you buy it\./u
       );
-      expect(screen.getByText("You cannot read this episode")).toBeDefined();
+      expect(screen.getByText("This episode is paid")).toBeDefined();
     });
 
     it("counts down to a ticket that is still recharging", () => {
@@ -823,9 +821,7 @@ describe("EpisodeAccessGate", () => {
         screen.getByText("Your next free ticket is ready in 5 hr.")
       ).toBeDefined();
       expect(ticketButton()).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
-      ).toBe("secondary");
+      expect(purchaseButton().dataset.variant).toBe("secondary");
     });
 
     it("offers a recharged ticket without taking the Shu from the purchase", () => {
@@ -842,27 +838,30 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(ticketButton()?.dataset.variant).toBe("outline");
-      expect(
-        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
-      ).toBe("secondary");
+      expect(purchaseButton().dataset.variant).toBe("secondary");
     });
 
-    it("says a ticket cannot open one of the newest episodes", () => {
-      render(
-        <EpisodeAccessGate
-          {...props}
-          acceptsPayments
-          waitFree={{ kind: "excluded" }}
-        />
-      );
+    it.each([
+      { reason: PAYABLE_REASON, signedIn: true },
+      { reason: GUEST_PAYABLE_REASON, signedIn: false },
+    ])(
+      "says a ticket cannot open one of the newest episodes before the general reason (signed in: $signedIn)",
+      ({ reason, signedIn }) => {
+        render(
+          <EpisodeAccessGate
+            {...props}
+            acceptsPayments
+            signedIn={signedIn}
+            waitFree={{ kind: "excluded" }}
+          />
+        );
 
-      expect(
-        screen.getByText(
-          "This is one of the newest episodes, which a free ticket cannot open."
-        )
-      ).toBeDefined();
-      expect(ticketButton()).toBeNull();
-    });
+        expect(document.body.textContent).toContain(
+          `This episode is paid${EXCLUDED_REASON}${reason}`
+        );
+        expect(ticketButton()).toBeNull();
+      }
+    );
 
     it("tells a guest that signing in brings a ticket", () => {
       render(

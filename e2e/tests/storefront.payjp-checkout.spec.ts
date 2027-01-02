@@ -112,7 +112,7 @@ test.describe("web-storefront PAY.JP checkout", () => {
     );
 
     await expect(lockedMessage(page)).toBeVisible();
-    await page.getByRole("button", { name: "Buy this episode" }).click();
+    await page.getByRole("button", { name: "Buy for ¥500" }).click();
 
     await page.waitForURL(`${PAYJP_BASE_URL}/checkout/**`);
     await expect(

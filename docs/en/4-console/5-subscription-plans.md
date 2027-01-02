@@ -2,7 +2,7 @@
 title: Subscription plans
 description: Sell readers a plan billed every period through Stripe that opens the whole catalog, some labels, or some series, and see what a subscriber does on the site.
 published: 2026-10-25
-updated: 2026-12-22
+updated: 2027-01-02
 ---
 
 A subscription plan lets a reader pay every period, through Stripe, and read every episode the plan covers without buying each one. Selling one takes three things that have to agree, the same three a sale of an episode takes: a recurring Price in the tenant's Stripe account, a plan in the tenant console that names it, and the webhook through which Stripe tells the install that a reader subscribed, paid, renewed, fell behind, or canceled. Stripe bills the reader, but only the webhook opens the plan's episodes to them and closes them again, so a setup with any of the three wrong takes the reader's money and leaves the episodes locked, or leaves them open to a reader who has stopped paying. This page walks through all three in that order, and ends with a test subscription that proves they agree.
@@ -108,7 +108,7 @@ The royalty statement of the month the period it paid for ends in, or of the mon
 
 ## What a reader sees
 
-The site's plan page, `https://<tenant-domain>/plans`, lists the published plans with what each costs every period, its description, and the labels or the works it covers that the site shows. A reader reaches it from **Subscribe**, which a locked episode offers beside the purchase when a published plan covers it, and from **See plans** on **My Page**. Nothing else on the site links to it, so link to it yourself where you tell readers about a plan.
+The site's plan page, `https://<tenant-domain>/plans`, lists the published plans with what each costs every period, its description, and the labels or the works it covers that the site shows. A reader reaches it from **See plans**, which a locked episode offers beside the purchase when a published plan covers it, and which **My Page** shows too. Nothing else on the site links to it, so link to it yourself where you tell readers about a plan.
 
 1. The reader chooses **Subscribe** on a plan. A reader who is not signed in is offered **Sign in to subscribe** instead, and one who already holds a plan is told which one and sent to **My Page**. When that plan is billed through the App Store or Google Play, the message names the store.
 2. Stripe's checkout page takes the payment, with a promotion code if the reader has one, as for an episode. Leaving it brings the reader back to the plan page, which tells them they have not been charged.
@@ -146,7 +146,7 @@ Test the whole setup in Stripe's test mode before readers can subscribe. Only a 
 2. In test mode, create the recurring Price, and save the customer portal's settings.
 3. Create a series for the test, shown on **Web and app** or **Web only** and published now, with a paid episode in it, published now and sold on the web, as [Testing before going live](./4-selling-episodes.md#testing-before-going-live) describes for a sale.
 4. Create a plan with the test Price that opens that series, with **Publish** checked.
-5. On the site, sign in with a reader account that holds no console role: staff read every published episode free, so the episode offers them nothing. Open the paid episode, and choose **Subscribe**.
+5. On the site, sign in with a reader account that holds no console role: staff read every published episode free, so the episode offers them nothing. Open the paid episode, and choose **See plans**.
 6. On the plan page, choose **Subscribe**, and pay with the test card `4242 4242 4242 4242`, any future expiry date, and any three-digit security code.
 7. Back on **My Page**, wait for **Your plan** to show the plan and when it renews, then open the episode: it reads without a purchase. The reader's mailbox also receives one mail saying the subscription has started, whose period paid for ends on the day **Your plan** says the plan renews. If the plan does not appear within a minute, read the delivery in the Stripe Dashboard, as [When a subscription does not follow Stripe](#when-a-subscription-does-not-follow-stripe) describes.
 8. Choose **Manage billing**, and cancel the subscription in the portal. Back on **My Page**, **Your plan** shows the cancellation: the day it ends, or that it has ended if the portal cancels at once. Cancel the subscription in the Stripe Dashboard as well, if it is still running, and reload the episode: it is locked again. Once the subscription has ended, the reader's mailbox receives one mail saying so, which names the day it ended.

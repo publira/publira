@@ -84,7 +84,7 @@ const takePaymentsThroughPaidy = async (page: Page): Promise<PaidyAccount> => {
  */
 const openPaidyCheckout = async (page: Page) => {
   await expect(lockedMessage(page)).toBeVisible();
-  await page.getByRole("button", { name: "Buy this episode" }).click();
+  await page.getByRole("button", { name: "Buy for ¥500" }).click();
 
   await page.waitForURL(
     (url) =>

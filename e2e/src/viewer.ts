@@ -31,12 +31,15 @@ export const episodeBody = (page: Page): Locator =>
   page.getByRole("region", { exact: true, name: "Episode body" });
 
 /**
- * What the gate says to a signed-in reader the episode is not open to. It is
- * missing while the body still streams in as well, so a test that the gate is
- * gone first waits for what stands in its place.
+ * What the gate says to a signed-in reader the episode is not open to: that it
+ * is paid where the site sells it, and that they cannot read it otherwise. It
+ * is missing while the body still streams in as well, so a test that the gate
+ * is gone first waits for what stands in its place.
  */
 export const lockedMessage = (page: Page): Locator =>
-  episodeBody(page).getByText("You cannot read this episode");
+  episodeBody(page).getByText(
+    /^(?:This episode is paid|You cannot read this episode)$/u
+  );
 
 /**
  * The image the viewer lays out for one page of an episode. It is found by the

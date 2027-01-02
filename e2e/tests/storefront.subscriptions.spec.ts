@@ -40,8 +40,8 @@ const onSite = (url: URL, path: string) =>
   url.origin === new URL(WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL).origin &&
   url.pathname.endsWith(path);
 
-const subscribeLink = (page: Page) =>
-  page.getByRole("link", { exact: true, name: "Subscribe" });
+const plansLink = (page: Page) =>
+  page.getByRole("link", { exact: true, name: "See plans" });
 
 const planCard = (page: Page) =>
   page.getByRole("listitem").filter({
@@ -112,15 +112,15 @@ test.describe("web-storefront subscriptions", () => {
     // The plan opens the label, and this series is filed under none.
     await expect(lockedMessage(page)).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Buy this episode" })
+      page.getByRole("button", { name: "Buy for ¥300" })
     ).toBeVisible();
-    await expect(subscribeLink(page)).toHaveCount(0);
+    await expect(plansLink(page)).toHaveCount(0);
 
     await page.goto(
       storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)
     );
     await expect(lockedMessage(page)).toBeVisible();
-    await subscribeLink(page).click();
+    await plansLink(page).click();
 
     await page.waitForURL((url) => onSite(url, "/plans"));
     const card = planCard(page);
