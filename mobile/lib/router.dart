@@ -600,7 +600,7 @@ bool isHeldByEveryTab(String location) =>
 /// | `/account/delete` | Account | Says what the reader loses with the account (`SubscriptionService/GetMySubscription`, `CoinService/GetCoinBalance`), then deletes it after the password, or a fresh provider sign-in for an account without one, and a second confirmation, then signs out (`AuthService/DeleteMe`) |
 /// | `/account/contact` | Account | A message to the tenant's staff |
 /// | `/account/purchases` | Account | Everything the reader has bought, exported as CSV, with the tenant's invoice details on a taxed purchase (`PurchaseService/ListMyPurchases`, `TenantService/GetTenant`) |
-/// | `/account/reading-history` | Account | The episodes left partway, then every episode finished (`EpisodeReadService/ListMyRecentSeries`, `EpisodeReadService/ListMyEpisodeReads`) |
+/// | `/account/reading-history` | Account | The episodes left partway, then every episode finished, each removed on its own or all at once (`EpisodeReadService/ListMyRecentSeries`, `EpisodeReadService/ListMyEpisodeReads`, `EpisodeReadService/DeleteMyReadingHistoryEntry`, `EpisodeReadService/ClearMyReadingHistory`) |
 /// | `/account/follow-updates` | Account | The episodes published in the series and by the authors the reader follows (`FollowService/ListMyFollowUpdates`) |
 /// | `/account/pages` | Account | The pages the storefront's footer lists, each opening `/page/:pageSlug` (`PublicPagesService/ListPublishedPages`) |
 /// | `/account/licenses` | Account | The licenses of Publira and of the packages the app is built from, as `flutter build` collects them |

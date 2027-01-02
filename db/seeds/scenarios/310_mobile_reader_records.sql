@@ -17,7 +17,7 @@
 --
 -- The member starts with no episode finished or opened and no reaction, as the
 -- development seed leaves them. The live group finishes the first episode of
--- Seed Series 001 and reacts to it, and no RPC takes either back.
+-- Seed Series 001 and reacts to it, and no RPC takes the reaction back.
 --
 -- Applied by `mobile/scripts/e2e-live-records.sh` rather than for the whole
 -- E2E stack: the Playwright suites read the seed tenant's announcements and the

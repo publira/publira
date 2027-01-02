@@ -139,8 +139,7 @@ class CatalogPager<T, H, F extends Object> extends ChangeNotifier {
   Future<void> reread({
     bool Function(List<T> items, List<T> page)? isUnchanged,
   }) async {
-    final items = _items;
-    if (items == null) {
+    if (_items == null) {
       return refresh();
     }
     final read = ++_reads;
@@ -155,7 +154,9 @@ class CatalogPager<T, H, F extends Object> extends ChangeNotifier {
       return;
     }
     _reading = false;
-    if (page != null && !(isUnchanged?.call(items, page.items) ?? false)) {
+    // Against the rows standing now: one may have been removed since the page
+    // was asked for.
+    if (page != null && !(isUnchanged?.call(_items!, page.items) ?? false)) {
       _header = page.header;
       _items = page.items;
       _nextToken = page.nextToken;
@@ -172,6 +173,24 @@ class CatalogPager<T, H, F extends Object> extends ChangeNotifier {
     _reset();
     _settleFirstPage();
     _reads++;
+    notifyListeners();
+  }
+
+  /// Takes the rows [test] picks off the list, for what the reader has removed
+  /// at the API. The pages under the ones read stay to be read.
+  void removeWhere(bool Function(T item) test) {
+    _items = _items?.where((item) => !test(item)).toList(growable: false);
+    notifyListeners();
+  }
+
+  /// Leaves the list read to its end and holding nothing, for a list the
+  /// reader has emptied at the API, and stops waiting for a page asked for
+  /// before that.
+  void empty() {
+    _reset();
+    _settleFirstPage();
+    _reads++;
+    _items = const [];
     notifyListeners();
   }
 

@@ -3539,6 +3539,69 @@ void main() {
       );
     });
 
+    test('removeFromReadingHistory names the episode', () async {
+      final writes = <void>[];
+      final listening = signedIn.readingProgressWrites.listen(writes.add);
+      addTearDown(listening.cancel);
+      server.episodeReadHistory = ConnectFixtureServer.populatedEpisodeReads();
+      final read = (await signedIn.listEpisodeReads(
+        limit: 20,
+        locale: 'en',
+      )).reads.first;
+
+      await signedIn.removeFromReadingHistory(
+        read.series.id,
+        read.episode.id,
+        episodeInternalId: read.episode.internalId,
+      );
+      await pumpEventQueue();
+
+      final sent = server.requestsTo('DeleteMyReadingHistoryEntry').single;
+      expect(
+        sent.headers['authorization'],
+        'Bearer ${ConnectFixtureServer.memberAccessToken}',
+      );
+      final body = sent.decode(pb.DeleteMyReadingHistoryEntryRequest());
+      expect(body.tenant.tenantId, ConnectFixtureServer.defaultTenantId);
+      expect(body.episodeId, read.episode.internalId);
+      expect(body.episodeId, isNotEmpty);
+      expect(writes, hasLength(1));
+    });
+
+    test('clearReadingHistory empties the history', () async {
+      server.episodeReadHistory = ConnectFixtureServer.populatedEpisodeReads();
+
+      await signedIn.clearReadingHistory();
+
+      expect(
+        server
+            .requestsTo('ClearMyReadingHistory')
+            .single
+            .decode(pb.ClearMyReadingHistoryRequest())
+            .tenant
+            .tenantId,
+        ConnectFixtureServer.defaultTenantId,
+      );
+      expect(
+        (await signedIn.listEpisodeReads(limit: 20, locale: 'en')).reads,
+        isEmpty,
+      );
+    });
+
+    test('a history cleared signed out is reported, not dropped', () async {
+      await expectLater(
+        catalog.clearReadingHistory(),
+        throwsA(
+          isA<CatalogFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            CatalogFailureKind.sessionExpired,
+          ),
+        ),
+      );
+      expect(server.requestsTo('ClearMyReadingHistory'), isEmpty);
+    });
+
     for (final (code, reason, refused) in [
       ('not_found', null, true),
       ('invalid_argument', null, true),

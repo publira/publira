@@ -21,6 +21,10 @@ class InMemoryOfflineLibrary implements OfflineLibrary {
   final Map<String, UnsentProgress> unsent = {};
   final Map<String, Uint8List> pages = {};
 
+  /// Holds [writeReadingPosition] and [queueUnsentProgress] until it
+  /// completes, for a write the device is slow to take.
+  Completer<void>? progressWriteGate;
+
   final _changes = StreamController<void>.broadcast();
 
   @override
@@ -118,6 +122,7 @@ class InMemoryOfflineLibrary implements OfflineLibrary {
     required String readerId,
     required int pageIndex,
   }) async {
+    await progressWriteGate?.future;
     positions[savedEpisodeKey(seriesPublicId, episodePublicId)] =
         SavedReadingPosition(readerId: readerId, pageIndex: pageIndex);
   }
@@ -132,6 +137,7 @@ class InMemoryOfflineLibrary implements OfflineLibrary {
 
   @override
   Future<void> queueUnsentProgress(UnsentProgress progress) async {
+    await progressWriteGate?.future;
     final queued = unsent[progress.key];
     unsent[progress.key] = queued == null
         ? progress
@@ -158,6 +164,25 @@ class InMemoryOfflineLibrary implements OfflineLibrary {
   @override
   Future<void> forgetUnsentProgress({required String readerId}) async {
     unsent.removeWhere((key, progress) => progress.readerId == readerId);
+  }
+
+  @override
+  Future<void> forgetEpisodeProgress(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String readerId,
+  }) async {
+    unsent.remove(unsentProgressKey(readerId, episodePublicId));
+    final key = savedEpisodeKey(seriesPublicId, episodePublicId);
+    if (positions[key]?.readerId == readerId) {
+      positions.remove(key);
+    }
+  }
+
+  @override
+  Future<void> forgetAllProgress({required String readerId}) async {
+    unsent.removeWhere((key, progress) => progress.readerId == readerId);
+    positions.removeWhere((key, position) => position.readerId == readerId);
   }
 
   @override

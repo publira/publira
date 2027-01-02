@@ -62,6 +62,7 @@ class CatalogShelf<T> extends StatefulWidget {
     required this.load,
     required this.cardBuilder,
     required this.reloadToken,
+    this.rereads = 0,
     this.rowHeight = _shelfHeight,
     this.skeleton,
     this.action,
@@ -93,6 +94,11 @@ class CatalogShelf<T> extends StatefulWidget {
   /// answered for, such as the reader, the genre, or the pulls to refresh
   /// behind it.
   final String reloadToken;
+
+  /// Reads the cards again whenever it changes, with the ones on screen left
+  /// standing until the answer, for a row whose reader has moved on since. A
+  /// failure keeps them.
+  final int rereads;
 
   /// How tall the row of cards stands, which its skeleton reserves as well.
   final double rowHeight;
@@ -157,6 +163,12 @@ class _CatalogShelfState<T> extends State<CatalogShelf<T>> {
     super.didUpdateWidget(oldWidget);
     if (widget.reloadToken != oldWidget.reloadToken) {
       _load();
+    } else if (widget.rereads != oldWidget.rereads) {
+      if (_items == null) {
+        _load();
+      } else {
+        unawaited(_read(++_reads, _catalog!, _locale!));
+      }
     }
   }
 
@@ -180,6 +192,10 @@ class _CatalogShelfState<T> extends State<CatalogShelf<T>> {
       failedList = error.list;
     }
     if (!mounted || read != _reads) {
+      return;
+    }
+    if (failure != null && _items != null) {
+      // The cards on screen are a better answer than a notice in their place.
       return;
     }
     setState(() {

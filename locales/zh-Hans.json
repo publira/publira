@@ -8654,6 +8654,12 @@
     },
     "reading_history": {
       "account_description": "查看您正在阅读和已读完的章节，无论在哪里阅读。",
+      "actions": "“{$title}”的操作",
+      "clear": "清空记录",
+      "clear_confirm_description": "所有章节都会从每台设备的阅读记录中移除，您上次读到的页码和已读完的标记也会一并清除。您购买的内容和下载不受影响。此操作无法撤销。",
+      "clear_confirm_title": "要清空阅读记录吗？",
+      "clear_failed": "无法清空您的阅读记录。请稍后再试。",
+      "cleared": "已清空阅读记录。",
       "empty": "暂无阅读记录。您开始阅读或读完的章节会显示在您登录的每台设备上。",
       "failed": "无法显示您的阅读记录。请重试。",
       "finished_at": "{$date}读完",
@@ -8661,6 +8667,9 @@
       "in_progress_heading": "正在阅读",
       "in_progress_page": "第{$page :integer}页，共{$count :integer}页",
       "open_series": "打开系列",
+      "remove": "从记录中移除",
+      "remove_failed": "无法从阅读记录中移除该章节。请稍后再试。",
+      "removed": "已从阅读记录中移除“{$title}”。",
       "sign_in_prompt": "登录后即可查看您正在阅读和已读完的章节。",
       "title": "阅读记录"
     },

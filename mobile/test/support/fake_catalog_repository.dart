@@ -268,6 +268,13 @@ class FakeCatalogRepository implements CatalogRepository {
   CatalogFailure? episodeError;
   CatalogFailure? readingPositionError;
   CatalogFailure? markReadError;
+
+  /// What [removeFromReadingHistory] and [clearReadingHistory] fail with.
+  CatalogFailure? historyRemovalError;
+
+  /// Held open by a test that looks at the screen while a removal is on its
+  /// way: nothing is taken out of the history until it completes.
+  Completer<void>? historyRemovalGate;
   CatalogFailure? recentSeriesError;
   CatalogFailure? seriesProgressError;
   CatalogFailure? mySeriesRatingError;
@@ -301,6 +308,10 @@ class FakeCatalogRepository implements CatalogRepository {
   /// Held open by a test that reads a position while its write has not
   /// landed: [saveReadingPosition] records the page only once it completes.
   Completer<void>? readingPositionSaveGate;
+
+  /// Holds the answer of [getReadingPosition], settled when the request was
+  /// made, until it completes.
+  Completer<void>? readingPositionAnswerGate;
 
   Map<String, EpisodeReaction> reactions;
 
@@ -807,7 +818,10 @@ class FakeCatalogRepository implements CatalogRepository {
     if (error != null) {
       throw error;
     }
-    return readingPositions[episodeKey(seriesPublicId, episodePublicId)];
+    final position =
+        readingPositions[episodeKey(seriesPublicId, episodePublicId)];
+    await readingPositionAnswerGate?.future;
+    return position;
   }
 
   @override
@@ -839,6 +853,49 @@ class FakeCatalogRepository implements CatalogRepository {
     if (error != null) {
       throw error;
     }
+    _readingProgressWrites.add(null);
+  }
+
+  @override
+  Future<void> removeFromReadingHistory(
+    String seriesPublicId,
+    String episodePublicId, {
+    required String episodeInternalId,
+  }) => _eraseReads((episodeId) => episodeId == episodePublicId);
+
+  @override
+  Future<void> clearReadingHistory() => _eraseReads((_) => true);
+
+  Future<void> _eraseReads(bool Function(String episodeId) erased) async {
+    await historyRemovalGate?.future;
+    final error = historyRemovalError;
+    if (error != null) {
+      throw error;
+    }
+    episodeReads = [
+      for (final read in episodeReads)
+        if (!erased(read.episode.id)) read,
+    ];
+    recentSeries = [
+      for (final item in recentSeries)
+        if (!erased(item.episode.id)) item,
+    ];
+    seriesProgress = {
+      for (final MapEntry(:key, value: progress) in seriesProgress.entries)
+        key: SeriesProgress(
+          episode: erased(progress.episode?.id ?? '') ? null : progress.episode,
+          isFinished:
+              progress.isFinished && !erased(progress.episode?.id ?? ''),
+          finishedEpisodeIds: {
+            for (final id in progress.finishedEpisodeIds)
+              if (!erased(id)) id,
+          },
+        ),
+    };
+    readingPositions = {
+      for (final MapEntry(:key, :value) in readingPositions.entries)
+        if (!erased(key.split('/').last)) key: value,
+    };
     _readingProgressWrites.add(null);
   }
 
