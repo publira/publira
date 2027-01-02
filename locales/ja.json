@@ -6980,11 +6980,9 @@
         "wait_free_ready": "このシリーズの無料チケットが使えます。使うとこのエピソードを{$access}読めます。",
         "wait_free_use": "無料チケットで読む",
         "wait_free_recharging": "次の無料チケットはまだ使えません。",
-        "wait_free_recharging_at": "次の無料チケットは{$date}に使えるようになります。",
         "wait_free_recharging_in": "次の無料チケットはあと{$duration}で使えるようになります。",
         "wait_free_excluded": "最新のエピソードのため、無料チケットでは読めません。",
         "wait_free_guest": "このシリーズは待てば無料です。ログインすると無料チケットでこのエピソードを読めます。",
-        "wait_free_state_failed": "このシリーズの無料チケットを確認できませんでした。",
         "see_plans": "プランを見る",
         "coin_balance": "{$count :integer}{$coin_name}を保有しています。",
         "coin_short": "このエピソードは{$price :integer}{$coin_name}で、保有は{$balance :integer}です。{$count :integer}{$coin_name}以上購入すると支払えます。",
@@ -7052,6 +7050,7 @@
         "reload": "再読み込み"
       },
       "wait_free_error": "無料チケットを使えませんでした。しばらくしてからもう一度お試しください。",
+      "wait_free_used": "無料チケットを使いました。このエピソードは{$date}まで読めます。",
       "coin_pack_success": "ご購入ありがとうございます。決済が確認されると{$coin_name}が追加され、このエピソードの支払いに使えます。",
       "coin_pack_cancelled": "購入手続きをキャンセルしました。料金は発生していません。",
       "errors": {
@@ -7527,6 +7526,7 @@
         "failed": "あなたの評価を表示できませんでした"
       },
       "wait_free_rule": "待てば無料では、無料チケット1枚で有料のエピソードを1話、{$access}読めます。次のチケットは使ってから{$recharge}後に使えるようになります。",
+      "wait_free_ready": "このシリーズの無料チケットが使えます。",
       "wait_free_excluded_note": "下の一覧で印の付いた最新のエピソードは、無料チケットでは読めません。",
       "wait_free_excluded": "無料チケット対象外",
       "checkout_cancelled": "購入手続きをキャンセルしました。料金は発生していません。",
@@ -7937,6 +7937,10 @@
         "address_line_required": "町名・番地を入力してください。"
       },
       "complete_failed": "お支払いをまだ確認できていません。ボタンを押して、もう一度確認してください。"
+    },
+    "wait_free": {
+      "next_ready_at": "次の無料チケットは{$date}に使えるようになります。",
+      "state_failed": "このシリーズの無料チケットを確認できませんでした。"
     }
   },
   "mobile": {

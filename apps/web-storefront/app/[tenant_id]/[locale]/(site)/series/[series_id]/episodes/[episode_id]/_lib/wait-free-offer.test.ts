@@ -56,7 +56,7 @@ describe("toWaitFreeOffer", () => {
       toWaitFreeOffer({
         rule,
         episodeId: "EPISODE_OLDER",
-        ticketState: { ok: true, value: { ready: true } },
+        ticketState: { ok: true, value: { openUntil: new Map(), ready: true } },
       })
     ).toEqual({ accessHours: 72, kind: "ready" });
   });
@@ -68,7 +68,11 @@ describe("toWaitFreeOffer", () => {
         episodeId: "EPISODE_OLDER",
         ticketState: {
           ok: true,
-          value: { nextAvailableAt: "2026-10-06T03:00:00Z", ready: false },
+          value: {
+            nextAvailableAt: "2026-10-06T03:00:00Z",
+            openUntil: new Map(),
+            ready: false,
+          },
         },
       })
     ).toEqual({

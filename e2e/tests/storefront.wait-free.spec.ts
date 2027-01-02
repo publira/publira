@@ -26,6 +26,9 @@ const waitFreeUrl = (pathname: string): string =>
 const ticketButton = (page: Page) =>
   page.getByRole("button", { name: "Read free with a ticket" });
 
+const nextTicketMessage = (page: Page) =>
+  page.getByText(/^Your next free ticket is ready on .+\.$/u);
+
 /**
  * Ask the API to spend the member's ticket on an episode, as a client that
  * does not go through the gate's button can.
@@ -99,6 +102,8 @@ test.describe("web-storefront wait-for-free", () => {
     });
 
     await expect(firstRow.getByText("No free ticket")).toHaveCount(0);
+    // A guest has no ticket of their own to be told about.
+    await expect(page.getByText(/^Your (?:next )?free ticket/u)).toHaveCount(0);
   });
 
   test("a guest is told that signing in brings a ticket", async ({ page }) => {
@@ -126,6 +131,11 @@ test.describe("web-storefront wait-for-free", () => {
       WEB_STOREFRONT_WAIT_FREE_BASE_URL
     );
     await expect(ticketButton(page)).toBeVisible();
+
+    await page.goto(waitFreeUrl(`/series/${WAIT_FREE_SERIES.publicId}`));
+    await expect(
+      page.getByText("Your free ticket for this series is ready.")
+    ).toBeVisible();
 
     const refused = await useTicket(WAIT_FREE_EPISODES.latest.id);
 
@@ -178,8 +188,15 @@ test.describe("web-storefront wait-for-free", () => {
     await expect(ticketButton(page)).toHaveCount(0);
     // The reader's own end, apart from the viewing period a purchase gives.
     await expect(page.getByText(/^Readable until /u)).toBeVisible();
+    await expect(
+      page.getByText(
+        /^You used your free ticket\. This episode stays open until .+\.$/u
+      )
+    ).toBeVisible();
+    await expect(nextTicketMessage(page)).toBeVisible();
 
     await page.goto(waitFreeUrl(`/series/${WAIT_FREE_SERIES.publicId}`));
+    await expect(nextTicketMessage(page)).toBeVisible();
 
     const openedRow = page.getByRole("link", {
       name: new RegExp(WAIT_FREE_EPISODES.first.title, "u"),

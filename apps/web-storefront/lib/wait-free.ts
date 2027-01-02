@@ -14,16 +14,20 @@ import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
 
 /**
- * Whether the reader's wait-for-free ticket on a series is ready, and when it
- * will be when it is not.
+ * Whether the reader's wait-for-free ticket on a series is ready, when it will
+ * be when it is not, and which episodes their earlier tickets keep open.
  */
-export type WaitFreeTicketState =
+export type WaitFreeTicketState = {
+  /** RFC3339 instant each episode a ticket opened locks again, by episode ID. */
+  openUntil: ReadonlyMap<string, string>;
+} & (
   | { ready: true }
   | {
       /** RFC3339 instant the next ticket is ready. */
       nextAvailableAt: string;
       ready: false;
-    };
+    }
+);
 
 /**
  * The signed-in reader's wait-for-free ticket on one series.
@@ -78,16 +82,22 @@ export const getMyWaitFreeTicketState = async (
     return localizedReadFailure(
       error,
       locale,
-      t("storefront.episode.gate.wait_free_state_failed")
+      t("storefront.wait_free.state_failed")
     );
   }
 
   const nextAvailableAt = response.nextAvailableAt?.trim() ?? "";
 
+  const openUntil = new Map(
+    (response.openTickets ?? []).map(
+      ({ episodeId, expiresAt }) => [episodeId, expiresAt] as const
+    )
+  );
+
   return {
     ok: true,
     value: nextAvailableAt
-      ? { nextAvailableAt, ready: false }
-      : { ready: true },
+      ? { nextAvailableAt, openUntil, ready: false }
+      : { openUntil, ready: true },
   };
 };

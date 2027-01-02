@@ -2,7 +2,7 @@
 title: Series
 description: Create a series, give it a title and synopsis in each of the site's languages, decide when and where it is shown, set its age rating, reading direction, comments, cover image, Free if you wait, and Free after publication, and sell its episodes in volumes with links to where their printed books are sold, and delete a series that holds nothing.
 published: 2026-10-07
-updated: 2026-12-29
+updated: 2027-01-02
 ---
 
 A series is the work a reader follows: it has a title, a synopsis, a cover, a label, and its Authors, and it holds the episodes readers open. **Series**, in the sidebar's **Catalog** group, lists the tenant's series, newest first, twenty to a page. **Title or ID**, **Serialization status**, **Age rating**, and **Label** above the list narrow it.
@@ -145,7 +145,7 @@ Labels and genres have the same tab, with the same sizes. Where each shape is us
 - **Hours an episode stays open**: how long an episode opened with a ticket stays readable, from 1 to 8760. It starts at `72`.
 - **Newest episodes a ticket cannot open**: how many of the latest published episodes, counted back from the last one in the series' order, are kept for buyers. `0` lets a ticket open any paid episode.
 
-Choose **Save free-if-you-wait settings** to save. A reader holds one ticket per series, and tickets do not pile up while unused. A ticket cannot open an episode that is already free to everyone, one the reader can already open, or one their age does not allow. The series page tells readers how the tickets work, and marks the episodes a ticket cannot open with **No free ticket**.
+Choose **Save free-if-you-wait settings** to save. A reader holds one ticket per series, and tickets do not pile up while unused. A ticket cannot open an episode that is already free to everyone, one the reader can already open, or one their age does not allow. The series page tells readers how the tickets work, and marks the episodes a ticket cannot open with **No free ticket**. A signed-in reader also sees there whether their ticket is ready, or when the next one will be. After they use a ticket, the episode it opened says until when it stays open and when their next ticket is ready. These times are in the site's time zone.
 
 ![The Free if you wait section below the series form, with the switch that offers free tickets, the three numbers that govern them, and Save free-if-you-wait settings.](./series-free-if-you-wait.png)
 

@@ -17,8 +17,11 @@ const checkoutSessionIDSchema = searchParamString({
   maxLength: 255,
 });
 
-/** Set by the Action that spends a wait-for-free ticket, when it could not. */
-const waitFreeStateSchema = searchParamEnum(["error"] as const, {
+/**
+ * Set by the Action that spends a wait-for-free ticket: `used` when the ticket
+ * opened the episode, `error` when it could not be spent.
+ */
+const waitFreeStateSchema = searchParamEnum(["error", "used"] as const, {
   fallback: "",
 });
 

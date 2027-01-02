@@ -90,6 +90,7 @@ import {
 } from "./_components/series-reading-action";
 import { SeriesRemainderOffer } from "./_components/series-remainder-offer";
 import { SeriesVolumes } from "./_components/series-volumes";
+import { SeriesWaitFreeTicket } from "./_components/series-wait-free-ticket";
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "series_id");
@@ -720,32 +721,50 @@ const SeriesDetailContent = async (
             </SectionErrorBoundary>
             {/* The rule in the reader's terms, above the list it applies to,
               and which of the episodes below it does not reach. It is the
-              same for every reader, so it is part of the shared page; whether
-              this reader has a ticket ready is the episode gate's to say. */}
+              same for every reader, so it is part of the shared page; this
+              reader's own ticket streams in under it. */}
             {series.waitFree ? (
-              <p className="text-sm text-muted-foreground">
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message
-                    message="storefront.series.wait_free_rule"
-                    values={{
-                      access: formatDuration(
-                        { hours: series.waitFree.accessHours },
-                        { locale }
-                      ),
-                      recharge: formatDuration(
-                        { hours: series.waitFree.rechargeHours },
-                        { locale }
-                      ),
-                    }}
-                  />
-                  {series.waitFree.excludedEpisodeIds.length > 0 ? (
-                    <>
-                      {" "}
-                      <Message message="storefront.series.wait_free_excluded_note" />
-                    </>
-                  ) : null}
-                </Suspense>
-              </p>
+              <div className="grid gap-1">
+                <p className="text-sm text-muted-foreground">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message
+                      message="storefront.series.wait_free_rule"
+                      values={{
+                        access: formatDuration(
+                          { hours: series.waitFree.accessHours },
+                          { locale }
+                        ),
+                        recharge: formatDuration(
+                          { hours: series.waitFree.rechargeHours },
+                          { locale }
+                        ),
+                      }}
+                    />
+                    {series.waitFree.excludedEpisodeIds.length > 0 ? (
+                      <>
+                        {" "}
+                        <Message message="storefront.series.wait_free_excluded_note" />
+                      </>
+                    ) : null}
+                  </Suspense>
+                </p>
+                <SectionErrorBoundary
+                  title={
+                    <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                      <Message message="storefront.wait_free.state_failed" />
+                    </Suspense>
+                  }
+                >
+                  <Suspense fallback={null}>
+                    <SeriesWaitFreeTicket
+                      locale={locale}
+                      seriesId={series.id}
+                      tenantId={tenantId}
+                      timeZone={timeZone}
+                    />
+                  </Suspense>
+                </SectionErrorBoundary>
+              </div>
             ) : null}
             {episodes.length === 0 ? (
               <EmptyState.Root>

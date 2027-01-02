@@ -6980,11 +6980,9 @@
         "wait_free_ready": "이 시리즈의 무료 이용권을 사용할 수 있습니다. 사용하면 이 에피소드를 {$access} 동안 읽을 수 있습니다.",
         "wait_free_use": "무료 이용권으로 읽기",
         "wait_free_recharging": "다음 무료 이용권은 아직 사용할 수 없습니다.",
-        "wait_free_recharging_at": "다음 무료 이용권은 {$date}에 사용할 수 있습니다.",
         "wait_free_recharging_in": "다음 무료 이용권은 {$duration} 후에 사용할 수 있습니다.",
         "wait_free_excluded": "최신 에피소드라서 무료 이용권으로는 읽을 수 없습니다.",
         "wait_free_guest": "이 시리즈는 기다리면 무료입니다. 로그인하면 무료 이용권으로 이 에피소드를 읽을 수 있습니다.",
-        "wait_free_state_failed": "이 시리즈의 무료 이용권을 확인할 수 없습니다.",
         "see_plans": "플랜 보기",
         "coin_balance": "{$count :integer} {$coin_name}을(를) 보유하고 있습니다.",
         "coin_short": "이 에피소드는 {$price :integer} {$coin_name}이며, 보유량은 {$balance :integer}입니다. {$count :integer} {$coin_name} 이상 구매하면 결제할 수 있습니다.",
@@ -7052,6 +7050,7 @@
         "reload": "새로고침"
       },
       "wait_free_error": "무료 이용권을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "wait_free_used": "무료 이용권을 사용했습니다. 이 에피소드는 {$date}까지 읽을 수 있습니다.",
       "coin_pack_success": "구매해 주셔서 감사합니다. 결제가 확인되면 {$coin_name}이(가) 추가되고, 이 에피소드 결제에 사용할 수 있습니다.",
       "coin_pack_cancelled": "구매를 취소했습니다. 요금은 청구되지 않았습니다.",
       "errors": {
@@ -7527,6 +7526,7 @@
         "failed": "내 평점을 표시하지 못했습니다"
       },
       "wait_free_rule": "기다리면 무료: 무료 이용권 1장으로 유료 에피소드 1화를 {$access} 동안 읽을 수 있으며, 다음 이용권은 사용 후 {$recharge} 뒤에 사용할 수 있습니다.",
+      "wait_free_ready": "이 시리즈의 무료 이용권을 사용할 수 있습니다.",
       "wait_free_excluded_note": "아래 목록에 표시된 최신 에피소드는 무료 이용권으로 읽을 수 없습니다.",
       "wait_free_excluded": "무료 이용권 제외",
       "checkout_cancelled": "구매를 취소했습니다. 요금은 청구되지 않았습니다.",
@@ -7937,6 +7937,10 @@
         "address_line_required": "상세 주소를 입력하세요."
       },
       "complete_failed": "아직 결제를 확인하지 못했습니다. 버튼을 눌러 다시 확인하세요."
+    },
+    "wait_free": {
+      "next_ready_at": "다음 무료 이용권은 {$date}에 사용할 수 있습니다.",
+      "state_failed": "이 시리즈의 무료 이용권을 확인할 수 없습니다."
     }
   },
   "mobile": {

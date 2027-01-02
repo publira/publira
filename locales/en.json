@@ -6980,11 +6980,9 @@
         "wait_free_ready": "Your free ticket for this series is ready. It opens this episode for {$access}.",
         "wait_free_use": "Read free with a ticket",
         "wait_free_recharging": "Your next free ticket is not ready yet.",
-        "wait_free_recharging_at": "Your next free ticket is ready on {$date}.",
         "wait_free_recharging_in": "Your next free ticket is ready in {$duration}.",
         "wait_free_excluded": "This is one of the newest episodes, which a free ticket cannot open.",
         "wait_free_guest": "This series is free if you wait: sign in to read this episode with a free ticket.",
-        "wait_free_state_failed": "Your free ticket for this series could not be checked.",
         "see_plans": "See plans",
         "coin_balance": "You have {$count :integer} {$coin_name}.",
         "coin_short": "This episode costs {$price :integer} {$coin_name}, and you have {$balance :integer}. Buy at least {$count :integer} more to pay with them.",
@@ -7052,6 +7050,7 @@
         "reload": "Reload"
       },
       "wait_free_error": "Your free ticket could not be used. Try again in a moment.",
+      "wait_free_used": "You used your free ticket. This episode stays open until {$date}.",
       "coin_pack_success": "Thank you. Your {$coin_name} are added once the payment is confirmed, and you can then pay for this episode with them.",
       "coin_pack_cancelled": "The purchase was cancelled. You have not been charged.",
       "errors": {
@@ -7527,6 +7526,7 @@
         "failed": "Could not show your rating"
       },
       "wait_free_rule": "Free if you wait: a free ticket opens one paid episode for {$access}, and your next ticket is ready {$recharge} after you use one.",
+      "wait_free_ready": "Your free ticket for this series is ready.",
       "wait_free_excluded_note": "A free ticket cannot open the newest episodes marked below.",
       "wait_free_excluded": "No free ticket",
       "checkout_cancelled": "The purchase was cancelled. You have not been charged.",
@@ -7937,6 +7937,10 @@
         "address_line_required": "Enter your street address."
       },
       "complete_failed": "Your payment could not be confirmed yet. Press the button to confirm it again."
+    },
+    "wait_free": {
+      "next_ready_at": "Your next free ticket is ready on {$date}.",
+      "state_failed": "Your free ticket for this series could not be checked."
     }
   },
   "mobile": {
