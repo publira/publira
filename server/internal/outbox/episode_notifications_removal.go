@@ -35,8 +35,8 @@ func EpisodeSubjectKey(episodePublicID string) string {
 	return "episode:" + episodePublicID
 }
 
-// EpisodeReviewSubjectKey is the identity of the notice that one review round
-// was sent back.
+// EpisodeReviewSubjectKey is the identity of the notices about one review
+// round: that it was opened, and that it was approved or sent back.
 func EpisodeReviewSubjectKey(reviewID uuid.UUID) string {
 	return "episode_review:" + reviewID.String()
 }
@@ -159,16 +159,17 @@ func episodeNotificationsRemovalHandler(queries notificationRemover, batchSize i
 		}
 		// A comment purged before the episode was deleted is not among the
 		// comments the deletion read, and its approval notice names the episode
-		// only in its payload.
+		// only in its payload. So does the notice of a review round withdrawn
+		// since, whose row is gone; the approvals go by the payload with it.
 		if err := deleteInBatches(batchSize, func() (int64, error) {
 			return queries.DeleteNotificationsByPayloadEpisode(ctx, dbmodels.DeleteNotificationsByPayloadEpisodeParams{
 				TenantID:          r.TenantID,
-				NotificationTypes: []string{NotificationTypeCommentApproved},
+				NotificationTypes: []string{NotificationTypeCommentApproved, NotificationTypeEpisodeReviewSubmitted, NotificationTypeEpisodeReviewApproved},
 				EpisodePublicID:   r.EpisodePublicID,
 				BatchSize:         batchSize,
 			})
 		}); err != nil {
-			return fmt.Errorf("delete comment approval notifications naming the episode: %w", err)
+			return fmt.Errorf("delete notifications whose payload names the episode: %w", err)
 		}
 		if err := deleteInBatches(batchSize, func() (int64, error) {
 			return queries.DeleteNotificationsBySubjectPrefix(ctx, dbmodels.DeleteNotificationsBySubjectPrefixParams{

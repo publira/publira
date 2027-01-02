@@ -107,6 +107,56 @@ describe("notificationDisplay", () => {
     });
   });
 
+  it.each([
+    {
+      case: "names who submitted an episode for review",
+      description:
+        "“Episode 1” (Series A) was submitted for review by Jane Doe. Open the episode to approve or return it.",
+      extra: { submitter_name: "Jane Doe" },
+      title: "An episode is waiting for review",
+      type: "episode_review_submitted",
+    },
+    {
+      case: "names nobody for an episode an API key submitted",
+      description:
+        "“Episode 1” (Series A) was submitted for review. Open the episode to approve or return it.",
+      extra: {},
+      title: "An episode is waiting for review",
+      type: "episode_review_submitted",
+    },
+    {
+      case: "says an approval carries a comment",
+      description:
+        "“Episode 1” (Series A) was approved with a comment. Open the episode to read it.",
+      extra: { has_comment: true },
+      title: "An episode was approved",
+      type: "episode_review_approved",
+    },
+    {
+      case: "says only that an episode was approved without one",
+      description: "“Episode 1” (Series A) was approved.",
+      extra: {},
+      title: "An episode was approved",
+      type: "episode_review_approved",
+    },
+  ])("$case", async ({ description, extra, title, type }) => {
+    const payload = parseNotificationPayload(
+      JSON.stringify({
+        episode_id: "EP01",
+        episode_title: "Episode 1",
+        series_id: "SR01",
+        series_title: "Series A",
+        ...extra,
+      })
+    );
+
+    await expect(notificationDisplay(type, payload, en)).resolves.toEqual({
+      description,
+      title,
+      href: "/series/SR01/episodes/EP01",
+    });
+  });
+
   // These descriptions open with the subject, so every name the payload can
   // leave them with has to start a sentence, the ones that are not a title too.
   it.each([

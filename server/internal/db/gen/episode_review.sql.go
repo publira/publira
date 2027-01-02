@@ -72,7 +72,7 @@ func (q *Queries) DecideEpisodeReview(ctx context.Context, arg DecideEpisodeRevi
 	return i, err
 }
 
-const GetReturnedEpisodeReviewNotice = `-- name: GetReturnedEpisodeReviewNotice :one
+const GetDecidedEpisodeReviewNotice = `-- name: GetDecidedEpisodeReviewNotice :one
 SELECT r.comment,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
@@ -98,15 +98,16 @@ FROM episode_reviews r
         )
 WHERE r.tenant_id = $1
     AND r.id = $2
-    AND r.decision = 'returned'
+    AND r.decision = $3::text
 `
 
-type GetReturnedEpisodeReviewNoticeParams struct {
+type GetDecidedEpisodeReviewNoticeParams struct {
 	TenantID uuid.UUID `json:"tenant_id"`
 	ID       uuid.UUID `json:"id"`
+	Decision string    `json:"decision"`
 }
 
-type GetReturnedEpisodeReviewNoticeRow struct {
+type GetDecidedEpisodeReviewNoticeRow struct {
 	Comment         sql.NullString `json:"comment"`
 	EpisodePublicID string         `json:"episode_public_id"`
 	EpisodeTitle    string         `json:"episode_title"`
@@ -116,14 +117,15 @@ type GetReturnedEpisodeReviewNoticeRow struct {
 	RecipientEmail  sql.NullString `json:"recipient_email"`
 }
 
-// Worker read: what the notice of a returned round says, and who it goes to.
+// Worker read: what the notice of an approved or a returned round says, and
+// who it goes to.
 // The submitter is told only while they are still an active member of the
 // tenant's staff, the people the console's bell and the episode screen are
 // for; a round opened in no one's name, or by an account deleted or removed
 // from the staff since, answers a row with no recipient.
-func (q *Queries) GetReturnedEpisodeReviewNotice(ctx context.Context, arg GetReturnedEpisodeReviewNoticeParams) (GetReturnedEpisodeReviewNoticeRow, error) {
-	row := q.db.QueryRowContext(ctx, GetReturnedEpisodeReviewNotice, arg.TenantID, arg.ID)
-	var i GetReturnedEpisodeReviewNoticeRow
+func (q *Queries) GetDecidedEpisodeReviewNotice(ctx context.Context, arg GetDecidedEpisodeReviewNoticeParams) (GetDecidedEpisodeReviewNoticeRow, error) {
+	row := q.db.QueryRowContext(ctx, GetDecidedEpisodeReviewNotice, arg.TenantID, arg.ID, arg.Decision)
+	var i GetDecidedEpisodeReviewNoticeRow
 	err := row.Scan(
 		&i.Comment,
 		&i.EpisodePublicID,
@@ -132,6 +134,68 @@ func (q *Queries) GetReturnedEpisodeReviewNotice(ctx context.Context, arg GetRet
 		&i.SeriesTitle,
 		&i.RecipientUserID,
 		&i.RecipientEmail,
+	)
+	return i, err
+}
+
+const GetSubmittedEpisodeReviewNotice = `-- name: GetSubmittedEpisodeReviewNotice :one
+SELECT r.submitted_by_user_id,
+    COALESCE(submitter.name, ''::text) AS submitter_name,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    s.public_id AS series_public_id,
+    str.title AS series_title
+FROM episode_reviews r
+    JOIN tenant_config tc ON tc.tenant_id = r.tenant_id
+        AND tc.episode_review_required
+    JOIN episode_listings el ON el.tenant_id = r.tenant_id
+        AND el.episode_id = r.episode_id
+        AND el.status = 'scheduled'
+        AND el.review_state = 'in_review'
+    JOIN episodes e ON e.tenant_id = r.tenant_id
+        AND e.id = r.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+    JOIN series s ON s.tenant_id = e.tenant_id
+        AND s.id = e.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+    LEFT JOIN users submitter ON submitter.tenant_id = r.tenant_id
+        AND submitter.id = r.submitted_by_user_id
+WHERE r.tenant_id = $1
+    AND r.id = $2
+    AND r.decision IS NULL
+`
+
+type GetSubmittedEpisodeReviewNoticeParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+type GetSubmittedEpisodeReviewNoticeRow struct {
+	SubmittedByUserID uuid.NullUUID `json:"submitted_by_user_id"`
+	SubmitterName     string        `json:"submitter_name"`
+	EpisodePublicID   string        `json:"episode_public_id"`
+	EpisodeTitle      string        `json:"episode_title"`
+	SeriesPublicID    string        `json:"series_public_id"`
+	SeriesTitle       string        `json:"series_title"`
+}
+
+// Worker read: what the notice of a round waiting for a decision says. A round
+// decided or withdrawn since it was opened answers no row, because nobody has
+// to act on it any more. Neither does an open round of a tenant that has turned
+// review off since, or of an episode published meanwhile: turning review off
+// leaves the round open, but the episode no longer waits for it. A round opened
+// by an API key, or by an account deleted since, answers an empty
+// submitter_name.
+func (q *Queries) GetSubmittedEpisodeReviewNotice(ctx context.Context, arg GetSubmittedEpisodeReviewNoticeParams) (GetSubmittedEpisodeReviewNoticeRow, error) {
+	row := q.db.QueryRowContext(ctx, GetSubmittedEpisodeReviewNotice, arg.TenantID, arg.ID)
+	var i GetSubmittedEpisodeReviewNoticeRow
+	err := row.Scan(
+		&i.SubmittedByUserID,
+		&i.SubmitterName,
+		&i.EpisodePublicID,
+		&i.EpisodeTitle,
+		&i.SeriesPublicID,
+		&i.SeriesTitle,
 	)
 	return i, err
 }
@@ -634,7 +698,7 @@ func (q *Queries) LockEpisodeListingsForEdit(ctx context.Context, arg LockEpisod
 	return items, nil
 }
 
-const OpenEpisodeReview = `-- name: OpenEpisodeReview :exec
+const OpenEpisodeReview = `-- name: OpenEpisodeReview :one
 INSERT INTO episode_reviews (id, tenant_id, episode_id, submitted_by_user_id)
 VALUES (
         uuidv7(),
@@ -643,6 +707,7 @@ VALUES (
         $3
     )
 ON CONFLICT (episode_id) WHERE decision IS NULL DO NOTHING
+RETURNING id
 `
 
 type OpenEpisodeReviewParams struct {
@@ -651,12 +716,14 @@ type OpenEpisodeReviewParams struct {
 	SubmittedByUserID uuid.NullUUID `json:"submitted_by_user_id"`
 }
 
-// Opens a round for the episode, or leaves the one already open as it is: a
-// second save while an episode waits for a decision is still the same
-// submission.
-func (q *Queries) OpenEpisodeReview(ctx context.Context, arg OpenEpisodeReviewParams) error {
-	_, err := q.db.ExecContext(ctx, OpenEpisodeReview, arg.TenantID, arg.EpisodeID, arg.SubmittedByUserID)
-	return err
+// Opens a round for the episode, or leaves the one already open as it is and
+// answers no row: a second save while an episode waits for a decision is still
+// the same submission.
+func (q *Queries) OpenEpisodeReview(ctx context.Context, arg OpenEpisodeReviewParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, OpenEpisodeReview, arg.TenantID, arg.EpisodeID, arg.SubmittedByUserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const ReopenApprovedEpisodeReviews = `-- name: ReopenApprovedEpisodeReviews :many
@@ -685,10 +752,12 @@ opened AS (
         $3
     FROM reopened
     ON CONFLICT (episode_id) WHERE decision IS NULL DO NOTHING
-    RETURNING tenant_id,
+    RETURNING id,
+        tenant_id,
         episode_id
 )
-SELECT e.public_id
+SELECT e.public_id AS episode_public_id,
+    opened.id AS review_id
 FROM opened
     JOIN episodes e ON e.tenant_id = opened.tenant_id
         AND e.id = opened.episode_id
@@ -701,6 +770,11 @@ type ReopenApprovedEpisodeReviewsParams struct {
 	SubmittedByUserID uuid.NullUUID `json:"submitted_by_user_id"`
 }
 
+type ReopenApprovedEpisodeReviewsRow struct {
+	EpisodePublicID string    `json:"episode_public_id"`
+	ReviewID        uuid.UUID `json:"review_id"`
+}
+
 // An episode edited after it was approved is no longer what was approved, so
 // the edit takes the approval back and opens a round in the editor's name. It
 // does so only while the episode waits for its time and its tenant requires
@@ -709,20 +783,20 @@ type ReopenApprovedEpisodeReviewsParams struct {
 // nothing back. One statement for every episode an edit
 // touched, which a bulk edit of a series' credits makes many of; it answers
 // the public id of each episode it reopened, which the submission is recorded
-// under.
-func (q *Queries) ReopenApprovedEpisodeReviews(ctx context.Context, arg ReopenApprovedEpisodeReviewsParams) ([]string, error) {
+// under, and the round it opened, which the Tenant admins are told of.
+func (q *Queries) ReopenApprovedEpisodeReviews(ctx context.Context, arg ReopenApprovedEpisodeReviewsParams) ([]ReopenApprovedEpisodeReviewsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ReopenApprovedEpisodeReviews, arg.TenantID, pq.Array(arg.EpisodeIds), arg.SubmittedByUserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []ReopenApprovedEpisodeReviewsRow
 	for rows.Next() {
-		var public_id string
-		if err := rows.Scan(&public_id); err != nil {
+		var i ReopenApprovedEpisodeReviewsRow
+		if err := rows.Scan(&i.EpisodePublicID, &i.ReviewID); err != nil {
 			return nil, err
 		}
-		items = append(items, public_id)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

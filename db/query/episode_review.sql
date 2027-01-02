@@ -25,10 +25,10 @@ WHERE el.tenant_id = sqlc.arg('tenant_id')
     AND el.episode_id = sqlc.arg('episode_id')
 FOR UPDATE OF el;
 
--- name: OpenEpisodeReview :exec
--- Opens a round for the episode, or leaves the one already open as it is: a
--- second save while an episode waits for a decision is still the same
--- submission.
+-- name: OpenEpisodeReview :one
+-- Opens a round for the episode, or leaves the one already open as it is and
+-- answers no row: a second save while an episode waits for a decision is still
+-- the same submission.
 INSERT INTO episode_reviews (id, tenant_id, episode_id, submitted_by_user_id)
 VALUES (
         uuidv7(),
@@ -36,7 +36,8 @@ VALUES (
         sqlc.arg('episode_id'),
         sqlc.narg('submitted_by_user_id')
     )
-ON CONFLICT (episode_id) WHERE decision IS NULL DO NOTHING;
+ON CONFLICT (episode_id) WHERE decision IS NULL DO NOTHING
+RETURNING id;
 
 -- name: WithdrawEpisodeReview :exec
 -- The open round of an episode taken back to a draft. It was decided by no one
@@ -90,7 +91,7 @@ FOR UPDATE OF el;
 -- nothing back. One statement for every episode an edit
 -- touched, which a bulk edit of a series' credits makes many of; it answers
 -- the public id of each episode it reopened, which the submission is recorded
--- under.
+-- under, and the round it opened, which the Tenant admins are told of.
 WITH reopened AS (
     UPDATE episode_listings el
     SET review_state = 'in_review',
@@ -116,10 +117,12 @@ opened AS (
         sqlc.narg('submitted_by_user_id')
     FROM reopened
     ON CONFLICT (episode_id) WHERE decision IS NULL DO NOTHING
-    RETURNING tenant_id,
+    RETURNING id,
+        tenant_id,
         episode_id
 )
-SELECT e.public_id
+SELECT e.public_id AS episode_public_id,
+    opened.id AS review_id
 FROM opened
     JOIN episodes e ON e.tenant_id = opened.tenant_id
         AND e.id = opened.episode_id
@@ -316,8 +319,42 @@ WHERE tenant_id = $1
     AND status = 'scheduled'
     AND review_state = 'in_review';
 
--- name: GetReturnedEpisodeReviewNotice :one
--- Worker read: what the notice of a returned round says, and who it goes to.
+-- name: GetSubmittedEpisodeReviewNotice :one
+-- Worker read: what the notice of a round waiting for a decision says. A round
+-- decided or withdrawn since it was opened answers no row, because nobody has
+-- to act on it any more. Neither does an open round of a tenant that has turned
+-- review off since, or of an episode published meanwhile: turning review off
+-- leaves the round open, but the episode no longer waits for it. A round opened
+-- by an API key, or by an account deleted since, answers an empty
+-- submitter_name.
+SELECT r.submitted_by_user_id,
+    COALESCE(submitter.name, ''::text) AS submitter_name,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    s.public_id AS series_public_id,
+    str.title AS series_title
+FROM episode_reviews r
+    JOIN tenant_config tc ON tc.tenant_id = r.tenant_id
+        AND tc.episode_review_required
+    JOIN episode_listings el ON el.tenant_id = r.tenant_id
+        AND el.episode_id = r.episode_id
+        AND el.status = 'scheduled'
+        AND el.review_state = 'in_review'
+    JOIN episodes e ON e.tenant_id = r.tenant_id
+        AND e.id = r.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+    JOIN series s ON s.tenant_id = e.tenant_id
+        AND s.id = e.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+    LEFT JOIN users submitter ON submitter.tenant_id = r.tenant_id
+        AND submitter.id = r.submitted_by_user_id
+WHERE r.tenant_id = sqlc.arg('tenant_id')
+    AND r.id = sqlc.arg('id')
+    AND r.decision IS NULL;
+
+-- name: GetDecidedEpisodeReviewNotice :one
+-- Worker read: what the notice of an approved or a returned round says, and
+-- who it goes to.
 -- The submitter is told only while they are still an active member of the
 -- tenant's staff, the people the console's bell and the episode screen are
 -- for; a round opened in no one's name, or by an account deleted or removed
@@ -347,4 +384,4 @@ FROM episode_reviews r
         )
 WHERE r.tenant_id = sqlc.arg('tenant_id')
     AND r.id = sqlc.arg('id')
-    AND r.decision = 'returned';
+    AND r.decision = sqlc.arg('decision')::text;

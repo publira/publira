@@ -222,10 +222,10 @@ func (f *episodeDeletionFixture) seedNotificationWithPayload(t *testing.T, userI
 // seedEpisodeNotifications files every kind of notification about the episode
 // under the subject keys the outbox files them under: the publication and the
 // approval of a comment in the reader's inbox, and the failed publication, the
-// comment alerts of two windows, and a returned review round in the staff's
-// bell. A comment purged before the episode is deleted leaves its approval
-// notice too, which names the episode in its payload alone. It answers their
-// IDs.
+// comment alerts of two windows, and the three steps of a review in the
+// staff's bell. A comment purged, or a review round withdrawn, before the
+// episode is deleted leaves its notice too, which names the episode in its
+// payload alone. It answers their IDs.
 func (f *episodeDeletionFixture) seedEpisodeNotifications(t *testing.T, episode testutil.Episode) []uuid.UUID {
 	t.Helper()
 	tenantID := f.admin.Tenant.ID
@@ -239,6 +239,7 @@ func (f *episodeDeletionFixture) seedEpisodeNotifications(t *testing.T, episode 
 
 	now := time.Now()
 	purgedCommentPublicID := f.publicID("CMNT")
+	namesEpisode := fmt.Sprintf(`{"episode_id": %q}`, episode.PublicID)
 	return []uuid.UUID{
 		f.seedNotificationWithPayload(t, f.reader.ID, outbox.NotificationTypeCommentApproved, outbox.CommentAuthorSubjectKey(purgedCommentPublicID),
 			fmt.Sprintf(`{"episode_id": %q, "comment_id": %q}`, episode.PublicID, purgedCommentPublicID)),
@@ -248,6 +249,9 @@ func (f *episodeDeletionFixture) seedEpisodeNotifications(t *testing.T, episode 
 		f.seedNotification(t, staff, outbox.NotificationTypeCommentAwaitingApproval, outbox.StaffCommentSubjectKey(episode.PublicID, now)),
 		f.seedNotification(t, staff, outbox.NotificationTypeCommentReported, outbox.StaffCommentSubjectKey(episode.PublicID, now.Add(-2*time.Hour))),
 		f.seedNotification(t, staff, outbox.NotificationTypeEpisodeReviewReturned, outbox.EpisodeReviewSubjectKey(reviewID)),
+		f.seedNotificationWithPayload(t, staff, outbox.NotificationTypeEpisodeReviewSubmitted, outbox.EpisodeReviewSubjectKey(reviewID), namesEpisode),
+		f.seedNotificationWithPayload(t, staff, outbox.NotificationTypeEpisodeReviewSubmitted, outbox.EpisodeReviewSubjectKey(uuid.Must(uuid.NewV7())), namesEpisode),
+		f.seedNotificationWithPayload(t, staff, outbox.NotificationTypeEpisodeReviewApproved, outbox.EpisodeReviewSubjectKey(reviewID), namesEpisode),
 	}
 }
 

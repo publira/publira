@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -55,6 +56,22 @@ func (e *adminDBEnv) setEpisodeReviewRequired(t *testing.T, admin adminDBTenant,
 	if res.EpisodeReviewRequired != required {
 		t.Fatalf("episode_review_required = %v, want %v", res.EpisodeReviewRequired, required)
 	}
+}
+
+// reviewsToNotify is the round each pending event of eventType names, in the
+// order of their ids, which is the order the rounds were opened in.
+func (e *adminDBEnv) reviewsToNotify(t *testing.T, eventType string) []string {
+	t.Helper()
+	ids := []string{}
+	for _, event := range e.pendingOutboxEvents(t, eventType) {
+		var payload outbox.EpisodeReviewNotificationPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			t.Fatalf("decode %s: %v", eventType, err)
+		}
+		ids = append(ids, payload.ReviewID)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 func (e *adminDBEnv) dashboardClient() publiraadminv1connect.AdminDashboardServiceClient {
@@ -124,7 +141,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	if len(events) != 1 {
 		t.Fatalf("returned notifications = %d, want 1", len(events))
 	}
-	var payload outbox.EpisodeReviewReturnedNotificationPayload
+	var payload outbox.EpisodeReviewNotificationPayload
 	if err := json.Unmarshal(events[0].Payload, &payload); err != nil {
 		t.Fatalf("decode the returned notification: %v", err)
 	}
@@ -192,6 +209,22 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 		if round.State != want[i].state || round.SubmittedByUserPublicId != want[i].submitter ||
 			round.DecidedByUserPublicId != want[i].decider || round.Comment != want[i].comment {
 			t.Fatalf("rounds[%d] = %v, want %+v", i, round, want[i])
+		}
+	}
+
+	// Each of the three rounds opened owes the Tenant admins one notice, and the
+	// one approved owes its submitter one, each naming its own round.
+	for eventType, wantRounds := range map[string][]int{
+		outbox.EventTypeEpisodeReviewSubmittedNotification: {0, 1, 2},
+		outbox.EventTypeEpisodeReviewReturnedNotification:  {0},
+		outbox.EventTypeEpisodeReviewApprovedNotification:  {1},
+	} {
+		want := make([]string, 0, len(wantRounds))
+		for _, i := range wantRounds {
+			want = append(want, rounds.Rounds[i].Id)
+		}
+		if got := env.reviewsToNotify(t, eventType); !slices.Equal(got, want) {
+			t.Fatalf("%s rounds = %v, want %v", eventType, got, want)
 		}
 	}
 
@@ -332,6 +365,9 @@ func TestDBTurningReviewOnSubmitsTheScheduledEpisodes(t *testing.T) {
 	if got := env.countRows(t, "SELECT count(*) FROM episode_reviews WHERE episode_id = $1 AND decision IS NULL AND submitted_by_user_id IS NULL", scheduled.ID); got != 1 {
 		t.Fatalf("open rounds of the scheduled episode = %d, want 1 in no one's name", got)
 	}
+	if got := env.reviewsToNotify(t, outbox.EventTypeEpisodeReviewSubmittedNotification); len(got) != 0 {
+		t.Fatalf("submitted notifications = %v, want none: the Tenant admin who turned review on knows", got)
+	}
 }
 
 // With review off, submitting is refused, and saving a time opens no round.
@@ -362,8 +398,9 @@ func TestDBSubmittingIsRefusedWhileReviewIsOff(t *testing.T) {
 }
 
 // Taking an episode in review back to a draft withdraws its open round, and a
-// return the Tenant admin makes of their own submission tells nobody.
-func TestDBDraftWithdrawsTheOpenRoundAndAReturnOfOnesOwnSubmissionTellsNobody(t *testing.T) {
+// return or an approval the Tenant admin makes of their own submission tells
+// nobody.
+func TestDBDraftWithdrawsTheOpenRoundAndADecisionOnOnesOwnSubmissionTellsNobody(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -403,6 +440,20 @@ func TestDBDraftWithdrawsTheOpenRoundAndAReturnOfOnesOwnSubmissionTellsNobody(t 
 	}
 	if events := env.pendingOutboxEvents(t, outbox.EventTypeEpisodeReviewReturnedNotification); len(events) != 0 {
 		t.Fatalf("returned notifications = %d, want none for one's own submission", len(events))
+	}
+
+	if _, err := series.SubmitEpisodeForReview(testutil.WithBearer(ctx, f.admin.token()), &publiraadminv1.SubmitEpisodeForReviewRequest{
+		Tenant: f.admin.tenantContext(), EpisodeId: f.episodeID,
+	}); err != nil {
+		t.Fatalf("SubmitEpisodeForReview: %v", err)
+	}
+	if _, err := series.ApproveEpisode(testutil.WithBearer(ctx, f.admin.token()), &publiraadminv1.ApproveEpisodeRequest{
+		Tenant: f.admin.tenantContext(), EpisodeId: f.episodeID,
+	}); err != nil {
+		t.Fatalf("ApproveEpisode: %v", err)
+	}
+	if events := env.pendingOutboxEvents(t, outbox.EventTypeEpisodeReviewApprovedNotification); len(events) != 0 {
+		t.Fatalf("approved notifications = %d, want none for one's own submission", len(events))
 	}
 }
 

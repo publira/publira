@@ -10,6 +10,12 @@ export const NOTIFICATION_TYPE_EPISODE_PUBLISHED = "episode_published";
 export const NOTIFICATION_TYPE_EPISODE_PUBLISH_FAILED =
   "episode_publish_failed";
 
+export const NOTIFICATION_TYPE_EPISODE_REVIEW_SUBMITTED =
+  "episode_review_submitted";
+
+export const NOTIFICATION_TYPE_EPISODE_REVIEW_APPROVED =
+  "episode_review_approved";
+
 export const NOTIFICATION_TYPE_EPISODE_REVIEW_RETURNED =
   "episode_review_returned";
 
@@ -57,8 +63,10 @@ const payloadSchema = z.object({
   announcement_title: optionalLabel,
   episode_id: optionalResourceId,
   episode_title: optionalLabel,
+  has_comment: z.boolean().optional().catch(undefined),
   series_id: optionalResourceId,
   series_title: optionalLabel,
+  submitter_name: optionalLabel,
 });
 
 export type NotificationPayload = z.output<typeof payloadSchema>;
@@ -201,6 +209,41 @@ export const notificationDisplay = async (
         subject,
       }),
       title: t("admin.notifications.events.publish_failed_title"),
+    };
+  }
+
+  if (type === NOTIFICATION_TYPE_EPISODE_REVIEW_SUBMITTED) {
+    const subject = await episodeSubject(locale, payload, "publication");
+
+    return {
+      href,
+      // An episode submitted with an API key has nobody to name.
+      description: payload.submitter_name
+        ? t("admin.notifications.events.review_submitted_description", {
+            name: payload.submitter_name,
+            subject,
+          })
+        : t("admin.notifications.events.review_submitted_description_unnamed", {
+            subject,
+          }),
+      title: t("admin.notifications.events.review_submitted_title"),
+    };
+  }
+
+  if (type === NOTIFICATION_TYPE_EPISODE_REVIEW_APPROVED) {
+    const subject = await episodeSubject(locale, payload, "publication");
+
+    return {
+      href,
+      description: payload.has_comment
+        ? t(
+            "admin.notifications.events.review_approved_description_with_comment",
+            { subject }
+          )
+        : t("admin.notifications.events.review_approved_description", {
+            subject,
+          }),
+      title: t("admin.notifications.events.review_approved_title"),
     };
   }
 

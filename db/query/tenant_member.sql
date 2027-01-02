@@ -25,6 +25,20 @@ WHERE tur.tenant_id = sqlc.arg('tenant_id')::uuid
     AND (u.status)::text = 'active'
 ORDER BY tur.user_id;
 
+-- Worker fan-out: who a notification about a decision that is a Tenant admin's
+-- to make goes to. excluded_user_id is the member who caused it, who already
+-- knows, and NULL leaves nobody out.
+-- name: ListActiveTenantAdminIDs :many
+SELECT DISTINCT tur.user_id
+FROM tenant_user_roles tur
+    JOIN users u ON u.tenant_id = tur.tenant_id
+        AND u.id = tur.user_id
+WHERE tur.tenant_id = sqlc.arg('tenant_id')::uuid
+    AND tur.role = 'tenant_admin'
+    AND (u.status)::text = 'active'
+    AND tur.user_id IS DISTINCT FROM sqlc.narg('excluded_user_id')::uuid
+ORDER BY tur.user_id;
+
 -- Platform ListTenantMembers lists the administrative and editorial users of
 -- a tenant in (created_at, id) DESC. It stays a separate query from admin's
 -- ListTenantUsers because the columns differ: this one also returns the
