@@ -429,8 +429,8 @@ func (a *API) listRefunds(w http.ResponseWriter, r *http.Request) {
 			"status":          refund.status,
 			"livemode":        false,
 			"metadata":        refund.metadataJSON(),
-			"created_at":      timestamp,
-			"updated_at":      timestamp,
+			"created_at":      refund.created.Format(time.RFC3339Nano),
+			"updated_at":      refund.created.Format(time.RFC3339Nano),
 		})
 	}
 	writeJSON(w, map[string]any{

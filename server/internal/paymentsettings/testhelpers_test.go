@@ -233,6 +233,10 @@ func (declaredProvider) RefundMade(context.Context, paymentprovider.Credentials,
 	return false, nil
 }
 
+func (declaredProvider) ReadRefunds(context.Context, paymentprovider.Credentials, string) (paymentprovider.Event, error) {
+	return paymentprovider.Ignored{}, nil
+}
+
 func (declaredProvider) ListTransactions(context.Context, paymentprovider.Credentials, time.Time, time.Time, []paymentprovider.StartedCheckout) ([]paymentprovider.Transaction, error) {
 	return nil, nil
 }

@@ -175,6 +175,7 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.EventTypeAppleSignInTokenRevoke,
 		outbox.EventTypeSubscriptionCancel,
 		outbox.EventTypePaymentRefundFollow,
+		outbox.EventTypePaymentRefundReadBack,
 		outbox.EventTypePaymentCheckoutFollow,
 		outbox.EventTypePromotionCodeCheckoutFollow,
 		outbox.EventTypeWebhookDelivery,

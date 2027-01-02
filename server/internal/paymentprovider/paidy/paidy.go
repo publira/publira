@@ -524,6 +524,33 @@ func (p *Provider) RefundMade(ctx context.Context, credentials paymentprovider.C
 	return held.refundBy(refundKey) != nil, nil
 }
 
+// ReadRefunds reads the total refunded on the payment, whose refunds are all
+// made, since Paidy never leaves one pending or fails one it made.
+func (p *Provider) ReadRefunds(ctx context.Context, credentials paymentprovider.Credentials, paymentID string) (paymentprovider.Event, error) {
+	if !paymentIDPattern.MatchString(paymentID) {
+		return nil, fmt.Errorf("%w: %q is not a payment id", paymentprovider.ErrPaymentNotHeld, paymentID)
+	}
+	held, err := p.readPayment(ctx, credentials, paymentID)
+	var apiErr *APIError
+	switch {
+	case errors.As(err, &apiErr) && apiErr.notFound():
+		return nil, fmt.Errorf("%w: %v", paymentprovider.ErrPaymentNotHeld, err)
+	case errors.As(err, &apiErr) && apiErr.refused():
+		return nil, fmt.Errorf("%w: %v", paymentprovider.ErrCredentialsRefused, err)
+	case err != nil:
+		return nil, fmt.Errorf("read the payment: %w", err)
+	}
+	total, err := held.refunded()
+	if err != nil {
+		return nil, err
+	}
+	id := "read_refunds:" + held.ID
+	if total == 0 {
+		return paymentprovider.Ignored{ID: id, Type: "read_refunds"}, nil
+	}
+	return paymentprovider.Refunded{ID: id, PaymentID: held.ID, AmountRefunded: total, Currency: strings.ToUpper(held.Currency)}, nil
+}
+
 // ListTransactions reads the payment the server kept as the completion of
 // each checkout it is handed, since Paidy lists none, and answers those
 // captured within the period, dated by their capture.

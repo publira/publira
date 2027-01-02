@@ -75,9 +75,12 @@ var ErrPaymentMismatch = errors.New("the payment is not one of the checkout's")
 var ErrPaymentNotCaptured = errors.New("the payment is not captured")
 
 // ErrRefundPending reports that a refund of a payment has been neither made
-// nor failed yet, so what a [RefundFollower]'s own notification of the
-// payment's refunds would say is not settled.
+// nor failed yet, so what [Provider.ReadRefunds] would answer is not settled.
 var ErrRefundPending = errors.New("a refund of the payment is still pending")
+
+// ErrPaymentNotHeld reports, from [Provider.ReadRefunds], a payment the
+// provider does not hold under the credentials.
+var ErrPaymentNotHeld = errors.New("the provider holds no such payment")
 
 // Field is one credential a provider needs from a tenant.
 type Field struct {
@@ -126,8 +129,9 @@ type Declaration struct {
 	// must, however it names the payment itself. [PurchaseCompleted.PaymentID]
 	// is then the same id as [PurchaseCompleted.CheckoutID], and so is every
 	// payment id the provider reports or is handed: in [Transaction], in the
-	// refund events, in [RefundRequest], and in [Provider.RefundMade] and
-	// [RefundFollower.RefundNotification]. The provider reads its own id of
+	// refund events, in [RefundRequest], and in [Provider.RefundMade],
+	// [Provider.ReadRefunds], and [RefundFollower.RefundNotification]. The
+	// provider reads its own id of
 	// the payment from the payment whenever a call of its API needs that one.
 	PaymentsByCheckout bool
 	// CheckoutLifetime is how long after it starts a checkout of a provider
@@ -665,7 +669,9 @@ type Provider interface {
 	// provider will not answer, as [RefundRefusal] tells the two apart. What
 	// it refunded reaches the purchase flow as the
 	// provider's [Refunded] notification, as a refund made in the provider's
-	// own dashboard does, and a refund that fails later as [RefundFailed].
+	// own dashboard does, and a refund that fails later as [RefundFailed]. The
+	// server also reads the payment's refunds back through ReadRefunds once it
+	// has asked for one, so a notification that never arrives loses neither.
 	Refund(ctx context.Context, credentials Credentials, req RefundRequest) (bool, error)
 	// RefundMade reports whether the refund of an amount made under
 	// refundKey, the idempotency key of the [RefundRequest] that asked for
@@ -673,6 +679,16 @@ type Provider interface {
 	// notification reports the total of every refund of a payment, so this
 	// is what tells whether one of them is that refund.
 	RefundMade(ctx context.Context, credentials Credentials, paymentID, refundKey string) (bool, error)
+	// ReadRefunds reads what became of the refunds of the payment from the
+	// provider's API, and answers it as the provider's notifications would
+	// report it: [Refunded] with the total refunded on the payment,
+	// [RefundFailed] when the latest of its refunds failed or was canceled, or
+	// [Ignored] when nothing is refunded. It answers [ErrRefundPending] while
+	// a refund of the payment has been neither made nor failed,
+	// [ErrPaymentNotHeld] for a payment the provider does not hold under the
+	// credentials, and [ErrCredentialsRefused] for credentials the provider
+	// will not answer.
+	ReadRefunds(ctx context.Context, credentials Credentials, paymentID string) (Event, error)
 	// ListTransactions answers every payment the provider took under the
 	// credentials from from up to but not including to, oldest first, each
 	// with what has been refunded on it by now. It reads the provider's
@@ -800,21 +816,17 @@ func (d Declaration) PublicCredentials(credentials Credentials) map[string]strin
 }
 
 // RefundFollower is implemented, beside [Provider], by a provider that sends
-// no notification of a refund. Once the server has asked such a provider for
-// a refund, it reads the payment's refunds back itself, by handing
-// [Provider.ParseNotification] the notification RefundNotification answers,
-// until the provider has made or failed every refund of the payment. The
-// provider's notifications carry no signature, as its own one could not,
-// so its [Declaration.SignatureHeader] is empty.
+// no notification of a refund. The server reads the refunds of every provider
+// back through [Provider.ReadRefunds] after it has asked for one, but those of
+// such a provider at once, since it has no notification to wait for. The
+// provider's notifications carry no signature, as its own one could not, so
+// its [Declaration.SignatureHeader] is empty.
 type RefundFollower interface {
 	// RefundNotification answers a notification about the refunds of the
-	// payment paymentID names, which ParseNotification reads from the
-	// provider's API as it reads every notification of the provider: as
-	// [Refunded] with the total refunded on the payment, as [RefundFailed]
-	// when one of its refunds failed, or as [Ignored] when nothing is
-	// refunded. While a refund of the payment has been neither made nor
-	// failed, ParseNotification answers [ErrRefundPending], and the server
-	// reads the refunds again later.
+	// payment paymentID names, which [Provider.ParseNotification] reads from
+	// the provider's API as it reads every notification of the provider, and
+	// answers as ReadRefunds does, but with [ErrInvalidSignature] for a payment
+	// the provider does not hold.
 	RefundNotification(paymentID string) []byte
 }
 

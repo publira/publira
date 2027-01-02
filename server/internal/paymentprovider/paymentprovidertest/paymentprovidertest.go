@@ -14,6 +14,7 @@ package paymentprovidertest
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -1230,6 +1231,24 @@ func runParse(t *testing.T, fixture Fixture, currency string) {
 				t.Fatalf("failed refund = %+v, want nothing staying refunded on %q, under key %q", failed, paid.PaymentID, key)
 			}
 		})
+
+		t.Run("a refund of an amount that failed later is read back with the key it was made under", func(t *testing.T) {
+			paid := paying("refund_read_failed_" + strings.ToLower(currency))
+			taken(t, credentials, paid)
+			key := "refund_contract_read_failed_" + strings.ToLower(currency)
+			if _, err := provider.Refund(t.Context(), credentials, paymentprovider.RefundRequest{PaymentID: paid.PaymentID, IdempotencyKey: key, Amount: 300}); err != nil {
+				t.Fatalf("Refund: %v", err)
+			}
+			failing.RefundFailed(t, credentials, Refund{PaymentID: paid.PaymentID, Currency: currency, AmountRefunded: 0, Key: key})
+			event, err := provider.ReadRefunds(t.Context(), credentials, paid.PaymentID)
+			if err != nil {
+				t.Fatalf("ReadRefunds: %v", err)
+			}
+			failed, ok := event.(paymentprovider.RefundFailed)
+			if !ok || failed.PaymentID != paid.PaymentID || failed.AmountRefunded != 0 || failed.Currency != currency || failed.RefundKey != key {
+				t.Fatalf("event = %+v, want a failed refund leaving nothing refunded on %q, under key %q", event, paid.PaymentID, key)
+			}
+		})
 	}
 
 	t.Run("a refund under credentials the provider refuses is a refusal of the credentials, not of the refund", func(t *testing.T) {
@@ -1257,6 +1276,49 @@ func runParse(t *testing.T, fixture Fixture, currency string) {
 		}
 		if got := fixture.RefundedTotal(t, fixture.OtherCredentials(), paid.PaymentID); got != 0 {
 			t.Fatalf("refunded total under the other account = %d, want 0", got)
+		}
+	})
+
+	t.Run("the refunds of a payment are read back as its notifications report them", func(t *testing.T) {
+		paid := paying("refund_read_" + strings.ToLower(currency))
+		taken(t, credentials, paid)
+		read := func(t *testing.T) paymentprovider.Event {
+			t.Helper()
+			event, err := provider.ReadRefunds(t.Context(), credentials, paid.PaymentID)
+			if err != nil {
+				t.Fatalf("ReadRefunds: %v", err)
+			}
+			return event
+		}
+		if event := read(t); !isIgnored(event) {
+			t.Fatalf("event before any refund = %+v, want it ignored", event)
+		}
+		for _, refund := range []struct{ amount, want int64 }{{amount: 300, want: 300}, {amount: 0, want: int64(paid.Purchase.Price)}} {
+			key := fmt.Sprintf("refund_contract_read_%s_%d", strings.ToLower(currency), refund.amount)
+			if _, err := provider.Refund(t.Context(), credentials, paymentprovider.RefundRequest{PaymentID: paid.PaymentID, IdempotencyKey: key, Amount: refund.amount}); err != nil {
+				t.Fatalf("Refund: %v", err)
+			}
+			event := read(t)
+			refunded, ok := event.(paymentprovider.Refunded)
+			if !ok || refunded.PaymentID != paid.PaymentID || refunded.AmountRefunded != refund.want || refunded.Currency != currency {
+				t.Fatalf("event = %+v, want a refund of %d %s on %q", event, refund.want, currency, paid.PaymentID)
+			}
+		}
+	})
+
+	t.Run("the refunds of a payment the account does not hold are not read", func(t *testing.T) {
+		paid := paying("refund_read_other_" + strings.ToLower(currency))
+		taken(t, fixture.OtherCredentials(), paid)
+		if _, err := provider.ReadRefunds(t.Context(), credentials, paid.PaymentID); !errors.Is(err, paymentprovider.ErrPaymentNotHeld) {
+			t.Fatalf("ReadRefunds error = %v, want ErrPaymentNotHeld", err)
+		}
+	})
+
+	t.Run("the refunds read under credentials the provider refuses are a refusal of the credentials", func(t *testing.T) {
+		paid := paying("refund_read_refused_credentials_" + strings.ToLower(currency))
+		taken(t, credentials, paid)
+		if _, err := provider.ReadRefunds(t.Context(), fixture.RefusedCredentials(), paid.PaymentID); !errors.Is(err, paymentprovider.ErrCredentialsRefused) {
+			t.Fatalf("ReadRefunds error = %v, want ErrCredentialsRefused", err)
 		}
 	})
 
