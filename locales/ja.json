@@ -7022,7 +7022,6 @@
       },
       "reading_period_hours": "購入すると{$hours :integer}時間閲覧可能",
       "reading_period_unlimited": "購入すると期限なしで閲覧可能",
-      "scheduled_at": "{$date}公開予定",
       "staff_access": "スタッフとして閲覧できます。読者にはここに購入の案内が表示されます。",
       "to_series_detail": "シリーズを開く",
       "viewer": {

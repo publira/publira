@@ -210,7 +210,6 @@ const episode: EpisodeDetail = {
   readingPeriodHours: 0,
   rentalPeriodHours: 0,
   rentalPrice: 0,
-  scheduledAt: "",
   spreadStartIndex: 1,
   status: "published",
   title: "First light",

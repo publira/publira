@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import {
@@ -28,6 +29,20 @@ import {
 } from "../src/scenarios/multi-tenant";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { adminUrl, storefrontUrl } from "../src/urls";
+
+/**
+ * The line under the episode's heading states one time, the publication. A
+ * published listing still holds the time it was scheduled for beside it.
+ */
+const expectOnePublicationTime = async (page: Page): Promise<void> => {
+  const dates = page
+    .getByRole("main")
+    .locator("header")
+    .filter({ has: page.getByRole("heading", { level: 1 }) })
+    .getByText(/\d{4}, \d{1,2}:\d{2}/u);
+
+  await expect(dates).toHaveText([/^Published /u]);
+};
 
 /**
  * Admin → admin API → public API → web-storefront publish flow.
@@ -418,6 +433,7 @@ test.describe("admin publish flow", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: episodeTitle })
     ).toBeVisible();
+    await expectOnePublicationTime(page);
 
     // Parent series detail also lists the published episode. Another spec's
     // top page can fill this entry before the publication, and the worker's
@@ -468,6 +484,7 @@ test.describe("admin publish flow", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: episodeTitle })
     ).toBeVisible();
+    await expectOnePublicationTime(page);
 
     // The worker's drop reaches web-storefront through the Outbox and only
     // marks the entry stale.
