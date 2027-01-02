@@ -351,9 +351,11 @@ test.describe("web-admin readers", () => {
         page,
         `/readers/${READER_MODERATION_MFA.publicId}`
       );
+
       const status = page.locator(
         "dt:has-text('Multi-factor authentication') + dd"
       );
+
       await expect(status).toContainText("On");
 
       await status.getByRole("button", { exact: true, name: "Remove" }).click();

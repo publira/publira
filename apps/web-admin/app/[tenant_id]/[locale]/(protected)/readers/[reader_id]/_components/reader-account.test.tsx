@@ -144,6 +144,7 @@ describe("ReaderAccount", () => {
     const row = screen.getByText(
       "Multi-factor authentication"
     ).nextElementSibling;
+
     expect(row?.textContent).toContain("On");
     expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
   });
@@ -154,6 +155,7 @@ describe("ReaderAccount", () => {
     const row = screen.getByText(
       "Multi-factor authentication"
     ).nextElementSibling;
+
     expect(row?.textContent).toBe("Off");
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
@@ -164,6 +166,7 @@ describe("ReaderAccount", () => {
     const row = screen.getByText(
       "Multi-factor authentication"
     ).nextElementSibling;
+
     expect(row?.textContent).toBe("On");
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
