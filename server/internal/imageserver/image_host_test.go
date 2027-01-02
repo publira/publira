@@ -160,8 +160,8 @@ func TestAnImageHostServesEpisodeBodiesAsTheStorefront(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
 		}
-		if got := rec.Header().Get(imageEncryptionHeader); got != imageEncryptionAlgorithm {
-			t.Errorf("%s = %q, want %q", imageEncryptionHeader, got, imageEncryptionAlgorithm)
+		if got := rec.Header().Get(imageEncryptionHeader); got != xorEncryption {
+			t.Errorf("%s = %q, want %q", imageEncryptionHeader, got, xorEncryption)
 		}
 		assertImageHostCORS(t, rec, true)
 	})

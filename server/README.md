@@ -419,7 +419,7 @@ The preview of a withheld body, `GET /images/episodes/{media_id}/preview`, is no
 
 | Header | Value / meaning |
 | --- | --- |
-| `X-Publira-Image-Encryption` | `xor-hmac-sha256-v1` |
+| `X-Publira-Image-Encryption` | The [algorithm](#the-encryption-of-a-page): `xor-hmac-sha256-v1` or `aes-256-ctr-v1` |
 | `X-Publira-Image-Content-Type` | The MIME type after decryption (`image/webp`, `image/avif`, `image/jpeg`, and so on) |
 | `X-Publira-Image-Key-Id` | An opaque identifier for the converted rendition |
 
@@ -427,7 +427,7 @@ An episode page delivered as a [puzzle](#episode-pages-as-puzzles) carries `X-Pu
 
 A tenant's image host answers as its storefront, but on an origin other than the storefront's pages, so every response there also carries `Access-Control-Allow-Origin` naming the storefront's origin and `Access-Control-Expose-Headers` naming these four headers, which a cross-origin `fetch()` cannot read otherwise. The storefront's own domain and the console host carry neither.
 
-`xor-hmac-sha256-v1` takes the JWT string as the HMAC key, computes HMAC-SHA-256 over `"publira:image:xor-hmac-sha256:v1\\0" + sub + "\\0" + key-id`, and uses that output as the HMAC key. It then XORs the body with a 32-byte stream produced by HMAC-SHA-256 over the 8-byte big-endian block number. The client performs the same steps with the `t` in the URL (or the Bearer JWT it sent), the JWT's `sub`, and the headers above.
+The keys are derived from the JWT. A client derives them from the `t` in the URL (or the Bearer JWT it sent), the JWT's `sub`, and the headers above, as [The encryption of a page](#the-encryption-of-a-page) states.
 
 Which JWT a body is bound to depends on which rule let the request through:
 
@@ -438,6 +438,41 @@ Which JWT a body is bound to depends on which rule let the request through:
 
 - `PUBLIRA_REDIS_URL`: Redis for the conversion cache. Unset / `disabled` / `off` / `false` means in-process memory only. A `redis://` URL carrying a password stops the process at startup, because that scheme has no TLS: use `rediss://`
 - `PUBLIRA_IMAGE_CACHE_TTL`: TTL of the conversion cache (a Go duration above zero or a whole number of seconds of at least 1; default `1h` when unset, and any other value stops `publira server` at startup)
+
+### The encryption of a page
+
+The request chooses between two algorithms, which hide a page equally well. `aes-256-ctr-v1` is the faster one to undo, because browsers and devices run it natively.
+
+| `aes` in the query       | Algorithm            |
+| ------------------------ | -------------------- |
+| `1`                      | `aes-256-ctr-v1`     |
+| None, or any other value | `xor-hmac-sha256-v1` |
+
+- A client that reads `aes-256-ctr-v1` adds `aes=1` when it sends the request. The URLs that the public and the admin API hand out do not carry it, since they reach clients of every release.
+- A client decrypts by what `X-Publira-Image-Encryption` names, never by what it asked for: a server of an earlier release ignores the parameter and answers with `xor-hmac-sha256-v1`.
+- The parameter is in the URL, so a shared cache that has the whole query in its key keeps the two apart. The conversion cache holds a rendition before it is encrypted, and has one entry for both. `Cache-Control` and `X-Publira-Image-Key-Id` are the same for both.
+- The parameter changes nothing on a response that is not encrypted, such as every one on a console host.
+
+In what follows `token` is the JWT as a string, `sub` its subject, `key ID` the value of `X-Publira-Image-Key-Id`, and `||` joins bytes. The encryption covers the body and, on a [puzzle](#episode-pages-as-puzzles), the value of `X-Publira-Image-Puzzle`, each under a key of its own. The encrypted value of that header is sent as base64url without padding.
+
+#### `aes-256-ctr-v1`
+
+AES-256 in CTR mode, without padding or an authentication tag:
+
+- `key = HMAC-SHA256(token, KEY_DOMAIN || 0x00 || sub || 0x00 || key ID)`, all 32 bytes.
+- `counter = HMAC-SHA256(token, COUNTER_DOMAIN || 0x00 || sub || 0x00 || key ID)`, the first 16 bytes. It is the initial counter block, and the whole block is incremented as one 128-bit big-endian number (`length: 128` in Web Crypto).
+
+| Encrypted | `KEY_DOMAIN` | `COUNTER_DOMAIN` |
+| --- | --- | --- |
+| Body | `publira:image:aes-256-ctr:v1` | `publira:image-counter:aes-256-ctr:v1` |
+| `X-Publira-Image-Puzzle` | `publira:image-puzzle:aes-256-ctr:v1` | `publira:image-puzzle-counter:aes-256-ctr:v1` |
+
+[`page-encryption.json`](internal/imageserver/testdata/page-encryption.json) has a body and a puzzle with what they are encrypted into, which the server and every client that reads the algorithm are tested against. Its `body` and `encryptedBody` are in hexadecimal.
+
+#### `xor-hmac-sha256-v1`
+
+- `key = HMAC-SHA256(token, DOMAIN || 0x00 || sub || 0x00 || key ID)`, where `DOMAIN` is `publira:image:xor-hmac-sha256:v1` for the body and `publira:image-puzzle:xor-hmac-sha256:v1` for `X-Publira-Image-Puzzle`.
+- Block `n` of the stream, counted from 0, is `HMAC-SHA256(key, n)` with `n` as 8 bytes, big-endian. The bytes to encrypt are XORed with the stream.
 
 ### Converting through the image processing service
 
@@ -507,10 +542,7 @@ The fields come in this order, with every number in decimal and without leading 
 
 ##### The encrypted layout
 
-A response with `X-Publira-Image-Encryption` has the value of `X-Publira-Image-Puzzle` encrypted, and one without it, which every response on a console host is, has the value as it is above. The encryption is that of the body with another key:
-
-- `key = HMAC-SHA256(token, "publira:image-puzzle:xor-hmac-sha256:v1" || 0x00 || sub || 0x00 || key ID)`, where the token, its `sub`, and the key ID are those the body is encrypted with. The key of the body has `publira:image:xor-hmac-sha256:v1` in the place of the first string.
-- Block `n` of the stream, counted from 0, is `HMAC-SHA256(key, n)` with `n` as 8 bytes, big-endian. The text of the value is XORed with the stream, and sent as base64url without padding.
+A response with `X-Publira-Image-Encryption` has the value of `X-Publira-Image-Puzzle` encrypted, and one without it, which every response on a console host is, has the value as it is above. The value is encrypted with the algorithm of the body under a key of its own, as [The encryption of a page](#the-encryption-of-a-page) states.
 
 A client that cannot decrypt the value, or that decrypts it into no layout, refuses the page. Like the encryption of the body, it keeps the layout from nobody who may read the page: the token is theirs.
 

@@ -463,6 +463,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 		}
 		cipher = freeCipher
 	}
+	cipher.aes = asksForAES(r)
 
 	puzzle, err := h.deliversPuzzle(ctx, tenantQueries, tenant.ID)
 	if err != nil {
