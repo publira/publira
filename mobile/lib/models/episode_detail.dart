@@ -243,7 +243,8 @@ class EpisodeDetail {
   /// of a purchase's reading period, of a ticket, or of the period a
   /// subscription set to cancel was paid for. Set only while [access] is
   /// [EpisodeAccess.entitled], and `null` while any grant the reader holds has
-  /// no end, and from a server that does not say.
+  /// no end, from a server that does not say, and on a copy read off the
+  /// device, whose end is saved beside it rather than in it.
   final DateTime? entitlementEndsAt;
 
   /// The published episodes either side of this one in the same series, or

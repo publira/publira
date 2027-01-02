@@ -1021,7 +1021,6 @@ void main() {
     final saved = library.episodes.values.single;
     expect(saved.ownerId, _reader);
     expect(saved.expiresAt, rentalEndsAt);
-    expect(saved.detail.entitlementEndsAt, rentalEndsAt);
     expect(offlineReadableUntil(saved), rentalEndsAt);
 
     origin.episodeError = _network;

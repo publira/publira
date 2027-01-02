@@ -21,6 +21,7 @@ import 'package:publira/models/episode_comment.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/offline/offline_library.dart';
+import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/router.dart';
 import 'package:publira/tenant/tenant_brand.dart';
 import 'package:publira/tenant/tenant_brand_controller.dart';
@@ -85,6 +86,7 @@ void main() {
   late GoRouter router;
   late FakeCatalogRepository catalog;
   late InMemoryOfflineLibrary offline;
+  late FakePurchaseRepository purchases;
 
   setUp(() {
     router = createAppRouter(initialLocation: viewerPath);
@@ -94,6 +96,9 @@ void main() {
       episodes: fixtureEpisodes(),
     );
     offline = InMemoryOfflineLibrary();
+    // A tenant that sells nothing in the app still prices its episodes, in the
+    // currency the purchases read answers.
+    purchases = FakePurchaseRepository(payments: false);
   });
 
   Future<void> pumpApp(
@@ -123,9 +128,7 @@ void main() {
         offline: offline,
         screenCaptures: screenCaptures,
         tenantBrand: tenantBrand,
-        // A tenant that sells nothing in the app still prices its episodes,
-        // in the currency the purchases read answers.
-        purchases: FakePurchaseRepository(payments: false),
+        purchases: purchases,
         checkoutLauncher: FakeCheckoutLauncher(),
       ),
     );
@@ -1959,6 +1962,7 @@ void main() {
         access: EpisodeAccess.entitled,
         entitlementSource: EpisodeEntitlementSource.purchase,
       );
+      purchases.owned = {fixtureInternalId(episodeId)};
       react(readerCredited: false);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
@@ -2005,35 +2009,47 @@ void main() {
           find.textContaining('Readable until Wed, Mar 4 3:30'),
           findsOneWidget,
         );
-        expect(
-          find.text('Purchased'),
-          source == EpisodeEntitlementSource.purchase
-              ? findsOneWidget
-              : findsNothing,
-        );
+        // The read answers a rental as a purchase too, and nothing here says
+        // the reader owns the episode.
+        expect(find.text('Purchased'), findsNothing);
       });
     }
 
-    testWidgets('a purchase that ends is not called one where the episode is '
-        'rented out', (tester) async {
-      // The read answers a rental as a purchase too. The fixture series rents
-      // out its last episode.
-      final rentedId = '$seriesId-ep-${fixtureSeries.first.episodeCount}';
+    testWidgets('a reader who owns the episode for a reading period is told '
+        'both that it is purchased and until when', (tester) async {
       catalog.episodes = fixtureEpisodes(
         access: EpisodeAccess.entitled,
         entitlementSource: EpisodeEntitlementSource.purchase,
         entitlementEndsAt: DateTime(2099, 3, 4, 15, 30),
-        rented: true,
       );
-      router = createAppRouter(
-        initialLocation: AppRoutes.episodeViewerPath(seriesId, rentedId),
-      );
+      purchases.owned = {fixtureInternalId(episodeId)};
+      react(readerCredited: false);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await pumpUntilFound(
-        tester,
+      await pumpUntilFound(tester, find.text('Purchased'));
+
+      expect(
         find.byKey(const ValueKey('episode-end-access-until')),
+        findsOneWidget,
       );
+    });
+
+    testWidgets('a purchase is not called one when what the reader owns could '
+        'not be read', (tester) async {
+      catalog.episodes = fixtureEpisodes(
+        access: EpisodeAccess.entitled,
+        entitlementSource: EpisodeEntitlementSource.purchase,
+      );
+      purchases
+        ..owned = {fixtureInternalId(episodeId)}
+        ..accessFailure = const PurchaseFailure(
+          PurchaseFailureKind.network,
+          message: 'unreachable',
+        );
+      react(readerCredited: false);
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+      await pumpUntilPressable(tester);
 
       expect(find.text('Purchased'), findsNothing);
     });

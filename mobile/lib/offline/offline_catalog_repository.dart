@@ -683,7 +683,7 @@ class OfflineCatalogRepository implements CatalogRepository {
     }
     await library.writeEpisode(
       SavedEpisode(
-        detail: _forStorage(detail, grant?.end),
+        detail: _forStorage(detail),
         ownerId: owned ? reader : '',
         checkedAt: _now(),
         expiresAt: grant?.end,
@@ -760,10 +760,7 @@ class OfflineCatalogRepository implements CatalogRepository {
   /// carries the media token that decodes it. Neither belongs on the device,
   /// and neither is needed: a saved page is read off disk under a name that
   /// leaves the media token out.
-  ///
-  /// [grantEnd] is when the grant the body was read under ends, which an
-  /// entitled body still names to a reader without a network.
-  EpisodeDetail _forStorage(EpisodeDetail detail, DateTime? grantEnd) {
+  EpisodeDetail _forStorage(EpisodeDetail detail) {
     return EpisodeDetail(
       episode: detail.episode,
       seriesId: detail.seriesId,
@@ -772,9 +769,6 @@ class OfflineCatalogRepository implements CatalogRepository {
       seriesEyeCatchVariants: detail.seriesEyeCatchVariants,
       access: detail.access,
       entitlementSource: detail.entitlementSource,
-      entitlementEndsAt: detail.access == EpisodeAccess.entitled
-          ? grantEnd
-          : null,
       previousEpisode: detail.previousEpisode,
       nextEpisode: detail.nextEpisode,
       ageRating: detail.ageRating,

@@ -375,10 +375,6 @@ Map<String, Object?> _episodeToJson(EpisodeItem episode) => {
   'locale': episode.locale,
   'orderIndex': episode.orderIndex,
   'price': episode.price,
-  if (episode.isRented) ...{
-    'rentalPrice': episode.rentalPrice,
-    'rentalPeriodHours': episode.rentalPeriodHours,
-  },
   'purchaseAvailability': episode.purchaseSurface.wireName,
   if (episode.freeUntil case final freeUntil?)
     'freeUntil': freeUntil.toUtc().toIso8601String(),
@@ -403,8 +399,6 @@ EpisodeItem? _episodeFromJson(Object? decoded) {
     locale: _string(decoded['locale']),
     orderIndex: _int(decoded['orderIndex']),
     price: _int(decoded['price']),
-    rentalPrice: _int(decoded['rentalPrice']),
-    rentalPeriodHours: _int(decoded['rentalPeriodHours']),
     purchaseSurface: EpisodePurchaseSurface.fromWire(
       decoded['purchaseAvailability'],
     ),
@@ -546,7 +540,6 @@ SavedEpisode? _savedEpisodeFromJson(Object? decoded) {
   final access = _accessFromName(_string(decoded['access']));
   final ageRating = _ageRatingFromJson(decoded['ageRating']);
   final ownerId = _string(decoded['ownerId']);
-  final expiresAt = DateTime.tryParse(_string(decoded['expiresAt']));
   // An empty owner is what marks a body anyone may read, and such a body opens
   // on a signed-out device. A record that needed a grant, or one of a series
   // behind an age rating, that names nobody is therefore not a record to read
@@ -562,7 +555,7 @@ SavedEpisode? _savedEpisodeFromJson(Object? decoded) {
   return SavedEpisode(
     ownerId: ownerId,
     checkedAt: checkedAt.toUtc(),
-    expiresAt: expiresAt?.toUtc(),
+    expiresAt: DateTime.tryParse(_string(decoded['expiresAt']))?.toUtc(),
     detail: EpisodeDetail(
       episode: episode,
       seriesId: seriesId,
@@ -579,9 +572,6 @@ SavedEpisode? _savedEpisodeFromJson(Object? decoded) {
       entitlementSource: _entitlementSourceFromName(
         _string(decoded['entitlementSource']),
       ),
-      entitlementEndsAt: access == EpisodeAccess.entitled
-          ? expiresAt?.toLocal()
-          : null,
       images: [
         for (final item in rawImages is List ? rawImages : const [])
           ?_imageFromJson(item),
