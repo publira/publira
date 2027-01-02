@@ -69,6 +69,7 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 			signInProviderName(signin.ProviderGoogle), "reader@example.com", "https://aoto.example.test/settings/security"),
 		"reader_signup_attempt_notice to a confirmed account":    readerSignupAttemptNoticeEmailRequest(delivery, "confirmed", "https://aoto.example.test/reset-password", "reader@example.com"),
 		"reader_signup_attempt_notice to an unconfirmed account": readerSignupAttemptNoticeEmailRequest(delivery, "unconfirmed", "https://aoto.example.test/resend-verification", "reader@example.com"),
+		"reader_account_deleted_notice":                          readerAccountDeletedNoticeEmailRequest(delivery, at, "https://aoto.example.test/contact"),
 
 		"admin_console_password_reset":                              adminPasswordResetEmailRequest(delivery, at, "https://admin.aoto.example.test/confirm-password?token=t"),
 		"admin_console_email_change_confirmation to the current":    adminEmailChangeConfirmationEmailRequest(delivery, change("current_email"), "https://admin.aoto.example.test/confirm-email?token=t"),

@@ -218,6 +218,7 @@ var emailTemplates = map[string]func(*emailComposer){
 	"platform_console_password_reset":            platformConsolePasswordResetCopy,
 	"purchase_receipt":                           purchaseReceiptCopy,
 	"purchase_refund_notice":                     purchaseRefundNoticeCopy,
+	"reader_account_deleted_notice":              readerAccountDeletedNoticeCopy,
 	"reader_announcement_posted":                 readerAnnouncementPostedCopy,
 	"reader_comment_approved":                    readerCommentApprovedCopy,
 	"reader_data_export_ready":                   readerDataExportReadyCopy,
@@ -767,6 +768,20 @@ func readerMfaChangedNoticeCopy(c *emailComposer) {
 	c.line("email.reader_mfa_changed_notice.warning", tenant)
 	c.linkLine("email.reader_mfa_changed_notice.action", nil, settingsURL)
 	c.linkLine("email.reader_mfa_changed_notice.fallback_link", nil, settingsURL)
+}
+
+func readerAccountDeletedNoticeCopy(c *emailComposer) {
+	brand := c.value("tenant_name")
+	contactURL := c.value("contact_url")
+	tenant := map[string]any{"tenant_name": brand}
+	c.setSubject("email.reader_account_deleted_notice.subject", tenant)
+	c.from(brand)
+	c.line("email.reader_account_deleted_notice.heading", nil)
+	c.line("email.reader_account_deleted_notice.body", tenant)
+	c.line("email.reader_account_deleted_notice.deleted_at", map[string]any{"deleted_at": c.instant("deleted_at")})
+	c.line("email.reader_account_deleted_notice.warning", tenant)
+	c.linkLine("email.reader_account_deleted_notice.action", nil, contactURL)
+	c.linkLine("email.reader_account_deleted_notice.fallback_link", nil, contactURL)
 }
 
 func readerSignupAttemptNoticeCopy(c *emailComposer) {

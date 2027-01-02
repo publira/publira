@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -593,6 +594,115 @@ func TestDBReaderPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 	}
 	if len(mailer.recipients) != 1 || mailer.recipients[0] != reader.Email {
 		t.Fatalf("recipients = %v, want [%s]", mailer.recipients, reader.Email)
+	}
+}
+
+// The account is gone before the worker reaches the notice, so everything the
+// mail says comes from the event. The attempt that fails is retried, the retry
+// sends the one mail, and the event then lets go of the address.
+func TestDBReaderAccountDeletedNoticeEmailIsSentOnceAfterTheAccountIsGone(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pg, tenant, encryptor := newReaderEmailEnv(t)
+	setTenantDefaultLocale(t, pg, tenant.ID, "en")
+	if _, err := pg.DB.ExecContext(ctx, `UPDATE tenants SET timezone = 'UTC' WHERE id = $1`, tenant.ID); err != nil {
+		t.Fatalf("set the tenant's time zone: %v", err)
+	}
+	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB40", "reader@example.com", "Reader")
+	queries := dbmodels.New(pg.DB)
+	account, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: reader.ID})
+	if err != nil {
+		t.Fatalf("GetUserByID: %v", err)
+	}
+	if err := outbox.QueueReaderAccountDeletedNoticeEmail(ctx, queries, account, time.Date(2030, time.January, 15, 12, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("QueueReaderAccountDeletedNoticeEmail: %v", err)
+	}
+	if err := queries.DeleteUserByID(ctx, dbmodels.DeleteUserByIDParams{TenantID: tenant.ID, ID: reader.ID}); err != nil {
+		t.Fatalf("DeleteUserByID: %v", err)
+	}
+	var eventID uuid.UUID
+	if err := pg.DB.QueryRowContext(ctx, `SELECT id FROM outbox_events WHERE event_type = $1`, outbox.EventTypeReaderAccountDeletedNoticeEmail).Scan(&eventID); err != nil {
+		t.Fatalf("read the queued notice: %v", err)
+	}
+
+	mailer := &flakyMailer{}
+	renderer := &recordingReaderRenderer{}
+	handlers := outbox.NewRegistry()
+	handlers.Register(outbox.EventTypeReaderAccountDeletedNoticeEmail, outbox.NewReaderAccountDeletedNoticeEmailHandler(outbox.HandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
+	}))
+	startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers})
+	done := waitStatus(t, ctx, queries, eventID, outbox.StatusDone)
+	if done.Attempts != 1 {
+		t.Errorf("attempts = %d, want the one failed attempt before the send", done.Attempts)
+	}
+
+	delivered := mailer.delivered()
+	if len(delivered) != 1 {
+		t.Fatalf("delivered %d mails, want 1", len(delivered))
+	}
+	if want := "Your account on " + tenant.Name + " was deleted"; delivered[0].Subject != want {
+		t.Errorf("subject = %q, want %q", delivered[0].Subject, want)
+	}
+	if want := "Deleted at: Jan 15, 2030, 12:00 PM"; !strings.Contains(delivered[0].Text, want) {
+		t.Errorf("text = %q, want it to contain %q", delivered[0].Text, want)
+	}
+	request := renderer.requests[len(renderer.requests)-1]
+	if request.Template != "reader_account_deleted_notice" {
+		t.Errorf("template = %q, want reader_account_deleted_notice", request.Template)
+	}
+	if url, _ := request.Data["contact_url"].(string); url != "https://"+tenant.Domain+"/contact" {
+		t.Errorf("contact_url = %v", request.Data["contact_url"])
+	}
+
+	var kept map[string]string
+	if err := json.Unmarshal(done.Payload, &kept); err != nil {
+		t.Fatalf("decode the finished payload: %v", err)
+	}
+	if _, has := kept["email"]; has || kept["user_id"] != reader.ID.String() {
+		t.Errorf("finished payload = %v, want the address gone and the rest kept", kept)
+	}
+}
+
+func TestDBReaderAccountDeletedNoticeEmailGoesToTheAddressInTheEvent(t *testing.T) {
+	t.Parallel()
+
+	pg, tenant, encryptor := newReaderEmailEnv(t)
+	mailer := &recordingReaderMailer{}
+	handler := outbox.NewReaderAccountDeletedNoticeEmailHandler(outbox.HandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
+	})
+	payload := outbox.ReaderAccountDeletedNoticeEmailPayload{
+		TenantID:  tenant.ID.String(),
+		UserID:    uuid.Must(uuid.NewV7()).String(),
+		Email:     "gone@example.com",
+		DeletedAt: "2030-01-15T12:00:00Z",
+	}
+	send := func(payload outbox.ReaderAccountDeletedNoticeEmailPayload) error {
+		return handler(context.Background(), newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderAccountDeletedNoticeEmail, payload,
+			"reader_account_deleted_notice_email:"+payload.UserID))
+	}
+
+	if err := send(payload); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(mailer.recipients) != 1 || mailer.recipients[0] != "gone@example.com" {
+		t.Fatalf("recipients = %v, want [gone@example.com]", mailer.recipients)
+	}
+
+	unaddressed, undated := payload, payload
+	unaddressed.Email = ""
+	undated.DeletedAt = "yesterday"
+	for name, malformed := range map[string]outbox.ReaderAccountDeletedNoticeEmailPayload{"no address": unaddressed, "no instant": undated} {
+		if err := send(malformed); !outbox.IsPermanent(err) {
+			t.Errorf("handler with %s = %v, want a permanent failure", name, err)
+		}
+	}
+	if len(mailer.recipients) != 1 {
+		t.Errorf("recipients = %v, want nobody mailed for a malformed payload", mailer.recipients)
 	}
 }
 

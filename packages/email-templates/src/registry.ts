@@ -77,6 +77,11 @@ import {
   purchaseRefundNoticePreview,
 } from "./templates/purchase-refund-notice";
 import {
+  ReaderAccountDeletedNoticeEmail,
+  readerAccountDeletedNoticeDataSchema,
+  readerAccountDeletedNoticePreview,
+} from "./templates/reader-account-deleted-notice";
+import {
   ReaderAnnouncementPostedEmail,
   readerAnnouncementPostedDataSchema,
   readerAnnouncementPostedPreview,
@@ -186,6 +191,7 @@ export const TEMPLATE_IDS = [
   "reader_sign_in_method_changed_notice",
   "reader_mfa_changed_notice",
   "reader_signup_attempt_notice",
+  "reader_account_deleted_notice",
   "admin_console_email_change_confirmation",
   "admin_console_email_changed_notice",
   "admin_console_mfa_changed_notice",
@@ -439,6 +445,17 @@ const TEMPLATES: Record<TemplateId, TemplateResolver> = {
       createElement(PurchaseRefundNoticeEmail, { data, locale, messages }),
     preview: purchaseRefundNoticePreview,
     schema: purchaseRefundNoticeDataSchema,
+  }),
+  reader_account_deleted_notice: defineTemplate({
+    element: ({ data, locale, messages, timeZone }) =>
+      createElement(ReaderAccountDeletedNoticeEmail, {
+        data,
+        locale,
+        messages,
+        timeZone,
+      }),
+    preview: readerAccountDeletedNoticePreview,
+    schema: readerAccountDeletedNoticeDataSchema,
   }),
   reader_announcement_posted: defineTemplate({
     element: ({ data, locale, messages }) =>

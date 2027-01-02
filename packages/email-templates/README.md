@@ -25,6 +25,7 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `reader_sign_in_method_changed_notice` | to a reader, when a passkey is added to or removed from their account, or a provider they sign in with is unlinked | `tenant_name`, `change`, `provider_name`, `email`, `settings_url` |
 | `reader_mfa_changed_notice` | to a reader, when their multi-factor authentication is turned on or off or removed by staff, or its recovery codes are regenerated | `tenant_name`, `change`, `changed_at`, `email`, `settings_url` |
 | `reader_signup_attempt_notice` | to an address a sign-up tried to reuse | `tenant_name`, `email`, `account_state`, `action_url` |
+| `reader_account_deleted_notice` | to the address an account held, when its reader deletes it | `tenant_name`, `deleted_at`, `contact_url` |
 | `admin_console_email_change_confirmation` | admin console address change | `tenant_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
 | `admin_console_email_changed_notice` | admin console, to the previous address | `tenant_name`, `previous_email`, `new_email` |
 | `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its multi-factor authentication | `tenant_name`, `change`, `changed_at` |
@@ -64,6 +65,8 @@ In the two consoles' mails, `change` names what changed among a console account'
 In `reader_sign_in_method_changed_notice`, `change` is `passkey_added`, `passkey_removed`, or `identity_unlinked`. `provider_name` is the name of the provider unlinked, and the empty string for a passkey.
 
 In `reader_mfa_changed_notice`, `change` is `totp_enabled`, `totp_disabled`, `recovery_codes_regenerated`, or `removed_by_staff`, and `changed_at` is as in the consoles' mails.
+
+In `reader_account_deleted_notice`, `deleted_at` (RFC3339) is when the account was deleted, and `contact_url` is the site's contact form, which takes a message from a reader with no account.
 
 `recipient_kind` is `current_email` or `new_email` — both sides of an address change confirm, and the sender says which side it is addressing.
 

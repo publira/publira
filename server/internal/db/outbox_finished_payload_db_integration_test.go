@@ -28,6 +28,7 @@ var strippedOnFinishEventTypes = []string{
 	outbox.EventTypePlatformEmailChangeConfirmationEmail,
 	outbox.EventTypePlatformPasswordResetEmail,
 	outbox.EventTypePlatformPasswordResetRequest,
+	outbox.EventTypeReaderAccountDeletedNoticeEmail,
 	outbox.EventTypeReaderEmailChangeConfirmationEmail,
 	outbox.EventTypeReaderEmailVerificationEmail,
 	outbox.EventTypeReaderEmailVerificationRequest,
@@ -38,8 +39,8 @@ var strippedOnFinishEventTypes = []string{
 	outbox.EventTypeTenantAdminInvitationEmail,
 }
 
-// The keys outbox_finished_payload drops: a raw token, and what a stranger
-// typed into a form.
+// The keys outbox_finished_payload drops: a raw token, what a stranger typed
+// into a form, and the address of a deleted account.
 var strippedOnFinishPayloadKeys = []string{"token", "password_hash", "email", "name", "birth_date"}
 
 func TestDBOutboxStripsOnFinishNamesEveryStrippedEventType(t *testing.T) {
