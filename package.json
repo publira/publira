@@ -154,7 +154,7 @@
     "trivy": "gh-release:aquasecurity/trivy@0.77.0",
     "turbo": "2.11.18",
     "typescript": "catalog:",
-    "ultracite": "8.4.2",
+    "ultracite": "8.4.3",
     "vitest": "catalog:",
     "wait4x": "gh-release:wait4x/wait4x@3.7.3"
   },
