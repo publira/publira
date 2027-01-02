@@ -724,9 +724,12 @@ func TestDBOperatorPasskeyListRenameAndDelete(t *testing.T) {
 	other := env.pg.SeedPlatformOperator(t, "PLATMFA0002", "other@example.com", "Other")
 	env.exec(t, insertPasskeySQL, "OTHERS000001", other.ID, operatorConsoleRPID)
 
-	renamed, err := env.auth.RenamePasskey(env.session(), &publiraplatformv1.PlatformAuthServiceRenamePasskeyRequest{Id: registered.Passkey.Id, Name: "Security key"})
-	if err != nil || renamed.Passkey.GetName() != "Security key" {
-		t.Fatalf("RenamePasskey = %+v, %v", renamed, err)
+	// The second changes nothing, so it leaves no entry.
+	for _, name := range []string{"Security key", " Security key "} {
+		renamed, err := env.auth.RenamePasskey(env.session(), &publiraplatformv1.PlatformAuthServiceRenamePasskeyRequest{Id: registered.Passkey.Id, Name: name})
+		if err != nil || renamed.Passkey.GetName() != "Security key" {
+			t.Fatalf("RenamePasskey to %q = %+v, %v", name, renamed, err)
+		}
 	}
 	if got := env.auditEntries(t, auditActionMfaPasskeyRenamed, "success", ""); got != 1 {
 		t.Fatalf("passkey renames in the audit trail = %d, want 1", got)

@@ -897,12 +897,12 @@ func (s *platformServer) ListPasskeys(
 // ownPasskey reads the passkey publicID names among the ones the operator holds
 // for rp. Another operator's passkey, or one registered for another relying
 // party ID, is not found.
-func (s *platformServer) ownPasskey(ctx context.Context, rp *tenantwebauthn.RelyingParty, userID uuid.UUID, publicID string) (dbmodels.PlatformUserWebauthnCredential, error) {
+func (s *platformServer) ownPasskey(ctx context.Context, q dbmodels.Querier, rp *tenantwebauthn.RelyingParty, userID uuid.UUID, publicID string) (dbmodels.PlatformUserWebauthnCredential, error) {
 	publicID = strings.TrimSpace(publicID)
 	if !publicid.Valid(publicID) {
 		return dbmodels.PlatformUserWebauthnCredential{}, passkeyNotFoundError()
 	}
-	row, err := s.queriesFor(ctx).GetPlatformUserWebauthnCredentialByPublicID(ctx, dbmodels.GetPlatformUserWebauthnCredentialByPublicIDParams{
+	row, err := q.GetPlatformUserWebauthnCredentialByPublicID(ctx, dbmodels.GetPlatformUserWebauthnCredentialByPublicIDParams{
 		PlatformUserID: userID,
 		RpID:           rp.ID,
 		PublicID:       publicID,
@@ -932,14 +932,17 @@ func (s *platformServer) RenamePasskey(
 	if err != nil {
 		return nil, err
 	}
-	row, err := s.ownPasskey(ctx, rp, actor.User.ID, req.Id)
-	if err != nil {
-		return nil, err
-	}
 	acct := s.operatorMfaAccount(actor)
 	var renamed dbmodels.PlatformUserWebauthnCredential
 	err = acct.InTx(ctx, func(q dbmodels.Querier) error {
-		var err error
+		row, err := s.ownPasskey(ctx, q, rp, actor.User.ID, req.Id)
+		if err != nil {
+			return err
+		}
+		if row.Name == name {
+			renamed = row
+			return nil
+		}
 		renamed, err = q.RenamePlatformUserWebauthnCredential(ctx, dbmodels.RenamePlatformUserWebauthnCredentialParams{ID: row.ID, Name: name})
 		if errors.Is(err, sql.ErrNoRows) {
 			return passkeyNotFoundError()
@@ -970,7 +973,7 @@ func (s *platformServer) DeletePasskey(
 	if err != nil {
 		return nil, err
 	}
-	row, err := s.ownPasskey(ctx, rp, actor.User.ID, req.Id)
+	row, err := s.ownPasskey(ctx, s.queriesFor(ctx), rp, actor.User.ID, req.Id)
 	if err != nil {
 		return nil, err
 	}
