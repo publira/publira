@@ -3,11 +3,13 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/api/image_cipher.dart';
 import 'package:publira/api/origin.dart';
 import 'package:publira/api/retry_after.dart';
+import 'package:publira/crypto/aes_ctr.dart';
 import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/hdr/hdr_network_image.dart';
 import 'package:publira/pictures/encoded_image.dart';
@@ -52,14 +54,22 @@ class EpisodeImageException implements Exception {
 /// It is encrypted where the body is: see [decryptImagePuzzle].
 const imagePuzzleHeader = 'x-publira-image-puzzle';
 
-typedef _CipherMaterial = ({String keyId, String subject, String token});
+typedef _CipherMaterial = ({
+  String algorithm,
+  String keyId,
+  String subject,
+  String token,
+});
 
 /// Fetches one body page from image-server, decrypting it when the response
 /// says it is encrypted.
 ///
 /// An encrypted page comes back as `application/octet-stream` with an
 /// `X-Publira-Image-Encryption` stream that only the material the request
-/// carried can reverse (see [decryptImageBytes]). For a body this reader is
+/// carried can reverse (see [decryptImageBytes]). Where the platform runs AES,
+/// the page is asked for in [aesImageEncryption], and what the response names is
+/// what it is decrypted with: a server of an earlier release answers with
+/// [xorImageEncryption] whatever it is asked for. For a body this reader is
 /// entitled to, that material is the credential itself; for a free body it is
 /// the media token the API put on the image URL, which is what lets a
 /// signed-out reader recover the page. The client reads the `Authorization`
@@ -175,11 +185,12 @@ class EpisodeImageClient {
     bool onlyDecodable = false,
   }) async {
     final headers = _forOrigin(url, requested);
+    final rendition = hdr ? hdrRenditionUrl(url) : url;
     late final http.Response response;
     try {
       response = await _http
           .get(
-            hdr ? hdrRenditionUrl(url) : url,
+            hasNativeAesCtr ? aesPageUrl(rendition) : rendition,
             headers: {
               ...headers,
               'accept': hdr ? hdrRenditionAccept : imageAccept,
@@ -212,16 +223,11 @@ class EpisodeImageClient {
       );
     }
     final material = _cipherMaterial(url, headers, response);
-    final puzzle = _puzzleOf(response, material);
+    final puzzle = await _puzzleOf(response, material);
     final image = EncodedImage(
       material == null
           ? response.bodyBytes
-          : await decryptImageBytesInBackground(
-              ciphertext: response.bodyBytes,
-              keyId: material.keyId,
-              subject: material.subject,
-              token: material.token,
-            ),
+          : await _decrypt(response.bodyBytes, material),
       puzzle: puzzle,
     );
     if (isHdrRendition(image.bytes)) {
@@ -238,23 +244,54 @@ class EpisodeImageClient {
     );
   }
 
+  Future<Uint8List> _decrypt(Uint8List bytes, _CipherMaterial material) =>
+      material.algorithm == aesImageEncryption
+      ? _onPlatform(
+          decryptAesImageBytes(
+            ciphertext: bytes,
+            keyId: material.keyId,
+            subject: material.subject,
+            token: material.token,
+          ),
+        )
+      : decryptImageBytesInBackground(
+          ciphertext: bytes,
+          keyId: material.keyId,
+          subject: material.subject,
+          token: material.token,
+        );
+
+  /// What the platform decrypted, or the failure of this one page when it did
+  /// not.
+  Future<T> _onPlatform<T>(Future<T> decrypted) async {
+    try {
+      return await decrypted;
+    } on PlatformException catch (error) {
+      throw EpisodeImageException(
+        EpisodeImageFailureKind.decryption,
+        'the platform did not decrypt the page: $error',
+      );
+    } on MissingPluginException catch (error) {
+      throw EpisodeImageException(
+        EpisodeImageFailureKind.decryption,
+        'the platform does not decrypt pages: $error',
+      );
+    }
+  }
+
   /// The puzzle [response] states, or `null` when its page is whole. It is
   /// decrypted with [material] when there is any.
-  ImagePuzzle? _puzzleOf(http.Response response, _CipherMaterial? material) {
+  Future<ImagePuzzle?> _puzzleOf(
+    http.Response response,
+    _CipherMaterial? material,
+  ) async {
     final header = response.headers[imagePuzzleHeader];
     if (header == null) {
       return null;
     }
     try {
       return ImagePuzzle.parse(
-        material == null
-            ? header
-            : decryptImagePuzzle(
-                header: header,
-                keyId: material.keyId,
-                subject: material.subject,
-                token: material.token,
-              ),
+        material == null ? header : await _decryptPuzzle(header, material),
       );
     } on FormatException catch (error) {
       throw EpisodeImageException(
@@ -265,6 +302,25 @@ class EpisodeImageClient {
       );
     }
   }
+
+  Future<String> _decryptPuzzle(
+    String header,
+    _CipherMaterial material,
+  ) async => material.algorithm == aesImageEncryption
+      ? await _onPlatform(
+          decryptAesImagePuzzle(
+            header: header,
+            keyId: material.keyId,
+            subject: material.subject,
+            token: material.token,
+          ),
+        )
+      : decryptImagePuzzle(
+          header: header,
+          keyId: material.keyId,
+          subject: material.subject,
+          token: material.token,
+        );
 
   /// Refuses [bytes] that are not an atlas of the size [puzzle] states, before
   /// they are kept on the device as a page that never opens.
@@ -369,7 +425,7 @@ class EpisodeImageClient {
     if (algorithm == null) {
       return null;
     }
-    if (algorithm != imageEncryptionAlgorithm) {
+    if (algorithm != xorImageEncryption && algorithm != aesImageEncryption) {
       throw EpisodeImageException(
         EpisodeImageFailureKind.decryption,
         'unsupported image encryption algorithm: $algorithm',
@@ -390,7 +446,7 @@ class EpisodeImageClient {
       );
     }
 
-    return (keyId: keyId, subject: subject, token: token);
+    return (algorithm: algorithm, keyId: keyId, subject: subject, token: token);
   }
 
   /// The JWT image-server derived the content key from.

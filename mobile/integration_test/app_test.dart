@@ -6,6 +6,7 @@ import 'groups/fixture_public_api.dart';
 import 'groups/hdr_reading.dart';
 import 'groups/live_public_api.dart';
 import 'groups/offline_reading.dart';
+import 'groups/page_decryption.dart';
 import 'groups/secure_session_store.dart';
 import 'groups/shuffled_pages.dart';
 
@@ -27,6 +28,7 @@ void main() {
   livePublicApi();
   secureSessionStore();
   offlineReading();
+  pageDecryption();
   hdrReading();
   shuffledPages();
 }

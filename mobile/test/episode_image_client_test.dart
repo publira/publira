@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -13,6 +15,7 @@ import 'package:publira/api/image_cipher.dart';
 import 'support/encrypted_puzzle.dart';
 import 'support/fake_offline_library.dart';
 import 'support/jwt_fixture.dart';
+import 'support/page_encryption.dart';
 import 'support/puzzle_rendition.dart';
 
 const _pageUrl = 'http://images.test/media/PAGE0001';
@@ -45,7 +48,7 @@ void main() {
   );
 
   Map<String, String> encryptionHeaders({
-    String algorithm = imageEncryptionAlgorithm,
+    String algorithm = xorImageEncryption,
     String contentType = 'image/webp',
     String keyId = _keyId,
   }) => {
@@ -703,6 +706,191 @@ void main() {
     );
   });
 
+  group('a page asked for in AES', () {
+    final atlas = shuffledPage.bytes;
+    final layout = shuffledPage.puzzle!.header;
+
+    /// [page] as a server that knows AES answers it, for [token].
+    http.Response answer(
+      Uint8List page,
+      String token,
+      String subject, {
+      String? layout,
+      String? puzzle,
+    }) => http.Response.bytes(
+      encryptAesPage(
+        bytes: page,
+        keyId: _keyId,
+        subject: subject,
+        token: token,
+      ),
+      200,
+      headers: {
+        ...encryptionHeaders(algorithm: aesImageEncryption),
+        imagePuzzleHeader:
+            ?(puzzle ??
+            (layout == null
+                ? null
+                : encryptAesPuzzle(
+                    layout: layout,
+                    keyId: _keyId,
+                    subject: subject,
+                    token: token,
+                  ))),
+      },
+    );
+
+    for (final (reader, token, subject, url, headers) in [
+      (
+        'a signed-in reader',
+        readerToken,
+        'USRPUBLIC0001',
+        Uri.parse('$_pageUrl?w=800'),
+        {'authorization': 'Bearer $readerToken'},
+      ),
+      (
+        'a signed-out reader',
+        freeToken,
+        _freeSubject,
+        Uri.parse('$_pageUrl?w=800&$mediaTokenQueryParam=$freeToken'),
+        const <String, String>{},
+      ),
+    ]) {
+      for (final (shape, page, layout) in [
+        ('whole', _plaintext, null),
+        ('as a puzzle', atlas, layout),
+      ]) {
+        test('is decrypted $shape for $reader and kept', () async {
+          standInForNativeAesCtr();
+          final pages = InMemoryOfflineLibrary();
+          late Uri requested;
+          final client = clientAnswering((request) async {
+            requested = request.url;
+            return answer(page, token, subject, layout: layout);
+          }, pages: pages);
+
+          await client.keep(url, headers: headers);
+          final image = await client.fetch(url, headers: headers);
+
+          expect(requested.queryParameters, {
+            ...url.queryParameters,
+            'aes': '1',
+          });
+          expect(image.bytes, page);
+          expect(image.puzzle?.header, layout);
+          // The name a build before this one gave it, which still finds it.
+          expect(pages.pages.keys, [episodePageKey(url)]);
+        });
+      }
+    }
+
+    test('is asked for in HDR as well', () async {
+      late Uri requested;
+      final client = clientAnswering((request) async {
+        requested = request.url;
+        return http.Response.bytes(_plaintext, 200);
+      });
+
+      await client.fetch(Uri.parse(_pageUrl), hdr: true);
+
+      expect(requested.queryParameters, {'hdr': '1', 'aes': '1'});
+    });
+
+    for (final platform in [TargetPlatform.linux, TargetPlatform.macOS]) {
+      test('is asked for without it on ${platform.name}', () async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        late Uri requested;
+        final client = clientAnswering((request) async {
+          requested = request.url;
+          return http.Response.bytes(
+            encrypted(readerToken, 'USRPUBLIC0001'),
+            200,
+            headers: encryptionHeaders(),
+          );
+        });
+
+        final image = await client.fetch(
+          Uri.parse(_pageUrl),
+          headers: {'authorization': 'Bearer $readerToken'},
+        );
+
+        expect(requested, Uri.parse(_pageUrl));
+        expect(image.bytes, _plaintext);
+      });
+    }
+
+    for (final (name, stub) in [
+      (
+        'refuses it',
+        () => standInForNativeAesCtr(
+          answer: (_) => throw PlatformException(code: 'failed'),
+        ),
+      ),
+      ('has no AES after all', () {}),
+    ]) {
+      test('fails alone when the platform $name', () async {
+        stub();
+        final pages = InMemoryOfflineLibrary();
+        final client = clientAnswering(
+          (request) async => request.url.path.endsWith('2')
+              ? http.Response.bytes(_plaintext, 200)
+              : answer(atlas, readerToken, 'USRPUBLIC0001', layout: layout),
+          pages: pages,
+        );
+        final headers = {'authorization': 'Bearer $readerToken'};
+        final next = Uri.parse('http://images.test/media/PAGE0002');
+
+        await expectLater(
+          client.fetch(Uri.parse(_pageUrl), headers: headers),
+          throwsImageException(EpisodeImageFailureKind.decryption),
+        );
+        expect((await client.fetch(next, headers: headers)).bytes, _plaintext);
+        await settle();
+
+        expect(pages.pages.keys, [episodePageKey(next)]);
+      });
+    }
+
+    for (final (name, puzzle) in [
+      ('not encrypted', layout),
+      (
+        'encrypted as the image is',
+        base64Url
+            .encode(
+              encryptAesPage(
+                bytes: ascii.encode(layout),
+                keyId: _keyId,
+                subject: 'USRPUBLIC0001',
+                token: readerToken,
+              ),
+            )
+            .replaceAll('=', ''),
+      ),
+    ]) {
+      test('is refused and not kept when its layout is $name', () async {
+        standInForNativeAesCtr();
+        final pages = InMemoryOfflineLibrary();
+        final client = clientAnswering(
+          (_) async =>
+              answer(atlas, readerToken, 'USRPUBLIC0001', puzzle: puzzle),
+          pages: pages,
+        );
+
+        await expectLater(
+          client.fetch(
+            Uri.parse(_pageUrl),
+            headers: {'authorization': 'Bearer $readerToken'},
+          ),
+          throwsImageException(EpisodeImageFailureKind.decryption),
+        );
+        await settle();
+
+        expect(pages.pages, isEmpty);
+      });
+    }
+  });
+
   group('a page delivered as shuffled tiles', () {
     final atlas = shuffledPage.bytes;
     final header = shuffledPage.puzzle!.header;
@@ -768,7 +956,7 @@ void main() {
 
         final image = await client.fetch(address);
 
-        expect(requested, address);
+        expect(requested, aesPageUrl(address));
         expect(image.bytes, atlas);
         expect(image.puzzle?.header, header);
       });

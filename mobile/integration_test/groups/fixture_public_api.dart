@@ -834,6 +834,23 @@ void fixturePublicApi() {
       });
     });
 
+    testApp('a free body draws while the server knows no AES', (tester) async {
+      await withFailureScreenshot(tester, 'fixture-viewer-xor', () async {
+        server.encryptImagesWithAes = false;
+        await pumpApp(
+          tester,
+          initialLocation: AppRoutes.episodeViewerPath(
+            ConnectFixtureServer.seedSeriesId,
+            ConnectFixtureServer.seedEpisodeId,
+          ),
+        );
+        await pumpUntilPagesDrawn(tester);
+
+        expect(find.byKey(const ValueKey('episode-page-error')), findsNothing);
+        await pumpUntilNoPendingFrameCallbacks(tester);
+      });
+    });
+
     testApp('turns to the next page from the reader controls', (tester) async {
       await withFailureScreenshot(tester, 'fixture-viewer-next', () async {
         await pumpApp(

@@ -254,7 +254,7 @@ mobile/
 │   ├── contact/                  # ContactRepository: a reader's message to the tenant's staff
 │   ├── content_views/            # ContentViewRepository: the views the tenant's rankings and content statistics count
 │   ├── creator/                  # CreatorRepository: the pages of the Authors a reader's account is linked to, and their statement CSV
-│   ├── crypto/                   # HMAC-SHA256 keystream shared by delivery and storage
+│   ├── crypto/                   # HMAC-SHA256 keystream shared by delivery and storage, and the platform's AES-CTR, which delivery is asked for where there is one
 │   ├── csv/                      # The CSV the app exports: its encoding, line endings, and quoting
 │   ├── follow/                   # FollowRepository and the control a series or an author is followed with
 │   ├── forms/                    # Input shapes the forms share, such as what an email address looks like
@@ -418,6 +418,7 @@ PUBLIRA_MOBILE_SCREENSHOT_READER= pnpm screenshot:mobile /sign-in
 - A free episode read online turning again once the API is gone, and the catalog opening from the device
 - An episode the device never saved saying so instead of failing blankly
 - A page delivered as shuffled tiles composed by the renderer of the device, online and once the API is gone
+- A page decrypted by the AES of the device, and one that a server of an earlier release encrypts without AES
 - A paid episode saved by a member closing again once they sign out, and leaving the device once the API takes the grant back
 - An episode opening on the page the API already held for the member, and the page they turn to reaching the API
 - An episode in progress in the reading history opening on the page it names

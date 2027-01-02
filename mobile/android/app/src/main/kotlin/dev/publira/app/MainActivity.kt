@@ -5,6 +5,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+    private val aesCtr = AesCtr()
     private val hdrImages = HdrImages(this)
     private val screenCaptures = ScreenCaptures(this)
     private val sensitiveClipboard = SensitiveClipboard(this)
@@ -24,6 +25,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        aesCtr.attach(flutterEngine.dartExecutor.binaryMessenger)
         hdrImages.attach(flutterEngine)
         screenCaptures.attach(flutterEngine.dartExecutor.binaryMessenger)
         sensitiveClipboard.attach(flutterEngine.dartExecutor.binaryMessenger)

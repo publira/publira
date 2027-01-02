@@ -32,5 +32,10 @@ import UIKit
     if let hdrImages {
       HdrImages.register(with: hdrImages)
     }
+    let aesCtr: FlutterPluginRegistrar? = engineBridge.pluginRegistry.registrar(
+      forPlugin: "AesCtrChannel")
+    if let aesCtr {
+      AesCtrChannel.register(with: aesCtr)
+    }
   }
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
+import 'package:publira/api/image_cipher.dart';
 import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/hdr/hdr_network_image.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -137,7 +138,7 @@ void main() {
     test('is asked for in SDR where the screen shows no HDR', () async {
       await client(hdr: false).fetch(_page.url);
 
-      expect(requests.single.url, _page.url);
+      expect(requests.single.url, aesPageUrl(_page.url));
       expect(requests.single.headers['accept'], EpisodeImageClient.imageAccept);
     });
 
@@ -146,7 +147,11 @@ void main() {
 
       expect(image.bytes, pqRendition);
       expect(requests.single.url.path, _page.url.path);
-      expect(requests.single.url.queryParameters, {'token': 't', 'hdr': '1'});
+      expect(requests.single.url.queryParameters, {
+        'token': 't',
+        'hdr': '1',
+        'aes': '1',
+      });
       // An SDR answer is made in the format named first.
       expect(requests.single.headers['accept'], startsWith('image/webp,'));
     });
