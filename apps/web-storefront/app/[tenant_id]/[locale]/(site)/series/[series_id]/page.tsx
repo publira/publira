@@ -711,6 +711,7 @@ const SeriesDetailContent = async (
             >
               <Suspense fallback={null}>
                 <SeriesRemainderOffer
+                  episodes={episodes}
                   locale={locale}
                   sales={sales}
                   seriesId={series.id}

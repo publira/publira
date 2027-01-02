@@ -7546,6 +7546,8 @@
       "remainder_buy_tax_included": "남은 {$count :integer}화를 {$price}(세금 포함)에 구매",
       "remainder_discount": "한 화씩 사면 {$list_price}인 것을 {$percent} 할인",
       "remainder_error": "남은 에피소드의 가격을 표시할 수 없습니다",
+      "remainder_free_period_note": "이 가격에는 지금 무료로 읽을 수 있는 에피소드도 포함됩니다. 구매한 에피소드는 무료 공개 기간이 끝나도 영향을 받지 않습니다.",
+      "remainder_plan_note": "이 가격에는 플랜으로 이미 읽을 수 있는 에피소드도 포함됩니다. 구매한 에피소드는 플랜이 종료되어도 영향을 받지 않습니다.",
       "volume_buy": "이 권 구매",
       "volume_owned": "이 권의 에피소드를 모두 구매했습니다",
       "volume_bookstore_links_heading": "종이책 구매",

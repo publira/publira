@@ -9,8 +9,10 @@ import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import * as PaymentProviderChoice from "#components/payment-provider-choice";
+import { episodeSaleDestination } from "#lib/app-payments";
 import type { TenantSales } from "#lib/app-payments";
 import { loginHref } from "#lib/auth-shared";
+import type { EpisodeItem } from "#lib/catalog";
 import { getMySeriesPurchaseState } from "#lib/series-purchases";
 
 import { startSeriesRemainderCheckoutAction } from "../_lib/actions";
@@ -25,6 +27,12 @@ import { startSeriesRemainderCheckoutAction } from "../_lib/actions";
  * checkout lists, or a reader credited on one of them. A read that failed says
  * so in place of the offer, since there is no price to quote without it.
  *
+ * The sale is of permanent copies, so it holds episodes the reader can read
+ * without it: one their plan opens, and one in a free reading period. A line
+ * for each says so, since the list below marks those rows as open to them while
+ * the price counts them. Neither says for how long a copy can be read, which
+ * is each episode's own reading period to set.
+ *
  * The button says the price includes tax while the tenant states a rate, and
  * the choice of provider stands above it while the site has more than one.
  *
@@ -34,12 +42,15 @@ import { startSeriesRemainderCheckoutAction } from "../_lib/actions";
  * to an account.
  */
 export const SeriesRemainderOffer = async ({
+  episodes,
   locale,
   sales,
   seriesId,
   seriesPublicId,
   tenantId,
 }: {
+  /** Every episode the series page lists. */
+  episodes: readonly EpisodeItem[];
   locale: Locale;
   /** Where the tenant can sell right now, and in which currency. */
   sales: TenantSales;
@@ -70,11 +81,26 @@ export const SeriesRemainderOffer = async ({
     );
   }
 
-  const { remainder, signedIn } = state;
+  const { holds, ownedEpisodeIds, remainder, signedIn } = state;
 
   if (!remainder) {
     return null;
   }
+
+  const episodesForSale = episodes.filter(
+    ({ id, price, purchaseSurface }) =>
+      price > 0 &&
+      episodeSaleDestination(purchaseSurface, sales) === "web" &&
+      !ownedEpisodeIds.has(id)
+  );
+
+  const planOpensSome = episodesForSale.some(
+    ({ publicId }) => holds.get(publicId)?.entitlementSource === "subscription"
+  );
+
+  const freePeriodOpensSome = episodesForSale.some(({ freeUntil }) =>
+    Boolean(freeUntil)
+  );
 
   const buyValues = {
     count: remainder.episodeCount,
@@ -147,6 +173,20 @@ export const SeriesRemainderOffer = async ({
             </p>
           ) : null}
         </div>
+        {planOpensSome ? (
+          <p className="text-sm text-muted-foreground">
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <Message message="storefront.series.remainder_plan_note" />
+            </Suspense>
+          </p>
+        ) : null}
+        {freePeriodOpensSome ? (
+          <p className="text-sm text-muted-foreground">
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <Message message="storefront.series.remainder_free_period_note" />
+            </Suspense>
+          </p>
+        ) : null}
       </div>
     </PaymentProviderChoice.Root>
   );

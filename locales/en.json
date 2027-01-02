@@ -7546,6 +7546,8 @@
       "remainder_buy_tax_included": "Buy remaining episodes ({$count :integer}) for {$price} incl. tax",
       "remainder_discount": "{$percent} off the {$list_price} they cost one by one",
       "remainder_error": "Could not show the price of the remaining episodes",
+      "remainder_free_period_note": "The price includes episodes that are free for now. The ones you buy are not affected when the free period ends.",
+      "remainder_plan_note": "The price includes episodes your plan already opens. The ones you buy are not affected when the plan ends.",
       "volume_buy": "Buy volume",
       "volume_owned": "You own every episode in this volume",
       "volume_bookstore_links_heading": "Buy the book",
