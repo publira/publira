@@ -20,11 +20,11 @@ interface EpisodeReadingPeriodProps {
 }
 
 /**
- * Whether a purchase would give the reader anything, which decides whether its
- * terms are theirs to read. A read that failed answers no: terms left out
- * mislead nobody, and terms beside an access they contradict do.
+ * Whether the terms of a purchase belong beside what the page already says of
+ * the reader's access. A read that failed answers no: terms left out mislead
+ * nobody, and terms beside an access they contradict do.
  */
-const canBuyEpisode = async ({
+const purchaseTermsApply = async ({
   access,
   checkoutSessionId,
   episodeId,
@@ -72,6 +72,9 @@ const canBuyEpisode = async ({
       return true;
     }
 
+    // The page says "Readable with no expiry" here, which the terms would
+    // repeat or contradict. That is so for a renter as well, whose subscription
+    // or staff role is what has no end.
     if (!entitlementEndsAt) {
       return false;
     }
@@ -97,7 +100,7 @@ export const EpisodeReadingPeriod = async (
 ) => {
   const { price, readingPeriodHours } = props;
 
-  if (price <= 0 || !(await canBuyEpisode(props))) {
+  if (price <= 0 || !(await purchaseTermsApply(props))) {
     return null;
   }
 

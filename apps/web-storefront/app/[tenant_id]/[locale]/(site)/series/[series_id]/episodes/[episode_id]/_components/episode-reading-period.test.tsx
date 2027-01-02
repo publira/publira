@@ -137,6 +137,14 @@ describe("EpisodeReadingPeriod", () => {
     expect(await renderedText()).toBe("");
   });
 
+  it("says nothing beside a rental the page calls readable with no expiry", async () => {
+    // A renewing subscription or a staff role takes the rental's end away.
+    viewerHolds("purchase");
+    readerOwns();
+
+    expect(await renderedText({ readingPeriodHours: 72 })).toBe("");
+  });
+
   it("says nothing to a reader whose purchase is still inside its reading period", async () => {
     viewerHolds("purchase", ENDS_AT);
     readerOwns("episode-10");
