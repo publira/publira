@@ -555,12 +555,19 @@ class SeriesDetail {
   const SeriesDetail({
     required this.series,
     required this.episodes,
+    this.nextEpisodeScheduledAt,
     this.waitFree,
     this.volumes = const [],
   });
 
   final SeriesItem series;
   final List<EpisodeItem> episodes;
+
+  /// When the next episode is to be published, or `null` when none is
+  /// scheduled. It can be in the past until that episode is out. `null` on a
+  /// copy saved on the device as well, since the schedule may have moved or
+  /// been met by the time the copy is read.
+  final DateTime? nextEpisodeScheduledAt;
 
   /// The series' wait-for-free rule, or `null` when it offers none.
   final WaitFreeRule? waitFree;

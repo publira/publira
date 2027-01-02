@@ -251,6 +251,44 @@ void main() {
     expect(find.text('Rating: 5.0 · 1 reader'), findsOneWidget);
   });
 
+  testWidgets('a series with a scheduled next episode says when it is out', (
+    tester,
+  ) async {
+    final series = fixtureSeries.first;
+    final detail = fixtureDetail(series);
+    catalog.details = {
+      series.id: SeriesDetail(
+        series: detail.series,
+        episodes: detail.episodes,
+        nextEpisodeScheduledAt: DateTime(2026, 10, 11, 23, 59),
+      ),
+    };
+    router = createAppRouter(
+      initialLocation: AppRoutes.seriesDetailPath(series.id),
+    );
+    await pumpApp(tester);
+    await pumpUntilFound(tester, find.text('Episodes', skipOffstage: false));
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('series-classification')),
+        matching: find.text('Next episode on Sun, Oct 11 11:59\u202fPM'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a series with nothing scheduled says nothing of a next '
+      'episode', (tester) async {
+    router = createAppRouter(
+      initialLocation: AppRoutes.seriesDetailPath(fixtureSeries.first.id),
+    );
+    await pumpApp(tester);
+    await pumpUntilFound(tester, find.text('Episodes', skipOffstage: false));
+
+    expect(find.byKey(const ValueKey('series-next-episode')), findsNothing);
+  });
+
   testWidgets('a series credited to nobody shows no credit line', (
     tester,
   ) async {

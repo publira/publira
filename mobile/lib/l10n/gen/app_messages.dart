@@ -4178,6 +4178,11 @@ final class AppMessages {
     return _format('mobile.series.load_failed');
   }
 
+  /// `mobile.series.next_episode_scheduled`
+  String seriesNextEpisodeScheduled({required String date}) {
+    return _format('mobile.series.next_episode_scheduled', {'date': date});
+  }
+
   /// `mobile.series.not_found`
   String seriesNotFound({required String id}) {
     return _format('mobile.series.not_found', {'id': id});
@@ -5059,6 +5064,11 @@ final class AppMessages {
   /// `mobile.viewer.creator_access`
   String get viewerCreatorAccess {
     return _format('mobile.viewer.creator_access');
+  }
+
+  /// `mobile.viewer.end.next_episode_scheduled`
+  String viewerEndNextEpisodeScheduled({required String date}) {
+    return _format('mobile.viewer.end.next_episode_scheduled', {'date': date});
   }
 
   /// `mobile.viewer.end.next_free_episode`
@@ -6192,6 +6202,7 @@ const _jaSources = <String, String>{
   'mobile.series.fallback_notice':
       'このシリーズはお使いの言語のタイトルと概要がないため、{\$language}で表示しています。',
   'mobile.series.load_failed': 'ページを表示できませんでした。もう一度お試しください。',
+  'mobile.series.next_episode_scheduled': '次回は{\$date}に公開予定',
   'mobile.series.not_found': 'シリーズが見つかりません ({\$id})',
   'mobile.series.offline_not_saved':
       'オフラインのため、このシリーズを表示できません。端末に保存されたデータがありません。',
@@ -6399,6 +6410,7 @@ const _jaSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': 'このページは個人で楽しむ範囲でご利用ください。',
   'mobile.viewer.capture_notice.dismiss': '閉じる',
   'mobile.viewer.creator_access': '著者として閲覧できます',
+  'mobile.viewer.end.next_episode_scheduled': '次のエピソードは{\$date}に公開予定です',
   'mobile.viewer.end.next_free_episode': '第{\$number :integer}話を無料で読む',
   'mobile.viewer.end.up_next': '次のエピソード',
   'mobile.viewer.end.up_to_date_description': '「{\$title}」にはこの先のエピソードがまだありません',
@@ -7525,6 +7537,7 @@ const _enSources = <String, String>{
   'mobile.series.fallback_notice':
       'This series has no title or synopsis in your language, so it is shown in {\$language}.',
   'mobile.series.load_failed': 'Could not show the series. Try again.',
+  'mobile.series.next_episode_scheduled': 'Next episode on {\$date}',
   'mobile.series.not_found': 'Series not found ({\$id})',
   'mobile.series.offline_not_saved':
       'You are offline, and this device holds nothing saved for this series.',
@@ -7768,6 +7781,8 @@ const _enSources = <String, String>{
       'These pages are for your personal use only.',
   'mobile.viewer.capture_notice.dismiss': 'Close',
   'mobile.viewer.creator_access': 'Open to you as its author',
+  'mobile.viewer.end.next_episode_scheduled':
+      'The next episode is scheduled for {\$date}.',
   'mobile.viewer.end.next_free_episode':
       'Read episode {\$number :integer} for free',
   'mobile.viewer.end.up_next': 'Up next',
@@ -8759,6 +8774,7 @@ const _koSources = <String, String>{
   'mobile.series.fallback_notice':
       '이 시리즈는 사용 중인 언어로 된 제목과 줄거리가 없어 {\$language}로 표시합니다.',
   'mobile.series.load_failed': '시리즈를 표시할 수 없습니다',
+  'mobile.series.next_episode_scheduled': '다음 화 {\$date} 공개 예정',
   'mobile.series.not_found': '시리즈를 찾을 수 없습니다 ({\$id})',
   'mobile.series.offline_not_saved': '오프라인 상태이며, 이 기기에 저장된 이 시리즈의 데이터가 없습니다.',
   'mobile.series.rating': '평점: {\$average} · {\$count :integer}명',
@@ -8966,6 +8982,7 @@ const _koSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': '이 페이지는 개인적인 용도로만 이용해 주세요.',
   'mobile.viewer.capture_notice.dismiss': '닫기',
   'mobile.viewer.creator_access': '작가로서 열람할 수 있습니다',
+  'mobile.viewer.end.next_episode_scheduled': '다음 화는 {\$date}에 공개될 예정입니다',
   'mobile.viewer.end.next_free_episode': '{\$number :integer}화 무료로 읽기',
   'mobile.viewer.end.up_next': '다음 에피소드',
   'mobile.viewer.end.up_to_date_description': '“{\$title}”에는 아직 다음 에피소드가 없습니다',
@@ -9839,6 +9856,7 @@ const _zhHansSources = <String, String>{
   'mobile.series.errors.save_offline_not_readable': '“{\$title}”无法保存到此设备。',
   'mobile.series.fallback_notice': '此系列没有以您所用的语言撰写的标题和简介，因此以{\$language}显示。',
   'mobile.series.load_failed': '无法显示该系列。',
+  'mobile.series.next_episode_scheduled': '下一章将于{\$date}发布',
   'mobile.series.not_found': '找不到系列（{\$id}）',
   'mobile.series.offline_not_saved': '您当前处于离线状态，且此设备上没有保存该系列的内容。',
   'mobile.series.rating': '评分：{\$average} · {\$count :integer}位读者',
@@ -10023,6 +10041,7 @@ const _zhHansSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': '本页面仅限个人使用。',
   'mobile.viewer.capture_notice.dismiss': '关闭',
   'mobile.viewer.creator_access': '您作为作者可以阅读本章',
+  'mobile.viewer.end.next_episode_scheduled': '下一章将于{\$date}发布。',
   'mobile.viewer.end.next_free_episode': '免费阅读第{\$number :integer}章',
   'mobile.viewer.end.up_next': '接下来',
   'mobile.viewer.end.up_to_date_description': '《{\$title}》还没有下一章。',
@@ -10894,6 +10913,7 @@ const _zhHantSources = <String, String>{
   'mobile.series.errors.save_offline_not_readable': '「{\$title}」無法儲存到此裝置。',
   'mobile.series.fallback_notice': '此系列沒有以你所使用的語言撰寫的標題和簡介，因此以{\$language}顯示。',
   'mobile.series.load_failed': '無法顯示該系列。',
+  'mobile.series.next_episode_scheduled': '下一章將於{\$date}發布',
   'mobile.series.not_found': '找不到系列（{\$id}）',
   'mobile.series.offline_not_saved': '您目前處於離線狀態，且此裝置上沒有儲存該系列的內容。',
   'mobile.series.rating': '評分：{\$average} · {\$count :integer}位讀者',
@@ -11078,6 +11098,7 @@ const _zhHantSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': '本頁面僅限個人使用。',
   'mobile.viewer.capture_notice.dismiss': '關閉',
   'mobile.viewer.creator_access': '您作為作者可以閱讀本章',
+  'mobile.viewer.end.next_episode_scheduled': '下一章將於{\$date}發布。',
   'mobile.viewer.end.next_free_episode': '免費閱讀第{\$number :integer}章',
   'mobile.viewer.end.up_next': '接下來',
   'mobile.viewer.end.up_to_date_description': '《{\$title}》還沒有下一章。',

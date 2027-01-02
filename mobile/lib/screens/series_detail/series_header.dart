@@ -23,6 +23,7 @@ class SeriesHeader extends StatelessWidget {
   const SeriesHeader({
     super.key,
     required this.series,
+    required this.nextEpisodeScheduledAt,
     required this.checkout,
     required this.checkoutRecorded,
     required this.ownRating,
@@ -33,6 +34,10 @@ class SeriesHeader extends StatelessWidget {
   });
 
   final SeriesItem series;
+
+  /// When the next episode is to be published, or `null` when none is
+  /// scheduled.
+  final DateTime? nextEpisodeScheduledAt;
 
   /// How a checkout the browser has just handed back ended, or `null` for a
   /// reader who comes from none.
@@ -125,7 +130,10 @@ class SeriesHeader extends StatelessWidget {
             color: theme.colorScheme.primary,
           ),
         ),
-        _SeriesClassification(series: series),
+        _SeriesClassification(
+          series: series,
+          nextEpisodeScheduledAt: nextEpisodeScheduledAt,
+        ),
         _SeriesGenresAndTags(series: series),
         // The way into the work: the episode this reader stopped in or is due
         // next, and the first one for a guest and for a reader who has read
@@ -251,12 +259,16 @@ class SeriesHeader extends StatelessWidget {
   }
 }
 
-/// The label, status, age rating, and schedule of a series, and nothing for a
-/// series that has none of them.
+/// The label, status, age rating, and schedule of a series, and when its next
+/// episode is out, and nothing for a series that has none of them.
 class _SeriesClassification extends StatelessWidget {
-  const _SeriesClassification({required this.series});
+  const _SeriesClassification({
+    required this.series,
+    required this.nextEpisodeScheduledAt,
+  });
 
   final SeriesItem series;
+  final DateTime? nextEpisodeScheduledAt;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +277,7 @@ class _SeriesClassification extends StatelessWidget {
     if (series.labelName.isEmpty &&
         series.status == null &&
         series.scheduleWeekdays.isEmpty &&
+        nextEpisodeScheduledAt == null &&
         messages.seriesAgeRatingLabel(series.ageRating) == null) {
       return const SizedBox.shrink();
     }
@@ -300,6 +313,16 @@ class _SeriesClassification extends StatelessWidget {
                   for (final weekday in series.scheduleWeekdays)
                     messages.formatWeekday(weekday),
                 ]),
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          if (nextEpisodeScheduledAt case final scheduledAt?)
+            AutospacedText(
+              key: const ValueKey('series-next-episode'),
+              messages.seriesNextEpisodeScheduled(
+                date: messages.formatDateTimeWithWeekday(scheduledAt),
               ),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

@@ -8713,6 +8713,7 @@
       "episodes_heading": "章節",
       "fallback_notice": "此系列沒有以你所使用的語言撰寫的標題和簡介，因此以{$language}顯示。",
       "load_failed": "無法顯示該系列。",
+      "next_episode_scheduled": "下一章將於{$date}發布",
       "not_found": "找不到系列（{$id}）",
       "offline_not_saved": "您目前處於離線狀態，且此裝置上沒有儲存該系列的內容。",
       "saved_offline": "已儲存到此裝置",
@@ -8797,6 +8798,7 @@
       },
       "creator_access": "您作為作者可以閱讀本章",
       "end": {
+        "next_episode_scheduled": "下一章將於{$date}發布。",
         "next_free_episode": "免費閱讀第{$number :integer}章",
         "up_next": "接下來",
         "up_to_date_description": "《{$title}》還沒有下一章。",

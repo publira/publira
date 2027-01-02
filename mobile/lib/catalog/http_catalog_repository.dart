@@ -1240,6 +1240,9 @@ class HttpCatalogRepository implements CatalogRepository {
     return SeriesDetail(
       series: series.copyWith(episodeCount: episodes.length),
       episodes: episodes,
+      nextEpisodeScheduledAt: DateTime.tryParse(
+        body.series.nextEpisodeScheduledAt.trim(),
+      )?.toLocal(),
       // The wire format omits the unset message, which is how a series without
       // the rule arrives.
       waitFree: body.hasWaitFree() ? _parseWaitFreeRule(body.waitFree) : null,

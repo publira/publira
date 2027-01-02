@@ -805,6 +805,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           sliver: SeriesHeader(
             series: series,
+            nextEpisodeScheduledAt: widget.detail.nextEpisodeScheduledAt,
             checkout: widget.checkout,
             checkoutRecorded: _checkoutRecorded,
             ownRating: _ownRating,

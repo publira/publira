@@ -1321,6 +1321,80 @@ void main() {
     await pumpUntilNoPendingFrameCallbacks(tester);
   });
 
+  group('the next episode scheduled', () {
+    final lastEpisodeId = '$seriesId-ep-10';
+    final time = find.byKey(const ValueKey('episode-end-next-scheduled'));
+
+    setUp(() {
+      openEpisode(lastEpisodeId);
+      final detail = fixtureDetail(fixtureSeries.first);
+      catalog.details = {
+        seriesId: SeriesDetail(
+          series: detail.series,
+          episodes: detail.episodes,
+          nextEpisodeScheduledAt: DateTime(2026, 10, 11, 23, 59),
+        ),
+      };
+    });
+
+    testWidgets('the last episode says when it is out', (tester) async {
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilFound(tester, time);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('episode-end-up-to-date')),
+          matching: find.text(
+            'The next episode is scheduled for Sun, Oct 11 11:59\u202fPM.',
+          ),
+        ),
+        findsOne,
+      );
+      await pumpUntilNoPendingFrameCallbacks(tester);
+    });
+
+    testWidgets('an episode with a next one to read does not name it', (
+      tester,
+    ) async {
+      openEpisode('$seriesId-ep-9');
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilNoPendingFrameCallbacks(tester);
+
+      expect(find.text('Up next'), findsOne);
+      expect(time, findsNothing);
+    });
+
+    testWidgets('a series with nothing scheduled leaves it out', (
+      tester,
+    ) async {
+      catalog.details = fixtureDetails();
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilNoPendingFrameCallbacks(tester);
+
+      expect(find.text('You are up to date'), findsOne);
+      expect(time, findsNothing);
+    });
+
+    testWidgets('a series that could not be read leaves it out', (
+      tester,
+    ) async {
+      catalog.detailError = const CatalogFailure(CatalogFailureKind.network);
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilNoPendingFrameCallbacks(tester);
+
+      expect(find.text('You are up to date'), findsOne);
+      expect(time, findsNothing);
+    });
+  });
+
   group('related series at the end', () {
     final lastEpisodeId = '$seriesId-ep-10';
     final kitchen = fixtureSeries[1];
