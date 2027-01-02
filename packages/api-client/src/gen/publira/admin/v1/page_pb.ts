@@ -30,6 +30,10 @@ export type CreatePageRequest = Message<"publira.admin.v1.CreatePageRequest"> & 
   tenant?: TenantContext | undefined;
 
   /**
+   * Required: lowercase ASCII letters, digits, and hyphens, with "/" between the
+   * parts of a nested path and optional around it. Empty or "/" is refused with
+   * a field violation, because the public site serves its home page there.
+   *
    * @generated from field: string slug = 2;
    */
   slug: string;

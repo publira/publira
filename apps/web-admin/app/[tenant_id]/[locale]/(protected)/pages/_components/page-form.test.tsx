@@ -94,14 +94,6 @@ it("keeps the ids unique when it is mounted twice", async () => {
   expect(screen.getAllByLabelText(/Title/u)).toHaveLength(2);
 });
 
-const submit = () => {
-  // The title is required, so the browser holds an empty form back.
-  fireEvent.change(screen.getByLabelText(/Title/u), {
-    target: { value: "Help" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Create page" }));
-};
-
 const slugInput = () =>
   document.querySelector<HTMLInputElement>('input[name="slug"]');
 
@@ -114,6 +106,16 @@ const requiredSlugInput = (): HTMLInputElement => {
   }
 
   return input;
+};
+
+const submit = () => {
+  // The slug and the title are required, so the browser holds an empty form
+  // back.
+  fireEvent.change(requiredSlugInput(), { target: { value: "/help" } });
+  fireEvent.change(screen.getByLabelText(/Title/u), {
+    target: { value: "Help" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Create page" }));
 };
 
 /** Whether `message` sits between the slug input and the title input. */
@@ -142,6 +144,16 @@ it("names the URL the slug makes, tidied once the field is left", async () => {
   expect(
     screen.getByText(/The public URL will be \/help\/faq\./u)
   ).toBeDefined();
+});
+
+it("requires a slug, and names no URL until one is typed", async () => {
+  await renderForm();
+
+  expect(requiredSlugInput().required).toBe(true);
+  expect(
+    screen.getByText(/Enter the path of the page's public URL\./u)
+  ).toBeDefined();
+  expect(screen.queryByText(/The public URL will be/u)).toBeNull();
 });
 
 it("shows a slug failure beside the slug field", async () => {
@@ -199,7 +211,7 @@ it("leaves Show in footer out of the submission until it is ticked", async () =>
 });
 
 const submittedControls = () => [
-  screen.getByRole("textbox", { name: "slug" }),
+  screen.getByRole("textbox", { name: /slug/u }),
   screen.getByRole("textbox", { name: /Title/u }),
   screen.getByRole("checkbox", { name: "Show in footer" }),
   screen.getByRole("textbox", { name: "Content" }),

@@ -101,8 +101,8 @@ export type PageDeleteActionState = {
 
 /**
  * Whether the slug typed into the delete dialog is the page's, compared as the
- * path it serves: with or without its leading `/`, and `/` for the page at the
- * site's root. Nothing typed confirms nothing.
+ * path it serves: with or without its leading `/`, and `/` for a page
+ * stored with an empty slug. Nothing typed confirms nothing.
  */
 export const isPageSlugConfirmed = (typed: string, slug: string): boolean =>
   typed.trim() !== "" && formatPagePath(typed) === formatPagePath(slug);

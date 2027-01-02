@@ -99,10 +99,15 @@ const createPageSchema = async (locale: Locale) => {
   return z.object({
     contentMarkdown: markdownFormSchema,
     displayInFooter: checkboxOnFormSchema,
-    slug: optionalTrimmedString(
+    slug: requiredTrimmedString(
+      t("admin.pages.validation.slug_required"),
       255,
       t("admin.pages.validation.slug_too_long")
-    ).transform((value) => normalizePageSlugInput(value)),
+    )
+      .transform((value) => normalizePageSlugInput(value))
+      .refine((value) => value !== "", {
+        error: t("admin.pages.validation.slug_required"),
+      }),
     title,
     translationLocale,
   });

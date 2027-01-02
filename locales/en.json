@@ -2134,7 +2134,8 @@
         "title_placeholder": "Privacy policy",
         "locale_description": "The page is created in {$language}, the site's default language. Translations into other languages are added from the edit screen once it exists.",
         "body": "Content",
-        "slug_description": "The public URL will be {$path}. Leave blank for /. A leading / is optional; use lowercase ASCII letters, numbers, and hyphens (separate nested paths with /).",
+        "slug_description": "The public URL will be {$path}. A leading / is optional; use lowercase ASCII letters, numbers, and hyphens (separate nested paths with /).",
+        "slug_description_empty": "Enter the path of the page's public URL. A leading / is optional; use lowercase ASCII letters, numbers, and hyphens (separate nested paths with /).",
         "footer_visible": "Show in footer",
         "footer_description": "Only published pages appear as title links in the public site footer. Off by default.",
         "body_description": "You can register the initial content here. After creation, use the edit screen to save drafts, review differences, and manage publication."
@@ -2162,6 +2163,7 @@
         "locale_invalid": "Choose a supported language.",
         "locale_not_offered": "This site does not offer that language. Switch it on under Settings first.",
         "locales_unavailable": "Could not check the languages this site offers. Please try again later.",
+        "slug_required": "Slug is required.",
         "slug_too_long": "Slug must be 255 characters or fewer.",
         "update_id_missing": "The page ID to update is missing.",
         "version_id_missing": "The version ID is missing."
@@ -2176,7 +2178,7 @@
       "errors": {
         "limit_reached": "This site already holds as many pages as it may. Delete one it no longer needs, then try again.",
         "slug_conflict": "A page with the same slug already exists. Choose a different slug.",
-        "slug_invalid": "The slug must be empty, or start with / and use only lowercase letters, digits, and hyphens.",
+        "slug_invalid": "Use only lowercase letters, digits, and hyphens in the slug, with / between the parts of a nested path.",
         "slug_reserved": "The site keeps this path for signing in, signing up, the links in its emails, or account settings. Choose a different slug.",
         "slug_unreachable": "The site answers this path itself, as a language prefix, its API, or a health check, before it looks for a page. Choose a different slug.",
         "not_found": "The page or version could not be found. Reload the page."

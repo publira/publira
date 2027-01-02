@@ -13,6 +13,9 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 // first.
 message CreatePageRequest {
   publira.types.v1.TenantContext tenant = 1;
+  // Required: lowercase ASCII letters, digits, and hyphens, with "/" between the
+  // parts of a nested path and optional around it. Empty or "/" is refused with
+  // a field violation, because the public site serves its home page there.
   string slug = 2;
   // Required, at most 255 characters once trimmed.
   string title = 3;

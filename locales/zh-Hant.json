@@ -2134,7 +2134,8 @@
         "title_placeholder": "隱私權政策",
         "locale_description": "頁面將以網站的預設語言{$language}建立。其他語言的翻譯可在建立後從編輯畫面新增。",
         "body": "內容",
-        "slug_description": "公開網址將是{$path}。留空表示 /。開頭的 / 可以省略；請使用小寫ASCII字母、數字與連字號（多層路徑以 / 分隔）。",
+        "slug_description": "公開網址將是{$path}。開頭的 / 可以省略；請使用小寫ASCII字母、數字與連字號（多層路徑以 / 分隔）。",
+        "slug_description_empty": "填寫公開網址的路徑。開頭的 / 可以省略；請使用小寫ASCII字母、數字與連字號（多層路徑以 / 分隔）。",
         "footer_visible": "在頁尾中顯示",
         "footer_description": "只有已發布的頁面才會以標題連結的形式出現在公開網站的頁尾中。預設為關閉。",
         "body_description": "可以在這裡填入初始內容。建立後，請在編輯畫面中儲存草稿、比較差異並管理發布。"
@@ -2162,6 +2163,7 @@
         "locale_invalid": "請選擇支援的語言。",
         "locale_not_offered": "此網站未提供該語言。請先在設定中將其加入提供的語言。",
         "locales_unavailable": "無法確認此網站提供的語言。請稍後再試。",
+        "slug_required": "slug為必填。",
         "slug_too_long": "slug請控制在255個字元以內。",
         "update_id_missing": "缺少要更新的頁面ID。",
         "version_id_missing": "缺少目標版本ID。"
@@ -2176,7 +2178,7 @@
       "errors": {
         "limit_reached": "頁面數量已達上限。請刪除不再需要的頁面後重試。",
         "slug_conflict": "已存在相同slug的頁面。請換一個slug。",
-        "slug_invalid": "slug必須為空，或以 / 開頭並且只包含小寫字母、數字與連字號。",
+        "slug_invalid": "slug只能包含小寫字母、數字與連字號，多層路徑以 / 分隔。",
         "slug_reserved": "此slug的路徑已保留給網站的登入、註冊、郵件中的連結或帳戶設定。請換一個slug。",
         "slug_unreachable": "此路徑由網站本身作為語言切換、API或健康檢查來回應，無法顯示頁面。請換一個slug。",
         "not_found": "找不到該頁面或版本。請重新載入頁面。"

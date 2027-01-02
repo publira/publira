@@ -18,8 +18,10 @@ func TestNormalizePageSlugForStorage(t *testing.T) {
 		wantErr    bool
 		wantReason string
 	}{
-		{in: "", want: ""},
-		{in: "/", want: ""},
+		{in: "", wantErr: true},
+		{in: "  ", wantErr: true},
+		{in: "/", wantErr: true},
+		{in: " // ", wantErr: true},
 		{in: "privacy", want: "/privacy"},
 		{in: "/privacy", want: "/privacy"},
 		{in: "//privacy//", want: "/privacy"},
