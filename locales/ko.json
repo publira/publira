@@ -90,10 +90,10 @@
       "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 계정의 인증 앱이 해제되었습니다.}}\n* {{{$console_name} 계정의 인증 앱이 해제되었습니다.}}",
       "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 계정에 인증 앱이 설정되었습니다.}}\n* {{{$console_name} 계정에 인증 앱이 설정되었습니다.}}",
       "changed_at": "변경 일시: {$changed_at}",
-      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 2단계 인증이 변경되었습니다}}\n* {{{$console_name} 2단계 인증이 변경되었습니다}}",
-      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 계정의 2단계 인증이 변경되었습니다.}}\n* {{{$console_name} 계정의 2단계 인증이 변경되었습니다.}}",
-      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira 플랫폼 콘솔 2단계 인증 변경}}\n* {{{$console_name} 2단계 인증 변경}}",
-      "warning": "이 변경을 요청하지 않으셨다면 즉시 비밀번호를 재설정하고 2단계 인증 설정을 확인해 주세요."
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 다중 인증이 변경되었습니다}}\n* {{{$console_name} 다중 인증이 변경되었습니다}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{플랫폼 콘솔 계정의 다중 인증이 변경되었습니다.}}\n* {{{$console_name} 계정의 다중 인증이 변경되었습니다.}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira 플랫폼 콘솔 다중 인증 변경}}\n* {{{$console_name} 다중 인증 변경}}",
+      "warning": "이 변경을 요청하지 않으셨다면 즉시 비밀번호를 재설정하고 다중 인증 설정을 확인해 주세요."
     },
     "platform_console_operator_added": {
       "action": "계정 설정",

@@ -90,10 +90,10 @@
       "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的驗證器應用程式已移除。}}\n* {{您的{$console_name}帳戶的驗證器應用程式已移除。}}",
       "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台主控台帳戶已設定驗證器應用程式。}}\n* {{您的{$console_name}帳戶已設定驗證器應用程式。}}",
       "changed_at": "變更時間：{$changed_at}",
-      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台主控台的兩步驟驗證已變更}}\n* {{{$console_name}帳戶的兩步驟驗證已變更}}",
-      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的兩步驟驗證已變更。}}\n* {{您的{$console_name}帳戶的兩步驟驗證已變更。}}",
-      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台兩步驟驗證已變更}}\n* {{{$console_name}帳戶兩步驟驗證已變更}}",
-      "warning": "如果這不是您本人的操作，請立即重設密碼，並檢查兩步驟驗證的設定。"
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台主控台的多重要素驗證已變更}}\n* {{{$console_name}帳戶的多重要素驗證已變更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台主控台帳戶的多重要素驗證已變更。}}\n* {{您的{$console_name}帳戶的多重要素驗證已變更。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台主控台多重要素驗證已變更}}\n* {{{$console_name}帳戶多重要素驗證已變更}}",
+      "warning": "如果這不是您本人的操作，請立即重設密碼，並檢查多重要素驗證的設定。"
     },
     "platform_console_operator_added": {
       "action": "設定帳戶",

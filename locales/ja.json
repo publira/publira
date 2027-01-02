@@ -90,10 +90,10 @@
       "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントの認証アプリが解除されました。}}\n* {{{$console_name}アカウントの認証アプリが解除されました。}}",
       "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントに認証アプリが設定されました。}}\n* {{{$console_name}アカウントに認証アプリが設定されました。}}",
       "changed_at": "変更日時は{$changed_at}です。",
-      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面2段階認証の変更}}\n* {{{$console_name}の2段階認証の変更}}",
-      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントの2段階認証が変更されました。}}\n* {{{$console_name}アカウントの2段階認証が変更されました。}}",
-      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面2段階認証の変更}}\n* {{{$console_name}の2段階認証の変更}}",
-      "warning": "この変更に心当たりがない場合は、すぐにパスワードを変更し、2段階認証の設定を確認してください。"
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面多要素認証の変更}}\n* {{{$console_name}の多要素認証の変更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{プラットフォーム管理画面アカウントの多要素認証が変更されました。}}\n* {{{$console_name}アカウントの多要素認証が変更されました。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publiraプラットフォーム管理画面多要素認証の変更}}\n* {{{$console_name}の多要素認証の変更}}",
+      "warning": "この変更に心当たりがない場合は、すぐにパスワードを変更し、多要素認証の設定を確認してください。"
     },
     "platform_console_operator_added": {
       "action": "アカウントを設定する",

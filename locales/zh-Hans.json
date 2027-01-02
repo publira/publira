@@ -90,10 +90,10 @@
       "change_totp_disabled": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的身份验证器应用已移除。}}\n* {{您的{$console_name}账户的身份验证器应用已移除。}}",
       "change_totp_enabled": ".input {$console_name :string}\n.match $console_name\n|| {{您的平台控制台账户已设置身份验证器应用。}}\n* {{您的{$console_name}账户已设置身份验证器应用。}}",
       "changed_at": "变更时间：{$changed_at}",
-      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台控制台两步验证已变更}}\n* {{{$console_name}账户的两步验证已变更}}",
-      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的两步验证已变更。}}\n* {{您的{$console_name}账户的两步验证已变更。}}",
-      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台两步验证已变更}}\n* {{{$console_name}账户两步验证已变更}}",
-      "warning": "如果这不是您本人的操作，请立即重设密码，并检查两步验证的设置。"
+      "heading": ".input {$console_name :string}\n.match $console_name\n|| {{平台控制台多因素认证已变更}}\n* {{{$console_name}账户的多因素认证已变更}}",
+      "preview": ".input {$console_name :string}\n.match $console_name\n|| {{您平台控制台账户的多因素认证已变更。}}\n* {{您的{$console_name}账户的多因素认证已变更。}}",
+      "subject": ".input {$console_name :string}\n.match $console_name\n|| {{Publira平台控制台多因素认证已变更}}\n* {{{$console_name}账户多因素认证已变更}}",
+      "warning": "如果这不是您本人的操作，请立即重设密码，并检查多因素认证的设置。"
     },
     "platform_console_operator_added": {
       "action": "设置账户",
