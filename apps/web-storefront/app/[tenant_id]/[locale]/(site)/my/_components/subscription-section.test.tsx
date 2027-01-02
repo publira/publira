@@ -119,6 +119,9 @@ const renderSection = async () => {
 const manageBilling = () =>
   screen.queryByRole("button", { name: "Manage billing" });
 
+const cancelInBilling = () =>
+  screen.queryByText("To cancel your plan, choose Manage billing.");
+
 const seePlans = () => screen.queryByRole("link", { name: "See plans" });
 
 const billers = [
@@ -155,34 +158,41 @@ const onHold: CopyByBiller = {
 
 const planStates: {
   copy: CopyByBiller;
+  /** Whether Stripe goes on with the plan until the reader cancels it. */
+  cancelable: boolean;
   /** Whether the plan is over, which offers the plans again. */
   over: boolean;
   status: SubscriptionsModule.SubscriptionItem["status"];
 }[] = [
   {
+    cancelable: true,
     copy: onEveryBiller("Renews on Dec 1, 2026."),
     over: false,
     status: "active",
   },
   {
+    cancelable: true,
     copy: onEveryBiller("Renews on Dec 1, 2026."),
     over: false,
     status: "trialing",
   },
-  { copy: pastDue, over: false, status: "past_due" },
-  { copy: onHold, over: false, status: "paused" },
-  { copy: onHold, over: false, status: "unpaid" },
+  { cancelable: true, copy: pastDue, over: false, status: "past_due" },
+  { cancelable: true, copy: onHold, over: false, status: "paused" },
+  { cancelable: true, copy: onHold, over: false, status: "unpaid" },
   {
+    cancelable: false,
     copy: onEveryBiller("Your first payment has not gone through yet."),
     over: false,
     status: "incomplete",
   },
   {
+    cancelable: false,
     copy: onEveryBiller("This plan has ended."),
     over: true,
     status: "incomplete_expired",
   },
   {
+    cancelable: false,
     copy: onEveryBiller("This plan has ended."),
     over: true,
     status: "canceled",
@@ -273,7 +283,7 @@ describe("SubscriptionSection", () => {
 
   describe.each(planStates)(
     "a plan that is $status",
-    ({ copy, over, status }) => {
+    ({ cancelable, copy, over, status }) => {
       it.each(billers)(
         "says where it stands when %s bills it",
         async (biller, store) => {
@@ -286,6 +296,7 @@ describe("SubscriptionSection", () => {
 
           expect(screen.getByText(copy[biller])).toBeTruthy();
           expect(seePlans() !== null).toBe(over);
+          expect(cancelInBilling() !== null).toBe(cancelable && store === null);
         }
       );
     }
@@ -306,6 +317,8 @@ describe("SubscriptionSection", () => {
           "Ends on Dec 1, 2026. You can keep reading until then."
         )
       ).toBeTruthy();
+      expect(manageBilling()).toBeTruthy();
+      expect(cancelInBilling()).toBeNull();
     }
   );
 
