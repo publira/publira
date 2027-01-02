@@ -7038,6 +7038,7 @@
         "enter_fullscreen": "進入全螢幕",
         "exit_fullscreen": "結束全螢幕",
         "expand_viewer": "擴展到視窗寬度",
+        "key_hint": "按{$next_key}鍵或Page Down鍵翻到下一頁，按{$previous_key}鍵或Page Up鍵翻到上一頁。用Tab鍵將焦點移到漫畫頁面後按Enter鍵，即可顯示操作按鈕。",
         "loading": "正在載入…",
         "navigation": "翻頁導覽",
         "no_pages": "目前沒有頁面",

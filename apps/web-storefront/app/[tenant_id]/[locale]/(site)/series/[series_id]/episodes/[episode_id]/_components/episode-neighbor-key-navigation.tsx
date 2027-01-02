@@ -16,7 +16,7 @@ import {
 import { isLastPageVisible } from "../_lib/viewer-progress";
 
 /**
- * Watches for the arrow key that has run out of pages and, on a second press
+ * Watches for the key that has run out of pages and, on a second press
  * of it, opens the episode on that side.
  *
  * One press does not move the reader: the key that turns pages is the key that
@@ -54,7 +54,7 @@ const NeighborKeyListener = ({
         return;
       }
 
-      const side = resolveNeighborSide(event.key, readingDirection);
+      const side = resolveNeighborSide(event, readingDirection);
 
       if (side === undefined) {
         return;
@@ -114,7 +114,7 @@ const NeighborKeyListener = ({
 
 /**
  * Keyboard access to the neighbouring episodes, for the reader who turns pages
- * with the arrow keys and never touches the chrome.
+ * from the keyboard and never touches the chrome.
  *
  * An episode is only offered at the end of the pages it belongs on, so the
  * listener is handed an href only where the reader has run out of pages in

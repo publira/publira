@@ -21,13 +21,24 @@ import {
 } from "@publira/icons";
 import { Button, buttonVariants } from "@publira/ui-components/button";
 import { cn } from "@publira/utils";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import { LocaleLink } from "#components/locale-link";
 import { useWebStorage, writeWebStorage } from "#lib/web-storage";
 
+import {
+  isControlKeyTarget,
+  resolvePageKeySide,
+} from "../_lib/neighbor-navigation";
 import { isLastPageVisible } from "../_lib/viewer-progress";
 
 const stopClick = (event: MouseEvent) => {
@@ -41,6 +52,10 @@ const stopClick = (event: MouseEvent) => {
  * form field or on a control is still left to it.
  */
 const VIEWER_GESTURES: ViewportGestures = { keyboard: { scope: "global" } };
+
+/** The arrow key that goes each way, for the line that names the keys. */
+const LTR_KEYS = { next_key: "→", previous_key: "←" };
+const RTL_KEYS = { next_key: "←", previous_key: "→" };
 
 /**
  * Names the visible pages for both `PageStatus` and the slider's
@@ -202,6 +217,41 @@ const WideViewerMarker = () => {
   );
 };
 
+/**
+ * Turns the pages with <kbd>Page Down</kbd> and <kbd>Page Up</kbd>, which the
+ * library has no handling for, with the reach {@link VIEWER_GESTURES} gives the
+ * arrow keys.
+ */
+const PageKeyNavigation = () => {
+  const { goToNext, goToPrev } = useViewerContext();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const side = resolvePageKeySide(event);
+
+      if (side === undefined || isControlKeyTarget(event.target)) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (side === "next") {
+        goToNext();
+      } else {
+        goToPrev();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [goToNext, goToPrev]);
+
+  return null;
+};
+
 /** The shell's toolbar, with the wide viewer and full screen controls. */
 const EpisodeViewerToolbar = ({
   endPageLabel,
@@ -311,6 +361,12 @@ const EpisodeViewerPageNavigation = ({
  * on a near-white ground has its own white dissolve into the screen. Text over
  * the mat is inverted to match; the controls stay the site's paper buttons.
  *
+ * The line under the pages names the keys that operate the reader, because its
+ * controls start hidden. It describes the page region as well, so a screen
+ * reader announces it there even where it is not drawn: a device with nothing
+ * finer than a finger to point with seldom has a keyboard. It lies outside the
+ * element that goes full screen, which a reader only reaches by the controls.
+ *
  * `children` are mounted inside the viewer root, for the components that read
  * the reader's progress but draw nothing — the read recorder and the reading
  * position recorder today. They sit here rather than arriving as ids on this
@@ -381,6 +437,7 @@ export const EpisodeComicViewer = ({
   wideViewerEnabled: boolean;
 }) => {
   const t = useClientMessages();
+  const keyHintId = useId();
   const [shell, setShell] = useState<HTMLDivElement | null>(null);
 
   const endPageLabel = preview
@@ -433,77 +490,90 @@ export const EpisodeComicViewer = ({
   }, [shell]);
 
   return (
-    <div
-      className="size-full bg-foreground [--viewer-ink:var(--color-background)] [--viewer-mat:var(--color-foreground)] [--viewer-rule:var(--color-muted-foreground)]"
-      ref={setShell}
-    >
-      <Viewer.Root
-        initialPageIndex={initialPageIndex}
-        pages={pages}
-        readingDirection={readingDirection}
-        renewPageUrl={renewPageUrl}
-        spreadStartIndex={spreadStartIndex}
+    <div className="flex size-full flex-col bg-foreground">
+      <div
+        className="min-h-0 w-full flex-1 bg-foreground [--viewer-ink:var(--color-background)] [--viewer-mat:var(--color-foreground)] [--viewer-rule:var(--color-muted-foreground)]"
+        ref={setShell}
       >
-        <Viewer.Rail
-          aria-label={t("storefront.episode.viewer.pages")}
-          boxHeight={boxHeight}
-          gestures={VIEWER_GESTURES}
+        <Viewer.Root
+          initialPageIndex={initialPageIndex}
+          pages={pages}
+          readingDirection={readingDirection}
+          renewPageUrl={renewPageUrl}
+          spreadStartIndex={spreadStartIndex}
         >
-          <Viewer.Page>
-            <Viewer.PageLoading>
-              <ClientMessage message="storefront.episode.viewer.loading" />
-            </Viewer.PageLoading>
-            <Viewer.PageError>
-              <Viewer.PageErrorMessage>
-                <ClientMessage message="storefront.episode.viewer.page_error" />
-              </Viewer.PageErrorMessage>
-              <Viewer.PageRetryButton>
-                <ClientMessage message="storefront.episode.viewer.reload" />
-              </Viewer.PageRetryButton>
-            </Viewer.PageError>
-          </Viewer.Page>
-        </Viewer.Rail>
-        {endPage === undefined ? null : (
-          /* A click here reads and scrolls rather than turns: the reader
-               leaves this page with the page-turn controls, not by tapping its
-               edge, and the same exception the viewport makes for a control
-               applies to the text between them. */
-          <EndPage
-            className="[container-type:size] flex size-full min-w-0 items-center justify-center data-[page-side=left]:justify-end data-[page-side=right]:justify-start"
-            onClick={stopClick}
+          <Viewer.Rail
+            aria-describedby={keyHintId}
+            aria-label={t("storefront.episode.viewer.pages")}
+            boxHeight={boxHeight}
+            gestures={VIEWER_GESTURES}
           >
-            {/* Sized in container units, so the sheet fits the slot the way a
-                page does: as large as the slot allows at the page's
-                own proportion. */}
-            <section
-              aria-label={endPageLabel}
-              className="flex h-[min(100cqh,calc(100cqw/var(--end-page-aspect)))] w-[min(100cqw,calc(100cqh*var(--end-page-aspect)))] flex-col overflow-y-auto overscroll-contain bg-background text-foreground"
-              style={
-                // SAFETY: React writes a `--` custom property onto the
-                // element's style as it is; `CSSProperties` only has no key
-                // for one.
-                { "--end-page-aspect": endPageAspect(pages) } as CSSProperties
-              }
+            <Viewer.Page>
+              <Viewer.PageLoading>
+                <ClientMessage message="storefront.episode.viewer.loading" />
+              </Viewer.PageLoading>
+              <Viewer.PageError>
+                <Viewer.PageErrorMessage>
+                  <ClientMessage message="storefront.episode.viewer.page_error" />
+                </Viewer.PageErrorMessage>
+                <Viewer.PageRetryButton>
+                  <ClientMessage message="storefront.episode.viewer.reload" />
+                </Viewer.PageRetryButton>
+              </Viewer.PageError>
+            </Viewer.Page>
+          </Viewer.Rail>
+          {endPage === undefined ? null : (
+            /* A click here reads and scrolls rather than turns: the reader
+                 leaves this page with the page-turn controls, not by tapping its
+                 edge, and the same exception the viewport makes for a control
+                 applies to the text between them. */
+            <EndPage
+              className="[container-type:size] flex size-full min-w-0 items-center justify-center data-[page-side=left]:justify-end data-[page-side=right]:justify-start"
+              onClick={stopClick}
             >
-              <div className="m-auto w-full max-w-measure-prose px-6 py-8">
-                {endPage}
-              </div>
-            </section>
-          </EndPage>
-        )}
-        <EpisodeViewerToolbar
-          endPageLabel={endPageLabel}
-          isWide={isWide}
-          onToggleFullscreen={toggleFullscreen}
-          onToggleWide={toggleWide}
+              {/* Sized in container units, so the sheet fits the slot the way a
+                  page does: as large as the slot allows at the page's
+                  own proportion. */}
+              <section
+                aria-label={endPageLabel}
+                className="flex h-[min(100cqh,calc(100cqw/var(--end-page-aspect)))] w-[min(100cqw,calc(100cqh*var(--end-page-aspect)))] flex-col overflow-y-auto overscroll-contain bg-background text-foreground"
+                style={
+                  // SAFETY: React writes a `--` custom property onto the
+                  // element's style as it is; `CSSProperties` only has no key
+                  // for one.
+                  { "--end-page-aspect": endPageAspect(pages) } as CSSProperties
+                }
+              >
+                <div className="m-auto w-full max-w-measure-prose px-6 py-8">
+                  {endPage}
+                </div>
+              </section>
+            </EndPage>
+          )}
+          <EpisodeViewerToolbar
+            endPageLabel={endPageLabel}
+            isWide={isWide}
+            onToggleFullscreen={toggleFullscreen}
+            onToggleWide={toggleWide}
+          />
+          <EpisodeViewerPageNavigation
+            nextEpisodeHref={nextEpisodeHref}
+            previousEpisodeHref={previousEpisodeHref}
+          />
+          {isWide ? <WideViewerMarker /> : null}
+          <PageKeyNavigation />
+          {children}
+        </Viewer.Root>
+      </div>
+      <p
+        className="hidden px-3 py-1.5 text-center text-xs text-background any-pointer-fine:block"
+        id={keyHintId}
+      >
+        <ClientMessage
+          message="storefront.episode.viewer.key_hint"
+          values={readingDirection === "rtl" ? RTL_KEYS : LTR_KEYS}
         />
-        <EpisodeViewerPageNavigation
-          nextEpisodeHref={nextEpisodeHref}
-          previousEpisodeHref={previousEpisodeHref}
-        />
-        {isWide ? <WideViewerMarker /> : null}
-        {children}
-      </Viewer.Root>
+      </p>
     </div>
   );
 };

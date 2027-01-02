@@ -508,6 +508,88 @@ describe("EpisodeComicViewer arrow keys", () => {
   });
 });
 
+describe("EpisodeComicViewer page keys", () => {
+  it.each(["ltr", "rtl"] as const)(
+    "turns on with Page Down and back with Page Up in a %s episode",
+    async (readingDirection) => {
+      await renderWithClientMessages(
+        <EpisodeComicViewer
+          pages={pages}
+          readingDirection={readingDirection}
+          spreadStartIndex={1}
+          wideViewerEnabled={false}
+        >
+          <CurrentIndexProbe />
+        </EpisodeComicViewer>
+      );
+
+      fireEvent.keyDown(document.body, { key: "PageDown" });
+      expect(await screen.findByText("current:1")).toBeDefined();
+
+      fireEvent.keyDown(document.body, { key: "PageUp" });
+      expect(await screen.findByText("current:0")).toBeDefined();
+    }
+  );
+
+  it("leaves the keys to a form field and to a button", async () => {
+    await renderWithClientMessages(
+      <EpisodeComicViewer
+        pages={pages}
+        readingDirection="rtl"
+        spreadStartIndex={1}
+        wideViewerEnabled={false}
+      >
+        <CurrentIndexProbe />
+        <textarea aria-label="Comment" />
+        <button type="button">Post</button>
+      </EpisodeComicViewer>
+    );
+
+    // `fireEvent` answers false for an event whose default was prevented.
+    for (const control of [
+      screen.getByRole("textbox", { name: "Comment" }),
+      screen.getByRole("button", { name: "Post" }),
+    ]) {
+      expect(fireEvent.keyDown(control, { key: "PageDown" })).toBe(true);
+    }
+
+    expect(screen.getByText("current:0")).toBeDefined();
+  });
+});
+
+describe("EpisodeComicViewer key hint", () => {
+  it.each([
+    {
+      hint: "Press ← or Page Down for the next page, and → or Page Up for the previous one. Press Tab to reach the pages, then Enter to show the controls.",
+      readingDirection: "rtl",
+    },
+    {
+      hint: "Press → or Page Down for the next page, and ← or Page Up for the previous one. Press Tab to reach the pages, then Enter to show the controls.",
+      readingDirection: "ltr",
+    },
+  ] as const)(
+    "describes the pages of a $readingDirection episode by the keys that turn them",
+    async ({ hint, readingDirection }) => {
+      await renderWithClientMessages(
+        <EpisodeComicViewer
+          pages={pages}
+          readingDirection={readingDirection}
+          spreadStartIndex={1}
+          wideViewerEnabled={false}
+        />
+      );
+
+      const region = screen.getByRole("region", { name: "Comic pages" });
+
+      expect(
+        document.querySelector(
+          `#${CSS.escape(region.getAttribute("aria-describedby") ?? "")}`
+        )
+      ).toBe(screen.getByText(hint));
+    }
+  );
+});
+
 describe("EpisodeComicViewer neighbouring episodes", () => {
   it("hands the control that has run out of pages over to the episode before", async () => {
     await renderWithClientMessages(
