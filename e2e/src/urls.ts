@@ -326,7 +326,8 @@ export const WEB_ADMIN_WEBHOOKS_BASE_URL = adminBaseUrl("webhooks");
  * Admin console of the tenant from
  * `db/seeds/scenarios/801_docs_webhooks.sql`, whose API keys, endpoint, and
  * deliveries the documentation's screenshots show, on a console of its own
- * beside the suite's.
+ * beside the suite's. `db/seeds/scenarios/995_docs_episode_review.sql` has it
+ * require review, for the shot of the episodes waiting for one.
  */
 export const WEB_ADMIN_DOCS_WEBHOOKS_BASE_URL = adminBaseUrl("hook-docs");
 

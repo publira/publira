@@ -1,5 +1,6 @@
 import type {
   Episode,
+  EpisodeInReview,
   EpisodeReviewRound,
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
@@ -22,6 +23,9 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
+import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
+import { tenantDashboardCacheTag } from "./dashboard";
 import {
   episodeCacheTag,
   episodePublicationCacheTag,
@@ -53,6 +57,28 @@ export type ListEpisodeReviewsResult =
       ok: false;
       message: string;
     };
+
+/** One episode of the tenant whose open round waits for a decision. */
+export interface EpisodeInReviewItem {
+  seriesPublicId: string;
+  seriesTitle: string;
+  episodePublicId: string;
+  episodeTitle: string;
+  /** RFC 3339, and possibly past: an episode waits beyond its time. */
+  scheduledAt: string;
+  submittedAt: string;
+  /**
+   * Empty for a round opened by turning review on, which nobody submitted,
+   * and for an account deleted since.
+   */
+  submittedByName: string;
+  /** Whether an earlier round of it was returned. */
+  returnedBefore: boolean;
+}
+
+export type ListEpisodesInReviewResult =
+  | ({ ok: true; episodes: EpisodeInReviewItem[] } & CursorPageTokens)
+  | { ok: false; message: string };
 
 /** What a submission, an approval, or a return leaves of the episode. */
 export type DecideEpisodeReviewResult =
@@ -156,6 +182,97 @@ export const listEpisodeReviews = async (input: {
   return settleCachedRead(
     await listEpisodeReviewsForTenant(
       { episodeId: input.episodeId, tenantId },
+      locale
+    )
+  );
+};
+
+/** The generated `EpisodeInReview` fields {@link mapEpisodeInReview} reads. */
+type RawEpisodeInReview = Pick<
+  EpisodeInReview,
+  | "episodePublicId"
+  | "episodeTitle"
+  | "returnedRoundCount"
+  | "scheduledAt"
+  | "seriesPublicId"
+  | "seriesTitle"
+  | "submittedAt"
+  | "submittedByName"
+>;
+
+const mapEpisodeInReview = (item: RawEpisodeInReview): EpisodeInReviewItem => ({
+  episodePublicId: item.episodePublicId ?? "",
+  episodeTitle: item.episodeTitle ?? "",
+  returnedBefore: (item.returnedRoundCount ?? 0) > 0,
+  scheduledAt: item.scheduledAt ?? "",
+  seriesPublicId: item.seriesPublicId ?? "",
+  seriesTitle: item.seriesTitle ?? "",
+  submittedAt: item.submittedAt ?? "",
+  submittedByName: item.submittedByName ?? "",
+});
+
+/**
+ * Filed under the episode tags for the reason the rounds of one episode are,
+ * and under the dashboard's, which a write that renames a series clears. It
+ * names the accounts that submitted the episodes, which clear no tag when they
+ * are renamed.
+ */
+const listEpisodesInReviewForTenant = async (
+  input: Required<CursorPageOptions> & { tenantId: string },
+  locale: Locale
+): Promise<CachedRead<ListEpisodesInReviewResult>> => {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(tenantDashboardCacheTag(input.tenantId));
+  cacheTag(episodesCacheTag(input.tenantId));
+  cacheTag(episodePublicationCacheTag(input.tenantId));
+
+  const t = await getMessagesFor(locale);
+
+  try {
+    const response = await apiClient.series.listEpisodesInReview(
+      {
+        limit: input.limit,
+        tenant: { tenantId: input.tenantId },
+        token: input.token,
+      },
+      withServiceHeaders()
+    );
+
+    return {
+      ok: true,
+      ...cursorPageTokens(response),
+      episodes: (response.episodes ?? []).map(mapEpisodeInReview),
+    };
+  } catch (error) {
+    dropFailedCacheEntry();
+
+    return {
+      message: rpcErrorMessage(
+        error,
+        t("admin.episodes_in_review.load_error"),
+        {
+          locale,
+        }
+      ),
+      ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
+    };
+  }
+};
+
+/**
+ * One page of the tenant's episodes waiting for a decision, soonest
+ * publication time first.
+ */
+export const listEpisodesInReview = async (
+  options?: CursorPageOptions
+): Promise<ListEpisodesInReviewResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await listEpisodesInReviewForTenant(
+      { ...cursorPageRequest(options), tenantId },
       locale
     )
   );

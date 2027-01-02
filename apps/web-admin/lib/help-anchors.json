@@ -30,6 +30,12 @@
         "zh-Hans": "创建章节",
         "zh-Hant": "建立章節"
       },
+      "episodes-waiting-for-review": {
+        "ja": "審査待ちのエピソード",
+        "ko": "검토-대기-중인-에피소드",
+        "zh-Hans": "待审核的章节",
+        "zh-Hant": "待審核的章節"
+      },
       "what-goes-out-when": {
         "ja": "公開予定の確認",
         "ko": "언제-무엇이-공개되는지",

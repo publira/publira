@@ -108,6 +108,7 @@ export type {
   AdminEpisodeCampaignPrice,
   AdminEpisodeFreeWindow,
   AdminVolume,
+  EpisodeInReview,
   EpisodePublication,
   EpisodeReviewRound,
   SeriesFreeAfterSettings,

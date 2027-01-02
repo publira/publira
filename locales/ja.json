@@ -1061,6 +1061,24 @@
       "review_approved": "承認済み",
       "review_returned": "差し戻し"
     },
+    "episodes_in_review": {
+      "title": "審査待ちのエピソード",
+      "page_description": "テナント管理者の判断を待っているエピソードを、シリーズをまたいで表示します。選ぶと、そのエピソードのページと審査を確認できます。",
+      "list_error": "審査待ちのエピソードを表示できませんでした",
+      "load_error": "審査待ちのエピソードの取得に失敗しました。時間をおいて再試行してください。",
+      "empty_title": "審査待ちのエピソードはありません",
+      "empty_description": "審査に提出されたエピソードを、テナント管理者が承認するか差し戻すまで表示します。",
+      "pagination_description": "公開日時が近い順に、1ページあたり{$count :integer}件まで表示します。",
+      "pagination_aria": "審査待ちのエピソード一覧のページ送り",
+      "returned_before": "差し戻し歴あり",
+      "columns": {
+        "series": "シリーズ",
+        "episode": "エピソード",
+        "scheduled_at": "予定",
+        "submitted_by": "提出者",
+        "submitted_at": "提出日時"
+      }
+    },
     "comments": {
       "title": "コメント",
       "page_description": "読者が投稿したコメントを、投稿者が取り消したものも含めて確認し対応します。",

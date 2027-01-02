@@ -1061,6 +1061,24 @@
       "review_approved": "Approved",
       "review_returned": "Returned"
     },
+    "episodes_in_review": {
+      "title": "Episodes waiting for review",
+      "page_description": "Every episode waiting for a Tenant admin's decision, across the series. Choose one to see its pages and its review.",
+      "list_error": "Could not display the episodes waiting for review",
+      "load_error": "Could not load the episodes waiting for review. Please try again later.",
+      "empty_title": "No episodes are waiting for review",
+      "empty_description": "An episode is listed here once it is submitted for review, until a Tenant admin approves or returns it.",
+      "pagination_description": "Shows up to {$count :integer} episodes per page, soonest publication time first.",
+      "pagination_aria": "Episodes waiting for review pagination",
+      "returned_before": "Returned before",
+      "columns": {
+        "series": "Series",
+        "episode": "Episode",
+        "scheduled_at": "Scheduled for",
+        "submitted_by": "Submitted by",
+        "submitted_at": "Submitted on"
+      }
+    },
     "comments": {
       "title": "Comments",
       "page_description": "Work through the comments readers left, including the ones a commenter has withdrawn.",

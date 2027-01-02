@@ -235,7 +235,12 @@ const DashboardContent = async () => {
           <FigureLine.Figure>
             <FigureLine.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.dashboard.in_review_episodes" />
+                <Link
+                  className="text-primary underline underline-offset-4"
+                  href="/episodes-in-review"
+                >
+                  <Message message="admin.dashboard.in_review_episodes" />
+                </Link>
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
