@@ -5959,6 +5959,7 @@
       "view_aria": "{$reader}의 {$item} 구매 보기",
       "reader_deleted": "삭제된 계정",
       "series_bundle": "남은 {$count :integer}화",
+      "series_bundle_episodes": "에피소드",
       "coin_pack": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}}}\n* {{{$count} {$coin_name} (보너스 {$bonus} 포함)}}",
       "kind_rental": "대여",
       "kind_tip": "팁",

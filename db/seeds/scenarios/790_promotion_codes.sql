@@ -29,6 +29,10 @@ WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrmoTNNTAAA1');
 DELETE FROM purchases
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrmoTNNTAAA1');
 
+-- The bundle 990_docs_purchases.sql adds names the series and its episodes.
+DELETE FROM series_bundles
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrmoTNNTAAA1');
+
 DELETE FROM promotion_codes
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrmoTNNTAAA1');
 

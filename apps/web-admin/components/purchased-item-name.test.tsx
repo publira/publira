@@ -87,7 +87,11 @@ describe("PurchasedItemName", () => {
   it("links the rest of a series, counting its episodes, to the series", () => {
     render(
       <PurchasedItemName
-        purchase={purchase({ episodeCount: 12, kind: "series_bundle" })}
+        purchase={purchase({
+          episodeCount: 12,
+          episodes: [],
+          kind: "series_bundle",
+        })}
       />
     );
 

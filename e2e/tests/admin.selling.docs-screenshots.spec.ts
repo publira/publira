@@ -17,17 +17,20 @@ import {
   setDocsLocale,
 } from "../src/docs-screenshots";
 import { fillField } from "../src/forms";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
   ANALYTICS_ADMIN,
   ANALYTICS_TENANT,
   ANALYTICS_WEEK,
 } from "../src/scenarios/admin-analytics";
 import { COMMENT_MODERATION_ADMIN } from "../src/scenarios/comment-moderation";
+import { DOCS_BUNDLE_PURCHASE } from "../src/scenarios/docs-purchases";
 import { DOCS_SUBSCRIPTION_PLANS } from "../src/scenarios/docs-subscription-plans";
 import {
   PROMOTION_CODES,
   PROMOTION_CODES_ADMIN,
   PROMOTION_CODES_READER,
+  PROMOTION_CODES_TENANT,
 } from "../src/scenarios/promotion-codes";
 import {
   ROYALTIES_ADMIN,
@@ -55,7 +58,8 @@ import {
  * saved, which is what the form shows while a Tenant admin follows the
  * setup. The promotion codes are photographed on the tenant of
  * `db/seeds/scenarios/790_promotion_codes.sql`, whose seeded code a reader
- * redeemed on a fixed day. The royalties are photographed on the royalty tenant of
+ * redeemed on a fixed day. A purchase is photographed on the same tenant, as
+ * `990_docs_purchases.sql` adds it. The royalties are photographed on the royalty tenant of
  * `db/seeds/scenarios/260_royalties.sql`, whose sales all fall in one past
  * month, opened by its period so the screen does not move with today's
  * date; nothing here closes it. The month before it is a statement
@@ -727,6 +731,20 @@ const PAYJP_CREDENTIALS: ProviderCredentials = {
   name: "PAY.JP",
 };
 
+/** Deletes the payment providers the tenant `publicId` holds, and its config. */
+const deletePaymentProviders = (publicId: string): void => {
+  runSql(`
+    DELETE FROM tenant_payment_providers
+    WHERE tenant_id IN (
+      SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(publicId)}
+    );
+    DELETE FROM tenant_payment_config
+    WHERE tenant_id IN (
+      SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(publicId)}
+    );
+  `);
+};
+
 /**
  * Adding a provider saves it on the analytics tenant, so every locale's copy
  * runs in order on one worker and starts by deleting the providers the one
@@ -787,16 +805,7 @@ test.describe("web-admin payment providers documentation screenshots", () => {
       consoleSessions,
       page,
     }) => {
-      runSql(`
-        DELETE FROM tenant_payment_providers
-        WHERE tenant_id IN (
-          SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(ANALYTICS_TENANT.publicId)}
-        );
-        DELETE FROM tenant_payment_config
-        WHERE tenant_id IN (
-          SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(ANALYTICS_TENANT.publicId)}
-        );
-      `);
+      deletePaymentProviders(ANALYTICS_TENANT.publicId);
       await consoleSessions.signIn(
         page,
         ANALYTICS_ADMIN,
@@ -820,6 +829,69 @@ test.describe("web-admin payment providers documentation screenshots", () => {
         element: settings,
         page: "console/selling-episodes",
         subject: "providers",
+      });
+    });
+  }
+});
+
+/**
+ * A purchase offers its refund only while the tenant takes payments through
+ * the provider it was paid with, whose credentials no seed can write, so
+ * Stripe is added once before every locale's copy.
+ */
+test.describe("web-admin purchase documentation screenshots", () => {
+  test.describe.configure({ mode: "default" });
+
+  test.beforeAll(async ({ browser }) => {
+    deletePaymentProviders(PROMOTION_CODES_TENANT.publicId);
+    const page = await browser.newPage();
+
+    try {
+      await takePaymentsThroughStripe(
+        page,
+        WEB_ADMIN_PROMOTION_CODES_BASE_URL,
+        {
+          admin: PROMOTION_CODES_ADMIN,
+          registerWebhook: false,
+        }
+      );
+    } finally {
+      await page.close();
+    }
+  });
+
+  for (const locale of DOCS_LOCALES) {
+    test(`a purchase of the rest of a series, in ${locale}`, async ({
+      consoleSessions,
+      page,
+    }) => {
+      await openPromotionCodes(
+        page,
+        consoleSessions,
+        locale,
+        `/purchases?purchase=${DOCS_BUNDLE_PURCHASE.id}`
+      );
+
+      const detail = page.getByRole("dialog", {
+        exact: true,
+        name: docsText(locale, "admin.purchases.detail_title"),
+      });
+
+      await expect(detail.getByRole("list").getByRole("link")).toHaveText([
+        ...DOCS_BUNDLE_PURCHASE.episodeTitles,
+      ]);
+      await expect(
+        detail.getByRole("button", {
+          exact: true,
+          name: docsText(locale, "admin.purchases.refund"),
+        })
+      ).toBeVisible();
+
+      await expectDocsScreenshot(page, {
+        locale,
+        element: detail,
+        page: "console/selling-episodes",
+        subject: "purchase-detail",
       });
     });
   }

@@ -212,6 +212,38 @@ export const PurchaseDetail = async ({
           </div>
         </dd>
 
+        {purchase.item.kind === "series_bundle" &&
+        purchase.item.episodes.length > 0 ? (
+          <>
+            <dt className={labelClassName}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <Message message="admin.purchases.series_bundle_episodes" />
+              </Suspense>
+            </dt>
+            <dd className={valueClassName}>
+              {/* A long series scrolls here rather than pushing the amounts
+                  and the refund out of the drawer's first screen. */}
+              <ol className="-m-1 grid max-h-72 gap-1 overflow-y-auto p-1">
+                {purchase.item.episodes.map((episode) => (
+                  <li key={episode.publicId}>
+                    <Link
+                      className="underline-offset-4 hover:underline"
+                      href={encodePath(
+                        "series",
+                        purchase.seriesPublicId,
+                        "episodes",
+                        episode.publicId
+                      )}
+                    >
+                      {episode.title || episode.publicId}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </dd>
+          </>
+        ) : null}
+
         <dt className={labelClassName}>
           <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
             <Message message="admin.purchases.columns.purchased_at" />

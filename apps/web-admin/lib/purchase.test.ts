@@ -89,6 +89,7 @@ const purchase = (
     seriesBundle: {
       discountPercent: number;
       episodeCount: number;
+      episodes: { publicId: string; title: string }[];
       id: string;
     };
     taxAmount: bigint;
@@ -221,7 +222,11 @@ describe("listPurchases", () => {
           episodeTitle: "",
           seriesBundle: {
             discountPercent: 10,
-            episodeCount: 12,
+            episodeCount: 2,
+            episodes: [
+              { publicId: "EPISODE002", title: "Episode 2" },
+              { publicId: "EPISODE003", title: "Episode 3" },
+            ],
             id: "018f0e6a-5000-7000-8000-000000000004",
           },
         }),
@@ -246,7 +251,14 @@ describe("listPurchases", () => {
     expect(result.purchases.map(({ item }) => item)).toEqual([
       { kind: "episode", publicId: "EPISODE001", title: "Episode 1" },
       { kind: "volume", publicId: "VOLUME001", title: "Volume 1" },
-      { episodeCount: 12, kind: "series_bundle" },
+      {
+        episodeCount: 2,
+        episodes: [
+          { publicId: "EPISODE002", title: "Episode 2" },
+          { publicId: "EPISODE003", title: "Episode 3" },
+        ],
+        kind: "series_bundle",
+      },
       { bonusCoins: 100, coinName: "Points", coins: 1000, kind: "coin_pack" },
     ]);
   });

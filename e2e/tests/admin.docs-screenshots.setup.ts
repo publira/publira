@@ -16,6 +16,7 @@ import { ANNOUNCEMENT_BANNER_SCENARIO } from "../src/scenarios/announcement-bann
 import { COMMENT_MODERATION_SCENARIO } from "../src/scenarios/comment-moderation";
 import { CONTACT_WORKFLOW_SCENARIO } from "../src/scenarios/contact-workflow";
 import { DOCS_GOOGLE_TAG_SCENARIO } from "../src/scenarios/docs-google-tag";
+import { DOCS_PURCHASES_SCENARIO } from "../src/scenarios/docs-purchases";
 import { DOCS_SUBSCRIPTION_PLANS_SCENARIO } from "../src/scenarios/docs-subscription-plans";
 import { DOCS_WEBHOOKS_SCENARIO } from "../src/scenarios/docs-webhooks";
 import { EPISODE_RENTALS_SCENARIO } from "../src/scenarios/episode-rentals";
@@ -66,6 +67,7 @@ const SCENARIOS = [
   DOCS_SUBSCRIPTION_PLANS_SCENARIO,
   ADMIN_ANALYTICS_SCENARIO,
   PROMOTION_CODES_SCENARIO,
+  DOCS_PURCHASES_SCENARIO,
   DOCS_WEBHOOKS_SCENARIO,
   DOCS_CONSOLE_READER_MFA_SCENARIO,
   DOCS_READER_MFA_SCENARIO,
