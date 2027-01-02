@@ -2,9 +2,10 @@ import type { UsersFilters } from "./search-params";
 
 /**
  * Why the list came back empty, which decides what the table says. An address
- * on its own is a question about every tenant, so its answer says no tenant
- * has it; once another filter narrows the list, the address may still be held
- * by an account those filters leave out.
+ * on its own is a question about every tenant, so its answer says no reader of
+ * any tenant has it, and where staff are, whom the list leaves out; once
+ * another filter narrows the list, the address may still be held by a reader
+ * those filters leave out.
  */
 export type EmptyListCause = "email" | "filtered" | "none";
 
