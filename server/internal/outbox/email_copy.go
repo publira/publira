@@ -220,6 +220,7 @@ var emailTemplates = map[string]func(*emailComposer){
 	"purchase_refund_notice":                     purchaseRefundNoticeCopy,
 	"reader_announcement_posted":                 readerAnnouncementPostedCopy,
 	"reader_comment_approved":                    readerCommentApprovedCopy,
+	"reader_contact_message_received":            readerContactMessageReceivedCopy,
 	"reader_data_export_ready":                   readerDataExportReadyCopy,
 	"reader_email_change_confirmation":           readerEmailChangeConfirmationCopy,
 	"reader_email_changed_notice":                readerEmailChangedNoticeCopy,
@@ -585,6 +586,29 @@ func staffContactMessageNoticeCopy(c *emailComposer) {
 	c.line("email.staff_contact_message_notice.body_heading", nil)
 	c.text(c.value("body"))
 	c.line("email.staff_contact_message_notice.footnote", nil)
+}
+
+// readerContactMessageReceivedCopy words the acknowledgement of a contact
+// message. The address it goes to may be one a stranger typed, so the message
+// is quoted only where the handler filled it in, and the last line is for
+// somebody who sent nothing.
+func readerContactMessageReceivedCopy(c *emailComposer) {
+	brand := c.value("tenant_name")
+	c.setSubject("email.reader_contact_message_received.subject", map[string]any{"tenant_name": brand})
+	c.from(brand)
+	c.line("email.reader_contact_message_received.heading", nil)
+	c.line("email.reader_contact_message_received.intro", map[string]any{"tenant_name": brand})
+	c.line("email.reader_contact_message_received.reference", map[string]any{"reference": c.value("reference")})
+	c.line("email.reader_contact_message_received.received", map[string]any{"received_at": c.instant("received_at")})
+	c.line("email.reader_contact_message_received.reference_help", nil)
+	if body := c.value("body"); body != "" {
+		c.line("email.reader_contact_message_received.body_heading", nil)
+		if subject := c.value("subject"); subject != "" {
+			c.line("email.reader_contact_message_received.subject_line", map[string]any{"subject": subject})
+		}
+		c.text(quotePlainText(body))
+	}
+	c.line("email.reader_contact_message_received.ignore", nil)
 }
 
 // staffEpisodeReviewReturnedCopy words the mail that tells a member of staff a

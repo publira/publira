@@ -991,6 +991,34 @@ var emailCopyCases = []emailCopyCase{
 		},
 	},
 	{
+		name:     "reader_contact_message_received that quotes the message",
+		subjects: map[string]string{"en": "Aoto Press received your message", "ja": "Aoto Pressへのお問い合わせを受け付けました"},
+		request: emailrenderer.Request{
+			Template: "reader_contact_message_received",
+			Data: map[string]any{
+				"body":        "The date of birth on my account is wrong.",
+				"received_at": copyReceivedAt,
+				"reference":   "7K3MA-9QXTB",
+				"subject":     "Wrong date of birth",
+				"tenant_name": "Aoto Press",
+			},
+		},
+	},
+	{
+		name:     "reader_contact_message_received that quotes nothing",
+		subjects: map[string]string{"en": "Aoto Press received your message", "ja": "Aoto Pressへのお問い合わせを受け付けました"},
+		request: emailrenderer.Request{
+			Template: "reader_contact_message_received",
+			Data: map[string]any{
+				"body":        "",
+				"received_at": copyReceivedAt,
+				"reference":   "7K3MA-9QXTB",
+				"subject":     "",
+				"tenant_name": "Aoto Press",
+			},
+		},
+	},
+	{
 		name:     "staff_episode_review_returned",
 		subjects: map[string]string{"en": "Returned for changes: The First Night", "ja": "差し戻し: The First Night"},
 		request: emailrenderer.Request{

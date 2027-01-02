@@ -214,6 +214,18 @@
       "series": "系列：{$series_title}",
       "subject": "您在{$tenant_name}的评论已公开"
     },
+    "reader_contact_message_received": {
+      "body_heading": "您发送的内容",
+      "heading": "已收到您的咨询",
+      "ignore": "如果您没有发送过此咨询，请忽略此邮件。",
+      "intro": "感谢您联系{$tenant_name}。回复将发送到此邮箱地址。",
+      "preview": "{$tenant_name}已收到您的咨询。",
+      "received": "接收时间：{$received_at}",
+      "reference": "咨询编号：{$reference}",
+      "reference_help": "再次就此消息联系本站点时，请提供此编号。",
+      "subject": "{$tenant_name}已收到您的咨询",
+      "subject_line": "主题：{$subject}"
+    },
     "reader_data_export_ready": {
       "action": "打开账户设置",
       "body": "您申请的{$tenant_name}数据已准备好。请在账户设置中下载。",

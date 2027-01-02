@@ -214,6 +214,18 @@
       "series": "시리즈: {$series_title}",
       "subject": "{$tenant_name}에 남긴 댓글이 공개되었습니다"
     },
+    "reader_contact_message_received": {
+      "body_heading": "보내신 내용",
+      "heading": "문의가 접수되었습니다",
+      "ignore": "문의를 보낸 적이 없다면 이 메일을 무시해 주세요.",
+      "intro": "{$tenant_name}에 문의해 주셔서 감사합니다. 답장은 이 이메일 주소로 전달됩니다.",
+      "preview": "{$tenant_name}에서 문의를 접수했습니다.",
+      "received": "접수 일시: {$received_at}",
+      "reference": "문의 번호: {$reference}",
+      "reference_help": "이 문의에 대해 다시 연락할 때 이 번호를 알려 주세요.",
+      "subject": "{$tenant_name}에 보내신 문의가 접수되었습니다",
+      "subject_line": "제목: {$subject}"
+    },
     "reader_data_export_ready": {
       "action": "계정 설정 열기",
       "body": "요청하신 {$tenant_name}의 데이터가 준비되었습니다. 계정 설정에서 다운로드해 주세요.",

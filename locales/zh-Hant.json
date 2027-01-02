@@ -214,6 +214,18 @@
       "series": "系列：{$series_title}",
       "subject": "您在{$tenant_name}的留言已公開"
     },
+    "reader_contact_message_received": {
+      "body_heading": "您傳送的內容",
+      "heading": "已收到您的諮詢",
+      "ignore": "如果您沒有傳送過此諮詢，請忽略此郵件。",
+      "intro": "感謝您聯絡{$tenant_name}。回覆會寄到這個電子郵件地址。",
+      "preview": "{$tenant_name}已收到您的諮詢。",
+      "received": "接收時間：{$received_at}",
+      "reference": "諮詢編號：{$reference}",
+      "reference_help": "再次就這則訊息聯絡本網站時，請提供此編號。",
+      "subject": "{$tenant_name}已收到您的諮詢",
+      "subject_line": "主旨：{$subject}"
+    },
     "reader_data_export_ready": {
       "action": "開啟帳戶設定",
       "body": "您申請的{$tenant_name}資料已準備好。請在帳戶設定中下載。",

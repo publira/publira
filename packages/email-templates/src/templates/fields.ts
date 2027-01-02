@@ -182,6 +182,16 @@ export const quotedTextField = (name: string, max: number): z.ZodString =>
     .min(1, { error: `${name} is required` })
     .refine(...withinCharacters(name, max));
 
+/** A `quotedTextField` the mail may leave out. It is the empty string then. */
+export const optionalQuotedTextField = (
+  name: string,
+  max: number
+): z.ZodString =>
+  z
+    .string()
+    .trim()
+    .refine(...withinCharacters(name, max));
+
 /**
  * The console role an invitation grants, which the copy names: an invitee is
  * told what they are being asked to become before they accept.

@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/contactreference"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -107,10 +108,11 @@ func contactFieldError(field string, err error) error {
 }
 
 // storeContactMessage writes the message and, in the same transaction, the
-// event that tells the tenant's staff it arrived and the webhook event the
-// tenant's endpoints are owed for it. One transaction, so a message nobody is
-// told about cannot outlive the request that stored it, and no mail or webhook
-// can announce a message that was never written.
+// events that tell the tenant's staff it arrived and acknowledge it to its
+// sender, and the webhook event the tenant's endpoints are owed for it. One
+// transaction, so a message nobody is told about cannot outlive the request
+// that stored it, and no mail or webhook can announce a message that was never
+// written. quoted says the acknowledgement may carry the message itself.
 //
 // The IDs and the reference are generated here rather than by the caller. The
 // public ID's collision is resolved by retrying the insert, and inside a
@@ -119,6 +121,7 @@ func contactFieldError(field string, err error) error {
 func (s *apiServer) storeContactMessage(
 	ctx context.Context,
 	params dbmodels.CreateContactMessageParams,
+	quoted bool,
 ) (dbmodels.ContactMessage, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -156,6 +159,18 @@ func (s *apiServer) storeContactMessage(
 	}); err != nil {
 		return dbmodels.ContactMessage{}, err
 	}
+	if _, err := outboxevent.Queue(ctx, txq, outboxevent.Event{
+		Type:     outbox.EventTypeContactMessageReceivedEmail,
+		TenantID: uuid.NullUUID{UUID: params.TenantID, Valid: true},
+		Payload: outbox.ContactMessageReceivedEmailPayload{
+			TenantID:      params.TenantID.String(),
+			MessageID:     message.ID.String(),
+			QuotesMessage: quoted,
+		},
+		IdempotencyKey: outbox.ContactMessageReceivedEmailIdempotencyKey(message.ID),
+	}); err != nil {
+		return dbmodels.ContactMessage{}, err
+	}
 	if err := tenantwebhooks.QueueContactMessageReceived(ctx, txq, params.TenantID, message.ID); err != nil {
 		return dbmodels.ContactMessage{}, err
 	}
@@ -163,6 +178,13 @@ func (s *apiServer) storeContactMessage(
 		return dbmodels.ContactMessage{}, fmt.Errorf("%w: %w", errContactCommitOutcomeUnknown, err)
 	}
 	return message, nil
+}
+
+// isConfirmedAddressOf reports whether address is the one user's account has
+// confirmed. A nil user is a guest, who has none.
+func isConfirmedAddressOf(user *dbmodels.User, address string) bool {
+	return user != nil && user.EmailVerifiedAt.Valid &&
+		emailaddress.Normalize(address) == emailaddress.Normalize(user.Email)
 }
 
 // repeatContactMessageKey names one sender repeating one message to one address
@@ -218,13 +240,22 @@ func (s *apiServer) releaseContactClaim(ctx context.Context, key string) {
 // The same message sent again to the same address inside
 // contactMessageRepeatWindow is refused with already_exists rather than stored
 // twice.
+//
+// The sender is mailed an acknowledgement at the reply-to address. Unless that
+// is the confirmed address of the account that sent the message, nothing says
+// it is the sender's, so the mail guard is charged for it and the mail quotes
+// nothing they wrote.
 func (s *apiServer) SubmitContactMessage(
 	ctx context.Context,
 	req *publirav1.SubmitContactMessageRequest,
 ) (*publirav1.SubmitContactMessageResponse, error) {
-	tenant, reader, err := s.optionalReaderFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	tenant, user, err := s.optionalUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
+	}
+	var reader uuid.NullUUID
+	if user != nil {
+		reader = uuid.NullUUID{UUID: user.ID, Valid: true}
 	}
 	message, err := validateContactMessage(req)
 	if err != nil {
@@ -251,13 +282,23 @@ func (s *apiServer) SubmitContactMessage(
 		return nil, err
 	}
 
+	// Charged after the claim, since a repeated message mails nobody, and the
+	// claim is given back on a refusal, which stores nothing.
+	ownAddress := isConfirmedAddressOf(user, message.replyToEmail)
+	if !ownAddress {
+		if err := s.mail.Allow(ctx, tenant.ID.String(), message.replyToEmail); err != nil {
+			s.releaseContactClaim(ctx, repeatKey)
+			return nil, err
+		}
+	}
+
 	stored, err := s.storeContactMessage(ctx, dbmodels.CreateContactMessageParams{
 		TenantID:     tenant.ID,
 		UserID:       reader,
 		ReplyToEmail: message.replyToEmail,
 		Subject:      message.subject,
 		Body:         message.body,
-	})
+	}, ownAddress)
 	if err != nil {
 		// A failure before the commit rolled the transaction back, so nothing was
 		// stored and the reader may send the message again straight away. After a

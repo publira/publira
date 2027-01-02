@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -137,7 +139,9 @@ func TestDBContactMessageQueuesTheStaffMail(t *testing.T) {
 	// Counted before it is read, because reading one row would pass just as
 	// well on a submission that queued a second event under another key.
 	var queued int
-	if err := env.PG.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM outbox_events WHERE tenant_id = $1`, tenant.ID).Scan(&queued); err != nil {
+	if err := env.PG.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM outbox_events WHERE tenant_id = $1 AND event_type = $2`,
+		tenant.ID, outbox.EventTypeContactMessageStaffEmail,
+	).Scan(&queued); err != nil {
 		t.Fatalf("count the queued events: %v", err)
 	}
 	if queued != 1 {
@@ -148,8 +152,8 @@ func TestDBContactMessageQueuesTheStaffMail(t *testing.T) {
 	if err := env.PG.DB.QueryRowContext(ctx, `
 		SELECT event_type, idempotency_key
 		FROM outbox_events
-		WHERE tenant_id = $1
-	`, tenant.ID).Scan(&eventType, &idempotencyKey); err != nil {
+		WHERE tenant_id = $1 AND event_type = $2
+	`, tenant.ID, outbox.EventTypeContactMessageStaffEmail).Scan(&eventType, &idempotencyKey); err != nil {
 		t.Fatalf("read the queued event: %v", err)
 	}
 	if eventType != outbox.EventTypeContactMessageStaffEmail {
@@ -157,6 +161,140 @@ func TestDBContactMessageQueuesTheStaffMail(t *testing.T) {
 	}
 	if !strings.HasPrefix(idempotencyKey, outbox.EventTypeContactMessageStaffEmail+":") {
 		t.Errorf("idempotency_key = %q", idempotencyKey)
+	}
+}
+
+// contactAcknowledgement is one acknowledgement queued at a tenant, with the
+// message it names.
+type contactAcknowledgement struct {
+	replyTo, reference string
+	quotesMessage      bool
+}
+
+// contactAcknowledgements answers the acknowledgements queued at the tenant,
+// in the order their messages were sent.
+func (e *publicDBEnv) contactAcknowledgements(t *testing.T, tenant testutil.Tenant) []contactAcknowledgement {
+	t.Helper()
+
+	rows, err := e.PG.DB.QueryContext(t.Context(), `
+		SELECT m.reply_to_email, m.reference, o.payload
+		FROM outbox_events o
+			JOIN contact_messages m ON m.tenant_id = o.tenant_id AND m.id = (o.payload->>'message_id')::uuid
+		WHERE o.tenant_id = $1 AND o.event_type = $2
+		ORDER BY m.id
+	`, tenant.ID, outbox.EventTypeContactMessageReceivedEmail)
+	if err != nil {
+		t.Fatalf("read the queued acknowledgements: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	var got []contactAcknowledgement
+	for rows.Next() {
+		var acknowledgement contactAcknowledgement
+		var raw []byte
+		if err := rows.Scan(&acknowledgement.replyTo, &acknowledgement.reference, &raw); err != nil {
+			t.Fatalf("scan an acknowledgement: %v", err)
+		}
+		var payload outbox.ContactMessageReceivedEmailPayload
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			t.Fatalf("decode an acknowledgement: %v", err)
+		}
+		if payload.TenantID != tenant.ID.String() {
+			t.Errorf("tenant_id = %q, want %q", payload.TenantID, tenant.ID)
+		}
+		acknowledgement.quotesMessage = payload.QuotesMessage
+		got = append(got, acknowledgement)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the queued acknowledgements: %v", err)
+	}
+	return got
+}
+
+// Each message is acknowledged once, to the address it gave and with the
+// reference its sender was answered with. Only a mail to the confirmed address
+// of the account that sent the message may quote it: a guest who gives a
+// registered address has not shown it is theirs.
+func TestDBContactMessageIsAcknowledgedToItsSender(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "CONTACTAK1", "contactak1.example.com", "Aoto Press")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "CONTACTAKR1", "reader@contactak1.example.com", "Rin Amagai")
+	unconfirmed := env.PG.SeedEndUser(t, tenant.ID, "CONTACTAKR2", "unconfirmed@contactak1.example.com", "Sora Kudo")
+	if _, err := env.PG.DB.ExecContext(t.Context(), `UPDATE users SET email_verified_at = NULL WHERE id = $1`, unconfirmed.ID); err != nil {
+		t.Fatalf("clear the confirmation of the reader's address: %v", err)
+	}
+	signedIn := testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader))
+
+	var want []contactAcknowledgement
+	for _, sent := range []struct {
+		name    string
+		ctx     context.Context
+		replyTo string
+		quotes  bool
+	}{
+		{name: "a guest", ctx: context.Background(), replyTo: "guest@example.test"},
+		{name: "a guest giving a reader's address", ctx: context.Background(), replyTo: reader.Email},
+		{name: "a reader at their own address", ctx: signedIn, replyTo: "Reader@ContactAK1.example.com", quotes: true},
+		{name: "a reader at another address", ctx: signedIn, replyTo: "elsewhere@example.test"},
+		{name: "a reader at an address they have not confirmed", ctx: testutil.WithBearer(context.Background(), tokenFor(t, tenant, unconfirmed)), replyTo: unconfirmed.Email},
+	} {
+		res, err := env.contactClient().SubmitContactMessage(sent.ctx, &publirav1.SubmitContactMessageRequest{
+			Tenant:       tenantContext(tenant),
+			ReplyToEmail: sent.replyTo,
+			Body:         "A question from " + sent.name + ".",
+		})
+		if err != nil {
+			t.Fatalf("SubmitContactMessage from %s: %v", sent.name, err)
+		}
+		want = append(want, contactAcknowledgement{replyTo: sent.replyTo, reference: res.Reference, quotesMessage: sent.quotes})
+	}
+
+	if got := env.contactAcknowledgements(t, tenant); !slices.Equal(got, want) {
+		t.Errorf("acknowledgements = %+v, want %+v", got, want)
+	}
+}
+
+// A message past the mail allowance of the address it gives is refused whole:
+// it is neither stored nor acknowledged, and the sender may send it again once
+// the allowance is back. A reader's own confirmed address spends none of it.
+func TestDBContactMessageRefusesPastTheMailAllowanceOfAnAddress(t *testing.T) {
+	t.Parallel()
+
+	policy := platformpolicy.Defaults()
+	policy.MailRequestsPerAddress = platformpolicy.HourDay{PerHour: 1, PerDay: 1}
+	env := newPublicDBEnvWithMailGuard(t, mailguard.New(testutil.Limiter(), platformpolicy.Fixed(policy), nil))
+	tenant := env.seedTenant(t, "CONTACTAK2", "contactak2.example.com", "Aoto Press")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "CONTACTAKR3", "reader@contactak2.example.com", "Rin Amagai")
+
+	guest := func(body string) error {
+		return env.submitContactMessage(t, tenant, &publirav1.SubmitContactMessageRequest{ReplyToEmail: reader.Email, Body: body})
+	}
+	if err := guest("The first question."); err != nil {
+		t.Fatalf("the first SubmitContactMessage: %v", err)
+	}
+	// Refused alike both times: the refusal gives its claim on the message back,
+	// so the second is not answered as a repeat of one that was stored.
+	for range 2 {
+		if err := guest("The second question."); connect.CodeOf(err) != connect.CodeResourceExhausted {
+			t.Fatalf("the second SubmitContactMessage = %v, want resource_exhausted", err)
+		}
+	}
+	for _, body := range []string{"A reader's question.", "Another."} {
+		if _, err := env.contactClient().SubmitContactMessage(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), &publirav1.SubmitContactMessageRequest{
+			Tenant:       tenantContext(tenant),
+			ReplyToEmail: reader.Email,
+			Body:         body,
+		}); err != nil {
+			t.Fatalf("SubmitContactMessage(%q) from the address's own reader: %v", body, err)
+		}
+	}
+
+	if got := len(env.contactAcknowledgements(t, tenant)); got != 3 {
+		t.Errorf("queued %d acknowledgements, want 3", got)
+	}
+	if got := env.countContactStaffMails(t, tenant); got != 3 {
+		t.Errorf("queued %d staff mails, want 3", got)
 	}
 }
 
@@ -451,6 +589,9 @@ func TestDBContactMessageRefusesAGuestPastTheClientAllowance(t *testing.T) {
 	})
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("the second SubmitContactMessage = %v, want resource_exhausted", err)
+	}
+	if got := len(env.contactAcknowledgements(t, tenant)); got != 1 {
+		t.Errorf("queued %d acknowledgements, want that of the first message alone", got)
 	}
 }
 

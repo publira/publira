@@ -51,15 +51,23 @@ var (
 
 // ContactServiceClient is a client for the publira.v1.ContactService service.
 type ContactServiceClient interface {
-	// Stores one message for the tenant's staff and queues the mail that tells
-	// them it arrived.
+	// Stores one message for the tenant's staff, and queues the mail that tells
+	// them it arrived and the one that acknowledges it to the sender at
+	// reply_to_email, with its reference and when it was received.
+	//
+	// The acknowledgement quotes the subject and the body only when
+	// reply_to_email is the confirmed address of the signed-in account that sent
+	// the message. Any other address may be somebody else's.
 	//
 	// A reader who is signed in has their account attached to the message, and a
 	// guest may send one as well, because a reader who cannot sign in is one of
 	// the people who needs to reach the tenant.
 	//
 	// resource_exhausted once the sender has spent the allowance held by their
-	// account or the one held by their client.
+	// account or the one held by their client, or, for an acknowledgement to any
+	// address but the account's own confirmed one, the allowance of mail held by
+	// that address or by the client. A refused message is not stored and mails
+	// nobody.
 	// Authentication: optional.
 	SubmitContactMessage(context.Context, *v1.SubmitContactMessageRequest) (*v1.SubmitContactMessageResponse, error)
 	// Stores a reader's emailed reply under the contact message it answers, puts
@@ -104,15 +112,23 @@ func NewContactServiceClient(client *connect.Client) ContactServiceClient {
 
 // ContactServiceHandler is an implementation of the publira.v1.ContactService service.
 type ContactServiceHandler interface {
-	// Stores one message for the tenant's staff and queues the mail that tells
-	// them it arrived.
+	// Stores one message for the tenant's staff, and queues the mail that tells
+	// them it arrived and the one that acknowledges it to the sender at
+	// reply_to_email, with its reference and when it was received.
+	//
+	// The acknowledgement quotes the subject and the body only when
+	// reply_to_email is the confirmed address of the signed-in account that sent
+	// the message. Any other address may be somebody else's.
 	//
 	// A reader who is signed in has their account attached to the message, and a
 	// guest may send one as well, because a reader who cannot sign in is one of
 	// the people who needs to reach the tenant.
 	//
 	// resource_exhausted once the sender has spent the allowance held by their
-	// account or the one held by their client.
+	// account or the one held by their client, or, for an acknowledgement to any
+	// address but the account's own confirmed one, the allowance of mail held by
+	// that address or by the client. A refused message is not stored and mails
+	// nobody.
 	// Authentication: optional.
 	SubmitContactMessage(context.Context, *v1.SubmitContactMessageRequest) (*v1.SubmitContactMessageResponse, error)
 	// Stores a reader's emailed reply under the contact message it answers, puts

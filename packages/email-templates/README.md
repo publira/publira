@@ -39,6 +39,7 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `platform_console_password_reset` | platform console password reset | `console_name`, `reset_url`, `expires_at` |
 | `staff_contact_message_notice` | to the tenant's staff, when a reader sends a message through the contact form | `tenant_name`, `sender_name`, `reply_to_email`, `subject`, `body`, `received_at` |
 | `staff_contact_reply` | to a reader, with the answer a member of staff wrote in the console | `tenant_name`, `body`, `original_subject`, `original_body`, `original_received_at`, `reference` |
+| `reader_contact_message_received` | to the address the sender of a contact message gave, when the message is received | `tenant_name`, `reference`, `received_at`, `subject`, `body` |
 | `staff_episode_review_returned` | to the member of staff who submitted an episode for review, when a Tenant admin returns it | `tenant_name`, `series_title`, `episode_title`, `comment`, `episode_url` |
 | `purchase_receipt` | to a reader, for a purchase they made on the site | `tenant_name`, `series_title`, `episode_title`, `volume_title`, `series_bundle_episode_count`, `series_bundle_episodes`, `coin_pack_coins`, `coin_pack_bonus_coins`, `coin_name`, `coins_expire_at`, `is_tip`, `amount`, `currency`, `tax_amount`, `tax_rate_bps`, `invoice_legal_name`, `invoice_registration_number`, `purchased_at`, `expires_at`, `is_test`, `library_url` |
 | `purchase_refund_notice` | to a reader, whatever their email cells say, when a refund the payment provider made on their purchase is recorded | `tenant_name`, `series_title`, `episode_title`, `volume_title`, `series_bundle_episode_count`, `series_bundle_episodes`, `coin_pack_coins`, `coin_pack_bonus_coins`, `coin_name`, `is_tip`, `amount`, `refunded_total`, `price`, `currency`, `closed`, `is_test`, `library_url` |
@@ -78,6 +79,8 @@ In `subscription_started` and `subscription_renewed`, `amount` is what the invoi
 In `subscription_payment_failed`, `amount` is what the invoice asks for, in the minor unit of `currency`, `next_attempt` (RFC3339) when the payment provider tries again, or empty when its notification named no such time, in which case the mail says nothing of the retries, and `period_end` (RFC3339) the end of the subscription's current period; the mail says the plan's episodes stay open until `period_end` at the latest, and sends the reader to `my_page_url` to update their payment method.
 
 In `subscription_ended`, `ended_at` (RFC3339) is when the payment provider ended the subscription, which the mail gives as the day it ended and the plan's episodes with it, and `plans_url` is the site's subscription plans page, where the reader may subscribe again.
+
+In `reader_contact_message_received`, `body` and `subject` are what the sender wrote when the mail goes to the confirmed address of the account that sent it. Both are empty for any other address, which may be somebody else's, and the mail then carries the reference and `received_at` (RFC3339) alone.
 
 In `staff_episode_review_returned`, `comment` is what the Tenant admin wrote on returning the episode, quoted with its line breaks, and `episode_url` opens the episode in the console.
 

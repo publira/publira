@@ -104,10 +104,10 @@ func (x *SubmitContactMessageRequest) GetBody() string {
 type SubmitContactMessageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The code the reader quotes to name this message to the tenant's staff, such
-	// as 7K3MA-9QXTB. The mail of every answer to the message carries it too. It
-	// names the message and opens nothing: no public RPC takes it, and it is
-	// neither of the message's identifiers. Empty from a server of a release
-	// before this field.
+	// as 7K3MA-9QXTB. The mail that acknowledges the message and the mail of
+	// every answer to it carry it too. It names the message and opens nothing: no
+	// public RPC takes it, and it is neither of the message's identifiers. Empty
+	// from a server of a release before this field.
 	Reference     string `protobuf:"bytes,1,opt,name=reference,proto3" json:"reference,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
