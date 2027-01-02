@@ -1,6 +1,6 @@
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatList, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -154,6 +154,14 @@ export const EpisodeTipControl = async ({
                 ))}
               </form>
             </PaymentProviderChoice.Root>
+            <Suspense fallback={<SkeletonButton className="w-20" />}>
+              <Dialog.Close
+                className="justify-self-end"
+                render={<Button type="button" variant="outline" />}
+              >
+                <Message message="storefront.common.close" />
+              </Dialog.Close>
+            </Suspense>
           </Dialog.Popup>
         </Dialog.Viewport>
       </EpisodeDialogPortal>

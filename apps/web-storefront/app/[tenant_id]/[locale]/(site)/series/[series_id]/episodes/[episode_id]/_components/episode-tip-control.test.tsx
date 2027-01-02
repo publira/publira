@@ -4,7 +4,13 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TenantSales } from "#lib/app-payments";
@@ -12,8 +18,9 @@ import type { EpisodeRatingStatusResult } from "#lib/episode-rating";
 
 import { EpisodeTipControl } from "./episode-tip-control";
 
-const { mockGetMyEpisodeRating } = vi.hoisted(() => ({
+const { mockGetMyEpisodeRating, mockStartTipCheckout } = vi.hoisted(() => ({
   mockGetMyEpisodeRating: vi.fn<() => Promise<EpisodeRatingStatusResult>>(),
+  mockStartTipCheckout: vi.fn<() => void>(),
 }));
 
 // `<Message>` and `getLocale()` are async Server Components / root-parameter
@@ -41,7 +48,9 @@ vi.mock("#lib/episode-rating", () => ({
   getMyEpisodeRating: mockGetMyEpisodeRating,
 }));
 
-vi.mock("../_lib/actions", () => ({ startTipCheckoutAction: vi.fn() }));
+vi.mock("../_lib/actions", () => ({
+  startTipCheckoutAction: mockStartTipCheckout,
+}));
 
 afterEach(cleanup);
 
@@ -97,6 +106,7 @@ describe("EpisodeTipControl", () => {
   beforeEach(() => {
     mockGetMyEpisodeRating.mockReset();
     mockGetMyEpisodeRating.mockResolvedValue(reader);
+    mockStartTipCheckout.mockReset();
   });
 
   it("opens a dialog naming each Author once and offering each amount as a submit button", async () => {
@@ -128,6 +138,32 @@ describe("EpisodeTipControl", () => {
       "1000",
     ]);
   });
+
+  it.each([
+    [
+      "Close",
+      () => fireEvent.click(screen.getByRole("button", { name: "Close" })),
+    ],
+    [
+      "Escape",
+      () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" }),
+    ],
+  ])(
+    "closes on %s without starting a checkout, and returns focus to the control",
+    async (_, close) => {
+      await renderControl();
+
+      const control = screen.getByRole("button", CONTROL);
+
+      fireEvent.click(control);
+      await screen.findByRole("dialog", CONTROL);
+      close();
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(control));
+      expect(mockStartTipCheckout).not.toHaveBeenCalled();
+    }
+  );
 
   it("leaves the Authors out of a dialog on an episode that credits nobody", async () => {
     await renderControl({ episode: { ...episode, credits: [] } });
