@@ -13,10 +13,12 @@ import type { ReactNode } from "react";
 
 import { EyeCatchFrame } from "#components/eye-catch-frame";
 import { LocaleField } from "#components/locale-field";
+import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import * as PaymentProviderChoice from "#components/payment-provider-choice";
 import * as PromotionCode from "#components/promotion-code";
 import type { TenantSales } from "#lib/app-payments";
+import { loginHref } from "#lib/auth-shared";
 import type {
   EyeCatchImageVariant,
   VolumeBookstoreLink,
@@ -111,7 +113,9 @@ export const VolumeOwnershipFailure = async ({
 
 /**
  * What the reader can do about one volume: nothing, because every episode in
- * it is already theirs for good, or buy it where the site takes payments.
+ * it is already theirs for good, or buy it where the site takes payments. A
+ * guest goes to sign in and comes back to the series, since a purchase belongs
+ * to an account.
  *
  * Member-specific, so it sits in a `<Suspense>` of its own and the card around
  * it stays on the shared series read. A read that failed offers nothing:
@@ -161,6 +165,23 @@ export const VolumePurchaseControl = async ({
 
   if (!canSell) {
     return null;
+  }
+
+  if (!state.signedIn) {
+    return (
+      <div>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <LinkButton
+            render={
+              <LocaleLink href={loginHref(`/series/${seriesPublicId}`)} />
+            }
+            variant="outline"
+          >
+            <Message message="storefront.series.volume_buy" />
+          </LinkButton>
+        </Suspense>
+      </div>
+    );
   }
 
   return (

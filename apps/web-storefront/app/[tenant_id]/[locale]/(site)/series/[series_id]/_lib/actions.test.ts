@@ -427,6 +427,19 @@ describe("startSeriesRemainderCheckoutAction", () => {
     }
   );
 
+  it("sends a reader whose session was rejected to sign in and come back to the series", async () => {
+    mockStartSeriesRemainderCheckout.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    const { startSeriesRemainderCheckoutAction } = await import("./actions");
+
+    await expect(
+      startSeriesRemainderCheckoutAction(remainderForm())
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/ja/login?returnTo=%2Fseries%2FSeriesAAAAA1&reason=session_revoked"
+    );
+  });
+
   it("reports a checkout of an episode the reader is credited on as one that could not start", async () => {
     mockStartSeriesRemainderCheckout.mockRejectedValueOnce(
       new ConnectError("credited", Code.PermissionDenied)

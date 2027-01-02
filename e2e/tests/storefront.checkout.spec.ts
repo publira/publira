@@ -7,6 +7,7 @@ import { seriesFormFields, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
+import { recordIssuedSessionCookies } from "../src/known-secrets";
 import {
   shownWebhookUrl,
   takePaymentsThroughPayjpFirst,
@@ -30,6 +31,7 @@ import {
   episodeRentalsSeriesPath,
 } from "../src/scenarios/episode-rentals";
 import { apiServerLogLines } from "../src/server-log";
+import { fillLoginForm } from "../src/session";
 import { signInAsMember } from "../src/storefront";
 import { registerStripeWebhook } from "../src/stripe";
 import {
@@ -139,6 +141,22 @@ const volumeCard = (page: Page) =>
   page.getByRole("article").filter({
     has: page.getByRole("heading", { name: EPISODE_RENTALS_VOLUME.title }),
   });
+
+/**
+ * Press `buy` on the series page as a guest, and find the sign-in page saying
+ * nothing of a session, which a guest never had.
+ */
+const expectPlainSignIn = async (page: Page, buy: Locator) => {
+  await page.goto(
+    `${WEB_STOREFRONT_RENTALS_BASE_URL}${episodeRentalsSeriesPath}`
+  );
+  await buy.click();
+
+  await page.waitForURL((url) => url.pathname.endsWith("/login"));
+  await expect(page.getByLabel(/Email address/u)).toBeVisible();
+  await expect(page).not.toHaveURL(/reason=/u);
+  await expect(page.getByText("Your session has expired")).toHaveCount(0);
+};
 
 /** What the series page says to a reader the provider has just sent back. */
 const PAYMENT_CONFIRMING =
@@ -522,6 +540,28 @@ test.describe("web-storefront checkout", () => {
     await page.waitForURL("**/my/library");
     const card = await libraryCard(page);
     await expect(card.getByText("¥150")).toBeVisible();
+  });
+
+  test("a guest who presses a purchase button on the series page signs in without being told a session expired, and comes back to it", async ({
+    page,
+  }) => {
+    await expectPlainSignIn(
+      page,
+      volumeCard(page).getByRole("link", { name: "Buy volume" })
+    );
+    await expectPlainSignIn(
+      page,
+      page.getByRole("link", { name: /^Buy remaining episodes/u })
+    );
+
+    await fillLoginForm(page, EPISODE_RENTALS_READERS.volumeBuyer);
+    await page.waitForURL((url) =>
+      url.pathname.endsWith(episodeRentalsSeriesPath)
+    );
+    await recordIssuedSessionCookies(await page.context().cookies());
+    await expect(
+      page.getByRole("button", { name: /^Buy remaining episodes/u })
+    ).toBeVisible();
   });
 
   test("a reader buys a volume from the series page, and every episode in it opens", async ({
