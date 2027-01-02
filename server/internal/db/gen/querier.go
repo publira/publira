@@ -1892,8 +1892,11 @@ type Querier interface {
 	GetStripeSubscriptionStatusForTenant(ctx context.Context, arg GetStripeSubscriptionStatusForTenantParams) (GetStripeSubscriptionStatusForTenantRow, error)
 	// Worker read: what the notice of a round waiting for a decision says. A round
 	// decided or withdrawn since it was opened answers no row, because nobody has
-	// to act on it any more. A round opened by an API key, or by an account
-	// deleted since, answers an empty submitter_name.
+	// to act on it any more. Neither does an open round of a tenant that has turned
+	// review off since, or of an episode published meanwhile: turning review off
+	// leaves the round open, but the episode no longer waits for it. A round opened
+	// by an API key, or by an account deleted since, answers an empty
+	// submitter_name.
 	GetSubmittedEpisodeReviewNotice(ctx context.Context, arg GetSubmittedEpisodeReviewNoticeParams) (GetSubmittedEpisodeReviewNoticeRow, error)
 	GetSubscriptionCheckoutForUser(ctx context.Context, arg GetSubscriptionCheckoutForUserParams) (GetSubscriptionCheckoutForUserRow, error)
 	// What a mail about a subscription that carries its own facts says beside

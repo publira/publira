@@ -246,6 +246,28 @@ func (e episodeReviewReturnedEnv) decide(t *testing.T, ctx context.Context, deci
 	}
 }
 
+// awaitDecision puts the env's round back to waiting for a decision, in a
+// tenant that requires review.
+func (e episodeReviewReturnedEnv) awaitDecision(t *testing.T, ctx context.Context) {
+	t.Helper()
+	e.decide(t, ctx, "", "")
+	e.requireReview(t, ctx, true)
+	if _, err := e.pg.DB.ExecContext(ctx, `
+		UPDATE episode_listings SET review_state = 'in_review'
+		WHERE episode_id = (SELECT episode_id FROM episode_reviews WHERE id = $1)`, e.reviewID); err != nil {
+		t.Fatalf("put the episode in review: %v", err)
+	}
+}
+
+func (e episodeReviewReturnedEnv) requireReview(t *testing.T, ctx context.Context, required bool) {
+	t.Helper()
+	if _, err := dbmodels.New(e.pg.DB).UpsertTenantEpisodeReviewRequired(ctx, dbmodels.UpsertTenantEpisodeReviewRequiredParams{
+		TenantID: e.tenantID, EpisodeReviewRequired: required,
+	}); err != nil {
+		t.Fatalf("set whether the tenant requires review: %v", err)
+	}
+}
+
 // bell is the payload of every staff row of one type, by its recipient.
 func (e episodeReviewReturnedEnv) bell(t *testing.T, ctx context.Context, notificationType string) map[uuid.UUID][]map[string]any {
 	t.Helper()
@@ -298,7 +320,7 @@ func TestDBEpisodeReviewSubmittedNotificationTellsTheTenantAdmins(t *testing.T) 
 			defer cancel()
 
 			env, submitter := newEpisodeReviewReturnedEnv(t, ctx, tc.prefix, tc.submitterRole)
-			env.decide(t, ctx, "", "")
+			env.awaitDecision(t, ctx)
 			if tc.unattended {
 				if _, err := env.pg.DB.ExecContext(ctx, `UPDATE episode_reviews SET submitted_by_user_id = NULL WHERE id = $1`, env.reviewID); err != nil {
 					t.Fatalf("clear the submitter: %v", err)
@@ -335,24 +357,56 @@ func TestDBEpisodeReviewSubmittedNotificationTellsTheTenantAdmins(t *testing.T) 
 	}
 }
 
-// A round decided, or withdrawn, before the worker reached its event asks
-// nothing of anyone any more.
-func TestDBEpisodeReviewSubmittedNotificationSkipsARoundNoLongerOpen(t *testing.T) {
+// A round nobody has to decide on by the time the worker reaches its event
+// tells no one. Turning review off leaves the round open, and the episode may
+// be published before review is turned on again.
+func TestDBEpisodeReviewSubmittedNotificationSkipsARoundThatNoLongerWaits(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
-	env, _ := newEpisodeReviewReturnedEnv(t, ctx, "OBRSDC", "tenant_editor")
-	logger, logs := newDropLogger(t)
-	handler := outbox.NewEpisodeReviewSubmittedNotificationHandler(outbox.HandlerConfig{DB: env.pg.OpenOutboxDB(t), Logger: logger})
-	event := env.reviewStepEvent(t, outbox.EventTypeEpisodeReviewSubmittedNotification)
-	if err := handler(ctx, event); err != nil {
-		t.Fatalf("episode review submitted handler: %v", err)
+	for _, tc := range []struct {
+		name   string
+		prefix string
+		since  func(t *testing.T, ctx context.Context, env episodeReviewReturnedEnv)
+	}{
+		{name: "decided", prefix: "OBRSDC", since: func(t *testing.T, ctx context.Context, env episodeReviewReturnedEnv) {
+			env.decide(t, ctx, "returned", "The speech bubble on page 4 is cut off.")
+		}},
+		{name: "withdrawn", prefix: "OBRSWD", since: func(t *testing.T, ctx context.Context, env episodeReviewReturnedEnv) {
+			if _, err := env.pg.DB.ExecContext(ctx, `DELETE FROM episode_reviews WHERE id = $1`, env.reviewID); err != nil {
+				t.Fatalf("withdraw the round: %v", err)
+			}
+		}},
+		{name: "review turned off", prefix: "OBRSOF", since: func(t *testing.T, ctx context.Context, env episodeReviewReturnedEnv) {
+			env.requireReview(t, ctx, false)
+		}},
+		{name: "published while review was off", prefix: "OBRSPB", since: func(t *testing.T, ctx context.Context, env episodeReviewReturnedEnv) {
+			if _, err := env.pg.DB.ExecContext(ctx, `
+				UPDATE episode_listings SET status = 'published', published_at = NOW()
+				WHERE episode_id = (SELECT episode_id FROM episode_reviews WHERE id = $1)`, env.reviewID); err != nil {
+				t.Fatalf("publish the episode: %v", err)
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			env, _ := newEpisodeReviewReturnedEnv(t, ctx, tc.prefix, "tenant_editor")
+			env.awaitDecision(t, ctx)
+			tc.since(t, ctx, env)
+			logger, logs := newDropLogger(t)
+			handler := outbox.NewEpisodeReviewSubmittedNotificationHandler(outbox.HandlerConfig{DB: env.pg.OpenOutboxDB(t), Logger: logger})
+			event := env.reviewStepEvent(t, outbox.EventTypeEpisodeReviewSubmittedNotification)
+			if err := handler(ctx, event); err != nil {
+				t.Fatalf("episode review submitted handler: %v", err)
+			}
+			if bell := env.bell(t, ctx, outbox.NotificationTypeEpisodeReviewSubmitted); len(bell) != 0 {
+				t.Fatalf("bell = %v, want nobody told", bell)
+			}
+			assertDropLog(t, logs, event, env.reviewID.String(), "review_not_open")
+		})
 	}
-	if bell := env.bell(t, ctx, outbox.NotificationTypeEpisodeReviewSubmitted); len(bell) != 0 {
-		t.Fatalf("bell = %v, want nobody told", bell)
-	}
-	assertDropLog(t, logs, event, env.reviewID.String(), "review_not_open")
 }
 
 // The submitter of an approved round is told once, and told of a comment only

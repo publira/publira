@@ -110,7 +110,8 @@ func NewEpisodeReviewSubmittedNotificationHandler(cfg HandlerConfig) Handler {
 			ID:       reviewID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			// Decided, withdrawn, or deleted with its episode since.
+			// Decided, withdrawn, or deleted with its episode since, or left
+			// open by a tenant that turned review off.
 			logDroppedEvent(ctx, cfg.Logger, event, reviewID.String(), "review_not_open")
 			return nil
 		}

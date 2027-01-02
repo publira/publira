@@ -146,6 +146,12 @@ SELECT r.submitted_by_user_id,
     s.public_id AS series_public_id,
     str.title AS series_title
 FROM episode_reviews r
+    JOIN tenant_config tc ON tc.tenant_id = r.tenant_id
+        AND tc.episode_review_required
+    JOIN episode_listings el ON el.tenant_id = r.tenant_id
+        AND el.episode_id = r.episode_id
+        AND el.status = 'scheduled'
+        AND el.review_state = 'in_review'
     JOIN episodes e ON e.tenant_id = r.tenant_id
         AND e.id = r.episode_id
     CROSS JOIN LATERAL episode_translation_for(e.id, '') et
@@ -175,8 +181,11 @@ type GetSubmittedEpisodeReviewNoticeRow struct {
 
 // Worker read: what the notice of a round waiting for a decision says. A round
 // decided or withdrawn since it was opened answers no row, because nobody has
-// to act on it any more. A round opened by an API key, or by an account
-// deleted since, answers an empty submitter_name.
+// to act on it any more. Neither does an open round of a tenant that has turned
+// review off since, or of an episode published meanwhile: turning review off
+// leaves the round open, but the episode no longer waits for it. A round opened
+// by an API key, or by an account deleted since, answers an empty
+// submitter_name.
 func (q *Queries) GetSubmittedEpisodeReviewNotice(ctx context.Context, arg GetSubmittedEpisodeReviewNoticeParams) (GetSubmittedEpisodeReviewNoticeRow, error) {
 	row := q.db.QueryRowContext(ctx, GetSubmittedEpisodeReviewNotice, arg.TenantID, arg.ID)
 	var i GetSubmittedEpisodeReviewNoticeRow
