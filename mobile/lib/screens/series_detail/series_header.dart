@@ -24,6 +24,7 @@ class SeriesHeader extends StatelessWidget {
     super.key,
     required this.series,
     required this.checkout,
+    required this.checkoutRecorded,
     required this.ownRating,
     required this.ownRatingFailed,
     required this.offer,
@@ -36,6 +37,9 @@ class SeriesHeader extends StatelessWidget {
   /// How a checkout the browser has just handed back ended, or `null` for a
   /// reader who comes from none.
   final CheckoutOutcome? checkout;
+
+  /// Whether what a successful [checkout] paid for is the reader's now.
+  final bool checkoutRecorded;
 
   /// This reader's own rating, or `null` when there is none to show.
   final double? ownRating;
@@ -195,14 +199,20 @@ class SeriesHeader extends StatelessWidget {
   /// checkout of a volume or of the rest of the series, and `null` for any
   /// other reader.
   ///
-  /// A success is worded as a payment still being applied, and stays up: the
-  /// purchase is recorded by the payment provider's notification, which the
-  /// screen reads again for without knowing what was bought.
+  /// A success is worded as a payment still being applied until the purchase
+  /// is recorded, which the payment provider's notification does and the
+  /// browser's return does not wait for.
   Widget? _checkoutNotice(BuildContext context) {
     final messages = AppMessages.of(context);
     final theme = Theme.of(context);
     return switch (checkout) {
-      CheckoutOutcome.success when AuthScope.of(context).isSignedIn => Column(
+      CheckoutOutcome.success when !AuthScope.of(context).isSignedIn => null,
+      CheckoutOutcome.success when checkoutRecorded => AutospacedText(
+        key: const ValueKey('series-checkout-complete'),
+        messages.seriesCheckoutComplete,
+        style: theme.textTheme.bodyMedium,
+      ),
+      CheckoutOutcome.success => Column(
         key: const ValueKey('series-checkout-confirming'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -223,7 +233,7 @@ class SeriesHeader extends StatelessWidget {
         messages.purchaseCancelled,
         style: theme.textTheme.bodyMedium,
       ),
-      _ => null,
+      null => null,
     };
   }
 }

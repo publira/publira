@@ -234,14 +234,22 @@ abstract final class AppRoutes {
         ).toString();
 
   /// The series, told how a checkout of one of its volumes or of the rest of
-  /// it ended when the browser has just handed one back.
-  static String seriesDetailPath(String seriesId, {CheckoutOutcome? checkout}) {
+  /// it ended when the browser has just handed one back. [checkoutVolumeId] is
+  /// the public id of the volume, empty for the rest of the series.
+  static String seriesDetailPath(
+    String seriesId, {
+    CheckoutOutcome? checkout,
+    String checkoutVolumeId = '',
+  }) {
     final path = '/series/$seriesId';
     return checkout == null
         ? path
         : Uri(
             path: path,
-            queryParameters: {'checkout': checkout.wireName},
+            queryParameters: {
+              'checkout': checkout.wireName,
+              if (checkoutVolumeId.isNotEmpty) 'volume': checkoutVolumeId,
+            },
           ).toString();
   }
 
@@ -449,16 +457,18 @@ List<RouteBase> _tabRoutes() => [
     path: AppRoutes.seriesDetail,
     builder: (context, state) {
       final seriesId = state.pathParameters['seriesId']!;
+      // The query is the whole location's, so an episode's checkout opened
+      // over the series is the viewer's to tell, not this screen's.
+      final query = state.uri.path == state.matchedLocation
+          ? state.uri.queryParameters
+          : const <String, String>{};
       return SeriesDetailScreen(
         // By the id alone, so a return link that differs only in its query
         // keeps the screen it lands on.
         key: ValueKey(seriesId),
         seriesId: seriesId,
-        // The query is the whole location's, so an episode's checkout opened
-        // over the series is the viewer's to tell, not this screen's.
-        checkout: state.uri.path == state.matchedLocation
-            ? CheckoutOutcome.fromWire(state.uri.queryParameters['checkout'])
-            : null,
+        checkout: CheckoutOutcome.fromWire(query['checkout']),
+        checkoutVolumeId: query['volume'] ?? '',
       );
     },
     // Nested so a deep link to a page opens on top of its series and the
@@ -683,6 +693,7 @@ GoRouter createAppRouter({String? initialLocation}) {
                               checkout: CheckoutOutcome.fromWire(
                                 query['status'],
                               ),
+                              checkoutVolumeId: query['volume'] ?? '',
                             );
                     },
                     // A tip's return names the amount given as `tip`.

@@ -8629,6 +8629,7 @@
       "status_hiatus": "休載中",
       "status_ongoing": "連載中",
       "title": "系列",
+      "checkout_complete": "購買已完成。您現在可以閱讀這些章節。",
       "checkout_success": "我們正在確認您的付款。購買生效後即可開啟這些章節。",
       "remainder_buy": "以{$price}購買剩餘的{$count :integer}章",
       "remainder_buy_tax_included": "以含稅價{$price}購買剩餘的{$count :integer}章",

@@ -39,13 +39,22 @@ import 'package:publira/typography/autospaced_text.dart';
 /// Series detail. Loads the published series and its episodes from the API,
 /// and shows its loading, not-found, and network-error states.
 class SeriesDetailScreen extends StatefulWidget {
-  const SeriesDetailScreen({super.key, required this.seriesId, this.checkout});
+  const SeriesDetailScreen({
+    super.key,
+    required this.seriesId,
+    this.checkout,
+    this.checkoutVolumeId = '',
+  });
 
   final String seriesId;
 
   /// How a checkout of one of the series' volumes or of the rest of it ended,
   /// when the browser has just handed one back.
   final CheckoutOutcome? checkout;
+
+  /// The public id of the volume [checkout] was of, empty for the rest of the
+  /// series.
+  final String checkoutVolumeId;
 
   @override
   State<SeriesDetailScreen> createState() => _SeriesDetailScreenState();
@@ -169,6 +178,7 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
                 child: _SeriesDetailBody(
                   detail: open.detail,
                   checkout: widget.checkout,
+                  checkoutVolumeId: widget.checkoutVolumeId,
                   onReloadCatalog: _reload,
                 ),
               ),
@@ -184,12 +194,14 @@ class _SeriesDetailBody extends StatefulWidget {
   const _SeriesDetailBody({
     required this.detail,
     required this.onReloadCatalog,
-    this.checkout,
+    required this.checkout,
+    required this.checkoutVolumeId,
   });
 
   final SeriesDetail detail;
   final VoidCallback onReloadCatalog;
   final CheckoutOutcome? checkout;
+  final String checkoutVolumeId;
 
   @override
   State<_SeriesDetailBody> createState() => _SeriesDetailBodyState();
@@ -213,6 +225,11 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// the storefront does: without it no volume can tell one already the
   /// reader's from one to buy.
   var _holdingsFailed = false;
+
+  /// Whether a read of [_holdings] has shown what the last checkout paid for
+  /// to be the reader's. Kept apart from [_holdings], so that a later read
+  /// that fails does not put the payment back to being confirmed.
+  var _checkoutRecorded = false;
 
   /// What this reader may do with each episode, keyed by public id.
   Map<String, EpisodeAccess> get _access => _holdings?.access ?? const {};
@@ -306,7 +323,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     // query, which go_router answers with this same state, still scrolled to
     // the purchase the reader tapped. The notice of how it ended stands at the
     // top, so the list is taken back there.
-    if (widget.checkout != oldWidget.checkout) {
+    if (widget.checkout != oldWidget.checkout ||
+        widget.checkoutVolumeId != oldWidget.checkoutVolumeId) {
+      _checkoutRecorded = false;
       if (widget.checkout != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           final top = _topKey.currentContext;
@@ -328,15 +347,18 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   final _topKey = GlobalKey();
 
   /// Reads what the reader holds again after each of
-  /// [checkoutConfirmationDelays], for a reader the browser has just sent back
-  /// from paying: the webhook that records the purchase races the return.
+  /// [checkoutConfirmationDelays] until it shows the purchase, for a reader the
+  /// browser has just sent back from paying: the webhook that records the
+  /// purchase races the return.
   Future<void> _confirmCheckout(PurchaseRepository purchase) async {
     if (widget.checkout != CheckoutOutcome.success || _readerId.isEmpty) {
       return;
     }
     for (final delay in checkoutConfirmationDelays) {
       await Future<void>.delayed(delay);
-      if (!mounted || widget.checkout != CheckoutOutcome.success) {
+      if (!mounted ||
+          widget.checkout != CheckoutOutcome.success ||
+          _checkoutRecorded) {
         return;
       }
       await _loadPurchase(purchase, _readerId);
@@ -460,6 +482,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     _progress = SeriesProgress.none;
     _ownRating = null;
     _ownRatingFailed = false;
+    _checkoutRecorded = false;
     _promotion = const NoPromotionCode();
     unawaited(_loadProgress(catalog, readerId));
     unawaited(_loadOwnRating(catalog, readerId));
@@ -505,16 +528,29 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     setState(() {
       _holdings = holdings;
       _holdingsFailed = holdings == null;
+      _checkoutRecorded =
+          _checkoutRecorded || (holdings != null && _ownsCheckedOut(holdings));
       _terms = terms;
       _storePrices = storePrices;
     });
   }
 
+  /// Whether what the checkout the browser handed back was of is the reader's
+  /// by [holdings]. A volume the series no longer lists is not known to be.
+  bool _ownsCheckedOut(SeriesPurchaseState holdings) {
+    final volumeId = widget.checkoutVolumeId;
+    return volumeId.isEmpty
+        ? holdings.ownsEverySold(widget.detail.episodes)
+        : widget.detail.volumes.any(
+            (volume) => volume.publicId == volumeId && holdings.owns(volume),
+          );
+  }
+
   /// Takes the outcome of the last checkout out of the screen's location as
-  /// the reader starts another. Every successful return lands on the same
-  /// location, which a screen still showing the last one would not see as a
-  /// change, and so would neither read what the reader holds again nor say
-  /// the new payment is being confirmed.
+  /// the reader starts another. Two successful returns from buying the same
+  /// thing land on the same location, which a screen still showing the last
+  /// one would not see as a change, and so would neither read what the reader
+  /// holds again nor say the new payment is being confirmed.
   void _checkoutOpened() {
     if (widget.checkout != null) {
       context.go(AppRoutes.seriesDetailPath(widget.detail.series.id));
@@ -700,6 +736,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
           sliver: SeriesHeader(
             series: series,
             checkout: widget.checkout,
+            checkoutRecorded: _checkoutRecorded,
             ownRating: _ownRating,
             ownRatingFailed: _ownRatingFailed,
             offer: _progress.offerIn(episodes),

@@ -50,6 +50,14 @@ void main() {
   final owned = find.byKey(ValueKey('volume-owned-${volume.publicId}'));
   final buyRemainder = find.byKey(const ValueKey('series-remainder-buy'));
   final confirming = find.byKey(const ValueKey('series-checkout-confirming'));
+  final complete = find.byKey(const ValueKey('series-checkout-complete'));
+  final checkAgain = find.byKey(const ValueKey('series-checkout-check-again'));
+
+  /// The one episode of the fixture series with a price, which is all a
+  /// checkout of the rest of it sells.
+  final pricedEpisodeId = fixtureInternalId(
+    '${series.id}-ep-${series.episodeCount}',
+  );
 
   late GoRouter router;
   late FakeCatalogRepository catalog;
@@ -599,8 +607,78 @@ void main() {
       for (final delay in checkoutConfirmationDelays) {
         await tester.pump(delay);
       }
-      // Up for good: what was bought is not known here.
       expect(confirming, findsOne);
+      expect(checkAgain, findsOne);
+      expect(complete, findsNothing);
+    });
+
+    testWidgets('says the purchase is complete once the volume is owned', (
+      tester,
+    ) async {
+      incoming.initialUri = returnLink('success');
+      await pumpApp(tester);
+      await pumpUntilFound(tester, confirming);
+
+      purchases.owned = volume.episodeIds.toSet();
+      await tester.pump(checkoutConfirmationDelays.first);
+      await pumpUntilFound(tester, complete);
+
+      expect(
+        find.text('Your purchase is complete. The episodes are ready to read.'),
+        findsOne,
+      );
+      expect(confirming, findsNothing);
+      expect(checkAgain, findsNothing);
+
+      // Nothing is left to wait for, so the last re-read is not made.
+      final reads = purchases.accessReads;
+      for (final delay in checkoutConfirmationDelays) {
+        await tester.pump(delay);
+      }
+      expect(purchases.accessReads, reads);
+    });
+
+    testWidgets('does not take another purchase for the volume paid for', (
+      tester,
+    ) async {
+      purchases
+        ..owned = {pricedEpisodeId}
+        ..remainder = null;
+      incoming.initialUri = returnLink('success');
+      await pumpApp(tester);
+      await pumpUntilFound(tester, confirming);
+      for (final delay in checkoutConfirmationDelays) {
+        await tester.pump(delay);
+      }
+      await tester.pump();
+
+      expect(confirming, findsOne);
+      expect(complete, findsNothing);
+    });
+
+    testWidgets('keeps saying so when what the reader owns cannot be read', (
+      tester,
+    ) async {
+      purchases.owned = volume.episodeIds.toSet();
+      incoming.initialUri = returnLink('success');
+      await pumpApp(tester);
+      await pumpUntilFound(tester, complete);
+      await tester.pump(checkoutConfirmationDelays.first);
+
+      // An offer turned down as out of date has the holdings read again.
+      purchases
+        ..bundleCheckoutFailure = const PurchaseFailure(
+          PurchaseFailureKind.notSold,
+        )
+        ..accessFailure = const PurchaseFailure(PurchaseFailureKind.network);
+      await tester.tap(buyRemainder);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('series-remainder-failed')),
+      );
+
+      expect(complete, findsOne);
+      expect(confirming, findsNothing);
     });
 
     testWidgets('reads the holdings again while the webhook has not landed', (
@@ -627,11 +705,17 @@ void main() {
       }
       await tester.pump();
 
+      // No remainder is quoted either where the discount leaves nothing to
+      // charge, so that alone does not say the purchase is recorded.
       purchases.remainder = null;
-      await tester.tap(
-        find.byKey(const ValueKey('series-checkout-check-again')),
-      );
+      await tester.tap(checkAgain);
       await pumpUntilGone(tester, buyRemainder);
+      expect(confirming, findsOne);
+
+      purchases.owned = {pricedEpisodeId};
+      await tester.tap(checkAgain);
+      await pumpUntilFound(tester, complete);
+      expect(confirming, findsNothing);
     });
 
     testWidgets('brings the notice into view on the screen bought from', (
@@ -679,10 +763,12 @@ void main() {
       expect(router.state.uri.toString(), seriesPath);
 
       // Recorded while the reader was in the browser.
-      purchases.remainder = null;
+      purchases
+        ..owned = {pricedEpisodeId}
+        ..remainder = null;
       final reads = purchases.accessReads;
       incoming.deliver(returnLink('success', item: 'remainder=1'));
-      await pumpUntilFound(tester, confirming);
+      await pumpUntilFound(tester, complete);
       await pumpUntilGone(tester, buyRemainder);
       expect(purchases.accessReads, greaterThan(reads));
       for (final delay in checkoutConfirmationDelays) {

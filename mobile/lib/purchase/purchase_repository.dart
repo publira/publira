@@ -359,6 +359,20 @@ class SeriesPurchaseState {
   bool owns(VolumeItem volume) =>
       volume.episodeIds.isNotEmpty &&
       volume.episodeIds.every(ownedEpisodeIds.contains);
+
+  /// Whether every one of [episodes] the app's checkout of the rest of a
+  /// series could sell is already the reader's for good. An absent [remainder]
+  /// does not say so: none is quoted either where the discount leaves nothing
+  /// to charge, or where more is left than one checkout holds.
+  bool ownsEverySold(Iterable<EpisodeItem> episodes) {
+    final sold = episodes.where(
+      (episode) =>
+          episode.price > 0 &&
+          episode.purchaseSurface != EpisodePurchaseSurface.web,
+    );
+    return sold.isNotEmpty &&
+        sold.every((episode) => ownedEpisodeIds.contains(episode.internalId));
+  }
 }
 
 /// Paid-episode purchase and tips, through the public site's checkout or the

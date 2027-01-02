@@ -8629,6 +8629,7 @@
       "status_hiatus": "휴재 중",
       "status_ongoing": "연재 중",
       "title": "시리즈",
+      "checkout_complete": "구매가 완료되었습니다. 이제 에피소드를 읽을 수 있습니다.",
       "checkout_success": "결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.",
       "remainder_buy": "남은 {$count :integer}화를 {$price}에 구매",
       "remainder_buy_tax_included": "남은 {$count :integer}화를 {$price}(세금 포함)에 구매",
