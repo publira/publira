@@ -44,7 +44,7 @@ const submit = async (fields: Record<string, string>) => {
 };
 
 describe("reauthenticateAction", () => {
-  it("sends the password, and clears the audit log and the two-step verification status", async () => {
+  it("sends the password, and clears the audit log and the multi-factor authentication status", async () => {
     mockReauthenticatePlatform.mockResolvedValueOnce({ ok: true });
 
     await expect(submit({ password: "correct horse" })).resolves.toEqual({

@@ -116,7 +116,7 @@ abstract final class AppRoutes {
   static const accountLinkedAccounts = '$account/$linkedAccounts';
   static const passkeys = 'passkeys';
   static const accountPasskeys = '$account/$passkeys';
-  static const twoStepVerification = 'two-step-verification';
+  static const twoStepVerification = 'multi-factor-authentication';
   static const accountTwoStepVerification = '$account/$twoStepVerification';
   static const delete = 'delete';
   static const accountDelete = '$account/$delete';
@@ -553,7 +553,7 @@ bool isHeldByEveryTab(String location) =>
 /// | `/sign-in` | Sign-in form |
 /// | `/sign-up` | Sign-up form, and the state that waits for the address to be confirmed |
 /// | `/sign-up/continue` | Asks the consent and birth date a first Apple, Google, or Microsoft sign-in creates an account with |
-/// | `/sign-in/two-step` | Asks for the two-step verification code, or a recovery code, after the password or an Apple, Google, or Microsoft sign-in (`AuthService/VerifyMfa`) |
+/// | `/sign-in/two-step` | Asks for the multi-factor authentication code, or a recovery code, after the password or an Apple, Google, or Microsoft sign-in (`AuthService/VerifyMfa`) |
 /// | `/resend-verification` | Asks for a fresh confirmation link |
 /// | `/reset-password` | Asks for a password reset link; the site's own path, claimed as an App Link |
 /// | `/announcements` | The tenant's announcements; the site's own path, claimed as an App Link |
@@ -588,7 +588,7 @@ bool isHeldByEveryTab(String location) =>
 /// | `/account/password` | Account | Replaces the password and keeps this device signed in on the token handed back (`AuthService/ChangePassword`) |
 /// | `/account/linked-accounts` | Account | The Apple, Google, and Microsoft accounts linked to the reader's, each unlinked on its own, and a link for each provider the device offers that the account has none of (`AuthService/ListMyIdentities`, `AuthService/UnlinkIdentity`, `AuthService/LinkIdentity`) |
 /// | `/account/passkeys` | Account | The reader's passkeys, each renamed or removed on its own, and a way to add one where the device uses the site's (`AuthService/ListMyPasskeys`, `AuthService/RenamePasskey`, `AuthService/DeletePasskey`, `AuthService/BeginPasskeyRegistration`, `AuthService/FinishPasskeyRegistration`) |
-/// | `/account/two-step-verification` | Account | Turns two-step verification on with an authenticator and shows the recovery codes once, regenerates them, and turns it off with the password, or a fresh provider sign-in or a passkey for an account without one, and a code (`AuthService/GetMfaStatus`, `AuthService/StartMfaEnrollment`, `AuthService/ConfirmMfaEnrollment`, `AuthService/RegenerateMfaRecoveryCodes`, `AuthService/DisableMfa`) |
+/// | `/account/multi-factor-authentication` | Account | Turns multi-factor authentication on with an authenticator and shows the recovery codes once, regenerates them, and turns it off with the password, or a fresh provider sign-in or a passkey for an account without one, and a code (`AuthService/GetMfaStatus`, `AuthService/StartMfaEnrollment`, `AuthService/ConfirmMfaEnrollment`, `AuthService/RegenerateMfaRecoveryCodes`, `AuthService/DisableMfa`) |
 /// | `/account/delete` | Account | Says what the reader loses with the account (`SubscriptionService/GetMySubscription`, `CoinService/GetCoinBalance`), then deletes it after the password, or a fresh provider sign-in for an account without one, and a second confirmation, then signs out (`AuthService/DeleteMe`) |
 /// | `/account/contact` | Account | A message to the tenant's staff |
 /// | `/account/purchases` | Account | Everything the reader has bought, exported as CSV, with the tenant's invoice details on a taxed purchase (`PurchaseService/ListMyPurchases`, `TenantService/GetTenant`) |

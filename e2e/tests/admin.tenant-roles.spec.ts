@@ -331,7 +331,7 @@ test.describe("tenant roles in the console", () => {
 
     await expectNotFound(page, "/audit-logs");
     // Nor a reader's page, where an administrator suspends a reader or removes
-    // their two-step verification.
+    // their multi-factor authentication.
     await expectNotFound(page, `/readers/${SEED_MEMBER.publicId}`);
     await expectNotFound(page, "/integrations/sign-in");
     await expectNotFound(page, "/integrations/google-tag");

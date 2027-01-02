@@ -2,8 +2,8 @@
 title: 使用Apple、Google與Microsoft登入
 description: 讓讀者以Apple、Google或Microsoft帳戶登入網站與應用程式，讓工作人員以Google或Microsoft登入主控台，並建立各服務商為此所需的項目。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 讀者以電子郵件地址與密碼登入租戶的網站。**整合** › **登入**會在該表單旁加上**透過Apple繼續**、**透過Google繼續**與**透過Microsoft繼續**按鈕，讓讀者以已經擁有的帳戶註冊與登入。本頁引導租戶管理員為網站設定每種登入方式，並說明開啟後讀者會看到什麼。您可以只開啟其中任意幾種。這些設定由網站與應用程式共用；只有應用程式才需要的部分，請見[應用程式內購買與登入](../5-mobile-app/5-purchases-and-sign-in.md#使用applegoogle與microsoft登入)。
@@ -197,7 +197,7 @@ Microsoft端的所有項目都在Microsoft Entra系統管理中心中出版社�
 
 這兩個按鈕都不會建立帳戶，也不會授予任何人角色。成員只能以連結為登入主控台所用的帳戶登入，連結可以透過以該帳戶[接受邀請](./3-setup/6-members.md#邀請成員)進行，也可以從[帳戶設定](./3-setup/9-your-account.md#已連結的帳戶)進行。
 
-以這種方式登入時，即使營運人員[要求租戶管理員使用兩步驟驗證](../3-operations/12-security/2-two-step-verification.md#租戶工作人員)，也不會要求主控台本身的兩步驟驗證。請在Google或Microsoft端要求這些帳戶使用第二道驗證。
+以這種方式登入時，即使營運人員[要求租戶管理員使用多重要素驗證](../3-operations/12-security/2-multi-factor-authentication.md#租戶工作人員)，也不會要求主控台本身的多重要素驗證。請在Google或Microsoft端要求這些帳戶使用第二道驗證。
 
 ### 註冊主控台專用用戶端
 

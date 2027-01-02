@@ -17,9 +17,9 @@ import { totpCode } from "../src/totp";
 import { localeStorefrontPath, storefrontUrl } from "../src/urls";
 
 /**
- * A reader's two-step verification on the site, as
+ * A reader's multi-factor authentication on the site, as
  * `docs/<locale>/4-console/2-readers/1-accounts.md` and
- * `docs/<locale>/3-operations/12-security/2-two-step-verification.md` show
+ * `docs/<locale>/3-operations/12-security/2-multi-factor-authentication.md` show
  * it: setting it up under **Security**, the section once it is on, and the
  * code step a sign-in stops at.
  *
@@ -28,7 +28,7 @@ import { localeStorefrontPath, storefrontUrl } from "../src/urls";
  * of the test runs in order on one worker rather than beside the others.
  */
 
-test.describe("web-storefront two-step verification documentation screenshots", () => {
+test.describe("web-storefront multi-factor authentication documentation screenshots", () => {
   test.describe.configure({ mode: "default" });
 
   test.afterAll(() => {
@@ -38,10 +38,10 @@ test.describe("web-storefront two-step verification documentation screenshots", 
   for (const locale of DOCS_LOCALES) {
     const t = (key: string): string => docsText(locale, key);
 
-    test(`turning two-step verification on, and signing in with it, in ${locale}`, async ({
+    test(`turning multi-factor authentication on, and signing in with it, in ${locale}`, async ({
       page,
     }) => {
-      // Every attempt starts with two-step verification off: one that got as
+      // Every attempt starts with multi-factor authentication off: one that got as
       // far as turning it on leaves the account stopping at the code, and its
       // retry would never reach the settings.
       applyScenarioSql(DOCS_READER_MFA_SCENARIO);
@@ -77,7 +77,7 @@ test.describe("web-storefront two-step verification documentation screenshots", 
         element: section,
         mask: [qrCode, setupKey],
         page: "console/readers/accounts",
-        subject: "two-step-setup",
+        subject: "multi-factor-setup",
       });
 
       await section
@@ -116,7 +116,7 @@ test.describe("web-storefront two-step verification documentation screenshots", 
             docsTextPattern(locale, "storefront.settings.mfa_status_enabled")
           ),
         ],
-        page: "operations/security/two-step-verification",
+        page: "operations/security/multi-factor-authentication",
         subject: "reader-settings",
       });
 
@@ -133,7 +133,7 @@ test.describe("web-storefront two-step verification documentation screenshots", 
         locale,
         element: page.getByRole("main"),
         page: "console/readers/accounts",
-        subject: "two-step-code",
+        subject: "multi-factor-code",
       });
     });
   }

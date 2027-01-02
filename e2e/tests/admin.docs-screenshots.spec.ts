@@ -47,7 +47,7 @@ import {
  * the banner tenant, given three announcements by
  * `db/seeds/scenarios/430_docs_announcements.sql`, the invitation list is
  * given two by `440_docs_members.sql`, the campaign banner list a banner in
- * each standing by `560_docs_campaign_banners.sql`, and two-step verification
+ * each standing by `560_docs_campaign_banners.sql`, and multi-factor authentication
  * is turned on for the account `370_admin_mfa_settings.sql` keeps for it. A
  * form is filled in where a passage explains what filling it in opens, and is
  * never saved.
@@ -654,8 +654,8 @@ for (const locale of DOCS_LOCALES) {
       consoleSessions,
       page,
     }) => {
-      // The seeded entries alone: the spec that turns on two-step
-      // verification adds entries of its own, dated today.
+      // The seeded entries alone: the spec that turns on multi-factor
+      // authentication adds entries of its own, dated today.
       await openScreen(
         page,
         consoleSessions,
@@ -757,21 +757,21 @@ for (const locale of DOCS_LOCALES) {
 }
 
 /**
- * Turning two-step verification on enrolls the account
+ * Turning multi-factor authentication on enrolls the account
  * `370_admin_mfa_settings.sql` keeps for it, the same account in every locale,
  * so every locale's copy of the test runs in order on one worker rather than
  * beside the others.
  */
-test.describe("web-admin two-step verification documentation screenshots", () => {
+test.describe("web-admin multi-factor authentication documentation screenshots", () => {
   test.describe.configure({ mode: "default" });
 
   for (const locale of DOCS_LOCALES) {
     const t = (key: string): string => docsText(locale, key);
 
-    test(`turning two-step verification on, and signing in with it, in ${locale}`, async ({
+    test(`turning multi-factor authentication on, and signing in with it, in ${locale}`, async ({
       page,
     }) => {
-      // Every attempt starts with two-step verification off: one that got
+      // Every attempt starts with multi-factor authentication off: one that got
       // as far as turning it on leaves the account stopping at the code,
       // and its retry would never reach the settings. Applying the file
       // again changes nothing another shot shows, only this account's
@@ -786,7 +786,7 @@ test.describe("web-admin two-step verification documentation screenshots", () =>
         locale,
         element: card,
         page: "console/setup/your-account",
-        subject: "two-step",
+        subject: "multi-factor",
       });
 
       await card
@@ -812,7 +812,7 @@ test.describe("web-admin two-step verification documentation screenshots", () =>
         element: card,
         mask: [qrCode, setupKey],
         page: "console/setup/your-account",
-        subject: "two-step-setup",
+        subject: "multi-factor-setup",
       });
 
       await fillField(
@@ -858,7 +858,7 @@ test.describe("web-admin two-step verification documentation screenshots", () =>
         locale,
         element: page.getByRole("main"),
         page: "console",
-        subject: "two-step-code",
+        subject: "multi-factor-code",
       });
     });
   }

@@ -162,7 +162,7 @@ func TestDBTenantMemberResetMFA(t *testing.T) {
 		t.Fatalf("insert user_mfa_recovery_codes: %v", err)
 	}
 
-	if got := tenantCommand(t, "", "member", "reset-mfa", "--tenant", "tenant-a.example.com", "--email", "admin@tenant-a.example.com"); got != "Removed two-step verification from admin@tenant-a.example.com (ADMIN0000001)\n" {
+	if got := tenantCommand(t, "", "member", "reset-mfa", "--tenant", "tenant-a.example.com", "--email", "admin@tenant-a.example.com"); got != "Removed multi-factor authentication from admin@tenant-a.example.com (ADMIN0000001)\n" {
 		t.Fatalf("member reset-mfa = %q", got)
 	}
 
@@ -359,8 +359,8 @@ func TestDBTenantCommandsNameTheRefusedFlag(t *testing.T) {
 		{name: "add a member named twice", args: append([]string{"member", "add", "--user", "USER1", "--email", "a@example.com", "--role", "tenant_admin"}, tenant...), want: "--user or --email: user_public_id and email cannot both be set"},
 		{name: "change the role of no user", args: append([]string{"member", "update-role", "--role", "tenant_admin"}, tenant...), want: "--user: user_public_id is required"},
 		{name: "remove no user", args: append([]string{"member", "remove"}, tenant...), want: "--user: user_public_id is required"},
-		{name: "reset the two-step verification of no user", args: append([]string{"member", "reset-mfa"}, tenant...), want: "--user or --email: user_public_id or email is required"},
-		{name: "reset two-step verification nobody set up", args: append([]string{"member", "reset-mfa", "--user", "ADMIN0000001"}, tenant...), want: "user has no two-step verification set up"},
+		{name: "reset the multi-factor authentication of no user", args: append([]string{"member", "reset-mfa"}, tenant...), want: "--user or --email: user_public_id or email is required"},
+		{name: "reset multi-factor authentication nobody set up", args: append([]string{"member", "reset-mfa", "--user", "ADMIN0000001"}, tenant...), want: "user has no multi-factor authentication set up"},
 		{name: "invite a malformed email", args: append([]string{"invite", "create", "--email", "nobody"}, tenant...), want: "--email: invalid email"},
 		{name: "resend a malformed invitation ID", args: append([]string{"invite", "resend", "--id", "42"}, tenant...), want: "--id: invalid invitation_id"},
 		{name: "create an account with a malformed email", args: append([]string{"admin", "create", "--email", "nobody", "--name", "A", "--generate-password"}, tenant...), want: "--email: invalid email"},

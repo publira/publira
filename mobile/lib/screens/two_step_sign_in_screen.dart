@@ -211,8 +211,8 @@ class _TwoStepSignInScreenState extends State<TwoStepSignInScreen> {
   }
 }
 
-/// The one field a two-step verification code is typed into: on the code
-/// step, and on every form of the account's two-step verification that asks
+/// The one field a multi-factor authentication code is typed into: on the code
+/// step, and on every form of the account's multi-factor authentication that asks
 /// for one.
 ///
 /// [authenticatorOnly] is where only the authenticator's six digits are

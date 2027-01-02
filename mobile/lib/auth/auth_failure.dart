@@ -136,12 +136,12 @@ enum AuthFailureKind {
   /// expired, or was deleted, since it was read.
   dataExportGone,
 
-  /// The API turned away a two-step verification code: not the
+  /// The API turned away a multi-factor authentication code: not the
   /// authenticator's current one, or a recovery code that is not the
   /// account's or has been used. Each one counts toward [mfaLocked].
   mfaInvalidCode,
 
-  /// Too many wrong two-step verification codes: every code is refused for a
+  /// Too many wrong multi-factor authentication codes: every code is refused for a
   /// while, the right one included.
   mfaLocked,
 

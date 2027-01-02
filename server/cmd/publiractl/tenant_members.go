@@ -30,7 +30,7 @@ var tenantMemberGroup = commandGroup{
 		{name: "add", summary: "Give a user of the tenant a console role", setup: setupMemberAdd},
 		{name: "update-role", summary: "Change a member's console role", setup: setupMemberUpdateRole},
 		{name: "remove", summary: "Take every console role from a member", setup: setupMemberRemove},
-		{name: "reset-mfa", summary: "Remove a user's two-step verification, for one who lost every second factor and recovery code", setup: setupMemberResetMFA},
+		{name: "reset-mfa", summary: "Remove a user's multi-factor authentication, for one who lost every second factor and recovery code", setup: setupMemberResetMFA},
 		tenantUnlockSignInCommand,
 	},
 }
@@ -159,7 +159,7 @@ func setupMemberResetMFA(f *commandFlags) func(context.Context, *commandEnv) err
 			if err != nil {
 				return "", err
 			}
-			return fmt.Sprintf("Removed two-step verification from %s (%s)\n", member.Email, member.PublicID), nil
+			return fmt.Sprintf("Removed multi-factor authentication from %s (%s)\n", member.Email, member.PublicID), nil
 		})
 	}
 }

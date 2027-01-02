@@ -606,10 +606,10 @@ describe("renaming and removing a passkey", () => {
     [
       "the last second factor the tenant requires",
       new ConnectError(
-        "the last second factor cannot be removed while two-step verification is required",
+        "the last second factor cannot be removed while multi-factor authentication is required",
         Code.FailedPrecondition
       ),
-      "This is the last second factor on your account, and this tenant requires two-step verification for administrators. Add another passkey or set up an authenticator app before removing it.",
+      "This is the last second factor on your account, and this tenant requires multi-factor authentication for administrators. Add another passkey or set up an authenticator app before removing it.",
     ],
     [
       "a passkey that is already gone",
@@ -792,7 +792,7 @@ describe("turning the authenticator app off", () => {
     await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
       {
         message:
-          "This tenant requires two-step verification for administrators, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first.",
+          "This tenant requires multi-factor authentication for administrators, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first.",
         ok: false,
       }
     );
@@ -808,7 +808,7 @@ describe("turning the authenticator app off", () => {
     await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
       {
         message:
-          "Two-step verification is not set up for this account. Set it up from account settings.",
+          "Multi-factor authentication is not set up for this account. Set it up from account settings.",
         ok: false,
       }
     );
@@ -917,7 +917,7 @@ describe("verifyAdminMfa", () => {
       {
         challengeExpired: false,
         message:
-          "Two-step verification is not set up for this account. Set it up from account settings.",
+          "Multi-factor authentication is not set up for this account. Set it up from account settings.",
       },
     ],
   ])("words %s", async (_case, error, expected) => {
@@ -1013,7 +1013,7 @@ describe("starting an enrollment", () => {
       ).resolves.toEqual({
         challengeExpired: false,
         message:
-          "Could not set up two-step verification. Please try again later.",
+          "Could not set up multi-factor authentication. Please try again later.",
         ok: false,
       });
     }
@@ -1031,7 +1031,7 @@ describe("starting an enrollment", () => {
       {
         challengeExpired: false,
         message:
-          "Two-step verification is already set up for this account. Sign in with your authenticator.",
+          "Multi-factor authentication is already set up for this account. Sign in with your authenticator.",
       },
     ],
   ])("words %s under a challenge", async (_case, error, expected) => {
@@ -1183,7 +1183,7 @@ describe("confirming an enrollment", () => {
     [
       "an authenticator another tab already confirmed",
       new ConnectError("mfa is already enabled", Code.FailedPrecondition),
-      "Two-step verification is already set up for this account. Sign in with your authenticator.",
+      "Multi-factor authentication is already set up for this account. Sign in with your authenticator.",
     ],
   ])("words %s for the signed-in account", async (_case, error, message) => {
     mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
@@ -1296,7 +1296,7 @@ describe("regenerating the recovery codes with a code", () => {
     [
       "an account whose authenticator is off",
       new ConnectError("mfa is not enabled", Code.FailedPrecondition),
-      "Two-step verification is not set up for this account. Set it up from account settings.",
+      "Multi-factor authentication is not set up for this account. Set it up from account settings.",
     ],
   ])("words %s", async (_case, error, message) => {
     mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);

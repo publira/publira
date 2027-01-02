@@ -1,6 +1,6 @@
 -- Scenario: tenant administrators for the MFA sign-in E2E
 --
--- The suite enrolls the first account in two-step verification with an
+-- The suite enrolls the first account in multi-factor authentication with an
 -- authenticator app and then signs in with one of the recovery codes the
 -- enrollment issued, and enrolls the second with a passkey and then signs in
 -- with that passkey, so it needs admins no other suite signs in as. Re-applying

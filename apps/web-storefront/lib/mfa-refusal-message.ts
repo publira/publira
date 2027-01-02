@@ -79,7 +79,7 @@ export const mfaRefusalMessage = async (
 };
 
 /**
- * The wording of a refused attempt to turn two-step verification off. A wrong
+ * The wording of a refused attempt to turn multi-factor authentication off. A wrong
  * password is `invalid_argument` on `password`. A fresh sign-in is spent
  * before the code is checked, so a refused one asks for another; the code
  * field takes a recovery code too, so a wrong code is worded for either.

@@ -1,8 +1,8 @@
--- Scenario: a reader with two-step verification on, for the console's
+-- Scenario: a reader with multi-factor authentication on, for the console's
 -- documentation screenshots
 --
 -- e2e/tests/admin.readers.docs-screenshots.spec.ts opens the confirmation that
--- removes this reader's two-step verification and photographs it without
+-- removes this reader's multi-factor authentication and photographs it without
 -- confirming, so the account keeps its authenticator. It is neither the reader
 -- of 821_docs_reader_mfa.sql, whom the storefront screenshots enroll and reset
 -- once for every locale, nor the one of 210_reader_moderation.sql, whose
@@ -31,7 +31,7 @@ SELECT
     'MfaRMMBRAAA3',
     'reader-mfa-console-docs@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
-    'Sample Two-step Reader',
+    'Sample Multi-factor Reader',
     'active',
     TIMESTAMPTZ '2026-01-05 10:45:00+00',
     TIMESTAMPTZ '2026-01-05 10:40:00+00'

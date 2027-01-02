@@ -2,8 +2,8 @@
 title: 通过Apple、Google和Microsoft登录
 description: 让读者使用Apple、Google或Microsoft账户登录网站和应用，让工作人员使用Google或Microsoft登录控制台，并创建各服务商为此所需的内容。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 读者使用电子邮件地址和密码登录租户的网站。**集成** › **登录**会在该表单旁添加**通过Apple继续**、**通过Google继续**和**通过Microsoft继续**按钮，让读者可以用已有的账户注册和登录。本页面带领租户管理员完成网站上每种登录方式的设置，并说明启用后读者看到的内容。您可以只开启其中任意几种。这些设置由网站和应用共用；只有应用才需要的内容见[应用内购买和登录](../5-mobile-app/5-purchases-and-sign-in.md#通过applegoogle和microsoft登录)。
@@ -197,7 +197,7 @@ Apple只转发出版社在Apple处注册过的发件人发送到`privaterelay.ap
 
 这两个按钮都不会创建账户，也不会授予任何人角色。成员只能用关联为登录控制台所用的账户登录，关联可以通过用该账户[接受邀请](./3-setup/6-members.md#邀请成员)进行，也可以在[账户设置](./3-setup/9-your-account.md#关联账户)中进行。
 
-以这种方式登录时，即使运营人员[要求租户管理员使用两步验证](../3-operations/12-security/2-two-step-verification.md#租户工作人员)，也不会要求控制台自身的两步验证。请在Google或Microsoft一方要求这些账户使用第二重验证。
+以这种方式登录时，即使运营人员[要求租户管理员使用多因素认证](../3-operations/12-security/2-multi-factor-authentication.md#租户工作人员)，也不会要求控制台自身的多因素认证。请在Google或Microsoft一方要求这些账户使用第二重验证。
 
 ### 注册控制台专用客户端
 

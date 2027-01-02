@@ -102,7 +102,7 @@ class ConnectClient implements RpcClient {
   /// own that the reader is signed out.
   ///
   /// A refusal that names a reason is about something else the request
-  /// carried, such as a wrong two-step verification code, and is not
+  /// carried, such as a wrong multi-factor authentication code, and is not
   /// reported. The listener compares the token against the one it holds now,
   /// since a request sent before a sign-in can be answered after it.
   final AccessTokenRefusal? _onAccessTokenRefused;

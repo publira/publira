@@ -40,7 +40,7 @@ export const CONFIRMING_SCREENS: Record<
 /**
  * Where a sign-in that did not finish sends the reader back to: the sign-in
  * screen, or the settings screen a deletion, an email change, a link, or
- * turning two-step verification off was started from. Without a notice the
+ * turning multi-factor authentication off was started from. Without a notice the
  * reader chose to stop, and nothing is said about it; a notice the screen
  * reached does not show is left out the same way.
  */

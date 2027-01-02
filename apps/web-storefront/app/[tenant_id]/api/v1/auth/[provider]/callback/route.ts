@@ -318,7 +318,7 @@ const finishEmailChange = async (
 };
 
 /**
- * Turn two-step verification off with the code the reader typed before they
+ * Turn multi-factor authentication off with the code the reader typed before they
  * left and the sign-in they just made, back on the screen it was asked from.
  */
 const finishMfaDisable = async (

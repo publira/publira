@@ -183,7 +183,7 @@ beforeEach(() => {
   mockGetAccessToken.mockResolvedValue("session-token");
 });
 
-describe("every account two-step verification Action", () => {
+describe("every account multi-factor authentication Action", () => {
   it.each(ACTIONS)(
     "$name is refused before anything is sent when the request is cross-origin",
     async ({ form, run }) => {
@@ -365,7 +365,7 @@ describe("confirmAccountMfaEnrollmentAction", () => {
         formData({ code: " 123456 ", tenant_id: TENANT_ID })
       )
     ).resolves.toEqual({
-      message: "Two-step verification is now on.",
+      message: "Multi-factor authentication is now on.",
       ok: true,
       recoveryCodes: ["ABCDE-FGHJK"],
       signedIn: true,

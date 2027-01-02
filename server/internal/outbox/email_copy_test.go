@@ -188,7 +188,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "reader_mfa_changed_notice for totp_enabled",
-		subjects: map[string]string{"en": "Aoto Press two-step verification turned on", "ja": "Aoto Press2段階認証の有効化"},
+		subjects: map[string]string{"en": "Aoto Press multi-factor authentication turned on", "ja": "Aoto Press多要素認証の有効化"},
 		request: emailrenderer.Request{
 			Template: "reader_mfa_changed_notice",
 			Data: map[string]any{
@@ -202,7 +202,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "reader_mfa_changed_notice for totp_disabled",
-		subjects: map[string]string{"en": "Aoto Press two-step verification turned off", "ja": "Aoto Press2段階認証の無効化"},
+		subjects: map[string]string{"en": "Aoto Press multi-factor authentication turned off", "ja": "Aoto Press多要素認証の無効化"},
 		request: emailrenderer.Request{
 			Template: "reader_mfa_changed_notice",
 			Data: map[string]any{
@@ -230,7 +230,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "reader_mfa_changed_notice for removed_by_staff",
-		subjects: map[string]string{"en": "Aoto Press two-step verification removed", "ja": "Aoto Press2段階認証の解除"},
+		subjects: map[string]string{"en": "Aoto Press multi-factor authentication removed", "ja": "Aoto Press多要素認証の解除"},
 		request: emailrenderer.Request{
 			Template: "reader_mfa_changed_notice",
 			Data: map[string]any{
@@ -297,7 +297,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "admin_console_mfa_changed_notice for totp_enabled",
-		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Aoto Press admin console multi-factor authentication changed", "ja": "Aoto Press管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "admin_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -309,7 +309,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "admin_console_mfa_changed_notice for totp_disabled",
-		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Aoto Press admin console multi-factor authentication changed", "ja": "Aoto Press管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "admin_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -321,7 +321,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "admin_console_mfa_changed_notice for passkey_registered",
-		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Aoto Press admin console multi-factor authentication changed", "ja": "Aoto Press管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "admin_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -333,7 +333,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "admin_console_mfa_changed_notice for passkey_removed",
-		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Aoto Press admin console multi-factor authentication changed", "ja": "Aoto Press管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "admin_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -345,7 +345,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "admin_console_mfa_changed_notice for recovery_codes_regenerated",
-		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Aoto Press admin console multi-factor authentication changed", "ja": "Aoto Press管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "admin_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -408,7 +408,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "admin_console_mfa_changed_notice for removed_by_staff",
-		subjects: map[string]string{"en": "Aoto Press admin console two-step verification changed", "ja": "Aoto Press管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Aoto Press admin console multi-factor authentication changed", "ja": "Aoto Press管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "admin_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -420,7 +420,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "platform_console_mfa_changed_notice for totp_enabled",
-		subjects: map[string]string{"en": "Publira Platform Console two-step verification changed", "ja": "Publiraプラットフォーム管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Publira Platform Console multi-factor authentication changed", "ja": "Publiraプラットフォーム管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "platform_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -432,7 +432,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "platform_console_mfa_changed_notice for totp_disabled",
-		subjects: map[string]string{"en": "Publira Platform Console two-step verification changed", "ja": "Publiraプラットフォーム管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Publira Platform Console multi-factor authentication changed", "ja": "Publiraプラットフォーム管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "platform_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -444,7 +444,7 @@ var emailCopyCases = []emailCopyCase{
 	},
 	{
 		name:     "platform_console_mfa_changed_notice for recovery_codes_regenerated",
-		subjects: map[string]string{"en": "Publira Platform Console two-step verification changed", "ja": "Publiraプラットフォーム管理画面2段階認証の変更"},
+		subjects: map[string]string{"en": "Publira Platform Console multi-factor authentication changed", "ja": "Publiraプラットフォーム管理画面多要素認証の変更"},
 		request: emailrenderer.Request{
 			Template: "platform_console_mfa_changed_notice",
 			Data: map[string]any{
@@ -1861,10 +1861,10 @@ func TestEmailCopyWritesAnMfaChangedNotice(t *testing.T) {
 	if err != nil {
 		t.Fatalf("emailCopy: %v", err)
 	}
-	want := "Aoto Press\n\nYour admin console two-step verification was changed\n\n" +
+	want := "Aoto Press\n\nYour admin console multi-factor authentication was changed\n\n" +
 		"A passkey was removed from your admin console account.\n\n" +
 		"Changed at: Jan 15, 2030, 9:00 PM\n\n" +
-		"If you did not make or request this change, reset your password right away and review your two-step verification settings.\n\n" +
+		"If you did not make or request this change, reset your password right away and review your multi-factor authentication settings.\n\n" +
 		"This email was sent by Aoto Press."
 	if email.Text != want {
 		t.Errorf("text =\n%q\nwant\n%q", email.Text, want)
@@ -1889,11 +1889,11 @@ func TestEmailCopyWritesAReaderMfaChangedNotice(t *testing.T) {
 	if err != nil {
 		t.Fatalf("emailCopy: %v", err)
 	}
-	want := "Aoto Press\n\nTwo-step verification was removed\n\n" +
-		"The staff of Aoto Press removed two-step verification from your account. Signing in no longer asks for a code.\n\n" +
+	want := "Aoto Press\n\nMulti-factor authentication was removed\n\n" +
+		"The staff of Aoto Press removed multi-factor authentication from your account. Signing in no longer asks for a code.\n\n" +
 		"Email address: reader@example.com\n\n" +
 		"Changed at: Jan 15, 2030, 9:00 PM\n\n" +
-		"If you did not make or request this change, reset your password right away and check two-step verification under Security. If you cannot sign in, contact Aoto Press.\n\n" +
+		"If you did not make or request this change, reset your password right away and check multi-factor authentication under Security. If you cannot sign in, contact Aoto Press.\n\n" +
 		"Open Security settings https://reader.example.test/settings/security\n\n" +
 		"If the button does not work, paste this URL into your browser. https://reader.example.test/settings/security\n\n" +
 		"This email was sent by Aoto Press."

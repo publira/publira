@@ -1,8 +1,8 @@
 ---
 title: The Platform Console and publiractl
-description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, let them sign in with Google or Microsoft, and remove a two-step verification an operator lost.
+description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, let them sign in with Google or Microsoft, and remove a multi-factor authentication an operator lost.
 published: 2026-10-06
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 An install is managed from one of two places, and most tasks can be done from either. This page says how they differ, how the Platform Console gets its first operator, and how operators are added and given roles after that.
@@ -21,7 +21,7 @@ Both write through the same code, so a tenant created from one is the same as a 
 | A tenant's members and administrator invitations | Yes | Yes |
 | Creating a console account with a password, sending no mail | Yes | No |
 | Platform operators | No | Yes |
-| Removing an operator's lost two-step verification | Yes | No |
+| Removing an operator's lost multi-factor authentication | Yes | No |
 | The platform's defaults, policies, and retention periods | Yes | Yes |
 | The readers of every tenant | No | Yes |
 | Reading the audit log | No | Yes |
@@ -98,7 +98,7 @@ Operators can sign in with the Google or Microsoft account they already use at w
 
 ![The sign-in screen once both clients are registered: Continue with Google and Continue with Microsoft below Email address, Password, and Sign in.](./platform-console-sign-in-providers.png)
 
-Neither button creates an operator. An account signs in only once an operator has linked it to theirs, from the link they were mailed when they were added or from [Account settings](#linked-accounts). Signing in this way does not ask for the Platform Console's own two-step verification, even where [the platform requires it](./12-security/2-two-step-verification.md#platform-operators): require a second factor of those accounts at Google or Microsoft.
+Neither button creates an operator. An account signs in only once an operator has linked it to theirs, from the link they were mailed when they were added or from [Account settings](#linked-accounts). Signing in this way does not ask for the Platform Console's own multi-factor authentication, even where [the platform requires it](./12-security/2-multi-factor-authentication.md#platform-operators): require a second factor of those accounts at Google or Microsoft.
 
 ### Registering the clients
 
@@ -182,18 +182,18 @@ If you have forgotten the current password, sign out, choose **Forgot your passw
 
 An account that is already linked to another operator cannot be linked to yours.
 
-### Two-step verification
+### Multi-factor authentication
 
-**Two-step verification**, on the same page, asks for a code from an authenticator app each time you sign in, after your password. A sign-in with Google or Microsoft does not ask for it. **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on two-step verification**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
+**Multi-factor authentication**, on the same page, asks for a code from an authenticator app each time you sign in, after your password. A sign-in with Google or Microsoft does not ask for it. **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on multi-factor authentication**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
 
-![Two-step verification on Account settings while it is off: the status and Set up.](./platform-console-account-two-step-verification.png)
+![Multi-factor authentication on Account settings while it is off: the status and Set up.](./platform-console-account-multi-factor-authentication.png)
 
-From then on, signing in stops after the password at **Two-step verification** and asks for the code. A sign-in with a recovery code says how many are left. While it is on, the same card has two forms:
+From then on, signing in stops after the password at **Multi-factor authentication** and asks for the code. A sign-in with a recovery code says how many are left. While it is on, the same card has two forms:
 
 - **Regenerate recovery codes** replaces every code you hold, used or not, with ten new ones. It takes a code from the authenticator, not a recovery code.
-- **Turn off two-step verification** takes a code from the authenticator or a recovery code. You can set it up again at any time, with a new authenticator if you have one.
+- **Turn off multi-factor authentication** takes a code from the authenticator or a recovery code. You can set it up again at any time, with a new authenticator if you have one.
 
-The platform can require it of every operator, as [Security](./12-security/2-two-step-verification.md#platform-operators) describes. You are then asked to set it up the next time you sign in, and signing in finishes once you have. While it is required, it cannot be turned off.
+The platform can require it of every operator, as [Security](./12-security/2-multi-factor-authentication.md#platform-operators) describes. You are then asked to set it up the next time you sign in, and signing in finishes once you have. While it is required, it cannot be turned off.
 
 ### Confirming it's you
 
@@ -209,7 +209,7 @@ The Platform Console keeps you signed in for a day, so the changes a session som
 The first of them you make shows **Confirm it's you**. Answer it in one of these ways:
 
 - Enter your **Password** and choose **Continue**.
-- If you have turned on two-step verification, leave the password empty, enter a code from the authenticator app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
+- If you have turned on multi-factor authentication, leave the password empty, enter a code from the authenticator app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
 - If you have linked a Google or Microsoft account, choose **Continue with Google** or **Continue with Microsoft**, and sign in with that account in the window that opens. The window closes by itself. If your browser blocks it, allow pop-ups for the Platform Console and choose the button again.
 
 An account that has no password is not asked for one.
@@ -218,15 +218,15 @@ An account that has no password is not asked for one.
 
 The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out or change your password. A wrong password counts toward the same limit as the one **Change email address** and **Change password** ask for, and a wrong code toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
 
-### Lost two-step verification
+### Lost multi-factor authentication
 
-An operator who turned on two-step verification and has since lost both the authenticator and every recovery code cannot sign in to the Platform Console, and no other operator can remove it from their account there. Remove it with `publiractl`:
+An operator who turned on multi-factor authentication and has since lost both the authenticator and every recovery code cannot sign in to the Platform Console, and no other operator can remove it from their account there. Remove it with `publiractl`:
 
 ```bash
 publiractl operator reset-mfa --email operator@example.com
 ```
 
-`--user <public ID>` names the account instead of `--email`. The command removes the account's authenticator and every recovery code, and nothing else: its password, its role, and its status stay as they were. The operator then signs in with their password alone and sets two-step verification up again from **Account settings**. If the platform requires it of every operator, the sign-in asks them to set it up before it finishes.
+`--user <public ID>` names the account instead of `--email`. The command removes the account's authenticator and every recovery code, and nothing else: its password, its role, and its status stay as they were. The operator then signs in with their password alone and sets multi-factor authentication up again from **Account settings**. If the platform requires it of every operator, the sign-in asks them to set it up before it finishes.
 
 This is also the way back in when the operator who lost it is the install's only **Super admin**, since `publiractl` needs no account to run.
 

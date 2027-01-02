@@ -1,5 +1,5 @@
 /**
- * Records created by the platform operator two-step verification E2E scenario.
+ * Records created by the platform operator multi-factor authentication E2E scenario.
  * Re-applying it drops the enrollments the suites made and switches the
  * platform's requirement off, so both accounts sign in on a password alone
  * again.

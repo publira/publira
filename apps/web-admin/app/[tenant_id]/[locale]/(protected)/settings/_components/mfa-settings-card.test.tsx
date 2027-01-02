@@ -328,7 +328,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       secret: "JBSWY3DPEHPK3PXP",
     });
     confirm.mockResolvedValue({
-      message: "Two-step verification is now on.",
+      message: "Multi-factor authentication is now on.",
       ok: true,
       recoveryCodes: ["AAAAA-BBBBB", "CCCCC-DDDDD"],
       signedIn: true,
@@ -343,7 +343,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       await screen.findByText("JBSWY3DPEHPK3PXP", {}, onScreen)
     ).toBeDefined();
 
-    await submitCode("Turn on two-step verification", "123456");
+    await submitCode("Turn on multi-factor authentication", "123456");
     expect(await screen.findByText("AAAAA-BBBBB", {}, onScreen)).toBeDefined();
 
     const submitted = confirm.mock.calls[0]?.[1];
@@ -355,7 +355,9 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     expect(
       await screen.findByRole("button", { name: "Regenerate" }, onScreen)
     ).toBeDefined();
-    expect(screen.getByText("Two-step verification is now on.")).toBeDefined();
+    expect(
+      screen.getByText("Multi-factor authentication is now on.")
+    ).toBeDefined();
     expect(screen.getByText("AAAAA-BBBBB")).toBeDefined();
     expect(screen.getByText("CCCCC-DDDDD")).toBeDefined();
   });
@@ -383,13 +385,13 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       await screen.findByText("JBSWY3DPEHPK3PXP", {}, onScreen)
     ).toBeDefined();
 
-    await submitCode("Turn on two-step verification", "000000");
+    await submitCode("Turn on multi-factor authentication", "000000");
     expect(
       await screen.findByText("The code is incorrect.", {}, onScreen)
     ).toBeDefined();
-    await settled("Turn on two-step verification");
+    await settled("Turn on multi-factor authentication");
 
-    const form = await formOf("Turn on two-step verification");
+    const form = await formOf("Turn on multi-factor authentication");
     expect(form.getByText("The code is incorrect.")).toBeDefined();
     expect(form.getByText("JBSWY3DPEHPK3PXP")).toBeDefined();
     expect(
@@ -421,7 +423,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     ).toBe("000000");
     expect(screen.getByRole("button", { name: "Regenerate" })).toBeDefined();
     expect(
-      screen.queryByText("Two-step verification has been turned off.")
+      screen.queryByText("Multi-factor authentication has been turned off.")
     ).toBeNull();
     expect(disable.mock.calls[0]?.[1].get("tenant_id")).toBe("TENANT001");
   });
@@ -499,7 +501,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       recoveryCodes: ["EEEEE-FFFFF"],
     });
     disable.mockResolvedValue({
-      message: "Two-step verification has been turned off.",
+      message: "Multi-factor authentication has been turned off.",
       ok: true,
     });
 
@@ -512,7 +514,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     await submitCode("Turn off", "654321");
     expect(
       await screen.findByText(
-        "Two-step verification has been turned off.",
+        "Multi-factor authentication has been turned off.",
         {},
         onScreen
       )
@@ -524,7 +526,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
       await screen.findByRole("button", { name: "Set up" }, onScreen)
     ).toBeDefined();
     expect(
-      screen.getByText("Two-step verification has been turned off.")
+      screen.getByText("Multi-factor authentication has been turned off.")
     ).toBeDefined();
     expect(screen.queryByText("EEEEE-FFFFF")).toBeNull();
   });
@@ -533,7 +535,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
 
     expect(
       await screen.findByText(
-        "Two-step verification is on with a passkey.",
+        "Multi-factor authentication is on with a passkey.",
         {},
         onScreen
       )
@@ -551,14 +553,14 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
 
     expect(
       await screen.findByText(
-        "Two-step verification is on with an authenticator app and a passkey.",
+        "Multi-factor authentication is on with an authenticator app and a passkey.",
         {},
         onScreen
       )
     ).toBeDefined();
     expect(
       screen.getByText(
-        "Removes the authenticator app; your passkeys keep two-step verification on. Enter the current code from your authenticator app, or one of your recovery codes."
+        "Removes the authenticator app; your passkeys keep multi-factor authentication on. Enter the current code from your authenticator app, or one of your recovery codes."
       )
     ).toBeDefined();
   });
@@ -568,7 +570,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
 
     expect(
       await screen.findByText(
-        "This tenant requires two-step verification for administrators, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first.",
+        "This tenant requires multi-factor authentication for administrators, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first.",
         {},
         onScreen
       )
@@ -584,7 +586,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     ).toBeDefined();
     expect(
       screen.queryByText(
-        "This tenant requires two-step verification for administrators, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first."
+        "This tenant requires multi-factor authentication for administrators, so the authenticator app cannot be turned off while it is your only second factor. Add a passkey first."
       )
     ).toBeNull();
   });
@@ -804,7 +806,7 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
   // of, and the row that is still on screen is where that is said.
   it("asks before removing a passkey and shows a refusal next to it", async () => {
     const refusal =
-      "This is the last second factor on your account, and this tenant requires two-step verification for administrators. Add another passkey or set up an authenticator app before removing it.";
+      "This is the last second factor on your account, and this tenant requires multi-factor authentication for administrators. Add another passkey or set up an authenticator app before removing it.";
 
     confirmWithPasskey();
     deletePasskey.mockResolvedValue({ message: refusal, ok: false });

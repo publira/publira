@@ -2,7 +2,8 @@
 title: 營運
 description: 日常營運Publira安裝實例，從新增租戶、管理誰可以登入，到設定它所依賴的服務。
 published: 2026-11-03
-source_updated: 2026-10-30
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 這些頁面是寫給已經在提供服務的安裝實例的營運人員，也就是[部署](../2-deployments/index.md)完成後的狀態。內容涵蓋第一個租戶之後的工作：新增更多租戶、管理誰可以登入各個主控台、維護平台本身的帳戶，以及變更`publiractl setup`所設定的服務。
@@ -24,7 +25,7 @@ source_updated: 2026-10-30
 - [監控](./11-monitoring.md)：每個處理程序回應的健康檢查及其探測方式、值得設定警示的日誌行與指標，以及開啟OpenTelemetry指標與追蹤。
 - [保護安裝實例](./12-security/index.md)：讓租戶與認證資訊彼此隔離的機制，以及每個密鑰可以放在哪裡。
   - [輪替密鑰](./12-security/1-rotating-secrets.md)：替換加密金鑰、資料庫密碼、簽署金鑰與權杖。
-  - [兩步驟驗證](./12-security/2-two-step-verification.md)：要求租戶工作人員與平台營運人員使用兩步驟驗證。
+  - [多重要素驗證](./12-security/2-multi-factor-authentication.md)：要求租戶工作人員與平台營運人員使用多重要素驗證。
   - [稽核記錄](./12-security/3-audit-logs.md)：平台主控台的記錄與租戶的記錄會記錄什麼，以及兩者都不記錄什麼。
   - [Web應用程式防火牆](./12-security/4-waf.md)：要開啟的受管理規則，以及Publira的上傳與webhook所需的例外。
   - [速率限制](./12-security/5-rate-limits.md)：在安裝實例前方應依用戶端限制哪些請求，以及如何把限制寫成WAF規則或寫在您執行的代理中。

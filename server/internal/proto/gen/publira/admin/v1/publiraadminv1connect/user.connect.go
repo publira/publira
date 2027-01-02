@@ -185,7 +185,7 @@ type AdminUserServiceClient interface {
 	// Requires a recent re-authentication.
 	// Minimum role: tenant_admin.
 	DeleteReader(context.Context, *v1.DeleteReaderRequest) (*v1.DeleteReaderResponse, error)
-	// Removes the account's two-step verification, for a reader who has lost
+	// Removes the account's multi-factor authentication, for a reader who has lost
 	// their authenticator and every recovery code: the authenticator, every
 	// recovery code, the count of refused codes, and, as publiractl tenant
 	// member reset-mfa does, every passkey a staff account registered in the
@@ -195,7 +195,7 @@ type AdminUserServiceClient interface {
 	// account's console role. The account is mailed a notice that someone else
 	// removed it, unless all it had was an authenticator never confirmed.
 	// not_found as GetReader. failed_precondition for an account that has no
-	// two-step verification set up, and, with the OWN_ACCOUNT reason, for the
+	// multi-factor authentication set up, and, with the OWN_ACCOUNT reason, for the
 	// caller's own account, which a stolen session could otherwise strip of its
 	// second factor.
 	//
@@ -267,7 +267,7 @@ type AdminUserServiceHandler interface {
 	// Requires a recent re-authentication.
 	// Minimum role: tenant_admin.
 	DeleteReader(context.Context, *v1.DeleteReaderRequest) (*v1.DeleteReaderResponse, error)
-	// Removes the account's two-step verification, for a reader who has lost
+	// Removes the account's multi-factor authentication, for a reader who has lost
 	// their authenticator and every recovery code: the authenticator, every
 	// recovery code, the count of refused codes, and, as publiractl tenant
 	// member reset-mfa does, every passkey a staff account registered in the
@@ -277,7 +277,7 @@ type AdminUserServiceHandler interface {
 	// account's console role. The account is mailed a notice that someone else
 	// removed it, unless all it had was an authenticator never confirmed.
 	// not_found as GetReader. failed_precondition for an account that has no
-	// two-step verification set up, and, with the OWN_ACCOUNT reason, for the
+	// multi-factor authentication set up, and, with the OWN_ACCOUNT reason, for the
 	// caller's own account, which a stolen session could otherwise strip of its
 	// second factor.
 	//

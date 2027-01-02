@@ -17,7 +17,7 @@ var operatorGroup = commandGroup{
 	summary: "Recover the sign-in to the Platform Console where no operator can sign in",
 	commands: []command{
 		{name: "enable-password-sign-in", summary: "Turn the password sign-in to the Platform Console back on, for an install whose Google or Microsoft signs no one in", setup: setupOperatorEnablePasswordSignIn},
-		{name: "reset-mfa", summary: "Remove an operator's two-step verification, for one who lost the authenticator and every recovery code", setup: setupOperatorResetMFA},
+		{name: "reset-mfa", summary: "Remove an operator's multi-factor authentication, for one who lost the authenticator and every recovery code", setup: setupOperatorResetMFA},
 		operatorUnlockSignInCommand,
 	},
 }
@@ -87,7 +87,7 @@ func setupOperatorResetMFA(f *commandFlags) func(context.Context, *commandEnv) e
 		if err := tx.Commit(); err != nil {
 			return fmt.Errorf("commit: %w", err)
 		}
-		_, err = fmt.Fprintf(env.stdout, "Removed two-step verification from %s (%s)\n", operator.Email, operator.PublicID)
+		_, err = fmt.Fprintf(env.stdout, "Removed multi-factor authentication from %s (%s)\n", operator.Email, operator.PublicID)
 		return err
 	}
 }

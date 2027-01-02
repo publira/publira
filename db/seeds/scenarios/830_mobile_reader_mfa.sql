@@ -1,7 +1,7 @@
--- Scenario: two readers for the mobile app's two-step verification tests
+-- Scenario: two readers for the mobile app's multi-factor authentication tests
 --
--- mobile/integration_test/groups/live_public_api.dart turns two-step
--- verification on for the first from the app's account screen, and for the
+-- mobile/integration_test/groups/live_public_api.dart turns multi-factor
+-- authentication on for the first from the app's account screen, and for the
 -- second through the public API the way the site's settings do, before signing
 -- each in through the app. Either holds every later sign-in of its account for
 -- a code, so neither can be an account another test signs in as. Applied by
@@ -39,13 +39,13 @@ CROSS JOIN (
             '018f10f0-0830-7000-8000-000000000001'::uuid,
             'MfaMMMBRAAA1',
             'reader-mfa-app@example.com',
-            'Two-step App Reader'
+            'Multi-factor App Reader'
         ),
         (
             '018f10f0-0830-7000-8000-000000000002'::uuid,
             'MfaMMMBRAAA2',
             'reader-mfa-site@example.com',
-            'Two-step Site Reader'
+            'Multi-factor Site Reader'
         )
 ) AS v (id, public_id, email, name)
 WHERE t.public_id = 'SeedTNNTAAA1'

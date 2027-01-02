@@ -1,6 +1,6 @@
--- Scenario: a reader for the storefront two-step verification E2E
+-- Scenario: a reader for the storefront multi-factor authentication E2E
 --
--- e2e/tests/storefront.reader-mfa.spec.ts turns two-step verification on from
+-- e2e/tests/storefront.reader-mfa.spec.ts turns multi-factor authentication on from
 -- Settings › Security, which holds every later sign-in of this account for a
 -- code, so it needs a reader no other suite signs in as. Re-applying the file
 -- drops what the suite enrolled, which puts the account back to signing in on
@@ -27,7 +27,7 @@ SELECT
     'MfaRMMBRAAA1',
     'reader-mfa@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
-    'Two-step E2E Reader',
+    'Multi-factor E2E Reader',
     'active',
     NOW()
 FROM tenants t

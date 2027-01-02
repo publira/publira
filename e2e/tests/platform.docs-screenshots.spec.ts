@@ -217,7 +217,7 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
-      test("an operator's own two-step verification", async ({
+      test("an operator's own multi-factor authentication", async ({
         consoleSessions,
         page,
       }) => {
@@ -227,7 +227,7 @@ for (const locale of DOCS_LOCALES) {
           locale,
           element: docsSection(page, t("platform.settings.mfa.title")),
           page: "operations/platform-console",
-          subject: "account-two-step-verification",
+          subject: "account-multi-factor-authentication",
         });
       });
     });
@@ -267,7 +267,7 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
-      test("requiring two-step verification of tenant administrators", async ({
+      test("requiring multi-factor authentication of tenant administrators", async ({
         consoleSessions,
         page,
       }) => {
@@ -285,7 +285,7 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
-      test("requiring two-step verification of platform operators", async ({
+      test("requiring multi-factor authentication of platform operators", async ({
         consoleSessions,
         page,
       }) => {
@@ -478,7 +478,7 @@ for (const locale of DOCS_LOCALES) {
     });
 
     test.describe("securing an install", () => {
-      test("requiring two-step verification and saving the policy", async ({
+      test("requiring multi-factor authentication and saving the policy", async ({
         consoleSessions,
         page,
       }) => {
@@ -496,7 +496,7 @@ for (const locale of DOCS_LOCALES) {
               name: t("platform.policy.security.save"),
             }),
           ],
-          page: "operations/security/two-step-verification",
+          page: "operations/security/multi-factor-authentication",
           subject: "mfa-required",
         });
       });

@@ -2,8 +2,8 @@
 title: ページ
 description: サイト独自のページをリッチテキストエディターで書き、バージョンごとに公開したりロールバックしたりして、翻訳を加える方法と、読者が開けないページを削除する方法を説明します。読者が同意する利用規約とプライバシーポリシーをページで用意する方法と、サイトが読者のブラウザーに保存するものも説明します。
 published: 2026-10-29
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 **サイト**グループの**ページ**では、出版社がサイトに載せるページを管理します。利用規約、プライバシーポリシー、出版社の紹介、投稿ガイドラインなど、シリーズ以外のページはすべてここで作ります。ページはリッチテキストエディターで書き、バージョンごとに保存します。サイトの各言語への翻訳も追加できます。
@@ -124,7 +124,7 @@ Publiraには、法務文書のための特別なページはありません。�
 | `publira_web_storefront_signup_pending_email`、`publira_web_storefront_reset_password_email`、`publira_web_storefront_resend_verification_email` | 読者が会員登録フォームを送信したとき、パスワードの再設定を申し込んだとき、確認リンクの再送を申し込んだとき | メールを送ったアドレス。ページのアドレスに含めずに、次のページでアドレスを表示するために使います | 1分 |
 | `__Host-publira_web_storefront_sign_in` | 読者が**Appleで続ける**、**Googleで続ける**、**Microsoftで続ける**のいずれかを選んだとき | 進行中のログインの情報を暗号化したもの。Apple、Google、Microsoftからの応答の照合に使います | 10分。応答が届いた時点で消えます |
 | `__Host-publira_web_storefront_sign_up` | Apple、Google、Microsoftで初めてログインした読者に**新規登録を完了**の画面が表示されたとき | Apple、Google、Microsoftから受け取った読者の情報を暗号化したもの。読者が規約に同意するまで保存します | 4分 |
-| `__Host-publira_web_storefront_mfa` | 2段階認証を有効にしている読者がパスワードを入力するか、Apple、Google、Microsoftでログインして、コードを求められたとき | コードの入力を待っているログインを暗号化したもの | 5分。コードが受け付けられた時点で消えます |
+| `__Host-publira_web_storefront_mfa` | 多要素認証を有効にしている読者がパスワードを入力するか、Apple、Google、Microsoftでログインして、コードを求められたとき | コードの入力を待っているログインを暗号化したもの | 5分。コードが受け付けられた時点で消えます |
 | `__Host-publira_web_storefront_passkey_registration` | パスワードのない読者が、**設定** › **セキュリティ**でパスキーを追加するために**Appleで確認**、**Googleで確認**、**Microsoftで確認**のいずれかを選んだとき | 追加を確認したApple、Google、Microsoftへのログインを暗号化したもの。読者が**パスキーを作成**か**キャンセル**を選ぶまで保持します | 5分。読者がどちらかを選んだ時点で消えます |
 | `publira_web_storefront_dismissed_announcement` | 読者が**このお知らせを閉じる**を選んだとき | 閉じたお知らせの識別子 | 1年 |
 | `publira_resolved_locale` | サイトへのアクセス時に、このCookieにサイトの既定言語が入っていない場合 | `en`のようなサイトの既定言語のコード。読者についての情報は含みません | 1年 |

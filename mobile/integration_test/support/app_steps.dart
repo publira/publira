@@ -96,7 +96,7 @@ Future<void> signOutFromAccount(WidgetTester tester) async {
 }
 
 /// The reader [email], signed in on the account screen with a password
-/// alone, turns two-step verification on from it, signs out, and signs in
+/// alone, turns multi-factor authentication on from it, signs out, and signs in
 /// with the password and the authenticator's code, and then with a recovery
 /// code. [codeFor] answers the authenticator's code for the setup key and the
 /// number of codes asked for before, 0 at the setup.
@@ -107,7 +107,7 @@ Future<void> turnOnTwoStepAndSignInWithIt(
 }) async {
   await tapVisible(
     tester,
-    find.byKey(const ValueKey('account-two-step-verification')),
+    find.byKey(const ValueKey('account-multi-factor-authentication')),
     scrollable: accountList(),
   );
   final (:secret, :recoveryCodes) = await turnOnTwoStep(

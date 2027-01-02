@@ -42,7 +42,7 @@ describe("AuditActionName", () => {
     ["operator_deleted", "Deactivated an operator"],
     ["operator_unsuspended", "Lifted an operator's suspension"],
     ["operator_resumed", "Lifted an operator's suspension"],
-    ["operator_mfa_reset", "Removed an operator's two-step verification"],
+    ["operator_mfa_reset", "Removed an operator's multi-factor authentication"],
     ["operator_updated", "Updated an operator"],
     ["tenant_suspended", "Suspended a tenant"],
     ["tenant_deletion_requested", "Started deleting a tenant"],
@@ -55,7 +55,10 @@ describe("AuditActionName", () => {
     ["tenant_admin_invited", "Invited a tenant member"],
     ["tenant_member_added", "Added a tenant member"],
     ["tenant_member_created", "Created a tenant member account"],
-    ["tenant_member_mfa_reset", "Removed a member's two-step verification"],
+    [
+      "tenant_member_mfa_reset",
+      "Removed a member's multi-factor authentication",
+    ],
     ["tenant_member_removed", "Removed a tenant member"],
     ["tenant_member_role_updated", "Changed a tenant member's role"],
   ])("names %s", async (action, name) => {

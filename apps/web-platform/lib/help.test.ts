@@ -102,13 +102,13 @@ describe("documentationUrl", () => {
     expect(
       decodeURIComponent(
         documentationUrl(
-          "/operations/platform-console#two-step-verification",
+          "/operations/platform-console#multi-factor-authentication",
           "zh-Hant",
           custom("/help"),
           "0.9.2"
         ) ?? ""
       )
-    ).toBe("/help/zh-Hant/v0.9/operations/platform-console#兩步驟驗證");
+    ).toBe("/help/zh-Hant/v0.9/operations/platform-console#多重要素驗證");
   });
 
   it("leads nowhere when Help is turned off", () => {

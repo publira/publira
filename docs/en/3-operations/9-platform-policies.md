@@ -17,7 +17,7 @@ Each group can be set from the Platform Console or from `publiractl`, run the wa
 | --- | --- | --- |
 | The default language, time zone, and currency | **General**, under **Platform** | `platform set`, `platform show` |
 | Where the Platform Console's Help links lead | **General**, under **Platform** | None |
-| Two-step verification, whether tenants may issue coins, and the disposable email domain list | **Security**, under **Policies** | `policy set`, `policy show` |
+| Multi-factor authentication, whether tenants may issue coins, and the disposable email domain list | **Security**, under **Policies** | `policy set`, `policy show` |
 | The sign-in, password, purchase, ticket, mail, reader action, page view, API key, and anonymous read limits | **Rate limits**, under **Policies** | `policy set`, `policy show` |
 | The comment, report, rating, contact, viewer, and notification settings limits | **Community**, under **Policies** | `policy set`, `policy show` |
 | How long expiring records are kept | **Retention**, under **Policies** | `retention set`, `retention show` |
@@ -65,11 +65,11 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ## Security
 
-**Security policy** holds the settings that apply to every tenant alike, and that no tenant can change: who has to use two-step verification, whether tenants may issue coins, and the list of disposable email domains. How often an action may be repeated is on its own page, [Rate limits](#rate-limits).
+**Security policy** holds the settings that apply to every tenant alike, and that no tenant can change: who has to use multi-factor authentication, whether tenants may issue coins, and the list of disposable email domains. How often an action may be repeated is on its own page, [Rate limits](#rate-limits).
 
-### Two-step verification for tenant administrators
+### Multi-factor authentication for tenant administrators
 
-**Require multi-factor authentication for tenant administrators** (`--mfa-required-for-tenant-admin`) stops a tenant administrator from signing in to the tenant console with a password alone. An administrator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up two-step verification**, and signing in finishes only once they have registered one. The screen tells them the tenant requires it, although the requirement is the platform's and a tenant cannot turn it off.
+**Require multi-factor authentication for tenant administrators** (`--mfa-required-for-tenant-admin`) stops a tenant administrator from signing in to the tenant console with a password alone. An administrator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up multi-factor authentication**, and signing in finishes only once they have registered one. The screen tells them the tenant requires it, although the requirement is the platform's and a tenant cannot turn it off.
 
 ![The Require multi-factor authentication for tenant administrators checkbox on Security.](./platform-policies-mfa-required.png)
 
@@ -77,11 +77,11 @@ It applies to every tenant at once and only to the **Tenant admin** role; editor
 
 The Platform Console's own operators are not covered by this setting; the next one is theirs.
 
-### Two-step verification for platform operators
+### Multi-factor authentication for platform operators
 
-**Require two-step verification for every Platform Console operator** (`--mfa-required-for-platform-operator`) stops an operator from signing in to the Platform Console with a password alone. An operator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up two-step verification**, and signing in finishes only once they have registered one and been shown their recovery codes.
+**Require multi-factor authentication for every Platform Console operator** (`--mfa-required-for-platform-operator`) stops an operator from signing in to the Platform Console with a password alone. An operator who has not set up an authenticator app is not turned away: after the password, the console shows **Set up multi-factor authentication**, and signing in finishes only once they have registered one and been shown their recovery codes.
 
-![The Require two-step verification for every Platform Console operator checkbox on Security.](./platform-policies-operator-mfa-required.png)
+![The Require multi-factor authentication for every Platform Console operator checkbox on Security.](./platform-policies-operator-mfa-required.png)
 
 It covers every role, **Auditor** included, since every operator can read every tenant's data. It takes effect at each operator's next sign-in, not on sessions already open. While it is on, an operator cannot turn their authenticator off from **Account settings**. One who has to replace it waits until the setting is turned off, or has theirs removed with `publiractl operator reset-mfa` and sets a new one up at the next sign-in. It is off until someone turns it on. An install whose `publira server` has no `PUBLIRA_SECRET_ENCRYPTION_KEYS` refuses to turn it on, since no operator could set up an authenticator there and nobody could sign in to turn it off again.
 
@@ -119,7 +119,7 @@ Each limit is a count per minute or per hour, with a second count per day, and t
 
 | On the Rate limits page | What it guards |
 | --- | --- |
-| **Sign-in and accounts** › **Password verification**, per minute and per day | A reader typing their current password to change it, to change their email address, to delete their account, to add or remove a passkey, or to unlink an Apple, Google, or Microsoft account; a reader starting to set up two-step verification on the tenant's site or in its app, or entering a code there to finish setting it up, to sign in, to turn it off, or to regenerate their recovery codes; and a member of staff or an operator typing their password in the tenant console or the Platform Console to change their email address, to change their password in the tenant console, or to answer **Confirm it's you**. Each counts per account, where the tenant's site and its tenant console share one count, and a correct password or code clears the count, so it slows someone guessing the password of a session they hold or the code of an account whose password they know, not a person who mistyped once |
+| **Sign-in and accounts** › **Password verification**, per minute and per day | A reader typing their current password to change it, to change their email address, to delete their account, to add or remove a passkey, or to unlink an Apple, Google, or Microsoft account; a reader starting to set up multi-factor authentication on the tenant's site or in its app, or entering a code there to finish setting it up, to sign in, to turn it off, or to regenerate their recovery codes; and a member of staff or an operator typing their password in the tenant console or the Platform Console to change their email address, to change their password in the tenant console, or to answer **Confirm it's you**. Each counts per account, where the tenant's site and its tenant console share one count, and a correct password or code clears the count, so it slows someone guessing the password of a session they hold or the code of an account whose password they know, not a person who mistyped once |
 | **Sign-in and accounts** › **Passkey actions**, per minute and per day | The times one reader begins registering a passkey or confirming a request with one, or renames or removes one |
 | **Sign-in and accounts** › **Account link requests**, per minute and per day | One reader's requests to link an Apple, Google, or Microsoft account to their account |
 | **Sign-in and accounts** › **Data download requests**, per hour and per day | The copies of their data one reader asks for, as [Reader accounts](../4-console/2-readers/1-accounts.md#a-readers-download-of-their-data) describes. Each one reads every record the install keeps about the reader |
@@ -161,7 +161,7 @@ Two more limits guard signing in itself, with a password, to a tenant's site, it
 
 ![The sign-in attempt limits on Rate limits: sign-in attempts per address, per minute and per day, and failed sign-ins per source, per hour and per day, each counted per email address or per client address.](./platform-policies-sign-in-attempts.png)
 
-An attempt over either limit is refused before the password is checked, and refused the same way whether or not the address has an account, so the refusal tells a guesser nothing about which addresses are registered. The sign-in screen then says "Too many requests in a short time. Please wait a moment and try again." rather than that the email address or password is incorrect, since the password may well have been right. Two-step verification is a separate check after the password, and these limits do not count its codes.
+An attempt over either limit is refused before the password is checked, and refused the same way whether or not the address has an account, so the refusal tells a guesser nothing about which addresses are registered. The sign-in screen then says "Too many requests in a short time. Please wait a moment and try again." rather than that the email address or password is incorrect, since the password may well have been right. Multi-factor authentication is a separate check after the password, and these limits do not count its codes.
 
 The per-address limit is counted so that someone else's wrong passwords cannot keep the owner out:
 

@@ -737,7 +737,7 @@ class HttpAuthRepository implements AuthRepository {
       ? AuthFailure(AuthFailureKind.mfaSetUpInConsole, message: error.message)
       : null;
 
-  /// What a refused two-step verification code is, read from the reason
+  /// What a refused multi-factor authentication code is, read from the reason
   /// before anything reads the code alone: a wrong code is `unauthenticated`,
   /// which would otherwise end the session or the sign-in it was sent for.
   /// `null` for a refusal that is not about the code.

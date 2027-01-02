@@ -11,7 +11,7 @@ import { totpCode } from "../src/totp";
 import { storefrontUrl } from "../src/urls";
 
 /**
- * A reader turning two-step verification on from **Settings** › **Security**,
+ * A reader turning multi-factor authentication on from **Settings** › **Security**,
  * signing in with its code and with a recovery code, turning it off again,
  * and replacing the recovery codes. Most steps depend on the one before them,
  * so the tests run in order on one account.
@@ -20,7 +20,7 @@ import { storefrontUrl } from "../src/urls";
 const RETURN_TO = "/my/library";
 
 const twoStepSection = (page: Page) =>
-  page.getByRole("region", { name: "Two-step verification" });
+  page.getByRole("region", { name: "Multi-factor authentication" });
 
 /** The batch of ten recovery codes `section` is showing. */
 const shownRecoveryCodes = async (section: Locator): Promise<string[]> => {
@@ -34,7 +34,7 @@ const shownRecoveryCodes = async (section: Locator): Promise<string[]> => {
   return shown.map((code) => code.trim());
 };
 
-/** Sign in with the password alone and turn two-step verification on. */
+/** Sign in with the password alone and turn multi-factor authentication on. */
 const turnOnTwoStep = async (
   page: Page
 ): Promise<{ recoveryCodes: string[]; secret: string }> => {
@@ -44,13 +44,13 @@ const turnOnTwoStep = async (
 
   const section = twoStepSection(page);
   await expect(
-    section.getByText("Two-step verification is off.")
+    section.getByText("Multi-factor authentication is off.")
   ).toBeVisible();
   await section.getByRole("button", { exact: true, name: "Turn on" }).click();
 
   await expect(
     section.getByRole("img", {
-      name: "QR code for setting up two-step verification",
+      name: "QR code for setting up multi-factor authentication",
     })
   ).toBeVisible();
 
@@ -61,11 +61,11 @@ const turnOnTwoStep = async (
 
   await section.getByLabel("Verification code").fill(totpCode(secret));
   await section
-    .getByRole("button", { name: "Turn on two-step verification" })
+    .getByRole("button", { name: "Turn on multi-factor authentication" })
     .click();
 
   await expect(
-    section.getByText("Two-step verification is now on.")
+    section.getByText("Multi-factor authentication is now on.")
   ).toBeVisible();
 
   return { recoveryCodes: await shownRecoveryCodes(section), secret };
@@ -104,7 +104,7 @@ test.afterAll(() => {
   applyScenarioSql(STOREFRONT_READER_MFA_SCENARIO);
 });
 
-test.describe("storefront two-step verification", () => {
+test.describe("storefront multi-factor authentication", () => {
   let secret = "";
   let recoveryCodes: string[] = [];
 
@@ -195,10 +195,10 @@ test.describe("storefront two-step verification", () => {
       .click();
 
     await expect(
-      page.getByText("Two-step verification is now off.")
+      page.getByText("Multi-factor authentication is now off.")
     ).toBeVisible();
     await expect(
-      twoStepSection(page).getByText("Two-step verification is off.")
+      twoStepSection(page).getByText("Multi-factor authentication is off.")
     ).toBeVisible();
 
     await page.context().clearCookies();

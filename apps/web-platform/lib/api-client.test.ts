@@ -45,7 +45,7 @@ describe("session call options", () => {
   });
 });
 
-describe("two-step verification functions without a session", () => {
+describe("multi-factor authentication functions without a session", () => {
   it.each([
     [
       "startPlatformMfaEnrollment",

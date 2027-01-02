@@ -43,7 +43,7 @@ describe("ReaderMfaChangedNoticeEmail", () => {
     ["recovery_codes_regenerated", "The previous codes no longer work."],
     [
       "removed_by_staff",
-      "The staff of Aoto Press removed two-step verification",
+      "The staff of Aoto Press removed multi-factor authentication",
     ],
   ])("reports %s, with when and what to do about it", async (change, body) => {
     const result = await renderEmail({

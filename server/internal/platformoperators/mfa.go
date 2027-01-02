@@ -28,7 +28,7 @@ var (
 	// ErrMFANotSetUp refuses a reset for an operator that has no
 	// authenticator, confirmed or not, so whoever named the wrong operator
 	// hears so.
-	ErrMFANotSetUp = errors.New("operator has no two-step verification set up")
+	ErrMFANotSetUp = errors.New("operator has no multi-factor authentication set up")
 )
 
 // ResetMFAParams names the operator whose authenticator and recovery codes

@@ -2,8 +2,8 @@
 title: Apple, Google 및 Microsoft로 로그인
 description: 독자가 Apple, Google 또는 Microsoft 계정으로 사이트와 앱에 로그인할 수 있게 하고, 스태프가 Google이나 Microsoft로 콘솔에 로그인할 수 있게 하며, 이를 위해 각 제공자 쪽에 필요한 것을 만듭니다.
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 독자는 이메일 주소와 비밀번호로 테넌트의 사이트에 로그인합니다. **연동** › **로그인**은 그 양식 옆에 **Apple로 계속하기**, **Google로 계속하기**, **Microsoft로 계속하기** 버튼을 추가하여, 독자가 이미 가진 계정으로 회원가입하고 로그인할 수 있게 합니다. 이 페이지는 테넌트 관리자가 사이트를 위해 각 제공자를 설정하는 과정을 안내하고, 설정이 켜진 뒤 독자에게 무엇이 보이는지 설명합니다. 필요한 제공자만 켤 수 있습니다. 앱도 같은 설정을 사용합니다. 앱에만 필요한 것은 [인앱 결제와 로그인](../5-mobile-app/5-purchases-and-sign-in.md#apple-google-및-microsoft로-로그인)에 있습니다.
@@ -197,7 +197,7 @@ Apple은 `privaterelay.appleid.com` 주소로 보내는 메일을 출판사가 A
 
 어느 버튼도 계정을 만들거나 역할을 주지 않습니다. 멤버는 콘솔 로그인용으로 연결한 계정으로만 로그인할 수 있으며, 연결은 그 계정으로 [초대를 수락](./3-setup/6-members.md#멤버-초대하기)하거나 [계정 설정](./3-setup/9-your-account.md#연결된-계정)에서 합니다.
 
-이렇게 로그인할 때는 운영자가 [테넌트 관리자에게 요구하는](../3-operations/12-security/2-two-step-verification.md#테넌트-스태프) 경우에도 콘솔 자체의 2단계 인증을 묻지 않습니다. 이 계정들의 2단계 인증은 Google이나 Microsoft에서 필수로 설정하세요.
+이렇게 로그인할 때는 운영자가 [테넌트 관리자에게 요구하는](../3-operations/12-security/2-multi-factor-authentication.md#테넌트-스태프) 경우에도 콘솔 자체의 다중 인증을 묻지 않습니다. 이 계정들의 다중 인증은 Google이나 Microsoft에서 필수로 설정하세요.
 
 ### 콘솔 전용 클라이언트 등록하기
 

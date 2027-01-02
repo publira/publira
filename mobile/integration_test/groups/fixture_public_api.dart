@@ -2220,7 +2220,7 @@ void fixturePublicApi() {
     });
 
     testApp(
-      'a reader turns on two-step verification and signs in with its code and a recovery code',
+      'a reader turns on multi-factor authentication and signs in with its code and a recovery code',
       (tester) async {
         await withFailureScreenshot(tester, 'fixture-two-step', () async {
           await pumpApp(tester, initialLocation: AppRoutes.account);

@@ -2,7 +2,7 @@
 title: Members
 description: Invite the publisher's staff to the console with the role each of them needs, change it, and remove them when they leave.
 published: 2026-10-07
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 **Members**, under **Administration**, lists everyone who can sign in to this console, and is where a Tenant admin brings staff in, changes their roles, and takes them out again. Only a Tenant admin sees it.
@@ -27,7 +27,7 @@ Under **Invite a member**, enter the address in **Email address to invite**, cho
 - **An address that already has an account on the site**, active, with its address confirmed, and with a password its owner set through a link mailed to the address, by resetting it or by accepting an earlier invitation, is given the role at once, and no mail is sent. So is an account that signs in only with Apple, Google, or Microsoft. To sign in to the console, its owner first sets a password with **Forgot your password?** on the console's sign-in screen, since an account linked on the site signs in here only once it is [linked for the console](./9-your-account.md#linked-accounts). An account that already holds a role can be made a Tenant admin this way, which replaces its role; for any other role the console refuses it and points to **Members**, where the role is changed as described below.
 - **Any other account on the site** is mailed an invitation, as an address with no account is. That includes an account that signed up on the site with a password it has not reset since, even once its address is confirmed: the password was chosen by whoever filled in the sign-up form, who need not be the address's owner, and following the confirmation link does not change who that was. Accepting the invitation replaces the account's name and password with the ones the invitee enters, and signs it out wherever it was signed in. Accepted with Google or Microsoft, it leaves the account without a password.
 
-An invitee whose own account already uses two-step verification may be told to accept without Google or Microsoft. They accept with the form, sign in, and then link the account from their [account settings](./9-your-account.md#linked-accounts).
+An invitee whose own account already uses multi-factor authentication may be told to accept without Google or Microsoft. They accept with the form, sign in, and then link the account from their [account settings](./9-your-account.md#linked-accounts).
 
 ![The Invite a member section: Email address to invite, Role set to Editor, and Send invitation.](./members-invite.png)
 
@@ -41,7 +41,7 @@ An invitation is mailed by the platform's mail server unless the tenant sends th
 
 While [password sign-in to the console is off](../7-sign-in.md#turning-password-sign-in-off), an invitation offers **Continue with Google** and **Continue with Microsoft** alone, without the form. Anyone who could not sign in to the console otherwise is mailed one, including an account that would be given the role at once while it is on, and a member who has linked no Google or Microsoft account for the console. Accepting it links the account, and never lowers a role they already hold.
 
-If their account uses two-step verification, remove it before they accept, from their page under **Readers**, as [Lost two-step verification](../2-readers/1-accounts.md#lost-two-step-verification) describes. An invitation does not ask for the second factor, so it links no account to one that has it.
+If their account uses multi-factor authentication, remove it before they accept, from their page under **Readers**, as [Lost multi-factor authentication](../2-readers/1-accounts.md#lost-multi-factor-authentication) describes. An invitation does not ask for the second factor, so it links no account to one that has it.
 
 ## Changing a role
 

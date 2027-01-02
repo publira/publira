@@ -336,7 +336,7 @@ describe("enrollment actions", () => {
   it("keeps a refused start on the form instead of ending the enrollment", async () => {
     mockStartAdminMfaEnrollment.mockResolvedValueOnce({
       challengeExpired: false,
-      message: "Two-step verification could not be set up.",
+      message: "Multi-factor authentication could not be set up.",
       ok: false,
     });
 
@@ -348,7 +348,7 @@ describe("enrollment actions", () => {
     );
 
     expect(result).toEqual({
-      message: "Two-step verification could not be set up.",
+      message: "Multi-factor authentication could not be set up.",
       ok: false,
     });
     expect(mockToQrCodePath).not.toHaveBeenCalled();

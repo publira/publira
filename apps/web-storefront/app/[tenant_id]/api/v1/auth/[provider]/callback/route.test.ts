@@ -189,7 +189,7 @@ const startLink = async (provider = "google") => {
   return redirectedTo(linkIdentityAction(data));
 };
 
-/** Ask to turn two-step verification off from the security settings. */
+/** Ask to turn multi-factor authentication off from the security settings. */
 const startMfaDisable = async (code = "abcde-12345") => {
   const { disableMfaWithProviderAction } =
     await import("../../../../../[locale]/(site)/settings/security/_lib/mfa-actions");
@@ -733,7 +733,7 @@ describe("provider sign-in round trip", () => {
     expect(location.searchParams.get("notice")).toBe("email_change_requested");
   });
 
-  it("turns two-step verification off with the code typed before the sign-in", async () => {
+  it("turns multi-factor authentication off with the code typed before the sign-in", async () => {
     const authorization = await startMfaDisable();
     mockDisableMyMfa.mockResolvedValueOnce({ ok: true });
 
@@ -763,7 +763,7 @@ describe("provider sign-in round trip", () => {
     expect(location.searchParams.get("notice")).toBe("mfa_disabled");
   });
 
-  it("sends a reader whose session ended to sign in again before turning off two-step verification", async () => {
+  it("sends a reader whose session ended to sign in again before turning off multi-factor authentication", async () => {
     const authorization = await startMfaDisable();
     mockDisableMyMfa.mockRejectedValueOnce(
       new ConnectError("session ended", Code.Unauthenticated)

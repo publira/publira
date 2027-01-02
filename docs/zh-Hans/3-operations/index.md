@@ -2,7 +2,8 @@
 title: 运营
 description: 日常运行Publira安装实例，从添加租户、管理谁可以登录，到配置它所依赖的服务。
 published: 2026-11-03
-source_updated: 2026-10-30
+updated: 2027-01-02
+source_updated: 2027-01-02
 ---
 
 这些页面面向已经在提供服务的安装实例（即[部署](../2-deployments/index.md)完成后的状态）的运营人员。它们涵盖第一个租户之后的工作：添加更多租户、管理谁可以登录每个控制台、维护平台自身的账户，以及更改`publiractl setup`所配置的服务。
@@ -24,7 +25,7 @@ source_updated: 2026-10-30
 - [监控](./11-monitoring.md)：每个进程响应的健康检查及其探测方法、值得设置告警的日志行和指标，以及开启OpenTelemetry指标和追踪。
 - [保护安装实例](./12-security/index.md)：是什么让租户和凭据彼此隔离，以及每个密钥可以放在哪里。
   - [轮换密钥](./12-security/1-rotating-secrets.md)：替换加密密钥、数据库密码、签名密钥和令牌。
-  - [两步验证](./12-security/2-two-step-verification.md)：要求租户工作人员和平台运营人员使用两步验证。
+  - [多因素认证](./12-security/2-multi-factor-authentication.md)：要求租户工作人员和平台运营人员使用多因素认证。
   - [审计日志](./12-security/3-audit-logs.md)：平台控制台的日志和租户的日志记录什么，以及两者都不记录什么。
   - [Web应用防火墙](./12-security/4-waf.md)：要开启的托管规则，以及Publira的上传和Webhook所需的例外。
   - [速率限制](./12-security/5-rate-limits.md)：在安装实例前面应按客户端限制哪些请求，以及如何把这些限制写成WAF规则或写在您运行的代理中。

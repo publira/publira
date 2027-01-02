@@ -66,7 +66,7 @@ const MfaRecoveryCodes = ({ codes }: { codes: string[] }) => {
 
 /**
  * Where the section says what the last change did, with the recovery codes it
- * issued. Turning two-step verification on swaps the forms below for the ones
+ * issued. Turning multi-factor authentication on swaps the forms below for the ones
  * that keep it, so the form that made the change cannot carry that answer.
  *
  * The router keeps a page it navigates away from inside a hidden `<Activity>`
@@ -128,7 +128,7 @@ const StartMfaEnrollmentContext =
   createContext<Dispatch<StartedMfaEnrollment> | null>(null);
 
 /**
- * The two steps of turning two-step verification on: `start` until its form
+ * The two steps of turning multi-factor authentication on: `start` until its form
  * has set an authenticator up, then `confirm`. The confirm step is a form of
  * its own, so the secret the start step answered is held here.
  */

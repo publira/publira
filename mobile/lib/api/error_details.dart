@@ -58,12 +58,12 @@ const dataExportInProgressReason = 'DATA_EXPORT_IN_PROGRESS';
 /// `failed_precondition`, that the tenant's reader icon policy does not allow.
 const readerIconNotAllowedReason = 'READER_ICON_NOT_ALLOWED';
 
-/// The ErrorInfo reason the API turns a two-step verification code away
+/// The ErrorInfo reason the API turns a multi-factor authentication code away
 /// with, under `unauthenticated`, which only the reason tells apart from a
 /// session or a sign-in challenge it no longer takes.
 const mfaInvalidCodeReason = 'MFA_INVALID_CODE';
 
-/// The ErrorInfo reason the API refuses every two-step verification code with,
+/// The ErrorInfo reason the API refuses every multi-factor authentication code with,
 /// under `resource_exhausted`, while too many wrong ones have locked the
 /// account.
 const mfaLockedReason = 'MFA_LOCKED';

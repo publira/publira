@@ -51,7 +51,7 @@ describe("AdminConsoleMfaChangedNoticeEmail", () => {
     }
 
     expect(result.html).toContain(
-      "Your admin console two-step verification was changed"
+      "Your admin console multi-factor authentication was changed"
     );
     expect(result.html).toContain(
       "A passkey was added to your admin console account."

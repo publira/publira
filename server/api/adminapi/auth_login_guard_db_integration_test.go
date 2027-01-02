@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// The console's sign-in as a guesser meets it. Two-step verification protects
+// The console's sign-in as a guesser meets it. Multi-factor authentication protects
 // only the administrators who set it up, so for every other member of staff the
 // password is all there is, and the limit has to stop the bcrypt verification
 // itself rather than only the shape of the response.

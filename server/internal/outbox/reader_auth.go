@@ -40,7 +40,7 @@ const (
 	// that a passkey was added or removed, or a provider unlinked.
 	EventTypeReaderSignInMethodChangedNoticeEmail = "reader_sign_in_method_changed_notice_email"
 	// EventTypeReaderMfaChangedNoticeEmail tells the account's address that
-	// its two-step verification was turned on, turned off, or removed by staff,
+	// its multi-factor authentication was turned on, turned off, or removed by staff,
 	// or its recovery codes regenerated.
 	EventTypeReaderMfaChangedNoticeEmail = "reader_mfa_changed_notice_email"
 )
@@ -593,8 +593,8 @@ var readerMfaChanges = []mfaflow.Change{
 	mfaflow.ChangeRemovedByStaff,
 }
 
-// NewReaderMfaChangedNoticeEmailHandler tells a reader that their two-step
-// verification changed. Someone who got into the account can turn it on with an
+// NewReaderMfaChangedNoticeEmailHandler tells a reader that their multi-factor
+// authentication changed. Someone who got into the account can turn it on with an
 // authenticator of their own and lock the owner out, and staff can be talked
 // into removing it, so the mail is the owner's report of a change they did not
 // make.
@@ -655,7 +655,7 @@ func readerMfaChangedNoticeEmailRequest(delivery tenantDelivery, change mfaflow.
 }
 
 // securitySettingsPath is the storefront page that lists a reader's passkeys
-// and linked providers, and holds their two-step verification.
+// and linked providers, and holds their multi-factor authentication.
 const securitySettingsPath = "/settings/security"
 
 // signInProviderName is the provider's own name, the same in every locale, for

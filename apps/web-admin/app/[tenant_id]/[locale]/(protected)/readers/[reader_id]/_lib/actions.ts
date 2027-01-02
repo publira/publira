@@ -228,7 +228,7 @@ export const removeReaderIconAction = async (
 };
 
 /**
- * Removes the reader's two-step verification, for one who has lost their
+ * Removes the reader's multi-factor authentication, for one who has lost their
  * authenticator and every recovery code.
  */
 export const resetReaderMfaAction = async (

@@ -23,11 +23,11 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `reader_password_reset` | reader password reset | `tenant_name`, `reset_url`, `expires_at` |
 | `reader_password_changed_notice` | to a reader whose password was changed | `tenant_name`, `email`, `reset_url` |
 | `reader_sign_in_method_changed_notice` | to a reader, when a passkey is added to or removed from their account, or a provider they sign in with is unlinked | `tenant_name`, `change`, `provider_name`, `email`, `settings_url` |
-| `reader_mfa_changed_notice` | to a reader, when their two-step verification is turned on or off or removed by staff, or its recovery codes are regenerated | `tenant_name`, `change`, `changed_at`, `email`, `settings_url` |
+| `reader_mfa_changed_notice` | to a reader, when their multi-factor authentication is turned on or off or removed by staff, or its recovery codes are regenerated | `tenant_name`, `change`, `changed_at`, `email`, `settings_url` |
 | `reader_signup_attempt_notice` | to an address a sign-up tried to reuse | `tenant_name`, `email`, `account_state`, `action_url` |
 | `admin_console_email_change_confirmation` | admin console address change | `tenant_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
 | `admin_console_email_changed_notice` | admin console, to the previous address | `tenant_name`, `previous_email`, `new_email` |
-| `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its two-step verification | `tenant_name`, `change`, `changed_at` |
+| `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its multi-factor authentication | `tenant_name`, `change`, `changed_at` |
 | `admin_console_password_changed_notice` | admin console, when the account's password is changed | `tenant_name`, `email`, `reset_url` |
 | `admin_console_password_reset` | admin console password reset | `tenant_name`, `reset_url`, `expires_at` |
 | `platform_console_email_change_confirmation` | platform console address change | `console_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |

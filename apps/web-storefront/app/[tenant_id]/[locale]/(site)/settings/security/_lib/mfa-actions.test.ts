@@ -106,7 +106,7 @@ const actions = () => import("./mfa-actions");
 
 type ActionsModule = Awaited<ReturnType<typeof actions>>;
 
-describe("two-step verification under Security", () => {
+describe("multi-factor authentication under Security", () => {
   beforeEach(() => {
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });

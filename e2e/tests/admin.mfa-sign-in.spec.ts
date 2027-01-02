@@ -105,7 +105,7 @@ test.describe("admin MFA sign-in", () => {
       totpCode(secret?.trim() ?? "")
     );
     await page
-      .getByRole("button", { name: "Turn on two-step verification" })
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
       .click();
 
     await expect(recoveryCodes(page).first()).toBeVisible();

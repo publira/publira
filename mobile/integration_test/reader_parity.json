@@ -731,20 +731,20 @@
       ]
     },
     {
-      "name": "Entering the two-step verification code after the password or an Apple or Google sign-in",
+      "name": "Entering the multi-factor authentication code after the password or an Apple or Google sign-in",
       "web": {
         "routes": ["[locale]/(auth)/login/two-step"],
         "rpcs": ["VerifyMfa"]
       },
       "mobile": { "routes": ["/sign-in/two-step"], "rpcs": ["VerifyMfa"] },
       "tests": [
-        "a reader turns on two-step verification and signs in with its code and a recovery code",
-        "a reader turns on two-step verification in the app and signs in with its code and a recovery code",
-        "a reader who turned on two-step verification on the site is asked for its code in the app"
+        "a reader turns on multi-factor authentication and signs in with its code and a recovery code",
+        "a reader turns on multi-factor authentication in the app and signs in with its code and a recovery code",
+        "a reader who turned on multi-factor authentication on the site is asked for its code in the app"
       ]
     },
     {
-      "name": "Turning two-step verification on and off, and regenerating its recovery codes, from Settings › Security",
+      "name": "Turning multi-factor authentication on and off, and regenerating its recovery codes, from Settings › Security",
       "web": {
         "routes": ["[locale]/(site)/settings/security"],
         "rpcs": [
@@ -756,7 +756,7 @@
         ]
       },
       "mobile": {
-        "routes": ["/account/two-step-verification"],
+        "routes": ["/account/multi-factor-authentication"],
         "rpcs": [
           "GetMfaStatus",
           "StartMfaEnrollment",
@@ -766,8 +766,8 @@
         ]
       },
       "tests": [
-        "a reader turns on two-step verification and signs in with its code and a recovery code",
-        "a reader turns on two-step verification in the app and signs in with its code and a recovery code"
+        "a reader turns on multi-factor authentication and signs in with its code and a recovery code",
+        "a reader turns on multi-factor authentication in the app and signs in with its code and a recovery code"
       ]
     },
     {

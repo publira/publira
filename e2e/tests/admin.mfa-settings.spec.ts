@@ -11,7 +11,7 @@ import { totpCode } from "../src/totp";
 import { addVirtualAuthenticator } from "../src/webauthn";
 
 /**
- * A tenant administrator turning on their own two-step verification from
+ * A tenant administrator turning on their own multi-factor authentication from
  * `/settings/account`. The recovery codes that enrollment issues are shown
  * only once, so the page the router keeps for Back must not show them again.
  * The same administrator, put back to a password alone, then adds a passkey
@@ -53,11 +53,11 @@ test.describe("admin MFA account settings", () => {
       totpCode(secret?.trim() ?? "")
     );
     await page
-      .getByRole("button", { name: "Turn on two-step verification" })
+      .getByRole("button", { name: "Turn on multi-factor authentication" })
       .click();
 
     await expect(
-      page.getByText("Two-step verification is now on.")
+      page.getByText("Multi-factor authentication is now on.")
     ).toBeVisible();
     const recoveryCodes = page.getByRole("listitem").getByRole("code");
     await expect(recoveryCodes).toHaveCount(10);
@@ -81,7 +81,7 @@ test.describe("admin MFA account settings", () => {
     ).toBeVisible();
     await expect(page.getByText(recoveryCode)).toHaveCount(0);
     await expect(
-      page.getByText("Two-step verification is now on.")
+      page.getByText("Multi-factor authentication is now on.")
     ).toHaveCount(0);
   });
 });
@@ -103,7 +103,7 @@ test.describe("admin passkey account settings", () => {
     await expect(page.getByText("The passkey has been added.")).toBeVisible();
     await expect(page.getByRole("listitem").getByRole("code")).toHaveCount(10);
     await expect(
-      page.getByText("Two-step verification is on with a passkey.")
+      page.getByText("Multi-factor authentication is on with a passkey.")
     ).toBeVisible();
 
     await fillField(
@@ -145,7 +145,9 @@ test.describe("admin passkey account settings", () => {
     await removal.getByRole("button", { exact: true, name: "Remove" }).click();
 
     await expect(page.getByText("No passkeys are registered.")).toBeVisible();
-    await expect(page.getByText("Two-step verification is off.")).toBeVisible();
+    await expect(
+      page.getByText("Multi-factor authentication is off.")
+    ).toBeVisible();
 
     // With the passkey gone, the password alone signs in again.
     await page.context().clearCookies();

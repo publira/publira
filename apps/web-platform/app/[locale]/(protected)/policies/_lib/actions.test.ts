@@ -208,7 +208,7 @@ describe("updatePlatformSecurityPolicyAction", () => {
   });
 
   // The account screen's status read answers whether the platform requires
-  // two-step verification, so a save that may have switched it clears that
+  // multi-factor authentication, so a save that may have switched it clears that
   // read along with the policy and the audit log.
   it("saves the switches and the list, and clears every read it changes", async () => {
     mockUpdatePlatformSecuritySettings.mockResolvedValueOnce({ ok: true });
