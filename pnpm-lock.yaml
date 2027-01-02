@@ -684,8 +684,8 @@ importers:
         specifier: 'catalog:'
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource/noto-sans':
-        specifier: 6.0.1
-        version: 6.0.1
+        specifier: 6.0.2
+        version: 6.0.2
       '@fontsource/noto-sans-jp':
         specifier: 6.0.1
         version: 6.0.1
@@ -2400,8 +2400,8 @@ packages:
   '@fontsource/noto-sans-tc@6.0.1':
     resolution: {integrity: sha512-Jdua0YJoTgWiL0G3bDUVFKaKDkjEoXs+s1Yp5fe08t4oFGx1BS987ag54muKP4V2BcHWg2vss6SSoCdEjivBOA==}
 
-  '@fontsource/noto-sans@6.0.1':
-    resolution: {integrity: sha512-MuMud34YR/x0j3q3Dq33wpXWpaVkulRICl+RhvGflNs+y8s9+g84YOndv9Tigjwm9LhbqEbjGeJB2d6Ky8++uQ==}
+  '@fontsource/noto-sans@6.0.2':
+    resolution: {integrity: sha512-KI36rnerUgBetTvRNg0XCvOo7j9JtxUDbm6SWOGbl1EniEdB5ENkDI/FUnbpD6OtqjCCWbPKnn8VJaj56a2hLg==}
 
   '@github/browserslist-config@1.0.0':
     resolution: {integrity: sha512-gIhjdJp/c2beaIWWIlsXdqXVRUz3r2BxBCpfz/F3JXHvSAQ1paMYjLH+maEATtENg+k5eLV7gA+9yPp762ieuw==}
@@ -8147,7 +8147,7 @@ snapshots:
 
   '@fontsource/noto-sans-tc@6.0.1': {}
 
-  '@fontsource/noto-sans@6.0.1': {}
+  '@fontsource/noto-sans@6.0.2': {}
 
   '@github/browserslist-config@1.0.0': {}
 
