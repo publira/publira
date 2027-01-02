@@ -13,7 +13,9 @@ Every screen of the console, the sign-in screens included, has a button with a q
 
 The console is served on the tenant's console host, which is `admin.` followed by the domain of its public site unless the operator gave it another one: for a site on `comics.example.com`, the console is on `admin.comics.example.com`. Sign in there with the email address and password of your account. **Forgot your password?** on the same screen mails a link to set a new one.
 
-![The console's sign-in screen: the Email address and Password fields, the Sign in button, and the Forgot your password? link below it.](./index-sign-in.png)
+![The console's sign-in screen: the Email address and Password fields, the Sign in button, and, below it, Sign in with a passkey and the Forgot your password? link.](./index-sign-in.png)
+
+**Sign in with a passkey** signs you in without the password, once you have a passkey for the console and have used it together with your password. [Your account](./3-setup/9-your-account.md#signing-in-with-a-passkey) explains how to add one.
 
 If your account has multi-factor authentication turned on, the console then asks for the code from your authenticator app. The operator can require it of every Tenant admin on the install, and a Tenant admin who has not registered an authenticator app yet is then asked to register one before going further. [Your account](./3-setup/9-your-account.md) covers turning it on and what to do when you lose your phone.
 
@@ -21,7 +23,7 @@ If your account has multi-factor authentication turned on, the console then asks
 
 Where the tenant [offers them](./7-sign-in.md#signing-in-to-the-console), **Continue with Google** and **Continue with Microsoft** below the form sign you in with an account that is linked to yours. The console then asks for your second factor as it does after a password, unless a Tenant admin has [left it to Google and Microsoft](./7-sign-in.md#leaving-multi-factor-authentication-to-google-and-microsoft). An account linked only on the tenant's site does not sign in here: sign in with your password first and link it from your [account settings](./3-setup/9-your-account.md#linked-accounts).
 
-![The console's sign-in screen on a tenant that offers both: Continue with Google and Continue with Microsoft below the Sign in button.](./index-sign-in-providers.png)
+![The console's sign-in screen on a tenant that offers both: Continue with Google, Continue with Microsoft, and Sign in with a passkey below the Sign in button.](./index-sign-in-providers.png)
 
 Where a Tenant admin has [turned password sign-in off](./7-sign-in.md#turning-password-sign-in-off), the screen shows those buttons alone. If you have linked no account, ask a Tenant admin to invite you again, and accept the invitation with a Google or Microsoft account.
 
