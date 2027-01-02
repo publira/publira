@@ -18,6 +18,7 @@ import type {
 import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { labelsCacheTag, toLabelListItem, toSeriesListItem } from "./catalog";
@@ -307,45 +308,50 @@ export const holdsSubscription = (subscription: SubscriptionItem): boolean =>
  *
  * A session the API rejects is reported as `requiresSignIn` rather than as no
  * subscription, so a subscriber is never told they hold none.
+ *
+ * Memoized with React's request cache because My Page's plan section and the
+ * notice of a plan's checkout read it from a `<Suspense>` of their own.
  */
-export const getMySubscription = async (
-  tenantId: string,
-  locale: Locale
-): Promise<GetMySubscriptionResult> => {
-  const [t, accessToken] = await Promise.all([
-    getMessagesFor(locale),
-    resolveAccessToken(),
-  ]);
+export const getMySubscription = cache(
+  async (
+    tenantId: string,
+    locale: Locale
+  ): Promise<GetMySubscriptionResult> => {
+    const [t, accessToken] = await Promise.all([
+      getMessagesFor(locale),
+      resolveAccessToken(),
+    ]);
 
-  if (!accessToken) {
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
+    if (!accessToken) {
+      return {
+        message: t("errors.rpc.unauthenticated"),
+        ok: false,
+        requiresSignIn: true,
+      };
+    }
+
+    try {
+      const response = await apiClient.subscription.getMySubscription(
+        { tenant: { tenantId } },
+        buildSessionHeaders(accessToken)
+      );
+
+      return {
+        ok: true,
+        subscription: response.subscription
+          ? toSubscriptionItem(response.subscription)
+          : null,
+      };
+    } catch (error) {
+      rethrowUnclassifiedRpcError(error);
+
+      return {
+        message: rpcErrorMessage(error, t("storefront.my.plan_failed"), {
+          locale,
+        }),
+        ok: false,
+        requiresSignIn: isRpcError(error, Code.Unauthenticated),
+      };
+    }
   }
-
-  try {
-    const response = await apiClient.subscription.getMySubscription(
-      { tenant: { tenantId } },
-      buildSessionHeaders(accessToken)
-    );
-
-    return {
-      ok: true,
-      subscription: response.subscription
-        ? toSubscriptionItem(response.subscription)
-        : null,
-    };
-  } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(error, t("storefront.my.plan_failed"), {
-        locale,
-      }),
-      ok: false,
-      requiresSignIn: isRpcError(error, Code.Unauthenticated),
-    };
-  }
-};
+);

@@ -378,9 +378,9 @@ describe("findMyEpisodePurchase", () => {
       ],
     });
 
-    const purchase = await findMyEpisodePurchase(TENANT_ID, "EP_001", "en");
-
-    expect(purchase?.id).toBe("current");
+    await expect(
+      findMyEpisodePurchase(TENANT_ID, "EP_001", "en")
+    ).resolves.toMatchObject({ ok: true, purchase: { id: "current" } });
   });
 
   it("does not take a rental that ran out, a refund, or a tip for the checkout still on its way", async () => {
@@ -408,7 +408,7 @@ describe("findMyEpisodePurchase", () => {
 
     await expect(
       findMyEpisodePurchase(TENANT_ID, "EP_001", "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: true, purchase: null });
   });
 
   it("does not take a volume with the episode's public ID for the episode", async () => {
@@ -425,27 +425,33 @@ describe("findMyEpisodePurchase", () => {
 
     await expect(
       findMyEpisodePurchase(TENANT_ID, "EP_001", "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: true, purchase: null });
   });
 
-  it("finds nothing for a guest", async () => {
+  it("reports a guest as a failure, without asking", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
     mockListMyPurchases.mockClear();
 
     await expect(
       findMyEpisodePurchase(TENANT_ID, "EP_001", "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({
+      message: expect.any(String),
+      ok: false,
+    });
     expect(mockListMyPurchases).not.toHaveBeenCalled();
   });
 
-  it("finds nothing when the list could not be read", async () => {
+  it("reports a list that could not be read as a failure", async () => {
     mockListMyPurchases.mockRejectedValueOnce(
       new ConnectError("unavailable", Code.Unavailable)
     );
 
     await expect(
       findMyEpisodePurchase(TENANT_ID, "EP_001", "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({
+      message: expect.any(String),
+      ok: false,
+    });
   });
 
   it("throws an answer it cannot account for, for the notice's boundary", async () => {

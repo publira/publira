@@ -6887,7 +6887,9 @@
       "body_label": "章節正文",
       "checkout_cancelled": "購買已取消，未產生任何扣款。",
       "checkout_charged": "付款金額以付款頁面顯示的為準。如果開始購買時活動已結束，則按原價付款。",
+      "checkout_complete": "購買已完成。",
       "checkout_error": "無法開始購買。請稍後再試。",
+      "checkout_state_error": "無法確認您的購買狀態",
       "checkout_success": "我們正在確認您的付款。購買生效後即可開啟該章節。",
       "checkout_view_purchases": "查看付款金額",
       "comments": {
@@ -7051,7 +7053,6 @@
       },
       "coin_pay_error": "無法使用{$coin_name}支付。請稍後再試。",
       "checkout_paid": "支付金額",
-      "checkout_paid_error": "無法顯示支付金額",
       "access_until": "可閱讀至{$date}",
       "access_no_expiry": "可無限期閱讀"
     },
@@ -7206,6 +7207,8 @@
       "manage_in_google_play": "在Google Play中管理",
       "billed_through_app_store": "透過App Store結算。",
       "billed_through_google_play": "透過Google Play結算。",
+      "subscription_complete": "感謝您的訂閱。您的方案已生效。",
+      "subscription_state_error": "無法確認您的訂閱狀態",
       "subscription_success": "感謝您的訂閱。付款確認後，您的方案會顯示在這裡。",
       "errors": {
         "billing_unavailable": "本站目前無法管理付款。"
@@ -7513,7 +7516,9 @@
       "wait_free_excluded_note": "下方標記的最新章節無法使用免費券閱讀。",
       "wait_free_excluded": "不可用免費券",
       "checkout_cancelled": "購買已取消，未產生任何扣款。",
+      "checkout_complete": "購買已完成。您現在可以閱讀這些章節。",
       "checkout_error": "無法開始購買。請稍後再試。",
+      "checkout_state_error": "無法確認您的購買狀態",
       "checkout_success": "我們正在確認您的付款。購買生效後即可開啟這些章節。",
       "purchase_state_failed": "無法確認您已購買的章節。請稍後再試。",
       "remainder_buy": "以{$price}購買剩餘的{$count :integer}章",

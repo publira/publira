@@ -32,6 +32,7 @@ import {
   startVolumeCheckoutAction,
 } from "../_lib/actions";
 import { parseSeriesCheckoutSearchParams } from "../_lib/checkout-search-params";
+import { ownsVolume } from "../_lib/volume-ownership";
 import {
   quotableVolumeIds,
   toVolumePromotionCodeOffer,
@@ -147,13 +148,7 @@ export const VolumePurchaseControl = async ({
     return null;
   }
 
-  // Owned rather than readable: a reader renting every episode, or holding a
-  // ticket for each, is still offered the volume that keeps them for good.
-  const owned =
-    volume.episodeIds.length > 0 &&
-    volume.episodeIds.every((id) => state.ownedEpisodeIds.has(id));
-
-  if (owned) {
+  if (ownsVolume(volume, state.ownedEpisodeIds)) {
     return (
       <p className="text-sm text-success">
         <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>

@@ -104,8 +104,8 @@ const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
  * stored answer could be dropped, and a reader coming back from the checkout
  * has to be told what they now hold rather than offered it again.
  *
- * Memoized with React's request cache because every volume card and the
- * remainder offer read it from a `<Suspense>` of their own.
+ * Memoized with React's request cache because every volume card, the remainder
+ * offer, and the notice of a checkout read it from a `<Suspense>` of their own.
  */
 export const getMySeriesPurchaseState = cache(
   async (

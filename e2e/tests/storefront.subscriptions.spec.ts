@@ -157,13 +157,11 @@ test.describe("web-storefront subscriptions", () => {
       (url) =>
         onSite(url, "/my") && url.searchParams.get("subscription") === "success"
     );
-    await expect(
-      page.getByText(
-        "Thank you for subscribing. Your plan appears here once the payment is confirmed."
-      )
-    ).toBeVisible();
     // The stand-in delivers the webhook before it sends the reader back, so
     // the plan is recorded by the time My Page reads it.
+    await expect(
+      page.getByText("Thank you for subscribing. Your plan has started.")
+    ).toBeVisible();
     await expect(
       planSection(page).getByText(STOREFRONT_SUBSCRIPTIONS_PLAN.name)
     ).toBeVisible();
