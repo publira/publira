@@ -1969,6 +1969,7 @@ void main() {
         find.byKey(const ValueKey('episode-reaction-press')),
         findsOneWidget,
       );
+      expect(find.text('Purchased'), findsOneWidget);
       // The read names no end, which an older server and a grant with none
       // both answer, so nothing is said of one.
       expect(
@@ -2004,8 +2005,38 @@ void main() {
           find.textContaining('Readable until Wed, Mar 4 3:30'),
           findsOneWidget,
         );
+        expect(
+          find.text('Purchased'),
+          source == EpisodeEntitlementSource.purchase
+              ? findsOneWidget
+              : findsNothing,
+        );
       });
     }
+
+    testWidgets('a purchase that ends is not called one where the episode is '
+        'rented out', (tester) async {
+      // The read answers a rental as a purchase too. The fixture series rents
+      // out its last episode.
+      final rentedId = '$seriesId-ep-${fixtureSeries.first.episodeCount}';
+      catalog.episodes = fixtureEpisodes(
+        access: EpisodeAccess.entitled,
+        entitlementSource: EpisodeEntitlementSource.purchase,
+        entitlementEndsAt: DateTime(2099, 3, 4, 15, 30),
+        rented: true,
+      );
+      router = createAppRouter(
+        initialLocation: AppRoutes.episodeViewerPath(seriesId, rentedId),
+      );
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-end-access-until')),
+      );
+
+      expect(find.text('Purchased'), findsNothing);
+    });
 
     testWidgets('a subscriber is told their plan opens the episode', (
       tester,

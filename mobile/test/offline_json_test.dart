@@ -187,6 +187,41 @@ void main() {
 
     expect(saved.expiresAt, expiresAt);
     expect(saved.detail.episode.freeUntil?.toUtc(), freeUntil);
+    // The end of the episode says until when the reader's own grant lasts.
+    expect(saved.detail.entitlementEndsAt?.toUtc(), expiresAt);
+  });
+
+  test('what an episode is rented for survives the round trip', () {
+    final written = OfflineIndex(
+      episodes: {
+        'SeedSERSAAA1/SeedEPSDAAA1': SavedEpisode(
+          ownerId: 'SeedMMBRAAA1',
+          checkedAt: DateTime.utc(2026, 9, 1),
+          detail: const EpisodeDetail(
+            episode: EpisodeItem(
+              id: 'SeedEPSDAAA1',
+              title: 'Seed Episode 001-01',
+              orderIndex: 1,
+              price: 500,
+              rentalPrice: 200,
+              rentalPeriodHours: 48,
+            ),
+            seriesId: 'SeedSERSAAA1',
+            seriesTitle: 'Seed Series 001',
+            access: EpisodeAccess.entitled,
+            entitlementSource: EpisodeEntitlementSource.purchase,
+            images: [],
+          ),
+        ),
+      },
+    ).toJson();
+
+    final episode = OfflineIndex.fromJson(
+      written,
+    )!.episodes.values.single.detail.episode;
+
+    expect(episode.rentalPrice, 200);
+    expect(episode.rentalPeriodHours, 48);
   });
 
   test('a record saved before grants had an end names none', () {

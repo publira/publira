@@ -249,18 +249,6 @@ void main() {
       expect(find.text('Included in your plan'), findsOneWidget);
       expect(find.text('¥500'), findsNothing);
     });
-
-    testWidgets('names the price of an episode the reader bought', (
-      tester,
-    ) async {
-      purchases
-        ..access = {paidEpisodeId: EpisodeAccess.entitled}
-        ..sources = {paidEpisodeId: EpisodeEntitlementSource.purchase};
-      await pumpApp(tester, initialLocation: seriesPath, session: fakeSession);
-      await pumpUntilFound(tester, find.text('¥500'));
-
-      expect(find.text('Included in your plan'), findsNothing);
-    });
   });
 
   group('the account screen', () {

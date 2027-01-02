@@ -8456,6 +8456,8 @@
       "check_again": "다시 확인",
       "confirming": "결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.",
       "included_in_plan": "플랜에 포함됨",
+      "open_with_ticket": "이용권으로 열람 가능",
+      "owned": "구매함",
       "payment_not_applied": "스토어 결제는 완료되었지만 반영하지 못했습니다. 사이트에 문의해 주세요.",
       "payment_provider": {
         "continue": "결제 페이지로 이동",

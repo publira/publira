@@ -86,30 +86,34 @@ class EpisodeEndPanel extends StatelessWidget {
       _ => null,
     };
     // A purchase, the reader's own credit, and a plan open the body alike, so
-    // the author and the subscriber are told which this is. A purchase and a
-    // ticket say until when they open it: the reader's own end, which the
-    // terms the episode is sold on today do not tell. One whose end the read
-    // does not name says nothing, since a server that does not say and a copy
-    // read off the device leave it unnamed as well as a grant with no end.
+    // the reader is told which this is. A purchase and a ticket say until when
+    // they open it: the reader's own end, which the terms the episode is sold
+    // on today do not tell. One whose end the read does not name says nothing
+    // of an end, not that there is none, since a server that does not say
+    // leaves it unnamed as well as a grant with no end.
+    final source = detail.entitlementSource;
     final endsAt = detail.entitlementEndsAt;
-    final access = switch (detail.entitlementSource) {
-      EpisodeEntitlementSource.creator => (
-        'episode-end-creator-access',
-        messages.viewerCreatorAccess,
-      ),
-      EpisodeEntitlementSource.subscription => (
-        'episode-end-plan-access',
-        messages.purchaseIncludedInPlan,
-      ),
-      EpisodeEntitlementSource.purchase ||
-      EpisodeEntitlementSource.accessTicket when endsAt != null => (
-        'episode-end-access-until',
-        messages.viewerAccessUntil(
-          date: messages.formatDateTimeWithWeekday(endsAt),
-        ),
-      ),
-      _ => null,
-    };
+    final access = [
+      if (source == EpisodeEntitlementSource.creator)
+        ('episode-end-creator-access', messages.viewerCreatorAccess),
+      if (source == EpisodeEntitlementSource.subscription)
+        ('episode-end-plan-access', messages.purchaseIncludedInPlan),
+      // The read answers a rental as a purchase too, and a rental always ends,
+      // so a purchase with an end is called one only where the episode is not
+      // rented out.
+      if (source == EpisodeEntitlementSource.purchase &&
+          (endsAt == null || !detail.episode.isRented))
+        ('episode-end-owned', messages.purchaseOwned),
+      if (source == EpisodeEntitlementSource.purchase ||
+          source == EpisodeEntitlementSource.accessTicket)
+        if (endsAt != null)
+          (
+            'episode-end-access-until',
+            messages.viewerAccessUntil(
+              date: messages.formatDateTimeWithWeekday(endsAt),
+            ),
+          ),
+    ];
     // A tip is given by the payment the app can take, in the tenant's
     // currency. The API refuses one from a reader the episode credits, which
     // the reaction control below is what finds out.
@@ -159,7 +163,7 @@ class EpisodeEndPanel extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 24),
-            if (access case (final key, final text)) ...[
+            for (final (key, text) in access)
               AutospacedText(
                 key: ValueKey(key),
                 text,
@@ -168,8 +172,7 @@ class EpisodeEndPanel extends StatelessWidget {
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
               ),
-              const SizedBox(height: 24),
-            ],
+            if (access.isNotEmpty) const SizedBox(height: 24),
             EpisodeReactionControl(
               episode: detail.episode,
               uncreditedOffer: tips
