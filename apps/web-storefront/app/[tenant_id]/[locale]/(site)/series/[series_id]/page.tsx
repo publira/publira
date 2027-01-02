@@ -9,6 +9,7 @@ import {
 } from "@publira/ui-components/skeleton";
 import {
   formatDate,
+  formatDateTimeWithWeekday,
   formatDuration,
   formatList,
   formatWeekdayName,
@@ -244,6 +245,34 @@ const SeriesStatusText = ({
       return <Message message="storefront.series.status_hiatus" />;
     }
   }
+};
+
+/** When the next episode is to be published; nothing while none is scheduled. */
+const NextEpisodeTime = ({
+  locale,
+  scheduledAt,
+  timeZone,
+}: {
+  locale: Locale;
+  scheduledAt: string | undefined;
+  timeZone: string;
+}) => {
+  const date = formatDateTimeWithWeekday(scheduledAt ?? "", {
+    fallback: "",
+    locale,
+    timeZone,
+  });
+
+  return date ? (
+    <span className="tabular-nums">
+      <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+        <Message
+          message="storefront.series.next_episode_scheduled"
+          values={{ date }}
+        />
+      </Suspense>
+    </span>
+  ) : null;
 };
 
 /**
@@ -583,6 +612,11 @@ const SeriesDetailContent = async (
                       </Suspense>
                     </span>
                   )}
+                  <NextEpisodeTime
+                    locale={locale}
+                    scheduledAt={series.nextEpisodeScheduledAt}
+                    timeZone={timeZone}
+                  />
                   <span className="tabular-nums">
                     <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
                       <Message

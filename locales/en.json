@@ -7049,6 +7049,7 @@
       "end": {
         "back_to_series": "Back to the series",
         "more_episodes": "More episodes",
+        "next_episode_scheduled": "The next episode is scheduled for {$date}.",
         "next_free_episode": "Read episode {$number :integer} for free",
         "up_to_date_description": "“{$title}” has no episode after this one yet. Follow the series to hear when the next one arrives.",
         "up_to_date_title": "You are up to date"
@@ -7602,6 +7603,7 @@
       "list_error": "Could not show the series list",
       "list_failed": "Could not load the series list. Please try again later.",
       "list_title": "Series",
+      "next_episode_scheduled": "Next episode on {$date}",
       "next_to_read": "Next to read",
       "order_newest": "Newest",
       "order_title": "Title",

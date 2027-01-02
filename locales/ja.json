@@ -7049,6 +7049,7 @@
       "end": {
         "back_to_series": "シリーズに戻る",
         "more_episodes": "ほかのエピソード",
+        "next_episode_scheduled": "次のエピソードは{$date}に公開予定です。",
         "next_free_episode": "第{$number :integer}話を無料で読む",
         "up_to_date_description": "「{$title}」にはこの先のエピソードがまだありません。フォローすると次の更新をお知らせします。",
         "up_to_date_title": "最新のエピソードまで読み終えました"
@@ -7602,6 +7603,7 @@
       "list_error": "シリーズ一覧を表示できませんでした",
       "list_failed": "シリーズ一覧を取得できませんでした。時間をおいて再試行してください。",
       "list_title": "シリーズ一覧",
+      "next_episode_scheduled": "次回は{$date}に公開予定",
       "next_to_read": "次に読む",
       "order_newest": "新着順",
       "order_title": "タイトル順",
