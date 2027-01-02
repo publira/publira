@@ -4,7 +4,7 @@
 -- COLUMN: user_webauthn_credentials sign_in_credentials_version
 -- The users.credentials_version a console passkey signs its account in alone at:
 -- the one the account's password was given at beside the passkey, when it was
--- registered at a sign-in or was the second factor of one. At any other version,
+-- registered at a sign-in with it or was the second factor of one. At any other version,
 -- and while this is NULL, the passkey is a second factor only. The console
 -- registers an account's first one on a session, so without the password a
 -- stolen session would become a way in that outlasts it, and a password that is

@@ -72,6 +72,12 @@ type mfaActor struct {
 	SignInProvider     string
 }
 
+// gavePassword is whether the account's password was given for the request: its
+// challenge is one a password earned, and not a provider's sign-in.
+func (a mfaActor) gavePassword() bool {
+	return a.FromChallenge && a.SignInProvider == ""
+}
+
 // mfaAccount is a tenant member's second factor, as mfaflow reaches it: over
 // users and their user_mfa_* rows on the request's tenant-scoped connection,
 // with failures counted in user_mfa_lockouts, where a refused passkey counts

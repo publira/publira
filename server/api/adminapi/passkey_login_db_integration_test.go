@@ -149,6 +149,58 @@ func TestDBAdminPasskeyLoginNeedsThePasswordGivenBesideThePasskeyOnce(t *testing
 	assertPasskeySignsIn(t, env, tenant, authenticator)
 }
 
+// A sign-in with a provider gives no password, so the passkey that is its
+// second step, or is registered at it, stays a second factor only.
+func TestDBAdminPasskeySignInIsNotEnabledByAProvidersSignIn(t *testing.T) {
+	t.Parallel()
+
+	const origin = "https://admin-tenant-a.example.com"
+	refused := func(t *testing.T, env *identityEnv, authenticator *webauthntest.Authenticator) {
+		t.Helper()
+		_, err := passkeyLogin(t, env.adminDBEnv, env.tenant, authenticator)
+		assertReason(t, "FinishPasskeyLogin after a sign-in with Google", err, rpcerrors.ReasonPasskeySignInNotEnabled)
+	}
+
+	t.Run("as the second step", func(t *testing.T) {
+		t.Parallel()
+
+		env := newIdentityEnv(t)
+		env.seedIdentity(t, env.tenant.User, signin.ProviderGoogle, testStaffGoogleSubject)
+		authenticator, _ := registerPasskeyOn(t, env.adminDBEnv, env.tenant, origin, "", nil)
+		challenge := env.signInForChallenge(t, env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, "verify")).MfaChallenge.GetToken()
+		options := beginPasskeyVerification(t, env.adminDBEnv, env.tenant, challenge)
+		if _, err := finishPasskeyVerification(env.adminDBEnv, env.tenant, challenge, authenticator.Assert(t, options)); err != nil {
+			t.Fatalf("FinishPasskeyVerification: %v", err)
+		}
+		refused(t, env, authenticator)
+
+		answerWithPasskey(t, env.adminDBEnv, env.tenant, authenticator)
+		assertPasskeySignsIn(t, env.adminDBEnv, env.tenant, authenticator)
+	})
+
+	t.Run("registered at it", func(t *testing.T) {
+		t.Parallel()
+
+		env := newIdentityEnv(t)
+		requireTenantAdminMFA(t, env.adminDBEnv)
+		env.seedIdentity(t, env.tenant.User, signin.ProviderGoogle, testStaffGoogleSubject)
+		challenge := env.signInForChallenge(t, env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, "enroll")).MfaChallenge.GetToken()
+		begun, err := env.authClient().BeginPasskeyRegistration(context.Background(), &publiraadminv1.AdminAuthServiceBeginPasskeyRegistrationRequest{
+			Tenant: env.tenant.tenantContext(), ChallengeToken: challenge,
+		})
+		if err != nil {
+			t.Fatalf("BeginPasskeyRegistration: %v", err)
+		}
+		authenticator := webauthntest.New(t, origin)
+		if _, err := env.authClient().FinishPasskeyRegistration(context.Background(), &publiraadminv1.AdminAuthServiceFinishPasskeyRegistrationRequest{
+			Tenant: env.tenant.tenantContext(), ChallengeToken: challenge, CredentialJson: authenticator.Register(t, begun.CreationOptionsJson),
+		}); err != nil {
+			t.Fatalf("FinishPasskeyRegistration: %v", err)
+		}
+		refused(t, env, authenticator)
+	})
+}
+
 // Letting a passkey sign in alone commits with the entry that says so, and
 // takes a challenge that has not bought a session yet.
 func TestDBAdminPasskeySignInIsEnabledWithItsAuditEntry(t *testing.T) {

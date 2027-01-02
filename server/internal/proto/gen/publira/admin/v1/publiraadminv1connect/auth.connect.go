@@ -447,8 +447,9 @@ type AdminAuthServiceClient interface {
 	// login stopped at an enroll challenge.
 	BeginPasskeyRegistration(context.Context, *v1.AdminAuthServiceBeginPasskeyRegistrationRequest) (*v1.AdminAuthServiceBeginPasskeyRegistrationResponse, error)
 	// Stores the passkey the authenticator created. Under an enroll challenge
-	// it also finishes the login, as ConfirmMfaEnrollment does, and the passkey
-	// signs the account in alone from then on, as FinishPasskeyLogin states.
+	// it also finishes the login, as ConfirmMfaEnrollment does, and where that is
+	// a login with the password, the passkey signs the account in alone from then
+	// on, as FinishPasskeyLogin states.
 	FinishPasskeyRegistration(context.Context, *v1.AdminAuthServiceFinishPasskeyRegistrationRequest) (*v1.AdminAuthServiceFinishPasskeyRegistrationResponse, error)
 	// Begins a sign-in with a passkey alone, naming no account: the passkey the
 	// authenticator answers with names it. failed_precondition with the ErrorInfo
@@ -463,9 +464,11 @@ type AdminAuthServiceClient interface {
 	// beside it: at a sign-in FinishPasskeyRegistration finished, or at one it
 	// answered through FinishPasskeyVerification. Until then it is a second factor
 	// only, because a session is all an account's first one takes to register, and
-	// a change or a reset of the password makes it one again. The sign-in is then
-	// failed_precondition with the ErrorInfo reason PASSKEY_SIGN_IN_NOT_ENABLED,
-	// which the next sign-in with the password and the passkey settles.
+	// a change or a reset of the password makes it one again. A sign-in with a
+	// provider gives no password, so a passkey it asks for stays what it was. The
+	// passkey's own sign-in is then failed_precondition with the ErrorInfo reason
+	// PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with the password and the
+	// passkey settles.
 	//
 	// While a Tenant admin has the password sign-in to the console turned off it
 	// is failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED,
@@ -479,8 +482,9 @@ type AdminAuthServiceClient interface {
 	// Starts answering a verify challenge with a passkey.
 	BeginPasskeyVerification(context.Context, *v1.AdminAuthServiceBeginPasskeyVerificationRequest) (*v1.AdminAuthServiceBeginPasskeyVerificationResponse, error)
 	// Exchanges a verify challenge and an assertion for the session. A refused
-	// assertion counts toward the same lock a wrong code does. The passkey signs
-	// the account in alone from then on, as FinishPasskeyLogin states.
+	// assertion counts toward the same lock a wrong code does. After a login with
+	// the password, the passkey signs the account in alone from then on, as
+	// FinishPasskeyLogin states.
 	FinishPasskeyVerification(context.Context, *v1.AdminAuthServiceFinishPasskeyVerificationRequest) (*v1.AdminAuthServiceFinishPasskeyVerificationResponse, error)
 	// Begins the fresh assertion a signed-in account confirms
 	// RegenerateMfaRecoveryCodes, or a request carrying an MfaConfirmation,
@@ -581,8 +585,9 @@ type AdminAuthServiceHandler interface {
 	// login stopped at an enroll challenge.
 	BeginPasskeyRegistration(context.Context, *v1.AdminAuthServiceBeginPasskeyRegistrationRequest) (*v1.AdminAuthServiceBeginPasskeyRegistrationResponse, error)
 	// Stores the passkey the authenticator created. Under an enroll challenge
-	// it also finishes the login, as ConfirmMfaEnrollment does, and the passkey
-	// signs the account in alone from then on, as FinishPasskeyLogin states.
+	// it also finishes the login, as ConfirmMfaEnrollment does, and where that is
+	// a login with the password, the passkey signs the account in alone from then
+	// on, as FinishPasskeyLogin states.
 	FinishPasskeyRegistration(context.Context, *v1.AdminAuthServiceFinishPasskeyRegistrationRequest) (*v1.AdminAuthServiceFinishPasskeyRegistrationResponse, error)
 	// Begins a sign-in with a passkey alone, naming no account: the passkey the
 	// authenticator answers with names it. failed_precondition with the ErrorInfo
@@ -597,9 +602,11 @@ type AdminAuthServiceHandler interface {
 	// beside it: at a sign-in FinishPasskeyRegistration finished, or at one it
 	// answered through FinishPasskeyVerification. Until then it is a second factor
 	// only, because a session is all an account's first one takes to register, and
-	// a change or a reset of the password makes it one again. The sign-in is then
-	// failed_precondition with the ErrorInfo reason PASSKEY_SIGN_IN_NOT_ENABLED,
-	// which the next sign-in with the password and the passkey settles.
+	// a change or a reset of the password makes it one again. A sign-in with a
+	// provider gives no password, so a passkey it asks for stays what it was. The
+	// passkey's own sign-in is then failed_precondition with the ErrorInfo reason
+	// PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with the password and the
+	// passkey settles.
 	//
 	// While a Tenant admin has the password sign-in to the console turned off it
 	// is failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED,
@@ -613,8 +620,9 @@ type AdminAuthServiceHandler interface {
 	// Starts answering a verify challenge with a passkey.
 	BeginPasskeyVerification(context.Context, *v1.AdminAuthServiceBeginPasskeyVerificationRequest) (*v1.AdminAuthServiceBeginPasskeyVerificationResponse, error)
 	// Exchanges a verify challenge and an assertion for the session. A refused
-	// assertion counts toward the same lock a wrong code does. The passkey signs
-	// the account in alone from then on, as FinishPasskeyLogin states.
+	// assertion counts toward the same lock a wrong code does. After a login with
+	// the password, the passkey signs the account in alone from then on, as
+	// FinishPasskeyLogin states.
 	FinishPasskeyVerification(context.Context, *v1.AdminAuthServiceFinishPasskeyVerificationRequest) (*v1.AdminAuthServiceFinishPasskeyVerificationResponse, error)
 	// Begins the fresh assertion a signed-in account confirms
 	// RegenerateMfaRecoveryCodes, or a request carrying an MfaConfirmation,

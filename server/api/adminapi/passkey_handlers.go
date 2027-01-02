@@ -419,8 +419,7 @@ func (s *adminServer) storePasskey(
 			return dbmodels.UserWebauthnCredential{}, nil, err
 		}
 	}
-	// An enroll challenge is what the password earned.
-	if actor.FromChallenge {
+	if actor.gavePassword() {
 		if err := s.enablePasskeySignIn(ctx, q, actor, row.ID); err != nil {
 			return dbmodels.UserWebauthnCredential{}, nil, err
 		}
@@ -536,7 +535,7 @@ func (s *adminServer) FinishPasskeyVerification(
 	}
 
 	var change func(q dbmodels.Querier) error
-	if !passkeySignsInAlone(used, actor.User) {
+	if actor.gavePassword() && !passkeySignsInAlone(used, actor.User) {
 		change = func(q dbmodels.Querier) error { return s.enablePasskeySignIn(ctx, q, actor, used.ID) }
 	}
 	verification, err := mfaflow.CompleteVerificationWith(ctx, acct, mfaflow.FactorPasskey, change)
@@ -661,8 +660,9 @@ func passkeySignsInAlone(passkey dbmodels.UserWebauthnCredential, user dbmodels.
 }
 
 // enablePasskeySignIn lets the passkey sign its account in alone, and records
-// that it does, for a request whose challenge token says the password was right.
-// q is the transaction that spends the challenge.
+// that it does, for an actor who gave the password. One who signed in with a
+// provider did not, and the passkey would outlast the provider account the
+// organization closes. q is the transaction that spends the challenge.
 func (s *adminServer) enablePasskeySignIn(ctx context.Context, q dbmodels.Querier, actor mfaActor, id uuid.UUID) error {
 	enabled, err := q.EnableUserWebauthnCredentialSignIn(ctx, dbmodels.EnableUserWebauthnCredentialSignInParams{
 		TenantID:           actor.Tenant.ID,

@@ -2482,8 +2482,9 @@ export const AdminAuthService: GenService<{
   },
   /**
    * Stores the passkey the authenticator created. Under an enroll challenge
-   * it also finishes the login, as ConfirmMfaEnrollment does, and the passkey
-   * signs the account in alone from then on, as FinishPasskeyLogin states.
+   * it also finishes the login, as ConfirmMfaEnrollment does, and where that is
+   * a login with the password, the passkey signs the account in alone from then
+   * on, as FinishPasskeyLogin states.
    *
    * @generated from rpc publira.admin.v1.AdminAuthService.FinishPasskeyRegistration
    */
@@ -2514,9 +2515,11 @@ export const AdminAuthService: GenService<{
    * beside it: at a sign-in FinishPasskeyRegistration finished, or at one it
    * answered through FinishPasskeyVerification. Until then it is a second factor
    * only, because a session is all an account's first one takes to register, and
-   * a change or a reset of the password makes it one again. The sign-in is then
-   * failed_precondition with the ErrorInfo reason PASSKEY_SIGN_IN_NOT_ENABLED,
-   * which the next sign-in with the password and the passkey settles.
+   * a change or a reset of the password makes it one again. A sign-in with a
+   * provider gives no password, so a passkey it asks for stays what it was. The
+   * passkey's own sign-in is then failed_precondition with the ErrorInfo reason
+   * PASSKEY_SIGN_IN_NOT_ENABLED, which the next sign-in with the password and the
+   * passkey settles.
    *
    * While a Tenant admin has the password sign-in to the console turned off it
    * is failed_precondition with the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED,
@@ -2546,8 +2549,9 @@ export const AdminAuthService: GenService<{
   },
   /**
    * Exchanges a verify challenge and an assertion for the session. A refused
-   * assertion counts toward the same lock a wrong code does. The passkey signs
-   * the account in alone from then on, as FinishPasskeyLogin states.
+   * assertion counts toward the same lock a wrong code does. After a login with
+   * the password, the passkey signs the account in alone from then on, as
+   * FinishPasskeyLogin states.
    *
    * @generated from rpc publira.admin.v1.AdminAuthService.FinishPasskeyVerification
    */
