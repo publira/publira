@@ -679,14 +679,14 @@ func (s *adminServer) recordStaffRefundNotMade(ctx context.Context, refund staff
 }
 
 // writeStaffRefundMade writes down a refund the provider made under attempt,
-// in one transaction: the follow-up that reads it back from a provider that
-// sends no notification of its refunds, and the entry of the refund with
-// staff's reason unless another request that heard the same refund wrote it.
-// The money has moved by now, and that entry is the only record that staff
-// moved it, so it is written here rather than left to the recorder, which may
-// drop it. Nothing here can take the refund back, so a request that cannot
-// write it answers internal, and its retry, sent under the same key, refunds
-// nothing twice, queues the follow-up again, and writes the entry.
+// in one transaction: the follow-up that reads it back from the provider, and
+// the entry of the refund with staff's reason unless another request that
+// heard the same refund wrote it. The money has moved by now, and that entry
+// is the only record that staff moved it, so it is written here rather than
+// left to the recorder, which may drop it. Nothing here can take the refund
+// back, so a request that cannot write it answers internal, and its retry,
+// sent under the same key, refunds nothing twice, queues the follow-up again,
+// and writes the entry.
 func (s *adminServer) writeStaffRefundMade(ctx context.Context, refund staffRefund, attempt int32, why string) error {
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
@@ -748,19 +748,24 @@ func (s *adminServer) staffRefundError(ctx context.Context, refund staffRefund, 
 }
 
 // followStaffRefund queues, on queries, the reading back of the refund staff
-// asked for from a provider that sends no notification of its refunds, given
-// refundErr, what the provider answered the request with: the follow-up
-// records what the provider made of it, as another provider's notification
-// does. A refund the provider refused made nothing to follow. One that failed
-// some other way may have been made, and one the provider answers with
-// nothing left to refund was made in its own dashboard, so both are followed.
+// asked for, given refundErr, what the provider answered the request with: the
+// follow-up records what the provider made of it as its notification does, at
+// once for a provider that sends none, and for any other once its notification
+// has had time to arrive. A refund the provider refused made nothing to
+// follow. One that failed some other way may have been made, and one the
+// provider answers with nothing left to refund was made in its own dashboard,
+// so both are followed.
 // A follow-up that cannot be queued fails the request, whose retry sends the
 // refund under the same key and queues one again.
 func (s *adminServer) followStaffRefund(ctx context.Context, queries dbmodels.Querier, refund staffRefund, refundErr error) error {
-	if _, ok := refund.provider.(paymentprovider.RefundFollower); !ok || errors.Is(refundErr, paymentprovider.ErrRefundRefused) {
+	if errors.Is(refundErr, paymentprovider.ErrRefundRefused) {
 		return nil
 	}
-	if err := outbox.QueuePaymentRefundFollow(ctx, queries, refund.tenantID, refund.row.Provider.String, refund.row.ProviderPaymentID.String); err != nil {
+	queue := outbox.QueuePaymentRefundReadBack
+	if _, ok := refund.provider.(paymentprovider.RefundFollower); ok {
+		queue = outbox.QueuePaymentRefundFollow
+	}
+	if err := queue(ctx, queries, refund.tenantID, refund.row.Provider.String, refund.row.ProviderPaymentID.String); err != nil {
 		return s.internalDBError(ctx, "failed to queue the follow-up of a refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
 	}
 	return nil
@@ -847,8 +852,9 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 		refused, answer := s.staffRefundError(ctx, refund, err)
 		// Whether a request that failed some other way reached the provider is
 		// unknown, so the purchase stays on this attempt, whose key keeps a
-		// retry from refunding twice. A refund it did make is reported by the
-		// provider's notification and revokes the purchase again.
+		// retry from refunding twice. A refund it did make is recorded from the
+		// provider's notification or the follow-up, and revokes the purchase
+		// again.
 		if liftErr := liftRevocation(refused); liftErr != nil {
 			return liftErr
 		}
@@ -859,8 +865,8 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 	}
 
 	// The payment was refunded in full before staff asked, in the provider's
-	// dashboard, and the notification of it has yet to arrive. Staff refunded
-	// nothing, so the purchase is left for that notification to revoke.
+	// dashboard, and is not recorded yet. Staff refunded nothing, so the
+	// purchase is left for that notification or the follow-up to revoke.
 	if !refunded {
 		if err := liftRevocation(false); err != nil {
 			return err

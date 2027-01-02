@@ -30,6 +30,10 @@ func (declaredProvider) RefundMade(context.Context, Credentials, string, string)
 	return false, nil
 }
 
+func (declaredProvider) ReadRefunds(context.Context, Credentials, string) (Event, error) {
+	return Ignored{}, nil
+}
+
 func (declaredProvider) ListTransactions(context.Context, Credentials, time.Time, time.Time, []StartedCheckout) ([]Transaction, error) {
 	return nil, nil
 }

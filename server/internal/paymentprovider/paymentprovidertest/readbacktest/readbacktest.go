@@ -374,6 +374,19 @@ func (p *provider) RefundMade(_ context.Context, credentials paymentprovider.Cre
 	return made != nil && made.status != refundFailed, nil
 }
 
+func (p *provider) ReadRefunds(_ context.Context, credentials paymentprovider.Credentials, paymentID string) (paymentprovider.Event, error) {
+	if refused(credentials) {
+		return nil, fmt.Errorf("%w: the api key is revoked", paymentprovider.ErrCredentialsRefused)
+	}
+	p.api.mu.Lock()
+	defer p.api.mu.Unlock()
+	payment := p.api.named(p.api.lookup(credentials), paymentID)
+	if payment == nil {
+		return nil, paymentprovider.ErrPaymentNotHeld
+	}
+	return payment.refundEvent("read_refunds:"+paymentID, p.api.reported(payment))
+}
+
 // ListTransactions reads the payment of each checkout it is handed, since
 // the fake's API lists none: by the checkout, or, for the fake whose
 // checkouts run in the reader's browser, by the payment the server kept as

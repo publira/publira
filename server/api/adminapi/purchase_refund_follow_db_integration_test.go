@@ -3,16 +3,21 @@ package adminapi
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
+	stripego "github.com/stripe/stripe-go/v87"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest/readbacktest"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -153,5 +158,165 @@ func TestDBRefundPurchaseQueuesNoFollowUpOfARefusedRefund(t *testing.T) {
 	}
 	if got := f.followUps(t); got != 0 {
 		t.Fatalf("follow-ups = %d, want 0", got)
+	}
+}
+
+// readBackRefunds runs the worker's handler on every read-back the refunds of
+// the fixture's tenant queued, once each is due.
+func (f *purchaseFixture) readBackRefunds(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	rows, err := f.env.PG.DB.QueryContext(ctx, "SELECT id FROM outbox_events WHERE tenant_id = $1 AND event_type = $2 ORDER BY id", f.admin.Tenant.ID, outbox.EventTypePaymentRefundReadBack)
+	if err != nil {
+		t.Fatalf("list the read-backs: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			t.Fatalf("scan a read-back: %v", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("list the read-backs: %v", err)
+	}
+	if len(ids) == 0 {
+		t.Fatal("no read-back is queued")
+	}
+	handle := paymentrecord.NewPaymentRefundFollowHandler(outbox.HandlerConfig{
+		DB:               f.env.PG.OpenOutboxDB(t),
+		Encryptor:        newAdminTestEncryptor(t),
+		PaymentProviders: paymentprovider.NewRegistry(stripe.New(stripe.WithAPIURL(f.stripe.URL()))),
+		Logger:           slog.Default(),
+	})
+	for _, id := range ids {
+		event, err := dbmodels.New(f.env.PG.DB).GetOutboxEvent(ctx, id)
+		if err != nil {
+			t.Fatalf("read a read-back: %v", err)
+		}
+		if err := handle(ctx, event); err != nil {
+			t.Fatalf("read the refunds back: %v", err)
+		}
+	}
+}
+
+// refundNotices counts the mails of a refund owed to the tenant's readers.
+func (f *purchaseFixture) refundNotices(t *testing.T) int {
+	t.Helper()
+	return f.env.countRows(t, "SELECT count(*) FROM outbox_events WHERE tenant_id = $1 AND event_type = $2", f.admin.Tenant.ID, outbox.EventTypePurchaseRefundNotice)
+}
+
+// royaltySales answers the sales the month of at counts for royalties, less
+// what was refunded of them.
+func (f *purchaseFixture) royaltySales(t *testing.T, at time.Time) int64 {
+	t.Helper()
+	month := time.Date(at.UTC().Year(), at.UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
+	totals, err := dbmodels.New(f.env.PG.DB).GetRoyaltySalesTotalsForPeriod(context.Background(), dbmodels.GetRoyaltySalesTotalsForPeriodParams{
+		TenantID: f.admin.Tenant.ID,
+		Currency: "JPY",
+		StartsAt: month,
+		EndsAt:   month.AddDate(0, 1, 0),
+	})
+	if err != nil {
+		t.Fatalf("GetRoyaltySalesTotalsForPeriod: %v", err)
+	}
+	return totals.TotalGross - totals.TotalRefunded
+}
+
+// A refund a provider made and whose notification never arrived is recorded
+// by the read-back, which waits for the notification first, and a notification
+// that arrives after it changes nothing.
+func TestDBRefundPurchaseIsRecordedWithoutTheNotificationOfIt(t *testing.T) {
+	t.Parallel()
+
+	f := newPurchaseFixture(t)
+	purchasedAt := time.Now()
+	purchaseID := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: purchasedAt, paymentID: "pi_unnotified"})
+	requested := time.Now()
+	if _, err := f.refund(purchaseID); err != nil {
+		t.Fatalf("RefundPurchase: %v", err)
+	}
+	if got := f.env.countRows(t,
+		"SELECT count(*) FROM outbox_events WHERE tenant_id = $1 AND event_type = $2 AND available_at >= $3",
+		f.admin.Tenant.ID, outbox.EventTypePaymentRefundReadBack, requested.Add(outbox.PaymentRefundReadBackDelay).Truncate(time.Millisecond),
+	); got != 1 {
+		t.Fatalf("read-backs that wait for the notification = %d, want 1", got)
+	}
+	if purchase := f.get(t, purchaseID); purchase.RefundedAt != "" {
+		t.Fatalf("purchase = %+v, want its refund still requested", purchase)
+	}
+	if got := f.royaltySales(t, purchasedAt); got != 500 {
+		t.Fatalf("sales royalties count before the refund is recorded = %d, want 500", got)
+	}
+
+	// assertRecorded checks the refund recorded once, whatever reported it.
+	assertRecorded := func(label string) {
+		t.Helper()
+		purchase := f.get(t, purchaseID)
+		if purchase.RefundedAt == "" || purchase.RefundedAmount != 500 || purchase.RevokedAt == "" {
+			t.Fatalf("purchase %s = %+v, want it refunded in full", label, purchase)
+		}
+		if got := f.refundNotices(t); got != 1 {
+			t.Fatalf("refund mails %s = %d, want 1", label, got)
+		}
+		if got := f.royaltySales(t, purchasedAt); got != 0 {
+			t.Fatalf("sales royalties count %s = %d, want 0", label, got)
+		}
+		revenue := f.env.getRevenueStats(t, f.admin, &publiraadminv1.GetRevenueStatsRequest{
+			StartDate: purchasedAt.UTC().AddDate(0, 0, -1).Format(time.DateOnly),
+			EndDate:   purchasedAt.UTC().AddDate(0, 0, 1).Format(time.DateOnly),
+			GroupBy:   publiraadminv1.RevenueGroupBy_REVENUE_GROUP_BY_DAY,
+		})
+		assertRevenueTotals(t, label, revenue.Totals, revenueFigures{1, 500, 500, 0})
+	}
+	f.readBackRefunds(t)
+	assertRecorded("after the read-back")
+	f.recordRefundNotification(t, "pi_unnotified", 500)
+	f.readBackRefunds(t)
+	assertRecorded("after a late notification and a second read-back")
+}
+
+func TestDBRefundPurchaseInPartIsRecordedWithoutTheNotificationOfIt(t *testing.T) {
+	t.Parallel()
+
+	f := newPurchaseFixture(t)
+	purchasedAt := time.Now()
+	purchaseID := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: purchasedAt, paymentID: "pi_part_unnotified"})
+	if _, err := f.refundInPart(purchaseID, 200); err != nil {
+		t.Fatalf("RefundPurchaseInPart: %v", err)
+	}
+	f.readBackRefunds(t)
+	purchase := f.get(t, purchaseID)
+	if purchase.RefundRequestedAmount != 0 || purchase.RefundedAmount != 200 || purchase.RefundedAt != "" || purchase.RevokedAt != "" {
+		t.Fatalf("purchase = %+v, want 200 refunded, none requested, and the episode open", purchase)
+	}
+	if got := f.refundNotices(t); got != 1 {
+		t.Fatalf("refund mails = %d, want 1", got)
+	}
+	if got := f.royaltySales(t, purchasedAt); got != 300 {
+		t.Fatalf("sales royalties count = %d, want 300", got)
+	}
+}
+
+// A refund the provider failed after accepting it reopens the episode even
+// when neither its notification nor that of its failure arrived.
+func TestDBRefundPurchaseThatFailedLaterReopensTheEpisodeWithoutANotification(t *testing.T) {
+	t.Parallel()
+
+	f := newPurchaseFixture(t)
+	purchaseID := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: time.Now(), paymentID: "pi_failed_unnotified"})
+	if _, err := f.refund(purchaseID); err != nil {
+		t.Fatalf("RefundPurchase: %v", err)
+	}
+	f.stripe.SetLatestRefundStatus(purchaseTestSecretKey, "pi_failed_unnotified", stripego.RefundStatusFailed)
+	f.stripe.SetRefunded(purchaseTestSecretKey, "pi_failed_unnotified", 0)
+	f.readBackRefunds(t)
+	if purchase := f.get(t, purchaseID); purchase.RevokedAt != "" || purchase.RefundedAmount != 0 || !purchase.Refundable {
+		t.Fatalf("purchase = %+v, want it open and refundable again", purchase)
+	}
+	if got := f.refundNotices(t); got != 0 {
+		t.Fatalf("refund mails = %d, want none", got)
 	}
 }

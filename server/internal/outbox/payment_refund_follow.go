@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -19,6 +20,19 @@ import (
 // handler is paymentrecord's, which records what the provider reports as the
 // provider's notification would have.
 const EventTypePaymentRefundFollow = "payment_refund_follow"
+
+// EventTypePaymentRefundReadBack reads back what became of a refund the server
+// asked for from a payment provider that does notify it, in case the
+// notification never arrives. It is a type of its own because the worker of
+// v0.11.0 marks an [EventTypePaymentRefundFollow] of such a provider dead, and
+// leaves a type it does not know for the worker of a newer release.
+const EventTypePaymentRefundReadBack = "payment_refund_read_back"
+
+// PaymentRefundReadBackDelay is how long after the request a refund that the
+// provider notifies is read back: long past the seconds a notification usually
+// takes, so that the read finds the refund recorded already wherever the
+// notifications arrive.
+const PaymentRefundReadBackDelay = 10 * time.Minute
 
 // PaymentRefundFollowPayload names the payment whose refunds are read back.
 type PaymentRefundFollowPayload struct {
@@ -34,9 +48,22 @@ type PaymentRefundFollowPayload struct {
 // before reaching the provider leaves it, has finished, and only the retry's
 // follow-up reads what the retry made.
 func QueuePaymentRefundFollow(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, providerID, paymentID string) error {
+	return queuePaymentRefundFollow(ctx, queries, EventTypePaymentRefundFollow, time.Time{}, tenantID, providerID, paymentID)
+}
+
+// QueuePaymentRefundReadBack queues the reading back of the refunds of the
+// payment paymentID names [PaymentRefundReadBackDelay] from now, after a
+// request for a refund of it from a provider that notifies its refunds. Every
+// request queues one of its own, as [QueuePaymentRefundFollow] does.
+func QueuePaymentRefundReadBack(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, providerID, paymentID string) error {
+	return queuePaymentRefundFollow(ctx, queries, EventTypePaymentRefundReadBack, time.Now().Add(PaymentRefundReadBackDelay), tenantID, providerID, paymentID)
+}
+
+func queuePaymentRefundFollow(ctx context.Context, queries dbmodels.Querier, eventType string, availableAt time.Time, tenantID uuid.UUID, providerID, paymentID string) error {
 	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
-		Type:     EventTypePaymentRefundFollow,
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Type:        eventType,
+		TenantID:    uuid.NullUUID{UUID: tenantID, Valid: true},
+		AvailableAt: availableAt,
 		Payload: PaymentRefundFollowPayload{
 			TenantID:  tenantID.String(),
 			Provider:  providerID,

@@ -294,13 +294,91 @@ func (p *Provider) RefundMade(ctx context.Context, credentials paymentprovider.C
 	if err != nil {
 		return false, fmt.Errorf("list refunds: %w", err)
 	}
-	return made != nil && made.Status != stripego.RefundStatusFailed && made.Status != stripego.RefundStatusCanceled, nil
+	return made != nil && !refundFailed(made), nil
+}
+
+// ReadRefunds reads the total refunded on the payment intent from its charge,
+// as Stripe's notification of a refund carries it, and whether its refunds
+// have settled from the refunds themselves, which Stripe lists newest first.
+func (p *Provider) ReadRefunds(ctx context.Context, credentials paymentprovider.Credentials, paymentID string) (paymentprovider.Event, error) {
+	client, err := p.client(credentials)
+	if err != nil {
+		return nil, err
+	}
+	var latest *stripego.Refund
+	params := &stripego.RefundListParams{PaymentIntent: stripego.String(paymentID)}
+	for refund, err := range client.V1Refunds.List(ctx, params).All(ctx) {
+		if err != nil {
+			return nil, readRefundsError("list refunds", err)
+		}
+		if refund.Status == stripego.RefundStatusPending || refund.Status == stripego.RefundStatusRequiresAction {
+			return nil, paymentprovider.ErrRefundPending
+		}
+		if latest == nil {
+			latest = refund
+		}
+	}
+	charge, err := latestCharge(ctx, client, paymentID)
+	if err != nil {
+		return nil, readRefundsError("read payment intent", err)
+	}
+	id := "read_refunds:" + paymentID
+	switch {
+	case charge == nil:
+		return paymentprovider.Ignored{ID: id, Type: "read_refunds"}, nil
+	case latest != nil && refundFailed(latest):
+		return paymentprovider.RefundFailed{
+			ID:             id,
+			PaymentID:      paymentID,
+			AmountRefunded: charge.AmountRefunded,
+			Currency:       strings.ToUpper(string(charge.Currency)),
+			RefundKey:      latest.Metadata[paymentprovider.MetadataRefundKey],
+		}, nil
+	case charge.AmountRefunded == 0:
+		return paymentprovider.Ignored{ID: id, Type: "read_refunds"}, nil
+	}
+	return paymentprovider.Refunded{
+		ID:             id,
+		PaymentID:      paymentID,
+		AmountRefunded: charge.AmountRefunded,
+		Currency:       strings.ToUpper(string(charge.Currency)),
+	}, nil
+}
+
+// latestCharge answers the latest charge of the payment intent id, or nil when
+// it has none.
+func latestCharge(ctx context.Context, client *stripego.Client, id string) (*stripego.Charge, error) {
+	params := &stripego.PaymentIntentRetrieveParams{}
+	params.AddExpand("latest_charge")
+	intent, err := client.V1PaymentIntents.Retrieve(ctx, id, params)
+	if err != nil {
+		return nil, err
+	}
+	return intent.LatestCharge, nil
+}
+
+// readRefundsError reads an error Stripe answered a read of a payment's
+// refunds with as what ReadRefunds reports.
+func readRefundsError(action string, err error) error {
+	var stripeErr *stripego.Error
+	switch {
+	case errors.As(err, &stripeErr) && stripeErr.Code == stripego.ErrorCodeResourceMissing:
+		return fmt.Errorf("%w: %s", paymentprovider.ErrPaymentNotHeld, stripeErr.Msg)
+	case errors.As(err, &stripeErr) && (stripeErr.HTTPStatusCode == http.StatusUnauthorized || stripeErr.HTTPStatusCode == http.StatusForbidden):
+		return fmt.Errorf("%w: %s", paymentprovider.ErrCredentialsRefused, stripeErr.Msg)
+	}
+	return fmt.Errorf("%s: %w", action, err)
+}
+
+// refundFailed reports a refund that returns nothing to the reader.
+func refundFailed(refund *stripego.Refund) bool {
+	return refund.Status == stripego.RefundStatusFailed || refund.Status == stripego.RefundStatusCanceled
 }
 
 // refundOutcome reads a refund Stripe made, or answered from its idempotency
 // key, as what Refund reports.
 func refundOutcome(refund *stripego.Refund) (bool, error) {
-	if refund.Status == stripego.RefundStatusFailed || refund.Status == stripego.RefundStatusCanceled {
+	if refundFailed(refund) {
 		return false, fmt.Errorf("%w: the refund is %s", paymentprovider.ErrRefundRefused, refund.Status)
 	}
 	return true, nil
@@ -494,7 +572,7 @@ func (p *Provider) refundFailedEvent(ctx context.Context, credentials paymentpro
 	if err := json.Unmarshal(event.Data.Raw, &refund); err != nil {
 		return nil, fmt.Errorf("%w: refund: %v", paymentprovider.ErrMalformedNotification, err)
 	}
-	if refund.Status != stripego.RefundStatusFailed && refund.Status != stripego.RefundStatusCanceled {
+	if !refundFailed(&refund) {
 		return paymentprovider.Ignored{ID: event.ID, Type: string(event.Type)}, nil
 	}
 	paymentIntentID := ""
@@ -508,9 +586,7 @@ func (p *Provider) refundFailedEvent(ctx context.Context, credentials paymentpro
 	if err != nil {
 		return nil, err
 	}
-	params := &stripego.PaymentIntentRetrieveParams{}
-	params.AddExpand("latest_charge")
-	intent, err := client.V1PaymentIntents.Retrieve(ctx, paymentIntentID, params)
+	charge, err := latestCharge(ctx, client, paymentIntentID)
 	if err != nil {
 		var stripeErr *stripego.Error
 		if errors.As(err, &stripeErr) && stripeErr.Code == stripego.ErrorCodeResourceMissing {
@@ -518,14 +594,14 @@ func (p *Provider) refundFailedEvent(ctx context.Context, credentials paymentpro
 		}
 		return nil, fmt.Errorf("read payment intent: %w", err)
 	}
-	if intent.LatestCharge == nil {
+	if charge == nil {
 		return nil, fmt.Errorf("%w: the payment intent has no charge", paymentprovider.ErrMalformedNotification)
 	}
 	return paymentprovider.RefundFailed{
 		ID:             event.ID,
 		PaymentID:      paymentIntentID,
-		AmountRefunded: intent.LatestCharge.AmountRefunded,
-		Currency:       strings.ToUpper(string(intent.LatestCharge.Currency)),
+		AmountRefunded: charge.AmountRefunded,
+		Currency:       strings.ToUpper(string(charge.Currency)),
 		RefundKey:      refund.Metadata[paymentprovider.MetadataRefundKey],
 	}, nil
 }

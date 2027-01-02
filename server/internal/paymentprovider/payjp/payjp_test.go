@@ -420,6 +420,20 @@ func TestARefundThatHasNotGoneThroughChangesNothing(t *testing.T) {
 	}
 }
 
+func TestReadRefundsWaitsForARefundThatHasNotGoneThrough(t *testing.T) {
+	for _, status := range []string{"pending", "requires_action"} {
+		t.Run(status, func(t *testing.T) {
+			api := payjptest.NewAPI(t)
+			api.SetPaymentFlow(testSecretKey, "pfw_provider", "succeeded", 500)
+			api.AddRefund(testSecretKey, "pfw_provider", 200, "succeeded")
+			api.AddRefund(testSecretKey, "pfw_provider", 300, status)
+			if _, err := payjp.New(payjp.WithBaseURL(api.URL())).ReadRefunds(t.Context(), testCredentials, "pfw_provider"); !errors.Is(err, paymentprovider.ErrRefundPending) {
+				t.Fatalf("ReadRefunds error = %v, want ErrRefundPending", err)
+			}
+		})
+	}
+}
+
 func TestARefundSumsEveryPageOfRefunds(t *testing.T) {
 	api := payjptest.NewAPI(t)
 	api.SetPaymentFlow(testSecretKey, "pfw_provider", "succeeded", 500)

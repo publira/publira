@@ -404,8 +404,8 @@ func readError(err error) error {
 	return fmt.Errorf("read the payment: %w", err)
 }
 
-// refundEvent is what the provider's own notification of a payment's refunds
-// reports: the total refunded, or a failure when the latest of its refunds
+// refundEvent is what ReadRefunds and the provider's own notification of a
+// payment's refunds report: the total refunded, or a failure when the latest of its refunds
 // failed, once none is pending.
 func refundEvent(n notification, read payment) (paymentprovider.Event, error) {
 	var latest *refund
@@ -435,6 +435,18 @@ func refundEvent(n notification, read payment) (paymentprovider.Event, error) {
 		return paymentprovider.Ignored{ID: n.id(), Type: n.Type}, nil
 	}
 	return paymentprovider.Refunded{ID: n.id(), PaymentID: n.MerchantOrderID, AmountRefunded: total, Currency: read.Amount.Currency}, nil
+}
+
+func (p *Provider) ReadRefunds(ctx context.Context, credentials paymentprovider.Credentials, paymentID string) (paymentprovider.Event, error) {
+	read, err := p.payment(ctx, credentials, paymentID)
+	var apiErr *APIError
+	if errors.As(err, &apiErr) && apiErr.notFound() {
+		return nil, fmt.Errorf("%w: %v", paymentprovider.ErrPaymentNotHeld, err)
+	}
+	if err != nil {
+		return nil, readError(err)
+	}
+	return refundEvent(notification{Type: notificationRefunds, MerchantOrderID: paymentID}, read)
 }
 
 // RefundNotification answers the provider's own notification of the refunds
@@ -503,7 +515,7 @@ func refundKeyOf(merchantRefundID string) string {
 // under that id is reported before another is asked for, so that one PayPay
 // no longer answers again is not made twice. PayPay refunds asynchronously,
 // so what a refund it accepted comes to reaches the purchase flow through
-// [Provider.RefundNotification].
+// [Provider.ReadRefunds].
 func (p *Provider) Refund(ctx context.Context, credentials paymentprovider.Credentials, req paymentprovider.RefundRequest) (bool, error) {
 	read, err := p.payment(ctx, credentials, req.PaymentID)
 	if err != nil {

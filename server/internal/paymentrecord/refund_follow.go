@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/http"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
@@ -27,11 +26,11 @@ func followStore(cfg outbox.HandlerConfig, conn *sql.Conn) *paymentsettings.Stor
 	return paymentsettings.New(dbmodels.New(conn), cfg.Encryptor, cfg.PaymentProviders, nil, cfg.Logger)
 }
 
-// NewPaymentRefundFollowHandler handles [outbox.EventTypePaymentRefundFollow]:
-// it reads back the refunds of the payment an event names from a provider
-// that sends no notification of them, through the notification the provider
-// answers for that, and records what it reads as the payment webhook records a
-// refund the provider notified.
+// NewPaymentRefundFollowHandler handles [outbox.EventTypePaymentRefundFollow]
+// and [outbox.EventTypePaymentRefundReadBack]: it reads back the refunds of the
+// payment an event names from its provider, and records what it reads as the
+// payment webhook records a refund the provider notified, so a notification
+// that also arrives records nothing more.
 //
 // A refund the provider has neither made nor failed yet, and settings only
 // the tenant can put right, are [outbox.Blocked]: the event waits, without
@@ -51,10 +50,6 @@ func NewPaymentRefundFollowHandler(cfg outbox.HandlerConfig) outbox.Handler {
 		if !ok {
 			return outbox.Blocked(fmt.Errorf("payment provider %q is not registered", payload.Provider))
 		}
-		follower, ok := registered.(paymentprovider.RefundFollower)
-		if !ok {
-			return outbox.Permanent(fmt.Errorf("payment provider %q notifies its own refunds", payload.Provider))
-		}
 
 		// The refund is recorded through the tenant-scoped connection a
 		// request of the tenant's would be served on.
@@ -73,26 +68,24 @@ func NewPaymentRefundFollowHandler(cfg outbox.HandlerConfig) outbox.Handler {
 		if err != nil {
 			return fmt.Errorf("load the payment settings: %w", err)
 		}
-		parsed, err := registered.ParseNotification(ctx, follower.RefundNotification(payload.PaymentID), http.Header{}, credentials)
+		read, err := registered.ReadRefunds(ctx, credentials, payload.PaymentID)
 		switch {
 		case errors.Is(err, paymentprovider.ErrRefundPending), errors.Is(err, paymentprovider.ErrCredentialsRefused):
 			return outbox.Blocked(fmt.Errorf("read the refunds of payment %s: %w", payload.PaymentID, err))
-		case errors.Is(err, paymentprovider.ErrInvalidSignature), errors.Is(err, paymentprovider.ErrMalformedNotification):
-			// The provider holds no such payment under the tenant's
-			// credentials, which no later read changes.
+		case errors.Is(err, paymentprovider.ErrPaymentNotHeld):
 			return outbox.Permanent(fmt.Errorf("read the refunds of payment %s: %w", payload.PaymentID, err))
 		case err != nil:
 			return fmt.Errorf("read the refunds of payment %s: %w", payload.PaymentID, err)
 		}
-		switch parsed := parsed.(type) {
+		switch read := read.(type) {
 		case paymentprovider.Refunded:
-			return recorder.RecordRefund(ctx, tenantID, registered, credentials, parsed)
+			return recorder.RecordRefund(ctx, tenantID, registered, credentials, read)
 		case paymentprovider.RefundFailed:
-			return recorder.RecordFailedRefund(ctx, tenantID, payload.Provider, parsed)
+			return recorder.RecordFailedRefund(ctx, tenantID, payload.Provider, read)
 		case paymentprovider.Ignored:
 			return nil
 		default:
-			return outbox.Permanent(fmt.Errorf("the refunds of payment %s read as %T", payload.PaymentID, parsed))
+			return outbox.Permanent(fmt.Errorf("the refunds of payment %s read as %T", payload.PaymentID, read))
 		}
 	}
 }

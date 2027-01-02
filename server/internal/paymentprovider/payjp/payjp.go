@@ -350,31 +350,50 @@ func (p *Provider) refundedEvent(ctx context.Context, credentials paymentprovide
 // [paymentprovider.MetadataRefundKey], or nil when none does or refundKey is
 // empty.
 func (p *Provider) refundedTotal(ctx context.Context, credentials paymentprovider.Credentials, paymentFlowID, refundKey string) (int64, *payjpv2.PaymentRefundResponse, error) {
-	client, err := p.client(credentials)
+	refunds, err := p.flowRefunds(ctx, credentials, paymentFlowID)
 	if err != nil {
 		return 0, nil, err
 	}
-	var total int64
 	var made *payjpv2.PaymentRefundResponse
+	for i := range refunds {
+		if refundKey != "" && refundCarriesKey(refunds[i], refundKey) {
+			made = &refunds[i]
+			break
+		}
+	}
+	return succeededTotal(refunds), made, nil
+}
+
+// succeededTotal answers what refunds returned to the reader.
+func succeededTotal(refunds []payjpv2.PaymentRefundResponse) int64 {
+	var total int64
+	for _, refund := range refunds {
+		if refund.Status == payjpv2.PaymentRefundStatusSucceeded {
+			total += int64(refund.Amount)
+		}
+	}
+	return total
+}
+
+// flowRefunds answers every refund of the payment flow.
+func (p *Provider) flowRefunds(ctx context.Context, credentials paymentprovider.Credentials, paymentFlowID string) ([]payjpv2.PaymentRefundResponse, error) {
+	client, err := p.client(credentials)
+	if err != nil {
+		return nil, err
+	}
+	var refunds []payjpv2.PaymentRefundResponse
 	params := &payjpv2.GetPaymentFlowRefundsParams{Limit: new(refundPageSize)}
 	for {
 		res, err := payjpv2.Extract(client.GetPaymentFlowRefundsWithResponse(ctx, paymentFlowID, params))
 		if err != nil {
-			return 0, nil, err
+			return nil, err
 		}
 		if res.Result == nil {
-			return 0, nil, errors.New("payjp returned no refund list")
+			return nil, errors.New("payjp returned no refund list")
 		}
-		for _, refund := range res.Result.Data {
-			if refund.Status == payjpv2.PaymentRefundStatusSucceeded {
-				total += int64(refund.Amount)
-			}
-			if refundKey != "" && made == nil && refundCarriesKey(refund, refundKey) {
-				made = &refund
-			}
-		}
+		refunds = append(refunds, res.Result.Data...)
 		if !res.Result.HasMore || len(res.Result.Data) == 0 {
-			return total, made, nil
+			return refunds, nil
 		}
 		last := res.Result.Data[len(res.Result.Data)-1].Id
 		params.StartingAfter = &last
@@ -471,6 +490,42 @@ func (p *Provider) RefundMade(ctx context.Context, credentials paymentprovider.C
 		return false, fmt.Errorf("list payment flow refunds: %w", err)
 	}
 	return made != nil && !refundFailed(made.Status), nil
+}
+
+func (p *Provider) ReadRefunds(ctx context.Context, credentials paymentprovider.Credentials, paymentID string) (paymentprovider.Event, error) {
+	refunds, err := p.flowRefunds(ctx, credentials, paymentID)
+	var apiErr *payjpv2.APIError
+	if errors.As(err, &apiErr) && apiErr.IsNotFound() {
+		return nil, fmt.Errorf("%w: %v", paymentprovider.ErrPaymentNotHeld, err)
+	}
+	if err != nil {
+		return nil, listError("payment flow refunds", err)
+	}
+	var latest *payjpv2.PaymentRefundResponse
+	for i := range refunds {
+		refund := &refunds[i]
+		if refund.Status != payjpv2.PaymentRefundStatusSucceeded && !refundFailed(refund.Status) {
+			return nil, paymentprovider.ErrRefundPending
+		}
+		if latest == nil || refund.CreatedAt.After(latest.CreatedAt) {
+			latest = refund
+		}
+	}
+	id := "read_refunds:" + paymentID
+	total := succeededTotal(refunds)
+	switch {
+	case latest != nil && refundFailed(latest.Status):
+		return paymentprovider.RefundFailed{
+			ID:             id,
+			PaymentID:      paymentID,
+			AmountRefunded: total,
+			Currency:       currency,
+			RefundKey:      refundKeyOf(*latest),
+		}, nil
+	case total == 0:
+		return paymentprovider.Ignored{ID: id, Type: "read_refunds"}, nil
+	}
+	return paymentprovider.Refunded{ID: id, PaymentID: paymentID, AmountRefunded: total, Currency: currency}, nil
 }
 
 // refundKeyFor answers the key a refund of req carries under

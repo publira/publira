@@ -691,14 +691,15 @@ export const AdminPurchaseService: GenService<{
   /**
    * Asks the provider the reader paid through to refund whatever of the
    * payment it has not refunded yet, and revokes the purchase at once, with
-   * staff as the reason; the amount refunded is recorded when the provider's
-   * notification of it arrives, and a refund the provider reports failed or
+   * staff as the reason; the amount refunded is recorded once the provider
+   * reports it, in its notification or when the server reads the payment's
+   * refunds back from it, and a refund the provider reports failed or
    * canceled takes the revocation back. Asking again after that is a new
    * attempt, which the provider is sent under a new idempotency key.
    *
    * A purchase already refunded in full comes back as it is, without a
    * request to the provider, and so does one the provider reports refunded in
-   * full already, which is left for that notification to revoke. One staff
+   * full already, which is revoked once that refund is recorded. One staff
    * revoked already with no refund recorded yet is asked of the provider
    * again under the same idempotency key, which refunds nothing twice and
    * records nothing more. A store purchase, a purchase made without a
@@ -726,10 +727,10 @@ export const AdminPurchaseService: GenService<{
    * Asks the provider the reader paid through to refund amount of the
    * payment, and leaves the purchase opening its episode, as a refund in part
    * the provider reports does. The purchase shows the amount as
-   * refund_requested_amount until the provider's notification of it arrives,
-   * which records it as refunded; a refund the provider refuses, or reports
-   * failed later, takes the request back, and asking again after that is a new
-   * attempt. An amount
+   * refund_requested_amount until the provider reports it, as RefundPurchase
+   * describes, which records it as refunded; a refund the provider refuses, or
+   * reports failed later, takes the request back, and asking again after that
+   * is a new attempt. An amount
    * that is all the provider has not reported refunded yet is RefundPurchase.
    * It is an RPC of its own rather than an amount on RefundPurchase because a
    * server that predates it answers unimplemented, where one that predates the

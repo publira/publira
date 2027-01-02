@@ -244,7 +244,8 @@ type Refund struct {
 	PaymentIntentID string
 	Amount          int64
 	IdempotencyKey  string
-	// Status is succeeded, or failed for a refund the fake was told to fail.
+	// Status is succeeded, failed for a refund the fake was told to fail, or
+	// what [API.SetLatestRefundStatus] made it.
 	Status string
 	// Metadata is the metadata the refund was created with.
 	Metadata map[string]string
@@ -348,6 +349,21 @@ func (a *API) FailNextRefund(secretKey, id string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.intent(secretKey, id).failNext = true
+}
+
+// SetLatestRefundStatus makes status that of the latest refund created on the
+// payment intent id under secretKey, as one Stripe leaves pending, or fails
+// after it answered it as succeeded, comes to have. What is refunded on the
+// intent is [API.SetRefunded]'s to change.
+func (a *API) SetLatestRefundStatus(secretKey, id string, status stripego.RefundStatus) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i := len(a.refunds) - 1; i >= 0; i-- {
+		if a.refunds[i].SecretKey == secretKey && a.refunds[i].PaymentIntentID == id {
+			a.refunds[i].Status = string(status)
+			return
+		}
+	}
 }
 
 // RefundedTotal answers the total refunded so far on the payment intent id
@@ -1333,6 +1349,7 @@ func (f *Fixture) RefundFailed(t testing.TB, credentials paymentprovider.Credent
 	t.Helper()
 	f.API.SetRefunded(credentials[stripe.FieldSecretKey], refund.PaymentID, refund.AmountRefunded)
 	f.API.setCurrency(credentials[stripe.FieldSecretKey], refund.PaymentID, refund.Currency)
+	f.API.SetLatestRefundStatus(credentials[stripe.FieldSecretKey], refund.PaymentID, stripego.RefundStatusFailed)
 	metadata := map[string]any{}
 	if refund.Key != "" {
 		metadata[paymentprovider.MetadataRefundKey] = refund.Key
