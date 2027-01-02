@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_session.dart';
+import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/localizations.dart';
 import 'package:publira/links/app_link.dart';
@@ -468,6 +469,166 @@ void main() {
     expect(buy, findsNothing);
   });
 
+  group('the screen of a series offering wait-for-free', () {
+    final rule = find.text(
+      'Free if you wait: a free ticket opens one paid episode for 72 hours, '
+      'and your next ticket is ready 23 hours after you use one.',
+    );
+    final note = find.byKey(const ValueKey('series-wait-free-excluded-note'));
+    final ticketReady = find.text('Your free ticket for this series is ready.');
+    final ticketNext = find.byKey(const ValueKey('series-wait-free-next'));
+    final ticketFailed = find.text(
+      'Your free ticket for this series could not be checked.',
+    );
+    final paidRow = find.byKey(ValueKey('episode-tile-$paidEpisodeId'));
+
+    Future<void> pumpSeries(WidgetTester tester, {AuthSession? session}) =>
+        pumpApp(
+          tester,
+          session: session,
+          location: AppRoutes.seriesDetailPath(series.id),
+        );
+
+    testWidgets('tells a guest the rule and nothing of a ticket', (
+      tester,
+    ) async {
+      offerWaitFree();
+      await pumpSeries(tester);
+      await pumpUntilFound(tester, rule);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        tester.getTopLeft(rule).dy,
+        lessThan(tester.getTopLeft(paidRow).dy),
+      );
+      expect(ticketReady, findsNothing);
+      expect(ticketNext, findsNothing);
+      expect(note, findsNothing);
+      expect(find.text('No free ticket'), findsNothing);
+      expect(waitFree.stateReads, isEmpty);
+    });
+
+    testWidgets('marks the episodes the rule keeps a ticket off', (
+      tester,
+    ) async {
+      offerWaitFree(excluded: {paidInternalId});
+      await pumpSeries(tester);
+      await pumpUntilFound(tester, note);
+
+      expect(
+        find.descendant(of: paidRow, matching: find.text('No free ticket')),
+        findsOneWidget,
+      );
+      expect(find.text('No free ticket'), findsOneWidget);
+    });
+
+    testWidgets('says nothing of marks when no listed episode is excluded', (
+      tester,
+    ) async {
+      offerWaitFree(excluded: {'an-episode-the-app-does-not-list'});
+      await pumpSeries(tester);
+      await pumpUntilFound(tester, rule);
+
+      expect(note, findsNothing);
+    });
+
+    testWidgets('tells a signed-in reader their ticket is ready', (
+      tester,
+    ) async {
+      offerWaitFree();
+      await pumpSeries(tester, session: fakeSession);
+      await pumpUntilFound(tester, ticketReady);
+
+      expect(rule, findsOneWidget);
+      expect(waitFree.stateReads, [series.internalId]);
+    });
+
+    testWidgets('says when the next ticket is ready, and that it is once the '
+        'time has come', (tester) async {
+      offerWaitFree();
+      final next = clock.now().add(const Duration(hours: 30));
+      waitFree.state = WaitFreeTicketState(nextAvailableAt: next);
+      await pumpSeries(tester, session: fakeSession);
+      await pumpUntilFound(tester, ticketNext);
+
+      final messages = AppMessages.of(tester.element(ticketNext));
+      expect(
+        find.text(
+          'Your next free ticket is ready on '
+          '${messages.formatDateTimeWithWeekday(next)}.',
+        ),
+        findsOneWidget,
+      );
+      expect(ticketReady, findsNothing);
+
+      await tester.pump(const Duration(hours: 24));
+      await tester.pump(const Duration(hours: 6));
+      await tester.pump();
+
+      expect(ticketNext, findsNothing);
+      expect(ticketReady, findsOneWidget);
+    });
+
+    testWidgets('says when the next ticket is ready after one is used on an '
+        'episode', (tester) async {
+      offerWaitFree();
+      await pumpSeries(tester, session: fakeSession);
+      await pumpUntilFound(tester, ticketReady);
+
+      final title = find.text('${series.title} #${series.episodeCount}');
+      await tester.ensureVisible(title);
+      await tester.pump();
+      await tester.tap(title);
+      await pumpUntilRouteSettled(tester, use);
+      await tester.tap(use);
+      await pumpUntilRouteSettled(tester, pages);
+      await tester.pageBack();
+      await pumpUntilRouteSettled(tester, ticketNext);
+
+      expect(ticketReady, findsNothing);
+    });
+
+    testWidgets('says when the next ticket is ready after one is used on an '
+        'episode a link opened', (tester) async {
+      offerWaitFree();
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilRouteSettled(tester, use);
+      await tester.tap(use);
+      await pumpUntilRouteSettled(tester, pages);
+      await tester.pageBack();
+      await pumpUntilRouteSettled(tester, ticketNext);
+
+      expect(ticketReady, findsNothing);
+    });
+
+    testWidgets('keeps the rule when the ticket cannot be checked', (
+      tester,
+    ) async {
+      offerWaitFree();
+      waitFree.stateFailure = const WaitFreeFailure(
+        WaitFreeFailureKind.network,
+      );
+      await pumpSeries(tester, session: fakeSession);
+      await pumpUntilFound(tester, ticketFailed);
+
+      expect(rule, findsOneWidget);
+      expect(ticketReady, findsNothing);
+      expect(ticketNext, findsNothing);
+    });
+
+    testWidgets('forgets the ticket of a reader who signs out', (tester) async {
+      offerWaitFree();
+      await pumpSeries(tester, session: fakeSession);
+      await pumpUntilFound(tester, ticketReady);
+
+      await auth.signOut();
+      await pumpUntilGone(tester, ticketReady);
+      await pumpUntilFound(tester, rule);
+
+      expect(ticketReady, findsNothing);
+    });
+  });
+
   testWidgets('a series without wait-for-free says nothing of tickets', (
     tester,
   ) async {
@@ -476,6 +637,21 @@ void main() {
 
     expect(use, findsNothing);
     expect(ready, findsNothing);
+    expect(waitFree.stateReads, isEmpty);
+  });
+
+  testWidgets('the screen of a series without wait-for-free states no rule', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      session: fakeSession,
+      location: AppRoutes.seriesDetailPath(series.id),
+    );
+    await pumpUntilFound(tester, find.text(series.title));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(const ValueKey('series-wait-free-rule')), findsNothing);
     expect(waitFree.stateReads, isEmpty);
   });
 

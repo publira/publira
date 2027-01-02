@@ -8659,7 +8659,12 @@
       "volume_buy": "Buy volume",
       "volume_owned": "You own every episode in this volume",
       "volume_ownership_failed": "Could not check which volumes you own",
-      "volumes_heading": "Volumes"
+      "volumes_heading": "Volumes",
+      "wait_free_excluded": "No free ticket",
+      "wait_free_excluded_note": "A free ticket cannot open the newest episodes marked below.",
+      "wait_free_next_ready_at": "Your next free ticket is ready on {$date}.",
+      "wait_free_ready": "Your free ticket for this series is ready.",
+      "wait_free_rule": ".input {$access_hours :integer}\n.input {$recharge_hours :integer}\n.match $access_hours $recharge_hours\none one {{Free if you wait: a free ticket opens one paid episode for {$access_hours} hour, and your next ticket is ready {$recharge_hours} hour after you use one.}}\none * {{Free if you wait: a free ticket opens one paid episode for {$access_hours} hour, and your next ticket is ready {$recharge_hours} hours after you use one.}}\n* one {{Free if you wait: a free ticket opens one paid episode for {$access_hours} hours, and your next ticket is ready {$recharge_hours} hour after you use one.}}\n* * {{Free if you wait: a free ticket opens one paid episode for {$access_hours} hours, and your next ticket is ready {$recharge_hours} hours after you use one.}}"
     },
     "sign_in": {
       "errors": {

@@ -12,6 +12,7 @@ import 'package:publira/purchase/buy_episode_button.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/router.dart';
 import 'package:publira/screens/series_detail/episode_offers.dart';
+import 'package:publira/screens/series_detail/series_wait_free.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
 
@@ -24,6 +25,7 @@ class SeriesEpisodeRow extends StatelessWidget {
     required this.series,
     required this.offers,
     required this.finished,
+    required this.waitFreeExcluded,
     required this.saved,
     required this.storePrices,
     required this.downloader,
@@ -37,6 +39,9 @@ class SeriesEpisodeRow extends StatelessWidget {
 
   /// Whether this reader has finished the episode.
   final bool finished;
+
+  /// Whether the series' wait-for-free rule keeps a ticket off the episode.
+  final bool waitFreeExcluded;
 
   /// Whether this device could open the episode without a network.
   final bool saved;
@@ -97,11 +102,13 @@ class SeriesEpisodeRow extends StatelessWidget {
               campaign == null &&
               rental == null &&
               !holdUnderTitle &&
+              !waitFreeExcluded &&
               !finished
           ? null
           : _EpisodeSubtitle(
               episodeId: episode.id,
               finished: finished,
+              waitFreeExcluded: waitFreeExcluded,
               freeUntil: freeUntil,
               campaign: campaign == null
                   ? null
@@ -217,11 +224,13 @@ class _FinishedMark extends StatelessWidget {
 
 /// What stands under an episode's title: until when a free window keeps it
 /// free, or a campaign undercuts its price, what renting it costs, what already
-/// opens it to the reader, and whether the reader has finished it.
+/// opens it to the reader, whether a wait-for-free ticket is kept off it, and
+/// whether the reader has finished it.
 class _EpisodeSubtitle extends StatelessWidget {
   const _EpisodeSubtitle({
     required this.episodeId,
     required this.finished,
+    required this.waitFreeExcluded,
     required this.freeUntil,
     required this.campaign,
     required this.rental,
@@ -230,6 +239,7 @@ class _EpisodeSubtitle extends StatelessWidget {
 
   final String episodeId;
   final bool finished;
+  final bool waitFreeExcluded;
 
   /// The end of the window open on the episode, or `null` when none is.
   final DateTime? freeUntil;
@@ -264,6 +274,10 @@ class _EpisodeSubtitle extends StatelessWidget {
           if (rental case final rental?)
             AutospacedText(key: ValueKey('episode-rental-$episodeId'), rental),
           if (hold case final hold?) _HoldMark(hold),
+          if (waitFreeExcluded)
+            WaitFreeExcludedBadge(
+              key: ValueKey('episode-wait-free-excluded-$episodeId'),
+            ),
           if (finished) _FinishedMark(episodeId: episodeId),
         ],
       ),
