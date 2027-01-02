@@ -46,9 +46,7 @@ test.describe("web-storefront creator's own episode", () => {
 
     await expect(paidFirstPage(page)).toBeVisible();
     await expect(page.getByText(CREATOR_ACCESS)).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Buy this episode" })
-    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Buy\b/u })).toHaveCount(0);
   });
 
   test("a reader holding a ticket is not told they are its author", async ({

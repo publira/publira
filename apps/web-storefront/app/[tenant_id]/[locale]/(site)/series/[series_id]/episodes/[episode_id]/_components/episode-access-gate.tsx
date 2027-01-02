@@ -159,6 +159,13 @@ const AppStoreLinks = ({
   </div>
 );
 
+/**
+ * Whether the site sells the episode: through its checkout, or for coins the
+ * reader holds or can buy there.
+ */
+const soldOnSite = (payable: boolean, coinOffer?: CoinOffer) =>
+  payable || offersCoinPayment(coinOffer);
+
 /** Why the body is closed, in the six states the gate can be in. */
 const ClosedBecause = ({
   payable,
@@ -204,17 +211,12 @@ const ClosedBecause = ({
   );
 };
 
-/**
- * Why the body is closed, as a line of the gate: an episode the reader's coins
- * can pay for counts as one the site sells them.
- */
+/** Why the body is closed, as a line of the gate. */
 const GateReason = ({
-  coinOffer,
   payable,
   signedIn,
   soldInApp,
 }: {
-  coinOffer?: CoinOffer;
   payable: boolean;
   signedIn: boolean;
   soldInApp: boolean;
@@ -222,7 +224,7 @@ const GateReason = ({
   <p className="text-sm text-muted-foreground">
     <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
       <ClosedBecause
-        payable={payable || offersCoinPayment(coinOffer)}
+        payable={payable}
         signedIn={signedIn}
         soldInApp={soldInApp}
       />
@@ -231,9 +233,11 @@ const GateReason = ({
 );
 
 /**
- * Where the gate says why the episode is closed: under its title, after the
- * countdown of a ticket still recharging, which is what the reader can do
- * about it, or nowhere beside a ready ticket, which opens the episode.
+ * Where the gate says why the episode is closed: under its title, after what
+ * it says about a ticket, or nowhere beside a ready ticket, which opens the
+ * episode. A ticket still recharging is what the reader can do about it, and
+ * one that cannot open a newest episode is what a reader who holds or has just
+ * used a ticket asks about first.
  */
 const closedBecausePlacement = (
   waitFree: WaitFreeOffer | undefined
@@ -243,6 +247,7 @@ const closedBecausePlacement = (
       return "none";
     }
 
+    case "excluded":
     case "recharging": {
       return "after_ticket";
     }
@@ -353,22 +358,19 @@ const CheckoutForm = ({
 );
 
 /**
- * What the episode is sold as. A rented one is offered both ways, each button
- * naming what it costs and the rental how long it lasts, because the choice
- * is between those two numbers. An episode that is not rented keeps the one
- * button it always had, which needs no price beside it.
+ * What the episode is sold as, each button naming what it costs, because it
+ * leads straight to the payment provider's checkout. A rented episode is
+ * offered both ways, and the rental's button says how long it lasts as well.
  *
  * The permanent copy keeps the Shu, as it does on an episode with one sale;
  * the rental is the alternative to it, and both stay outlined behind a ready
  * ticket or coins that pay for the episode. Neither is quoted without the
- * tenant's currency, which leaves the permanent copy alone, the way an episode
- * that is not rented is sold.
+ * tenant's currency, which leaves the permanent copy alone, under a button
+ * that names no price.
  *
- * Under a campaign the permanent copy's button names the campaign price
- * whether or not the episode is rented: the gate quotes it above the buttons,
- * and a button that said only "Buy" would leave the reader to guess which of
- * the two prices it charges. A button that names a price says it includes tax
- * while the tenant states a rate.
+ * Under a campaign the permanent copy's button names the campaign price, which
+ * is the one the checkout charges. A button that names a price says it
+ * includes tax while the tenant states a rate.
  *
  * A promotion code the gate's field applied rewrites the price of each button
  * whose sale it applies to (`PromotionCode.CheckoutSubmit`).
@@ -415,11 +417,7 @@ const CheckoutActions = ({
 
   const purchaseVariant = shuElsewhere ? "outline" : "secondary";
 
-  const rented = episodeSaleKinds({ rentalPeriodHours, rentalPrice }).includes(
-    "rental"
-  );
-
-  if (!currency || !(rented || campaign)) {
+  if (!currency) {
     return (
       <CheckoutForm {...formProps} kind="purchase" variant={purchaseVariant}>
         <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
@@ -428,6 +426,10 @@ const CheckoutActions = ({
       </CheckoutForm>
     );
   }
+
+  const rented = episodeSaleKinds({ rentalPeriodHours, rentalPrice }).includes(
+    "rental"
+  );
 
   const purchaseValues = {
     price: formatPrice(campaign?.price ?? price, { currency, locale }),
@@ -855,14 +857,16 @@ const WaitFreeSection = ({
 
 /**
  * What the gate opens with: that the preview has ended, where the reader has
- * just turned its pages, that their ready ticket opens the episode, and
- * otherwise why the episode is closed to them.
+ * just turned its pages, that their ready ticket opens the episode, that an
+ * episode the site sells is paid, and otherwise that it is closed to them.
  */
 const GateTitle = ({
+  payable,
   previewEnded,
   signedIn,
   ticketReady,
 }: {
+  payable: boolean;
   previewEnded: boolean;
   signedIn: boolean;
   ticketReady: boolean;
@@ -875,10 +879,10 @@ const GateTitle = ({
     return <Message message="storefront.episode.gate.wait_free_ready_title" />;
   }
 
-  return signedIn ? (
+  return signedIn && !payable ? (
     <Message message="storefront.episode.gate.signed_in_title" />
   ) : (
-    <Message message="storefront.episode.gate.guest_title" />
+    <Message message="storefront.episode.gate.paid_title" />
   );
 };
 
@@ -901,7 +905,8 @@ const GateTitle = ({
  * Either one comes before why the episode is closed, because it is what the
  * reader can do about it: a ready ticket heads the gate in place of that
  * reason, since the episode is not closed to a reader who holds one, and a
- * recharging one says when it is ready before the reason is given.
+ * recharging one says when it is ready before the reason is given. That a
+ * ticket cannot open one of the newest episodes comes before it as well.
  *
  * A plan the tenant sells that opens the episode is offered beside the
  * purchase, as a link to the plan page rather than a checkout of its own: the
@@ -1068,13 +1073,10 @@ export const EpisodeAccessGate = ({
     );
   }
 
+  const sold = soldOnSite(payable, coinOffer);
+
   const closedBecause = (
-    <GateReason
-      coinOffer={coinOffer}
-      payable={payable}
-      signedIn={signedIn}
-      soldInApp={soldInApp}
-    />
+    <GateReason payable={sold} signedIn={signedIn} soldInApp={soldInApp} />
   );
 
   const gate = (
@@ -1083,6 +1085,7 @@ export const EpisodeAccessGate = ({
         <p className="font-serif text-xl leading-tight">
           <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-64" />}>
             <GateTitle
+              payable={sold}
               previewEnded={previewEnded}
               signedIn={signedIn}
               ticketReady={ticketReady}
@@ -1149,7 +1152,7 @@ export const EpisodeAccessGate = ({
                 size="lg"
                 variant="outline"
               >
-                <Message message="storefront.episode.gate.subscribe" />
+                <Message message="storefront.episode.gate.see_plans" />
               </LinkButton>
             </Suspense>
           ) : null}

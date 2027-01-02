@@ -172,7 +172,7 @@ test.describe("web-storefront coins", () => {
     ).toBeVisible();
     // Paying with Points takes the Shu from the purchase, which stays beside it.
     await expect(
-      page.getByRole("button", { name: "Buy this episode" })
+      page.getByRole("button", { name: "Buy for ¥300" })
     ).toBeVisible();
     expect(await shownText(page)).not.toMatch(COINS_WORD);
 

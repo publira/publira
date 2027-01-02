@@ -307,9 +307,6 @@ test.describe("web-storefront checkout", () => {
     await expect(
       page.getByRole("button", { name: "Buy for ¥300" })
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Buy this episode" })
-    ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Rent for 48 hours (¥100)" })
       .click();
@@ -884,7 +881,7 @@ test.describe("web-storefront checkout", () => {
       await expect(page.getByRole("radio", { name: "PAY.JP" })).toBeChecked();
       await page.getByRole("radio", { name: "Stripe" }).click();
       await expect(page.getByRole("radio", { name: "Stripe" })).toBeChecked();
-      await page.getByRole("button", { name: "Buy this episode" }).click();
+      await page.getByRole("button", { name: "Buy for ¥200" }).click();
 
       await pay(
         page,
@@ -965,7 +962,7 @@ test.describe("web-storefront checkout", () => {
 
       await signInAsMember(page, reader, path, WEB_STOREFRONT_RENTALS_BASE_URL);
       await page.getByRole("radio", { name: "Stripe" }).click();
-      await page.getByRole("button", { name: "Buy this episode" }).click();
+      await page.getByRole("button", { name: "Buy for ¥200" }).click();
       await payOnCheckoutPage(page, episode.title, "¥200");
 
       // The stand-in stops on what the storefront answered the event with.

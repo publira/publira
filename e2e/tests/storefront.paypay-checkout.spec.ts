@@ -121,7 +121,7 @@ test.describe("web-storefront PayPay checkout", () => {
     );
 
     await expect(lockedMessage(page)).toBeVisible();
-    await page.getByRole("button", { name: "Buy this episode" }).click();
+    await page.getByRole("button", { name: "Buy for ¥500" }).click();
 
     await page.waitForURL(`${PAYPAY_BASE_URL}/codes/**`);
     await expect(

@@ -123,7 +123,7 @@ const expectEpisodeClosed = async (page: Page) => {
   await expect(lockedMessage(page)).toBeVisible();
   // The plan that ended is offered again, beside the purchase.
   await expect(
-    page.getByRole("link", { exact: true, name: "Subscribe" })
+    page.getByRole("link", { exact: true, name: "See plans" })
   ).toBeVisible();
 };
 
