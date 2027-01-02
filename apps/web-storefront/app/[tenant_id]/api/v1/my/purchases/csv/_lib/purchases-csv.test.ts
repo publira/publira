@@ -153,7 +153,7 @@ describe("renderPurchasesCsv", () => {
       }),
       purchase({
         id: "PURCHASE02",
-        item: { episodeCount: 4, kind: "series_bundle" },
+        item: { episodeCount: 4, episodes: [], kind: "series_bundle" },
         priceAtPurchase: 1800,
       }),
     ]);
