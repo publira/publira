@@ -525,7 +525,15 @@ const SeriesDetailContent = async (
                 </SeriesRating>
                 {series.credits.length > 0 && (
                   <p>
-                    <CreatorCredits credits={series.credits} locale={locale} />
+                    {/* A credit on a published series is what gives a
+                      creator a page, so every one of them has one. */}
+                    <CreatorCredits
+                      credits={series.credits}
+                      linkedCreatorIds={
+                        new Set(series.credits.map((credit) => credit.publicId))
+                      }
+                      locale={locale}
+                    />
                   </p>
                 )}
                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">

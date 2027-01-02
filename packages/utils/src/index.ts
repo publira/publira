@@ -60,7 +60,12 @@ export {
 
 export { MISSING_VALUE } from "./missing-value";
 
-export { formatList, type FormatListOptions } from "./format-list";
+export {
+  formatList,
+  formatListToParts,
+  type FormatListOptions,
+  type ListPart,
+} from "./format-list";
 
 export {
   DEFAULT_TENANT_THEME_COLORS,

@@ -403,6 +403,32 @@ test.describe("web-storefront catalog browsing", () => {
     ).toBeVisible();
   });
 
+  for (const { from, pathname } of [
+    { from: "a series", pathname: `/series/${SEED_TENANT.series.publicId}` },
+    {
+      from: "an episode",
+      pathname: `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.freeEpisodeId}`,
+    },
+  ]) {
+    // In a locale other than the tenant's default, so that a link that dropped
+    // the reader's language would show in the URL.
+    test(`the credit on ${from} leads to the creator in the reader's locale`, async ({
+      page,
+    }) => {
+      await page.goto(localeStorefrontPath("ja", pathname));
+      await page
+        .getByRole("link", { exact: true, name: SEED_TENANT.creatorName })
+        .click();
+
+      await expect(page).toHaveURL(
+        new RegExp(`/ja/creators/${SEED_TENANT.creatorId}$`, "u")
+      );
+      await expect(
+        page.getByRole("heading", { level: 1, name: SEED_TENANT.creatorName })
+      ).toBeVisible();
+    });
+  }
+
   // These pages were served under `/authors` until they moved, so a bookmark or
   // an inbound link from before the move is answered permanently — carrying the
   // locale prefix, the id, and the query it was made with.

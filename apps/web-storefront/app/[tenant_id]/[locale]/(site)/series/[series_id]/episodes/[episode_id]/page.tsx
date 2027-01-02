@@ -45,6 +45,7 @@ import { CheckoutNotice } from "./_components/checkout-notice";
 import { CoinsNotice } from "./_components/coins-notice";
 import { EpisodeAccessReason } from "./_components/episode-access-reason";
 import { EpisodeBody } from "./_components/episode-body";
+import { EpisodeCredits } from "./_components/episode-credits";
 import { EpisodeEndPanel } from "./_components/episode-end-panel";
 import { EpisodeRatingGate } from "./_components/episode-rating-gate";
 import { EpisodeReadingPeriod } from "./_components/episode-reading-period";
@@ -470,7 +471,21 @@ const EpisodeContent = async (
                 episodes they drew and on none of the ones before them. */}
               {episode.credits.length > 0 && (
                 <p className="text-sm">
-                  <CreatorCredits credits={episode.credits} locale={locale} />
+                  <Suspense
+                    fallback={
+                      <CreatorCredits
+                        credits={episode.credits}
+                        locale={locale}
+                      />
+                    }
+                  >
+                    <EpisodeCredits
+                      credits={episode.credits}
+                      locale={locale}
+                      tenantId={tenantId}
+                      workCredits={workCredits}
+                    />
+                  </Suspense>
                 </p>
               )}
               {/* The colophon: what the episode costs or what opens it to this
