@@ -46,6 +46,7 @@ import { EpisodeAccessReason } from "./_components/episode-access-reason";
 import { EpisodeBody } from "./_components/episode-body";
 import { EpisodeEndPanel } from "./_components/episode-end-panel";
 import { EpisodeRatingGate } from "./_components/episode-rating-gate";
+import { EpisodeReadingPeriod } from "./_components/episode-reading-period";
 import { TipNotice } from "./_components/tip-notice";
 import { WaitFreeNotice } from "./_components/wait-free-notice";
 import {
@@ -454,7 +455,7 @@ const EpisodeContent = async (
                 </p>
               )}
               {/* The colophon: what the episode costs, when it appeared, how much
-                of it there is, and how long it stays open. */}
+                of it there is, and how long buying it keeps it open. */}
               <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <span className="tabular-nums">
                   <EpisodePrice
@@ -497,18 +498,19 @@ const EpisodeContent = async (
                     </Suspense>
                   </span>
                 ) : null}
-                <span className="tabular-nums">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                    {episode.readingPeriodHours > 0 ? (
-                      <Message
-                        message="storefront.episode.reading_period_hours"
-                        values={{ hours: episode.readingPeriodHours }}
-                      />
-                    ) : (
-                      <Message message="storefront.episode.reading_period_unlimited" />
-                    )}
-                  </Suspense>
-                </span>
+                <Suspense fallback={null}>
+                  <EpisodeReadingPeriod
+                    access={access}
+                    checkoutSessionId={checkoutSessionId}
+                    episodeId={episode.id}
+                    episodePublicId={episode.publicId}
+                    price={episode.price}
+                    readingPeriodHours={episode.readingPeriodHours}
+                    seriesId={series.id}
+                    seriesPublicId={series.publicId}
+                    tenantId={tenantId}
+                  />
+                </Suspense>
                 {scheduledAt ? (
                   <span className="tabular-nums">
                     <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
