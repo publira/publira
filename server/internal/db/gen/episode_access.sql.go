@@ -76,14 +76,14 @@ SELECT e.id,
     e.public_id,
     EXISTS (
         SELECT 1
-        FROM readable_free_episodes($1::uuid) fe
+        FROM published_free_episodes fe
         WHERE fe.episode_id = e.id
     ) AS free_to_everyone,
     COALESCE((
         SELECT g.kind
         FROM episode_grants g
         WHERE g.tenant_id = e.tenant_id
-            AND g.user_id = $2::uuid
+            AND g.user_id = $1::uuid
             AND g.episode_id = e.id
         ORDER BY CASE g.kind
                 WHEN 'creator' THEN 0
@@ -98,25 +98,24 @@ SELECT e.id,
         SELECT 1
         FROM episode_grants g
         WHERE g.tenant_id = e.tenant_id
-            AND g.user_id = $2::uuid
+            AND g.user_id = $1::uuid
             AND g.episode_id = e.id
             AND g.purchase_kind = 'purchase'
     ) AS owned
 FROM episodes e
-    JOIN readable_episode_surfaces($1::uuid) pes ON pes.episode_id = e.id
-WHERE e.tenant_id = $3
-    AND e.series_id = $4
-    AND pes.surface = $5::text
+    JOIN published_episode_surfaces pes ON pes.episode_id = e.id
+WHERE e.tenant_id = $2
+    AND e.series_id = $3
+    AND pes.surface = $4::text
 ORDER BY e.order_index ASC,
     e.id ASC
 `
 
 type ListPublishedEpisodeAccessInSeriesParams struct {
-	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
-	UserID            uuid.NullUUID `json:"user_id"`
-	TenantID          uuid.UUID     `json:"tenant_id"`
-	SeriesID          uuid.UUID     `json:"series_id"`
-	Surface           string        `json:"surface"`
+	UserID   uuid.NullUUID `json:"user_id"`
+	TenantID uuid.UUID     `json:"tenant_id"`
+	SeriesID uuid.UUID     `json:"series_id"`
+	Surface  string        `json:"surface"`
 }
 
 type ListPublishedEpisodeAccessInSeriesRow struct {
@@ -128,20 +127,16 @@ type ListPublishedEpisodeAccessInSeriesRow struct {
 }
 
 // Every published episode of one series with the two facts its access state is
-// decided from: whether readable_free_episodes counts it free to everyone
+// decided from: whether published_free_episodes counts it free to everyone
 // right now, and which grant in episode_grants opens it to the reader,
 // in the order GetEpisodeEntitlementSource reports one, or ” when none
 // does. owned is whether one of those grants is a permanent copy, which is the
 // grant ListSeriesRemainderEpisodes counts as held. A guest passes a NULL
 // user_id, which no grant matches. The episodes are the ones
-// readable_episode_surfaces opens on the calling surface, and the order is
+// published_episode_surfaces opens on the calling surface, and the order is
 // the one GetSeriesDetail lists them in.
-//
-// previewed_series_id is the series a preview grant names, whose unpublished
-// episodes are answered too, and NULL for a request without one.
 func (q *Queries) ListPublishedEpisodeAccessInSeries(ctx context.Context, arg ListPublishedEpisodeAccessInSeriesParams) ([]ListPublishedEpisodeAccessInSeriesRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodeAccessInSeries,
-		arg.PreviewedSeriesID,
 		arg.UserID,
 		arg.TenantID,
 		arg.SeriesID,

@@ -1,21 +1,18 @@
 -- name: ListPublishedEpisodeAccessInSeries :many
 -- Every published episode of one series with the two facts its access state is
--- decided from: whether readable_free_episodes counts it free to everyone
+-- decided from: whether published_free_episodes counts it free to everyone
 -- right now, and which grant in episode_grants opens it to the reader,
 -- in the order GetEpisodeEntitlementSource reports one, or '' when none
 -- does. owned is whether one of those grants is a permanent copy, which is the
 -- grant ListSeriesRemainderEpisodes counts as held. A guest passes a NULL
 -- user_id, which no grant matches. The episodes are the ones
--- readable_episode_surfaces opens on the calling surface, and the order is
+-- published_episode_surfaces opens on the calling surface, and the order is
 -- the one GetSeriesDetail lists them in.
---
--- previewed_series_id is the series a preview grant names, whose unpublished
--- episodes are answered too, and NULL for a request without one.
 SELECT e.id,
     e.public_id,
     EXISTS (
         SELECT 1
-        FROM readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) fe
+        FROM published_free_episodes fe
         WHERE fe.episode_id = e.id
     ) AS free_to_everyone,
     COALESCE((
@@ -42,7 +39,7 @@ SELECT e.id,
             AND g.purchase_kind = 'purchase'
     ) AS owned
 FROM episodes e
-    JOIN readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes ON pes.episode_id = e.id
+    JOIN published_episode_surfaces pes ON pes.episode_id = e.id
 WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.series_id = sqlc.arg('series_id')
     AND pes.surface = sqlc.arg('surface')::text

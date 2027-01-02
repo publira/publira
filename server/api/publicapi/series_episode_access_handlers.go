@@ -32,12 +32,15 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 	if err != nil {
 		return nil, err
 	}
-	previewedSeriesID := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant)
-	series, err := s.queriesFor(ctx).GetPublishedSeriesAgeRating(ctx, dbmodels.GetPublishedSeriesAgeRatingParams{
-		TenantID:          tenant.ID,
-		Surface:           surface,
-		ID:                seriesID,
-		PreviewedSeriesID: previewedSeriesID,
+	queries := s.queriesFor(ctx)
+	reads := catalogReads(queries)
+	if previewed := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant); previewed.Valid && previewed.UUID == seriesID {
+		reads = previewedReads{queries}
+	}
+	series, err := reads.GetPublishedSeriesAgeRating(ctx, dbmodels.GetPublishedSeriesAgeRatingParams{
+		TenantID: tenant.ID,
+		Surface:  surface,
+		ID:       seriesID,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -76,12 +79,11 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 		return nil, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
 
-	rows, err := s.queriesFor(ctx).ListPublishedEpisodeAccessInSeries(ctx, dbmodels.ListPublishedEpisodeAccessInSeriesParams{
-		Surface:           surface,
-		UserID:            userID,
-		TenantID:          tenant.ID,
-		SeriesID:          series.ID,
-		PreviewedSeriesID: previewedSeriesID,
+	rows, err := reads.ListPublishedEpisodeAccessInSeries(ctx, dbmodels.ListPublishedEpisodeAccessInSeriesParams{
+		Surface:  surface,
+		UserID:   userID,
+		TenantID: tenant.ID,
+		SeriesID: series.ID,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode access in a series", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
@@ -106,7 +108,7 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 			EntitlementSource: entitlementSource,
 		})
 	}
-	res.Remainder, err = s.seriesRemainderOffer(ctx, tenant.ID, series.ID, surface, userID, previewedSeriesID)
+	res.Remainder, err = seriesRemainderOffer(ctx, reads, tenant.ID, series.ID, surface, userID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to quote the rest of a series", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}

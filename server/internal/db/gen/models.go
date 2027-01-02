@@ -758,10 +758,10 @@ type NotificationRead struct {
 }
 
 type OpenEpisodeCampaignPrice struct {
-	EpisodeID      uuid.UUID     `json:"episode_id"`
-	TenantID       uuid.UUID     `json:"tenant_id"`
-	CampaignPrice  sql.NullInt32 `json:"campaign_price"`
-	CampaignEndsAt sql.NullTime  `json:"campaign_ends_at"`
+	EpisodeID      uuid.UUID `json:"episode_id"`
+	TenantID       uuid.UUID `json:"tenant_id"`
+	CampaignPrice  int32     `json:"campaign_price"`
+	CampaignEndsAt time.Time `json:"campaign_ends_at"`
 }
 
 type OutboxEvent struct {
@@ -1185,6 +1185,20 @@ type PlatformWebpushConfig struct {
 	Revision                 int64          `json:"revision"`
 	CreatedAt                time.Time      `json:"created_at"`
 	UpdatedAt                time.Time      `json:"updated_at"`
+}
+
+type PreviewedEpisodeCampaignPrice struct {
+	EpisodeID      uuid.UUID `json:"episode_id"`
+	TenantID       uuid.UUID `json:"tenant_id"`
+	CampaignPrice  int32     `json:"campaign_price"`
+	CampaignEndsAt time.Time `json:"campaign_ends_at"`
+}
+
+type PreviewedFreeEpisode struct {
+	EpisodeID uuid.UUID    `json:"episode_id"`
+	SeriesID  uuid.UUID    `json:"series_id"`
+	TenantID  uuid.UUID    `json:"tenant_id"`
+	FreeUntil sql.NullTime `json:"free_until"`
 }
 
 type PromotionCode struct {

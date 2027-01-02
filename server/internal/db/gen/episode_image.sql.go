@@ -190,23 +190,18 @@ SELECT ei.id,
     eiv.master_height,
     -- Whether a reader can open the episode on any surface. image-server
     -- serves both and is told neither, so a page is withheld only from an
-    -- episode that readable_episode_surfaces opens nowhere.
+    -- episode that published_episode_surfaces opens nowhere.
     EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces(CASE WHEN e.id = $1::uuid THEN e.series_id END) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
     ) AS is_published,
     -- A page the episode's preview opens is the reader's whether or not they
     -- hold a grant, so a reader the age rule asks for proof of reaches it with
     -- their own token, as they reach a free body.
     (
-        reader_may_open_episode(s.tenant_id, $2::uuid, e.id)
+        reader_may_open_episode(s.tenant_id, $1::uuid, e.id)
         OR episode_page_in_preview(e.id, ei.id)
-        OR EXISTS (
-            SELECT 1
-            FROM readable_free_episodes(CASE WHEN e.id = $1::uuid THEN e.series_id END) fe
-            WHERE fe.episode_id = e.id
-        )
     )::boolean AS has_access,
     -- The two halves of the tenant's age rule, handed back rather than decided
     -- here: which rating demands which age is one mapping the whole build
@@ -228,16 +223,15 @@ JOIN LATERAL (
     JOIN series s ON s.id = e.series_id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
     LEFT JOIN tenant_config tc ON tc.tenant_id = s.tenant_id
-WHERE ei.id = $3
-    AND s.tenant_id = $4
+WHERE ei.id = $2
+    AND s.tenant_id = $3
 LIMIT 1
 `
 
 type GetEpisodeImageAccessByIDForUserParams struct {
-	PreviewedEpisodeID uuid.NullUUID `json:"previewed_episode_id"`
-	UserID             uuid.UUID     `json:"user_id"`
-	ID                 uuid.UUID     `json:"id"`
-	TenantID           uuid.UUID     `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+	ID       uuid.UUID `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
 }
 
 type GetEpisodeImageAccessByIDForUserRow struct {
@@ -259,15 +253,8 @@ type GetEpisodeImageAccessByIDForUserRow struct {
 	AgeVerification   sql.NullString `json:"age_verification"`
 }
 
-// previewed_episode_id is the episode a previewed media token opens, which is
-// read as it will be once it is public, and NULL for any other request.
 func (q *Queries) GetEpisodeImageAccessByIDForUser(ctx context.Context, arg GetEpisodeImageAccessByIDForUserParams) (GetEpisodeImageAccessByIDForUserRow, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodeImageAccessByIDForUser,
-		arg.PreviewedEpisodeID,
-		arg.UserID,
-		arg.ID,
-		arg.TenantID,
-	)
+	row := q.db.QueryRowContext(ctx, GetEpisodeImageAccessByIDForUser, arg.UserID, arg.ID, arg.TenantID)
 	var i GetEpisodeImageAccessByIDForUserRow
 	err := row.Scan(
 		&i.ID,
@@ -378,7 +365,7 @@ SELECT ei.id,
     -- On any surface, for the reason GetEpisodeImageAccessByIDForUser gives.
     EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces(CASE WHEN e.id = $1::uuid THEN e.series_id END) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
     ) AS is_published,
     -- A free body, or a page among the opening pages a priced episode's
@@ -409,23 +396,15 @@ JOIN LATERAL (
     JOIN series s ON s.id = e.series_id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
     LEFT JOIN tenant_config tc ON tc.tenant_id = s.tenant_id
-    -- LIMIT keeps this a lookup for one episode, as in GetSeriesDetail.
-    LEFT JOIN LATERAL (
-        SELECT rfe.episode_id,
-            rfe.free_until
-        FROM readable_free_episodes(CASE WHEN e.id = $1::uuid THEN e.series_id END) rfe
-        WHERE rfe.episode_id = e.id
-        LIMIT 1
-    ) fe ON TRUE
-WHERE ei.id = $2
-    AND s.tenant_id = $3
+    LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
+WHERE ei.id = $1
+    AND s.tenant_id = $2
 LIMIT 1
 `
 
 type GetEpisodeImagePublicAccessByIDForTenantParams struct {
-	PreviewedEpisodeID uuid.NullUUID `json:"previewed_episode_id"`
-	ID                 uuid.UUID     `json:"id"`
-	TenantID           uuid.UUID     `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
 }
 
 type GetEpisodeImagePublicAccessByIDForTenantRow struct {
@@ -448,10 +427,8 @@ type GetEpisodeImagePublicAccessByIDForTenantRow struct {
 	AgeVerification   sql.NullString `json:"age_verification"`
 }
 
-// previewed_episode_id is the episode a previewed media token opens, which is
-// read as it will be once it is public, and NULL for any other request.
 func (q *Queries) GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg GetEpisodeImagePublicAccessByIDForTenantParams) (GetEpisodeImagePublicAccessByIDForTenantRow, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodeImagePublicAccessByIDForTenant, arg.PreviewedEpisodeID, arg.ID, arg.TenantID)
+	row := q.db.QueryRowContext(ctx, GetEpisodeImagePublicAccessByIDForTenant, arg.ID, arg.TenantID)
 	var i GetEpisodeImagePublicAccessByIDForTenantRow
 	err := row.Scan(
 		&i.ID,
@@ -483,7 +460,7 @@ SELECT ei.id,
     -- On any surface, for the reason GetEpisodeImageAccessByIDForUser gives.
     EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces(CASE WHEN e.id = $1::uuid THEN e.series_id END) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
     ) AS is_published
 FROM episode_images ei
@@ -496,24 +473,23 @@ JOIN LATERAL (
 ) eiv ON true
     JOIN episodes e ON e.id = ei.episode_id
     JOIN series s ON s.id = e.series_id
-WHERE ei.id = $2
-    AND s.tenant_id = $3
+WHERE ei.id = $1
+    AND s.tenant_id = $2
     AND ei.id IN (
         SELECT opening.id
         FROM episode_pages(ei.episode_id) opening
         ORDER BY opening.display_order ASC,
             opening.created_at ASC,
             opening.id ASC
-        LIMIT $4::int4
+        LIMIT $3::int4
     )
 LIMIT 1
 `
 
 type GetEpisodePreviewImageByIDForTenantParams struct {
-	PreviewedEpisodeID uuid.NullUUID `json:"previewed_episode_id"`
-	ID                 uuid.UUID     `json:"id"`
-	TenantID           uuid.UUID     `json:"tenant_id"`
-	PageCount          int32         `json:"page_count"`
+	ID        uuid.UUID `json:"id"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	PageCount int32     `json:"page_count"`
 }
 
 type GetEpisodePreviewImageByIDForTenantRow struct {
@@ -533,16 +509,8 @@ type GetEpisodePreviewImageByIDForTenantRow struct {
 // Neither the price nor the age rule is read: the preview is unreadable by
 // construction, so anyone who may see the episode at all may hold it. Whether
 // they may is the publication state, handed back for the caller to refuse on.
-//
-// previewed_episode_id is the episode a previewed media token opens, which is
-// read as it will be once it is public, and NULL for any other request.
 func (q *Queries) GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg GetEpisodePreviewImageByIDForTenantParams) (GetEpisodePreviewImageByIDForTenantRow, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodePreviewImageByIDForTenant,
-		arg.PreviewedEpisodeID,
-		arg.ID,
-		arg.TenantID,
-		arg.PageCount,
-	)
+	row := q.db.QueryRowContext(ctx, GetEpisodePreviewImageByIDForTenant, arg.ID, arg.TenantID, arg.PageCount)
 	var i GetEpisodePreviewImageByIDForTenantRow
 	err := row.Scan(
 		&i.ID,

@@ -298,18 +298,17 @@ WHERE s.tenant_id = $1
     AND s.id = $2
     AND EXISTS (
         SELECT 1
-        FROM readable_series_surfaces($3::uuid) pss
+        FROM published_series_surfaces pss
         WHERE pss.series_id = s.id
-            AND pss.surface = $4::text
+            AND pss.surface = $3::text
     )
 LIMIT 1
 `
 
 type GetSeriesForRemainderSaleParams struct {
-	TenantID          uuid.UUID     `json:"tenant_id"`
-	ID                uuid.UUID     `json:"id"`
-	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
-	Surface           string        `json:"surface"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+	Surface  string    `json:"surface"`
 }
 
 type GetSeriesForRemainderSaleRow struct {
@@ -320,17 +319,8 @@ type GetSeriesForRemainderSaleRow struct {
 
 // A currently public series the calling surface shows, with the bundle
 // discount a checkout of its rest takes off.
-//
-// previewed_series_id is the series a preview grant names, which is answered
-// whether or not it is published, and NULL for a request without one.
-// A checkout passes NULL.
 func (q *Queries) GetSeriesForRemainderSale(ctx context.Context, arg GetSeriesForRemainderSaleParams) (GetSeriesForRemainderSaleRow, error) {
-	row := q.db.QueryRowContext(ctx, GetSeriesForRemainderSale,
-		arg.TenantID,
-		arg.ID,
-		arg.PreviewedSeriesID,
-		arg.Surface,
-	)
+	row := q.db.QueryRowContext(ctx, GetSeriesForRemainderSale, arg.TenantID, arg.ID, arg.Surface)
 	var i GetSeriesForRemainderSaleRow
 	err := row.Scan(&i.ID, &i.PublicID, &i.BundleDiscountPercent)
 	return i, err
@@ -365,33 +355,25 @@ SELECT e.id,
     ) AS credited
 FROM episodes e
     CROSS JOIN LATERAL episode_translation_for(e.id, $2::text) et
-    JOIN readable_episode_surfaces($3::uuid) pes ON pes.episode_id = e.id
+    JOIN published_episode_surfaces pes ON pes.episode_id = e.id
     JOIN episode_listings el ON el.episode_id = e.id
     JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-    -- LIMIT keeps this a lookup for one episode, as in GetSeriesDetail.
-    LEFT JOIN LATERAL (
-        SELECT rcp.campaign_price,
-            rcp.campaign_ends_at
-        FROM readable_episode_campaign_prices($3::uuid) rcp
-        WHERE rcp.episode_id = e.id
-        LIMIT 1
-    ) ocp ON TRUE
-WHERE e.tenant_id = $4
-    AND e.series_id = $5
-    AND pes.surface = $6::text
+    LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+WHERE e.tenant_id = $3
+    AND e.series_id = $4
+    AND pes.surface = $5::text
     AND el.price > 0
-    AND epa.purchase_availability = ANY (ARRAY['all'::text, $6::text])
+    AND epa.purchase_availability = ANY (ARRAY['all'::text, $5::text])
 ORDER BY e.order_index ASC,
     e.id ASC
 `
 
 type ListSeriesRemainderEpisodesParams struct {
-	UserID            uuid.NullUUID `json:"user_id"`
-	Locale            string        `json:"locale"`
-	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
-	TenantID          uuid.UUID     `json:"tenant_id"`
-	SeriesID          uuid.UUID     `json:"series_id"`
-	Surface           string        `json:"surface"`
+	UserID   uuid.NullUUID `json:"user_id"`
+	Locale   string        `json:"locale"`
+	TenantID uuid.UUID     `json:"tenant_id"`
+	SeriesID uuid.UUID     `json:"series_id"`
+	Surface  string        `json:"surface"`
 }
 
 type ListSeriesRemainderEpisodesRow struct {
@@ -411,15 +393,10 @@ type ListSeriesRemainderEpisodesRow struct {
 // linked to a creator it credits, which refuses the sale, as each does for the
 // episode's own checkout. A guest passes a NULL user_id, which holds nothing
 // and is credited on nothing.
-//
-// previewed_series_id is the series a preview grant names, whose unpublished
-// episodes are answered too, and NULL for a request without one.
-// A checkout passes NULL.
 func (q *Queries) ListSeriesRemainderEpisodes(ctx context.Context, arg ListSeriesRemainderEpisodesParams) ([]ListSeriesRemainderEpisodesRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListSeriesRemainderEpisodes,
 		arg.UserID,
 		arg.Locale,
-		arg.PreviewedSeriesID,
 		arg.TenantID,
 		arg.SeriesID,
 		arg.Surface,

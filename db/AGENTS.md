@@ -98,6 +98,12 @@ sqlc emits one `<file>.sql.go` per source and one shared `Querier` interface for
 
 No lint can tell a domain name from a generic one, so this rule is enforced by review.
 
+### A query of a series or an episode page has a previewed copy
+
+`series_preview.sql` answers a preview grant. It holds a copy of each query the series page and the episode page are read with, which reads `series_surfaces`, `episode_surfaces`, `previewed_free_episodes`, and `previewed_episode_campaign_prices` where the original reads the published or open view. A change to one of those queries is made to its copy in the same change. The copies are separate so that the published queries, which every reader's page load runs, plan as if previews did not exist: a condition for the previewed series inside them, in a view, or in a function they join makes Postgres test every episode of the tenant on a database it has gathered no statistics for.
+
+`TestPreviewedQueriesAreThePublishedOnes` fails when a copy differs from its original in anything but those names.
+
 ## SQL that stays in Go
 
 A statement the server runs is a query in `query/`, where `pnpm generate` fails on one that names a column a migration dropped. Only a statement sqlc cannot compile stays in Go: one put together at run time, one on a relation the migrations do not create, or one that is a session's own and touches no table. A migration that renames, drops, or changes what one of these statements reads is not caught by `sqlc diff`, so whoever writes or reviews it reads these files under `server/internal/` as well:
@@ -131,8 +137,6 @@ sqlc compiles every query on its own — a query cannot call another — so a ru
 Declare every view `WITH (security_invoker = true)`. Without it a view runs with the rights of its owner, and its owner is the role that applies migrations, which bypasses row-level security: a tenant-scoped query reading through it would see every tenant's rows. `TestDBEveryTenantRelationIsIsolatedByRowLevelSecurity` reads from the catalog every table with a `tenant_id` column and every view over one, and fails on a table without row-level security and a policy, or a view without `security_invoker`. `TestDBPublicRoleSeesNothingWithoutTenantSetting` seeds every such relation the storefront's role can read, and fails when one of them answers a connection that set no tenant, or holds no row for the check to run against.
 
 A rule that takes an argument from the query, such as which reader is asking, is a SQL function instead, as `reader_may_open_episode` is, and stays `SECURITY INVOKER` for the same reason.
-
-A catalog read that answers to a preview grant reads the `readable_*` function of a published view rather than the view: `readable_episode_surfaces` instead of `published_episode_surfaces`, and so on. Each takes the series the grant names and is the view itself when that is `NULL`. Reading the view in such a query leaves the previewed series out of its answer, and reading the function anywhere else opens nothing more but hides that the read takes no grant.
 
 A function is `SECURITY DEFINER` only when it has to write or read what the calling role may not, as the triggers that keep a tally do. It then runs as the schema's owner, outside every table's row-level security, and declares what keeps a role from steering it elsewhere:
 

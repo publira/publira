@@ -118,6 +118,7 @@ type TenantScopedQuerier interface {
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImageByIDForTenantParams) (dbmodels.GetEpisodeImageByIDForTenantRow, error)
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams) (dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow, error)
 	episodeimagesettings.Querier
+	GetPreviewedEpisodeOpening(ctx context.Context, arg dbmodels.GetPreviewedEpisodeOpeningParams) (dbmodels.GetPreviewedEpisodeOpeningRow, error)
 	GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodePreviewImageByIDForTenantParams) (dbmodels.GetEpisodePreviewImageByIDForTenantRow, error)
 	GetUserByPublicID(ctx context.Context, arg dbmodels.GetUserByPublicIDParams) (dbmodels.User, error)
 	ListTenantUserRoles(ctx context.Context, arg dbmodels.ListTenantUserRolesParams) ([]string, error)
@@ -407,9 +408,8 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 
 	if image.ObjectKey == "" {
 		publicAccess, err := tenantQueries.GetEpisodeImagePublicAccessByIDForTenant(ctx, dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams{
-			ID:                 mediaID,
-			TenantID:           tenant.ID,
-			PreviewedEpisodeID: previewedEpisodeID,
+			ID:       mediaID,
+			TenantID: tenant.ID,
 		})
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
@@ -420,7 +420,13 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
-		if !publicAccess.IsPublished || !publicAccess.HasPublicAccess {
+		opening, err := previewedEpisodeOpening(ctx, tenantQueries, tenant.ID, publicAccess.EpisodeID, previewedEpisodeID)
+		if err != nil {
+			h.logRequestError(ctx, "failed to get what a previewed episode will open", err, "media_id", mediaID.String())
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		if !(publicAccess.IsPublished || opening.IsShown) || !(publicAccess.HasPublicAccess || opening.IsFree) {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
@@ -554,9 +560,9 @@ func (h *Handler) episodeImageCredential(r *http.Request, tenantID uuid.UUID) (*
 }
 
 // previewedEpisodeID is the episode the request's media token opens under a
-// preview grant, as the image queries take it, and NULL for a request with no
-// such token. The queries read that one episode as it will be once it is
-// public, and every other rule still applies to it.
+// preview grant, and is not valid for a request with no such token. That one
+// episode is read as it will be once it is public, and every other rule still
+// applies to it.
 //
 // It reads the token from the URL alone: the API puts one on every image URL it
 // answers under a grant, and no other credential carries the claim.
@@ -574,6 +580,16 @@ func (h *Handler) previewedEpisodeID(r *http.Request, tenantID uuid.UUID) uuid.N
 		return uuid.NullUUID{}
 	}
 	return uuid.NullUUID{UUID: episodeID, Valid: true}
+}
+
+// previewedEpisodeOpening is what episodeID, the episode of the image a request
+// asks for, opens beyond what it has published: nothing, unless it is the one
+// previewedEpisodeID names.
+func previewedEpisodeOpening(ctx context.Context, tenantQueries TenantScopedQuerier, tenantID, episodeID uuid.UUID, previewedEpisodeID uuid.NullUUID) (dbmodels.GetPreviewedEpisodeOpeningRow, error) {
+	if !previewedEpisodeID.Valid || previewedEpisodeID.UUID != episodeID {
+		return dbmodels.GetPreviewedEpisodeOpeningRow{}, nil
+	}
+	return tenantQueries.GetPreviewedEpisodeOpening(ctx, dbmodels.GetPreviewedEpisodeOpeningParams{TenantID: tenantID, EpisodeID: episodeID})
 }
 
 // grantedEpisodeImage evaluates a verified credential against one image. A nil
@@ -598,10 +614,9 @@ func (h *Handler) grantedEpisodeImage(
 	}
 
 	access, err := tenantQueries.GetEpisodeImageAccessByIDForUser(ctx, dbmodels.GetEpisodeImageAccessByIDForUserParams{
-		ID:                 mediaID,
-		TenantID:           tenant.ID,
-		UserID:             user.ID,
-		PreviewedEpisodeID: previewedEpisodeID,
+		ID:       mediaID,
+		TenantID: tenant.ID,
+		UserID:   user.ID,
 	})
 	if err != nil {
 		return nil, err
@@ -612,7 +627,11 @@ func (h *Handler) grantedEpisodeImage(
 	if claims.EpisodeID != "" && claims.EpisodeID != access.EpisodeID.String() {
 		return nil, nil
 	}
-	if !access.IsPublished || !access.HasAccess {
+	opening, err := previewedEpisodeOpening(ctx, tenantQueries, tenant.ID, access.EpisodeID, previewedEpisodeID)
+	if err != nil {
+		return nil, err
+	}
+	if !(access.IsPublished || opening.IsShown) || !(access.HasAccess || opening.IsFree) {
 		return nil, nil
 	}
 	// The token names the reader, so the rule is checked against the account it

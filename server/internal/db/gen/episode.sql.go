@@ -381,21 +381,15 @@ FROM episodes e
     JOIN series s ON s.id = e.series_id
     JOIN episode_listings el ON el.episode_id = e.id
     JOIN episode_purchase_availability epa ON epa.episode_id = e.id
+    JOIN published_free_episodes fe ON fe.episode_id = e.id
 WHERE s.tenant_id = $2
     AND e.series_id = $3
     AND (e.order_index, e.id) > ($4::int4, $5::uuid)
     AND EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces($6::uuid) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
-            AND pes.surface = $7::text
-    )
-    -- Not a join, which would find every free episode of the tenant before the
-    -- first one after this episode is known.
-    AND EXISTS (
-        SELECT 1
-        FROM readable_free_episodes($6::uuid) fe
-        WHERE fe.episode_id = e.id
+            AND pes.surface = $6::text
     )
 ORDER BY e.order_index ASC,
     e.id ASC
@@ -403,13 +397,12 @@ LIMIT 1
 `
 
 type GetNextPublishedFreeEpisodeForTenantParams struct {
-	Locale            string        `json:"locale"`
-	TenantID          uuid.UUID     `json:"tenant_id"`
-	SeriesID          uuid.UUID     `json:"series_id"`
-	OrderIndex        int32         `json:"order_index"`
-	EpisodeID         uuid.UUID     `json:"episode_id"`
-	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
-	Surface           string        `json:"surface"`
+	Locale     string    `json:"locale"`
+	TenantID   uuid.UUID `json:"tenant_id"`
+	SeriesID   uuid.UUID `json:"series_id"`
+	OrderIndex int32     `json:"order_index"`
+	EpisodeID  uuid.UUID `json:"episode_id"`
+	Surface    string    `json:"surface"`
 }
 
 type GetNextPublishedFreeEpisodeForTenantRow struct {
@@ -424,14 +417,11 @@ type GetNextPublishedFreeEpisodeForTenantRow struct {
 
 // The first published episode after one episode in its own series whose body
 // is public at the moment of the read: priced at 0, or inside an open free
-// window, which is what readable_free_episodes answers. It is where a reader
+// window, which is what published_free_episodes answers. It is where a reader
 // stopped at a paid episode can go on reading for nothing, so it is found by
 // the same (order_index, id) order and the same publication and surface rules
 // as ListPublishedEpisodeNeighborsForTenant, and is no row when the rest of the
 // series has no such episode.
-//
-// previewed_series_id is the series a preview grant names, whose unpublished
-// episodes are answered too, and NULL for a request without one.
 func (q *Queries) GetNextPublishedFreeEpisodeForTenant(ctx context.Context, arg GetNextPublishedFreeEpisodeForTenantParams) (GetNextPublishedFreeEpisodeForTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, GetNextPublishedFreeEpisodeForTenant,
 		arg.Locale,
@@ -439,7 +429,6 @@ func (q *Queries) GetNextPublishedFreeEpisodeForTenant(ctx context.Context, arg 
 		arg.SeriesID,
 		arg.OrderIndex,
 		arg.EpisodeID,
-		arg.PreviewedSeriesID,
 		arg.Surface,
 	)
 	var i GetNextPublishedFreeEpisodeForTenantRow
@@ -525,31 +514,30 @@ FROM episodes e
     JOIN episode_purchase_availability epa ON epa.episode_id = e.id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
     LEFT JOIN series_images si ON si.id = s.eye_catch_image_id
-    LEFT JOIN readable_free_episodes($2::uuid) fe ON fe.episode_id = e.id
-    LEFT JOIN readable_episode_campaign_prices($2::uuid) ocp ON ocp.episode_id = e.id
+    LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
+    LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
     LEFT JOIN episode_rating_counts erc ON erc.tenant_id = s.tenant_id
     AND erc.episode_id = e.id
-WHERE s.tenant_id = $3
+WHERE s.tenant_id = $2
     AND (
-        e.id = $4::uuid
-        OR e.public_id = $5::text
+        e.id = $3::uuid
+        OR e.public_id = $4::text
     )
     AND EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces($2::uuid) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
-            AND pes.surface = $6::text
+            AND pes.surface = $5::text
     )
 LIMIT 1
 `
 
 type GetPublishedEpisodeForTenantParams struct {
-	Locale            string         `json:"locale"`
-	PreviewedSeriesID uuid.NullUUID  `json:"previewed_series_id"`
-	TenantID          uuid.UUID      `json:"tenant_id"`
-	ID                uuid.NullUUID  `json:"id"`
-	PublicID          sql.NullString `json:"public_id"`
-	Surface           string         `json:"surface"`
+	Locale   string         `json:"locale"`
+	TenantID uuid.UUID      `json:"tenant_id"`
+	ID       uuid.NullUUID  `json:"id"`
+	PublicID sql.NullString `json:"public_id"`
+	Surface  string         `json:"surface"`
 }
 
 type GetPublishedEpisodeForTenantRow struct {
@@ -592,13 +580,9 @@ type GetPublishedEpisodeForTenantRow struct {
 // the caller passes the one it holds. The episode's title and its series' are
 // those of the translations picked for the reader's locale, each beside the
 // locale it was picked in.
-//
-// previewed_series_id is the series a preview grant names, whose unpublished
-// episodes are answered too, and NULL for a request without one.
 func (q *Queries) GetPublishedEpisodeForTenant(ctx context.Context, arg GetPublishedEpisodeForTenantParams) (GetPublishedEpisodeForTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, GetPublishedEpisodeForTenant,
 		arg.Locale,
-		arg.PreviewedSeriesID,
 		arg.TenantID,
 		arg.ID,
 		arg.PublicID,
@@ -1032,26 +1016,26 @@ const ListPublishedEpisodeNeighborsForTenant = `-- name: ListPublishedEpisodeNei
         el.price,
         EXISTS (
             SELECT 1
-            FROM readable_free_episodes($1::uuid) fe
+            FROM published_free_episodes fe
             WHERE fe.episode_id = e.id
         ) AS is_free,
         epa.purchase_availability,
         ocp.campaign_price,
         ocp.campaign_ends_at
     FROM episodes e
-        CROSS JOIN LATERAL episode_translation_for(e.id, $2::text) et
+        CROSS JOIN LATERAL episode_translation_for(e.id, $1::text) et
         JOIN series s ON s.id = e.series_id
         JOIN episode_listings el ON el.episode_id = e.id
         JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-        LEFT JOIN readable_episode_campaign_prices($1::uuid) ocp ON ocp.episode_id = e.id
-    WHERE s.tenant_id = $3
-        AND e.series_id = $4
-        AND (e.order_index, e.id) < ($5::int4, $6::uuid)
+        LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+    WHERE s.tenant_id = $2
+        AND e.series_id = $3
+        AND (e.order_index, e.id) < ($4::int4, $5::uuid)
         AND EXISTS (
             SELECT 1
-            FROM readable_episode_surfaces($1::uuid) pes
+            FROM published_episode_surfaces pes
             WHERE pes.episode_id = e.id
-                AND pes.surface = $7::text
+                AND pes.surface = $6::text
         )
     ORDER BY e.order_index DESC,
         e.id DESC
@@ -1068,26 +1052,26 @@ UNION ALL
         el.price,
         EXISTS (
             SELECT 1
-            FROM readable_free_episodes($1::uuid) fe
+            FROM published_free_episodes fe
             WHERE fe.episode_id = e.id
         ) AS is_free,
         epa.purchase_availability,
         ocp.campaign_price,
         ocp.campaign_ends_at
     FROM episodes e
-        CROSS JOIN LATERAL episode_translation_for(e.id, $2::text) et
+        CROSS JOIN LATERAL episode_translation_for(e.id, $1::text) et
         JOIN series s ON s.id = e.series_id
         JOIN episode_listings el ON el.episode_id = e.id
         JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-        LEFT JOIN readable_episode_campaign_prices($1::uuid) ocp ON ocp.episode_id = e.id
-    WHERE s.tenant_id = $3
-        AND e.series_id = $4
-        AND (e.order_index, e.id) > ($5::int4, $6::uuid)
+        LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
+    WHERE s.tenant_id = $2
+        AND e.series_id = $3
+        AND (e.order_index, e.id) > ($4::int4, $5::uuid)
         AND EXISTS (
             SELECT 1
-            FROM readable_episode_surfaces($1::uuid) pes
+            FROM published_episode_surfaces pes
             WHERE pes.episode_id = e.id
-                AND pes.surface = $7::text
+                AND pes.surface = $6::text
         )
     ORDER BY e.order_index ASC,
         e.id ASC
@@ -1096,13 +1080,12 @@ UNION ALL
 `
 
 type ListPublishedEpisodeNeighborsForTenantParams struct {
-	PreviewedSeriesID uuid.NullUUID `json:"previewed_series_id"`
-	Locale            string        `json:"locale"`
-	TenantID          uuid.UUID     `json:"tenant_id"`
-	SeriesID          uuid.UUID     `json:"series_id"`
-	OrderIndex        int32         `json:"order_index"`
-	EpisodeID         uuid.UUID     `json:"episode_id"`
-	Surface           string        `json:"surface"`
+	Locale     string    `json:"locale"`
+	TenantID   uuid.UUID `json:"tenant_id"`
+	SeriesID   uuid.UUID `json:"series_id"`
+	OrderIndex int32     `json:"order_index"`
+	EpisodeID  uuid.UUID `json:"episode_id"`
+	Surface    string    `json:"surface"`
 }
 
 type ListPublishedEpisodeNeighborsForTenantRow struct {
@@ -1125,23 +1108,19 @@ type ListPublishedEpisodeNeighborsForTenantRow struct {
 // missing row rather than a null column, so an episode at an end of the series
 // returns one row and the only episode of a series returns none.
 //
-// Both branches read readable_episode_surfaces so the query answers for
+// Both branches read published_episode_surfaces so the query answers for
 // itself which episodes count as published: an episode of a series that has
 // been taken down is not a link the storefront may offer, whichever episode
 // was asked about.
 //
-// `is_free` reads readable_free_episodes, the free half of the body access
+// `is_free` reads published_free_episodes, the free half of the body access
 // rule, so a link cannot say "paid" about an episode that is free at the
 // moment the reader would follow it. `purchase_availability` is resolved
 // through the series and the tenant as the episode read resolves it, and the
-// campaign price is read from readable_episode_campaign_prices as the episode
-// read reads it, so a link quotes what the checkout would charge.
-//
-// previewed_series_id is the series a preview grant names, whose unpublished
-// episodes are answered too, and NULL for a request without one.
+// campaign price is read from open_episode_campaign_prices as the episode read
+// reads it, so a link quotes what the checkout would charge.
 func (q *Queries) ListPublishedEpisodeNeighborsForTenant(ctx context.Context, arg ListPublishedEpisodeNeighborsForTenantParams) ([]ListPublishedEpisodeNeighborsForTenantRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodeNeighborsForTenant,
-		arg.PreviewedSeriesID,
 		arg.Locale,
 		arg.TenantID,
 		arg.SeriesID,

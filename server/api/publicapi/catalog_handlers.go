@@ -822,7 +822,7 @@ func (s *apiServer) GetSeriesDetail(
 		return nil, err
 	}
 	previewedSeriesID := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant)
-	row, err := s.queriesFor(ctx).GetSeriesDetail(ctx, dbmodels.GetSeriesDetailParams{PublicID: req.PublicId, TenantID: tenant.ID, Surface: surface, Locale: readerLocale, PreviewedSeriesID: previewedSeriesID})
+	row, previewed, err := s.readSeriesDetail(ctx, dbmodels.GetSeriesDetailParams{PublicID: req.PublicId, TenantID: tenant.ID, Surface: surface, Locale: readerLocale}, previewedSeriesID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "series not found")
@@ -951,8 +951,7 @@ func (s *apiServer) GetSeriesDetail(
 			setEpisodeStoreProduct(episode)
 		}
 	}
-	// A grant for another series changes nothing about this one.
-	if previewedSeriesID.Valid && previewedSeriesID.UUID == row.ID {
+	if previewed {
 		res.Previewed = true
 		markNoStorePrivate(ctx)
 	}
@@ -994,16 +993,13 @@ func (s *apiServer) GetEpisodeDetail(
 		return nil, err
 	}
 	previewedSeriesID := s.previewedSeriesID(ctx, tenant.ID, req.PreviewGrant)
-	row, err := s.queriesFor(ctx).GetPublishedEpisodeForTenant(ctx, dbmodels.GetPublishedEpisodeForTenantParams{TenantID: tenant.ID, PublicID: publicIDKey(req.PublicId), Surface: surface, Locale: readerLocale, PreviewedSeriesID: previewedSeriesID})
+	row, reads, previewed, err := s.readEpisode(ctx, dbmodels.GetPublishedEpisodeForTenantParams{TenantID: tenant.ID, PublicID: publicIDKey(req.PublicId), Surface: surface, Locale: readerLocale}, previewedSeriesID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "episode not found")
 		}
 		return nil, s.internalDBError(ctx, "failed to get episode detail", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
-
-	// A grant for another series changes nothing about this episode.
-	previewed := previewedSeriesID.Valid && previewedSeriesID.UUID == row.SeriesID
 
 	// What decides who may open the body, settled before anything about the
 	// reader in front of it is known. A priced episode whose free window is
@@ -1122,11 +1118,11 @@ func (s *apiServer) GetEpisodeDetail(
 		}
 		series.EyeCatchImageVariants = variants[row.SeriesEyeCatchImageID.UUID]
 	}
-	neighborRows, err := s.publishedEpisodeNeighborRows(ctx, tenant.ID, surface, readerLocale, row, previewedSeriesID)
+	neighborRows, err := s.publishedEpisodeNeighborRows(ctx, reads, tenant.ID, surface, readerLocale, row)
 	if err != nil {
 		return nil, err
 	}
-	nextFreeRow, hasNextFree, err := s.nextPublishedFreeEpisodeRow(ctx, tenant.ID, surface, readerLocale, row, previewedSeriesID)
+	nextFreeRow, hasNextFree, err := s.nextPublishedFreeEpisodeRow(ctx, reads, tenant.ID, surface, readerLocale, row)
 	if err != nil {
 		return nil, err
 	}
@@ -1343,20 +1339,19 @@ func episodeEntitlementSourceFromGrantKind(kind string) (publirav1.EpisodeEntitl
 // for.
 func (s *apiServer) publishedEpisodeNeighborRows(
 	ctx context.Context,
+	reads catalogReads,
 	tenantID uuid.UUID,
 	surface string,
 	locale string,
 	row dbmodels.GetPublishedEpisodeForTenantRow,
-	previewedSeriesID uuid.NullUUID,
 ) ([]dbmodels.ListPublishedEpisodeNeighborsForTenantRow, error) {
-	rows, err := s.queriesFor(ctx).ListPublishedEpisodeNeighborsForTenant(ctx, dbmodels.ListPublishedEpisodeNeighborsForTenantParams{
-		TenantID:          tenantID,
-		Surface:           surface,
-		Locale:            locale,
-		SeriesID:          row.SeriesID,
-		OrderIndex:        row.OrderIndex,
-		EpisodeID:         row.ID,
-		PreviewedSeriesID: previewedSeriesID,
+	rows, err := reads.ListPublishedEpisodeNeighborsForTenant(ctx, dbmodels.ListPublishedEpisodeNeighborsForTenantParams{
+		TenantID:   tenantID,
+		Surface:    surface,
+		Locale:     locale,
+		SeriesID:   row.SeriesID,
+		OrderIndex: row.OrderIndex,
+		EpisodeID:  row.ID,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode neighbors", err, "tenant_id", tenantID.String(), "episode_public_id", row.PublicID)
@@ -1369,20 +1364,19 @@ func (s *apiServer) publishedEpisodeNeighborRows(
 // false when the rest of the series has none.
 func (s *apiServer) nextPublishedFreeEpisodeRow(
 	ctx context.Context,
+	reads catalogReads,
 	tenantID uuid.UUID,
 	surface string,
 	locale string,
 	row dbmodels.GetPublishedEpisodeForTenantRow,
-	previewedSeriesID uuid.NullUUID,
 ) (dbmodels.GetNextPublishedFreeEpisodeForTenantRow, bool, error) {
-	next, err := s.queriesFor(ctx).GetNextPublishedFreeEpisodeForTenant(ctx, dbmodels.GetNextPublishedFreeEpisodeForTenantParams{
-		TenantID:          tenantID,
-		SeriesID:          row.SeriesID,
-		OrderIndex:        row.OrderIndex,
-		EpisodeID:         row.ID,
-		Surface:           surface,
-		Locale:            locale,
-		PreviewedSeriesID: previewedSeriesID,
+	next, err := reads.GetNextPublishedFreeEpisodeForTenant(ctx, dbmodels.GetNextPublishedFreeEpisodeForTenantParams{
+		TenantID:   tenantID,
+		SeriesID:   row.SeriesID,
+		OrderIndex: row.OrderIndex,
+		EpisodeID:  row.ID,
+		Surface:    surface,
+		Locale:     locale,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return dbmodels.GetNextPublishedFreeEpisodeForTenantRow{}, false, nil

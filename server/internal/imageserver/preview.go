@@ -61,10 +61,9 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 
 	previewedEpisodeID := h.previewedEpisodeID(r, tenant.ID)
 	page, err := tenantQueries.GetEpisodePreviewImageByIDForTenant(ctx, dbmodels.GetEpisodePreviewImageByIDForTenantParams{
-		ID:                 mediaID,
-		TenantID:           tenant.ID,
-		PageCount:          imageproc.EpisodePreviewPageCount,
-		PreviewedEpisodeID: previewedEpisodeID,
+		ID:        mediaID,
+		TenantID:  tenant.ID,
+		PageCount: imageproc.EpisodePreviewPageCount,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -75,7 +74,13 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	if !page.IsPublished {
+	opening, err := previewedEpisodeOpening(ctx, tenantQueries, tenant.ID, page.EpisodeID, previewedEpisodeID)
+	if err != nil {
+		h.logRequestError(ctx, "failed to get what a previewed episode will open", err, "media_id", mediaID.String())
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	if !page.IsPublished && !opening.IsShown {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}

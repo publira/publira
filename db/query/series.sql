@@ -19,9 +19,6 @@ FOR UPDATE;
 -- series_translation_for picks for the reader's locale, and each episode's
 -- title and each genre's name are picked the same way. Each names the locale
 -- of the translation it came from.
---
--- previewed_series_id is the series a preview grant names, which is answered
--- whether or not it is published, and NULL for a request without one.
 SELECT s.id,
     s.public_id,
     tr.title,
@@ -40,7 +37,7 @@ SELECT s.id,
     sl.comment_mode,
     (
         SELECT COUNT(*)
-        FROM readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) fe
+        FROM published_free_episodes fe
         WHERE fe.series_id = s.id
             AND EXISTS (
                 SELECT 1
@@ -179,25 +176,10 @@ SELECT s.id,
             FROM episodes e
                 CROSS JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et
                 JOIN episode_listings el ON el.episode_id = e.id
-                JOIN readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes ON pes.episode_id = e.id
+                JOIN published_episode_surfaces pes ON pes.episode_id = e.id
                 JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-                -- LIMIT keeps each of these a lookup for one episode. As plain
-                -- joins they take the list past the number of tables Postgres
-                -- reorders (join_collapse_limit), and it reads them for every
-                -- episode of the tenant.
-                LEFT JOIN LATERAL (
-                    SELECT rfe.free_until
-                    FROM readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) rfe
-                    WHERE rfe.episode_id = e.id
-                    LIMIT 1
-                ) fe ON TRUE
-                LEFT JOIN LATERAL (
-                    SELECT rcp.campaign_price,
-                        rcp.campaign_ends_at
-                    FROM readable_episode_campaign_prices(sqlc.narg('previewed_series_id')::uuid) rcp
-                    WHERE rcp.episode_id = e.id
-                    LIMIT 1
-                ) ocp ON TRUE
+                LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
+                LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
             WHERE e.series_id = s.id
                 AND pes.surface = sqlc.arg('surface')::text
         ),
@@ -239,7 +221,7 @@ WHERE s.public_id = sqlc.arg('public_id')
     -- public id that names nothing.
     AND EXISTS (
         SELECT 1
-        FROM readable_series_surfaces(sqlc.narg('previewed_series_id')::uuid) pss
+        FROM published_series_surfaces pss
         WHERE pss.series_id = s.id
             AND pss.surface = sqlc.arg('surface')::text
     )
@@ -646,9 +628,6 @@ LIMIT 1;
 -- name: GetPublishedSeriesAgeRating :one
 -- A currently public series and the rating the tenant's age rule is applied
 -- to, for a read that decides access to its episodes.
---
--- previewed_series_id is the series a preview grant names, which is answered
--- whether or not it is published, and NULL for a request without one.
 SELECT s.id,
     sl.age_rating
 FROM series s
@@ -657,7 +636,7 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = sqlc.arg('id')
     AND EXISTS (
         SELECT 1
-        FROM readable_series_surfaces(sqlc.narg('previewed_series_id')::uuid) pss
+        FROM published_series_surfaces pss
         WHERE pss.series_id = s.id
             AND pss.surface = sqlc.arg('surface')::text
     )

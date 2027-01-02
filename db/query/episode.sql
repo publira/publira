@@ -348,9 +348,6 @@ LIMIT 1;
 -- the caller passes the one it holds. The episode's title and its series' are
 -- those of the translations picked for the reader's locale, each beside the
 -- locale it was picked in.
---
--- previewed_series_id is the series a preview grant names, whose unpublished
--- episodes are answered too, and NULL for a request without one.
 SELECT e.id,
     e.public_id,
     et.title,
@@ -420,8 +417,8 @@ FROM episodes e
     JOIN episode_purchase_availability epa ON epa.episode_id = e.id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
     LEFT JOIN series_images si ON si.id = s.eye_catch_image_id
-    LEFT JOIN readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) fe ON fe.episode_id = e.id
-    LEFT JOIN readable_episode_campaign_prices(sqlc.narg('previewed_series_id')::uuid) ocp ON ocp.episode_id = e.id
+    LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
+    LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
     LEFT JOIN episode_rating_counts erc ON erc.tenant_id = s.tenant_id
     AND erc.episode_id = e.id
 WHERE s.tenant_id = sqlc.arg('tenant_id')
@@ -431,7 +428,7 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
     )
     AND EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
             AND pes.surface = sqlc.arg('surface')::text
     )
@@ -444,20 +441,17 @@ LIMIT 1;
 -- missing row rather than a null column, so an episode at an end of the series
 -- returns one row and the only episode of a series returns none.
 --
--- Both branches read readable_episode_surfaces so the query answers for
+-- Both branches read published_episode_surfaces so the query answers for
 -- itself which episodes count as published: an episode of a series that has
 -- been taken down is not a link the storefront may offer, whichever episode
 -- was asked about.
 --
--- `is_free` reads readable_free_episodes, the free half of the body access
+-- `is_free` reads published_free_episodes, the free half of the body access
 -- rule, so a link cannot say "paid" about an episode that is free at the
 -- moment the reader would follow it. `purchase_availability` is resolved
 -- through the series and the tenant as the episode read resolves it, and the
--- campaign price is read from readable_episode_campaign_prices as the episode
--- read reads it, so a link quotes what the checkout would charge.
---
--- previewed_series_id is the series a preview grant names, whose unpublished
--- episodes are answered too, and NULL for a request without one.
+-- campaign price is read from open_episode_campaign_prices as the episode read
+-- reads it, so a link quotes what the checkout would charge.
 (
     SELECT -1::int4 AS direction,
         e.id,
@@ -468,7 +462,7 @@ LIMIT 1;
         el.price,
         EXISTS (
             SELECT 1
-            FROM readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) fe
+            FROM published_free_episodes fe
             WHERE fe.episode_id = e.id
         ) AS is_free,
         epa.purchase_availability,
@@ -479,13 +473,13 @@ LIMIT 1;
         JOIN series s ON s.id = e.series_id
         JOIN episode_listings el ON el.episode_id = e.id
         JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-        LEFT JOIN readable_episode_campaign_prices(sqlc.narg('previewed_series_id')::uuid) ocp ON ocp.episode_id = e.id
+        LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
     WHERE s.tenant_id = sqlc.arg('tenant_id')
         AND e.series_id = sqlc.arg('series_id')
         AND (e.order_index, e.id) < (sqlc.arg('order_index')::int4, sqlc.arg('episode_id')::uuid)
         AND EXISTS (
             SELECT 1
-            FROM readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes
+            FROM published_episode_surfaces pes
             WHERE pes.episode_id = e.id
                 AND pes.surface = sqlc.arg('surface')::text
         )
@@ -504,7 +498,7 @@ UNION ALL
         el.price,
         EXISTS (
             SELECT 1
-            FROM readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) fe
+            FROM published_free_episodes fe
             WHERE fe.episode_id = e.id
         ) AS is_free,
         epa.purchase_availability,
@@ -515,13 +509,13 @@ UNION ALL
         JOIN series s ON s.id = e.series_id
         JOIN episode_listings el ON el.episode_id = e.id
         JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-        LEFT JOIN readable_episode_campaign_prices(sqlc.narg('previewed_series_id')::uuid) ocp ON ocp.episode_id = e.id
+        LEFT JOIN open_episode_campaign_prices ocp ON ocp.episode_id = e.id
     WHERE s.tenant_id = sqlc.arg('tenant_id')
         AND e.series_id = sqlc.arg('series_id')
         AND (e.order_index, e.id) > (sqlc.arg('order_index')::int4, sqlc.arg('episode_id')::uuid)
         AND EXISTS (
             SELECT 1
-            FROM readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes
+            FROM published_episode_surfaces pes
             WHERE pes.episode_id = e.id
                 AND pes.surface = sqlc.arg('surface')::text
         )
@@ -533,14 +527,11 @@ UNION ALL
 -- name: GetNextPublishedFreeEpisodeForTenant :one
 -- The first published episode after one episode in its own series whose body
 -- is public at the moment of the read: priced at 0, or inside an open free
--- window, which is what readable_free_episodes answers. It is where a reader
+-- window, which is what published_free_episodes answers. It is where a reader
 -- stopped at a paid episode can go on reading for nothing, so it is found by
 -- the same (order_index, id) order and the same publication and surface rules
 -- as ListPublishedEpisodeNeighborsForTenant, and is no row when the rest of the
 -- series has no such episode.
---
--- previewed_series_id is the series a preview grant names, whose unpublished
--- episodes are answered too, and NULL for a request without one.
 SELECT e.id,
     e.public_id,
     et.title,
@@ -553,21 +544,15 @@ FROM episodes e
     JOIN series s ON s.id = e.series_id
     JOIN episode_listings el ON el.episode_id = e.id
     JOIN episode_purchase_availability epa ON epa.episode_id = e.id
+    JOIN published_free_episodes fe ON fe.episode_id = e.id
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND e.series_id = sqlc.arg('series_id')
     AND (e.order_index, e.id) > (sqlc.arg('order_index')::int4, sqlc.arg('episode_id')::uuid)
     AND EXISTS (
         SELECT 1
-        FROM readable_episode_surfaces(sqlc.narg('previewed_series_id')::uuid) pes
+        FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
             AND pes.surface = sqlc.arg('surface')::text
-    )
-    -- Not a join, which would find every free episode of the tenant before the
-    -- first one after this episode is known.
-    AND EXISTS (
-        SELECT 1
-        FROM readable_free_episodes(sqlc.narg('previewed_series_id')::uuid) fe
-        WHERE fe.episode_id = e.id
     )
 ORDER BY e.order_index ASC,
     e.id ASC
