@@ -27,7 +27,7 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `reader_signup_attempt_notice` | to an address a sign-up tried to reuse | `tenant_name`, `email`, `account_state`, `action_url` |
 | `admin_console_email_change_confirmation` | admin console address change | `tenant_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
 | `admin_console_email_changed_notice` | admin console, to the previous address | `tenant_name`, `previous_email`, `new_email` |
-| `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its two-step verification | `tenant_name`, `change`, `changed_at` |
+| `admin_console_mfa_changed_notice` | admin console, when the account's authenticator app is turned on or off, a passkey is added or removed, its recovery codes are regenerated, or someone else removes its multi-factor authentication | `tenant_name`, `change`, `changed_at` |
 | `admin_console_password_changed_notice` | admin console, when the account's password is changed | `tenant_name`, `email`, `reset_url` |
 | `admin_console_password_reset` | admin console password reset | `tenant_name`, `reset_url`, `expires_at` |
 | `platform_console_email_change_confirmation` | platform console address change | `console_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |

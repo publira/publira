@@ -1,6 +1,6 @@
 ---
 title: Reader accounts
-description: Find a reader's account, correct their date of birth, remove their icon, suspend or delete the account, remove the two-step verification of a reader who lost it, and know how a reader's two-step verification works and what a reader's download of their data holds.
+description: Find a reader's account, correct their date of birth, remove their icon, suspend or delete the account, remove the multi-factor authentication of a reader who lost it, and know how a reader's multi-factor authentication works and what a reader's download of their data holds.
 published: 2026-10-21
 updated: 2027-01-02
 ---
@@ -21,7 +21,7 @@ Each row starts with the icon the reader chose for their account, or a plain out
 
 ## The reader page
 
-**Account** shows the reader's **Icon**, their name, their **Public ID** with a button to copy it, their email address, their status, when they signed up, whether and when they confirmed their email address, their **Birth date**, and whether **Two-step verification** is **On** or **Off**.
+**Account** shows the reader's **Icon**, their name, their **Public ID** with a button to copy it, their email address, their status, when they signed up, whether and when they confirmed their email address, their **Birth date**, and whether **Multi-factor authentication** is **On** or **Off**.
 
 Below it, four sections list what the reader has, twenty to a page:
 
@@ -32,7 +32,7 @@ Below it, four sections list what the reader has, twenty to a page:
 | **Free if you wait** | The series on which they have used a [free ticket](../4-selling-episodes.md#free-reading-periods-and-free-if-you-wait), with when the next ticket is ready and which episodes their tickets have open, each with when it closes. There is nothing to change here |
 | **Comments** | Everything they have written, including the comments they deleted themselves until those are purged, with the same actions as on [Comments](./2-comments.md) |
 
-![A reader's page: the Account section with Suspend and Delete, the reader's icon, their name, Public ID with a copy button, email address, status, when they signed up and confirmed their address, Birth date with Change, and Two-step verification, which is off.](./accounts-reader.png)
+![A reader's page: the Account section with Suspend and Delete, the reader's icon, their name, Public ID with a copy button, email address, status, when they signed up and confirmed their address, Birth date with Change, and Multi-factor authentication, which is off.](./accounts-reader.png)
 
 ## Correcting a date of birth
 
@@ -52,33 +52,33 @@ Whether readers may upload an icon, pick one of the tenant's own, or show none a
 
 **Lift suspension**, on the same page, returns the account to **Active**, or to **Inactive** if its email address was never confirmed. The reader signs in again; the sessions the suspension ended stay ended. To find a suspended reader, set **Status** to **Suspended**.
 
-## A reader's two-step verification
+## A reader's multi-factor authentication
 
-A reader can ask to be asked for a code from an authenticator app as well as their password, from **Two-step verification** under **Security** in the site's **Account settings**. **Turn on** shows a QR code to scan and the same key to type in by hand, and the reader turns it on with the 6-digit code their app then shows. The site then shows ten recovery codes, once, with a button to copy them: each one signs the reader in once when their app is not at hand. **Regenerate recovery codes** replaces all ten, used or not, with a code from the app. **Turn off** asks for the reader's password and a code from the app or a recovery code; a reader without a password confirms with one of their passkeys, or by signing in again with Apple, Google, or Microsoft, instead of the password.
+A reader can ask to be asked for a code from an authenticator app as well as their password, from **Multi-factor authentication** under **Security** in the site's **Account settings**. **Turn on** shows a QR code to scan and the same key to type in by hand, and the reader turns it on with the 6-digit code their app then shows. The site then shows ten recovery codes, once, with a button to copy them: each one signs the reader in once when their app is not at hand. **Regenerate recovery codes** replaces all ten, used or not, with a code from the app. **Turn off** asks for the reader's password and a code from the app or a recovery code; a reader without a password confirms with one of their passkeys, or by signing in again with Apple, Google, or Microsoft, instead of the password.
 
-![Two-step verification under Security on the site while it is being set up: the QR code and the setup key, both covered over, with a button to copy the key, the Verification code field, and Turn on two-step verification.](./accounts-two-step-setup.png)
+![Multi-factor authentication under Security on the site while it is being set up: the QR code and the setup key, both covered over, with a button to copy the key, the Verification code field, and Turn on multi-factor authentication.](./accounts-multi-factor-setup.png)
 
 Once it is on, signing in with the password, or with Apple, Google, or Microsoft, stops at a code before the reader is signed in, and then goes on to where they were heading. **Use a recovery code** takes one of the recovery codes instead. Signing in with a passkey asks for no code, since the passkey is already a second factor. After five wrong codes in a row, every code is refused for fifteen minutes.
 
-![The code a sign-in stops at: Two-step verification, the Verification code field, Verify, Use a recovery code, and Back to sign in.](./accounts-two-step-code.png)
+![The code a sign-in stops at: Multi-factor authentication, the Verification code field, Verify, Use a recovery code, and Back to sign in.](./accounts-multi-factor-code.png)
 
 An account has one second factor wherever it signs in. A member of the staff who set up an authenticator in the console is asked for its code on the site too, and one set up on the site is asked for when the same account signs in to the console. A member of the staff who has a passkey for the console sets the authenticator up from **Account settings** in the console rather than on the site, and the site says so.
 
-The tenant's app offers the same from **Two-step verification** on its **Account** screen. **Turn on** there shows the setup key, with a button to copy it into an authenticator app on the same phone, and the QR code, for an app on another device; the ten recovery codes it then shows come with buttons to copy and to share them. Signing in to the app with a password, or with Apple, Google, or Microsoft, stops at the code in the same way, whether two-step verification was turned on in the app or on the site.
+The tenant's app offers the same from **Multi-factor authentication** on its **Account** screen. **Turn on** there shows the setup key, with a button to copy it into an authenticator app on the same phone, and the QR code, for an app on another device; the ten recovery codes it then shows come with buttons to copy and to share them. Signing in to the app with a password, or with Apple, Google, or Microsoft, stops at the code in the same way, whether multi-factor authentication was turned on in the app or on the site.
 
-Two-step verification is never required of readers: the requirement the operator can set covers Tenant admins alone, as [Two-step verification](../../3-operations/12-security/2-two-step-verification.md) describes.
+Multi-factor authentication is never required of readers: the requirement the operator can set covers Tenant admins alone, as [Multi-factor authentication](../../3-operations/12-security/2-multi-factor-authentication.md) describes.
 
-### Lost two-step verification
+### Lost multi-factor authentication
 
-A reader who has lost their authenticator and every recovery code cannot get past the code when they sign in with their password, or with Apple, Google, or Microsoft. A passkey they have for the site still signs them in, since it asks for no code. Otherwise a Tenant admin removes their two-step verification: choose **Remove** beside **Two-step verification** on the reader's page, and confirm with **Remove**.
+A reader who has lost their authenticator and every recovery code cannot get past the code when they sign in with their password, or with Apple, Google, or Microsoft. A passkey they have for the site still signs them in, since it asks for no code. Otherwise a Tenant admin removes their multi-factor authentication: choose **Remove** beside **Multi-factor authentication** on the reader's page, and confirm with **Remove**.
 
 Removing it leaves the account behind its password alone, which is what someone holding a stolen password would ask for. Before you confirm, make sure the request comes from the reader, through a channel you already know is theirs rather than the one the request arrived on.
 
-The reader's authenticator and recovery codes are deleted, and their password, their passkeys for the site, and any role they hold stay as they were. Their next sign-in asks for the password alone, and they can turn two-step verification on again from **Account settings**. The reader is mailed a notice that the staff removed it, whatever their notification settings say, so one who did not ask for it finds out. A member of the staff appears under **Readers** too, so their two-step verification is removed the same way: the passkeys they registered for the console are deleted with it, the notice they are mailed says that someone else removed it, and if the operator requires two-step verification of their role, the console asks them to set it up again as they sign in.
+The reader's authenticator and recovery codes are deleted, and their password, their passkeys for the site, and any role they hold stay as they were. Their next sign-in asks for the password alone, and they can turn multi-factor authentication on again from **Account settings**. The reader is mailed a notice that the staff removed it, whatever their notification settings say, so one who did not ask for it finds out. A member of the staff appears under **Readers** too, so their multi-factor authentication is removed the same way: the passkeys they registered for the console are deleted with it, the notice they are mailed says that someone else removed it, and if the operator requires multi-factor authentication of their role, the console asks them to set it up again as they sign in.
 
-![The confirmation that removes a reader's two-step verification: its title names the reader, the text asks you to make sure the request comes from them and says what is deleted, and Cancel and Remove.](./accounts-two-step-remove.png)
+![The confirmation that removes a reader's multi-factor authentication: its title names the reader, the text asks you to make sure the request comes from them and says what is deleted, and Cancel and Remove.](./accounts-multi-factor-remove.png)
 
-**Remove** is offered only while two-step verification is on, and never on the account you are signed in with, whose two-step verification you turn off from your own **Account settings**.
+**Remove** is offered only while multi-factor authentication is on, and never on the account you are signed in with, whose multi-factor authentication you turn off from your own **Account settings**.
 
 ## A reader's download of their data
 
@@ -128,4 +128,4 @@ It leaves out what is the staff's rather than the reader's: the roles they hold 
 
 Suspend rather than delete when you may want to undo it.
 
-You cannot suspend or delete the account you are signed in with, nor the tenant's last active Tenant admin: make someone else a Tenant admin first. Suspending, lifting a suspension, deleting, changing or clearing a date of birth, removing an icon, and removing two-step verification are recorded in the [audit log](../3-setup/8-audit-log.md) as **Reader suspended**, **Reader suspension lifted**, **Reader deleted**, **Reader birth date changed**, **Reader birth date cleared**, **Reader icon removed**, and **Reader two-step verification removed**.
+You cannot suspend or delete the account you are signed in with, nor the tenant's last active Tenant admin: make someone else a Tenant admin first. Suspending, lifting a suspension, deleting, changing or clearing a date of birth, removing an icon, and removing multi-factor authentication are recorded in the [audit log](../3-setup/8-audit-log.md) as **Reader suspended**, **Reader suspension lifted**, **Reader deleted**, **Reader birth date changed**, **Reader birth date cleared**, **Reader icon removed**, and **Reader multi-factor authentication removed**.

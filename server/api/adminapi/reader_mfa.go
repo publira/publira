@@ -17,10 +17,10 @@ import (
 )
 
 // auditActionReaderMfaReset is what a Tenant admin removing a reader's
-// two-step verification is recorded as.
+// multi-factor authentication is recorded as.
 const auditActionReaderMfaReset = "reader_mfa_reset"
 
-// ResetReaderMfa removes the two-step verification of an account of the
+// ResetReaderMfa removes the multi-factor authentication of an account of the
 // tenant, for a reader who lost every factor and recovery code, as
 // publiractl tenant member reset-mfa does for staff: it is the same reset,
 // with the Tenant admin as the actor on the tenant's own audit trail. The
@@ -45,7 +45,7 @@ func (s *adminServer) ResetReaderMfa(
 	if readerID == sessionCtx.User.ID {
 		return nil, rpcerrors.NewErrorInfoError(
 			connect.CodeFailedPrecondition,
-			errors.New("an administrator cannot remove the two-step verification of their own account"),
+			errors.New("an administrator cannot remove the multi-factor authentication of their own account"),
 			rpcerrors.ReasonOwnAccount,
 		)
 	}
@@ -64,7 +64,7 @@ func (s *adminServer) ResetReaderMfa(
 			UserPublicID: row.PublicID,
 		}); err != nil {
 			if errors.Is(err, tenantmembers.ErrMFANotSetUp) {
-				return "", connect.NewError(connect.CodeFailedPrecondition, "the reader has no two-step verification set up")
+				return "", connect.NewError(connect.CodeFailedPrecondition, "the reader has no multi-factor authentication set up")
 			}
 			return "", err
 		}
