@@ -21,6 +21,28 @@ WHERE el.status = 'scheduled'
     AND episode_review_cleared(el.tenant_id, el.review_approved_at)
     AND episode_has_pages(el.tenant_id, el.episode_id);
 
+-- name: GetNextEpisodeScheduledAt :one
+-- When the next episode of a series is to be published, for readers on one
+-- surface. It counts the episodes
+-- ListEpisodesReadyToPublishWithTenantInfoAcrossTenants lists once their time
+-- comes, so readers are never given the time of an episode that would not be
+-- published at it. A series with none answers no row.
+SELECT el.scheduled_at::timestamptz AS scheduled_at
+FROM episodes e
+    JOIN episode_listings el ON el.tenant_id = e.tenant_id
+        AND el.episode_id = e.id
+    JOIN episode_surfaces es ON es.tenant_id = e.tenant_id
+        AND es.episode_id = e.id
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.series_id = sqlc.arg('series_id')
+    AND es.surface = sqlc.arg('surface')::text
+    AND el.status = 'scheduled'
+    AND el.scheduled_at IS NOT NULL
+    AND episode_review_cleared(el.tenant_id, el.review_approved_at)
+    AND episode_has_pages(el.tenant_id, el.episode_id)
+ORDER BY el.scheduled_at ASC
+LIMIT 1;
+
 -- name: GetPublishedEpisodeForFollowerNotification :one
 -- Worker read: what the episode_published notification of an episode the
 -- console published at once says. An episode that is no longer published by

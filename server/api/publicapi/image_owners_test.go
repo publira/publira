@@ -83,6 +83,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 						AddRow(seriesID, "SERIESPUB", "Public Series", nil, nil, uuid.Must(uuid.NewV7()), now, "", "ja", "ongoing", []byte("{}"), "r15", "immediate", int32(0), []byte(`[]`), []byte(`[]`), []byte(`[]`), []byte(`[]`), []byte("{ja}")))
 				expectTenantAgeVerification(mock, tenantID, now, ageverification.None)
 				expectSeriesRating(mock, tenantID, seriesID, 0, 0)
+				expectNoNextEpisode(mock, tenantID, seriesID)
 				failVariants(mock, dbmodels.ListSeriesImageVariantsByImageIDs)
 			},
 			call: func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {

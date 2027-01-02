@@ -752,6 +752,7 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 	// verifies nothing, so the series asks no age of anyone.
 	expectTenantAgeVerification(mock, tenantID, now, ageverification.None)
 	expectSeriesRating(mock, tenantID, seriesID, 4.2, 128)
+	expectNoNextEpisode(mock, tenantID, seriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesImageVariantsByImageIDs)).
 		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "series_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height"}).

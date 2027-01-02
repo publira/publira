@@ -870,6 +870,10 @@ func (s *apiServer) GetSeriesDetail(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get the series rating", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
+	nextEpisodeScheduledAt, err := s.nextEpisodeScheduledAt(ctx, tenant.ID, row.ID, surface)
+	if err != nil {
+		return nil, err
+	}
 
 	series, err := protomapper.Series(protomapper.SeriesRow{
 		ID:                     row.ID,
@@ -892,6 +896,7 @@ func (s *apiServer) GetSeriesDetail(
 	series.Tags = tags
 	series.RatingAverage = rating.RatingAverage
 	series.RatingCount = rating.RatingCount
+	series.NextEpisodeScheduledAt = nextEpisodeScheduledAt
 
 	res := &publirav1.GetSeriesDetailResponse{
 		RequiredMinimumAge: int32(requiredMinimumAge),
@@ -957,6 +962,23 @@ func (s *apiServer) GetSeriesDetail(
 	}
 
 	return res, nil
+}
+
+// nextEpisodeScheduledAt answers Series.next_episode_scheduled_at, empty for a
+// series with no episode on its way to surface.
+func (s *apiServer) nextEpisodeScheduledAt(ctx context.Context, tenantID, seriesID uuid.UUID, surface string) (string, error) {
+	scheduledAt, err := s.queriesFor(ctx).GetNextEpisodeScheduledAt(ctx, dbmodels.GetNextEpisodeScheduledAtParams{
+		TenantID: tenantID,
+		SeriesID: seriesID,
+		Surface:  surface,
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", s.internalDBError(ctx, "failed to get when the next episode of the series is scheduled", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
+	}
+	return apitime.Format(scheduledAt), nil
 }
 
 // deliversPagesAsPuzzles reports whether the image routes deliver the tenant's

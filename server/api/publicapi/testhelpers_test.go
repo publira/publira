@@ -393,6 +393,14 @@ func expectSeriesRating(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID, aver
 		WillReturnRows(sqlmock.NewRows([]string{"rating_count", "rating_average"}).AddRow(count, average))
 }
 
+// expectNoNextEpisode stands in for the read of the next episode's publication
+// time every series detail makes, for a series with no episode scheduled.
+func expectNoNextEpisode(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetNextEpisodeScheduledAt)).
+		WithArgs(tenantID, seriesID, "web").
+		WillReturnError(sql.ErrNoRows)
+}
+
 // expectNoSeriesWaitFreeRule stands in for the wait-for-free read every series
 // detail makes, for a series that never configured the rule.
 func expectNoSeriesWaitFreeRule(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID) {

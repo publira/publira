@@ -307,6 +307,15 @@ message Series {
   // that sum. Set on the console's reads and 0 on the public ones, where
   // GetSeriesEpisodeAccess quotes the rest of the series to the reader.
   int32 bundle_discount_percent = 25;
+  // RFC 3339. When the next episode of the series is to be published: the
+  // earliest time among its scheduled episodes that the calling surface may
+  // show and that will be published once their time comes, so one with no body
+  // yet, or one still waiting for the review its tenant requires, does not
+  // count. The time can be a moment in the past, until the episode it belongs
+  // to is published. Nothing else says that episode exists. Empty when there is
+  // none. Set on CatalogService.GetSeriesDetail alone, and empty on every other
+  // read.
+  string next_episode_scheduled_at = 26;
 }
 
 message Episode {

@@ -33,6 +33,42 @@ func (q *Queries) ClearEpisodeAnnouncementsOwed(ctx context.Context, arg ClearEp
 	return err
 }
 
+const GetNextEpisodeScheduledAt = `-- name: GetNextEpisodeScheduledAt :one
+SELECT el.scheduled_at::timestamptz AS scheduled_at
+FROM episodes e
+    JOIN episode_listings el ON el.tenant_id = e.tenant_id
+        AND el.episode_id = e.id
+    JOIN episode_surfaces es ON es.tenant_id = e.tenant_id
+        AND es.episode_id = e.id
+WHERE e.tenant_id = $1
+    AND e.series_id = $2
+    AND es.surface = $3::text
+    AND el.status = 'scheduled'
+    AND el.scheduled_at IS NOT NULL
+    AND episode_review_cleared(el.tenant_id, el.review_approved_at)
+    AND episode_has_pages(el.tenant_id, el.episode_id)
+ORDER BY el.scheduled_at ASC
+LIMIT 1
+`
+
+type GetNextEpisodeScheduledAtParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	SeriesID uuid.UUID `json:"series_id"`
+	Surface  string    `json:"surface"`
+}
+
+// When the next episode of a series is to be published, for readers on one
+// surface. It counts the episodes
+// ListEpisodesReadyToPublishWithTenantInfoAcrossTenants lists once their time
+// comes, so readers are never given the time of an episode that would not be
+// published at it. A series with none answers no row.
+func (q *Queries) GetNextEpisodeScheduledAt(ctx context.Context, arg GetNextEpisodeScheduledAtParams) (time.Time, error) {
+	row := q.db.QueryRowContext(ctx, GetNextEpisodeScheduledAt, arg.TenantID, arg.SeriesID, arg.Surface)
+	var scheduled_at time.Time
+	err := row.Scan(&scheduled_at)
+	return scheduled_at, err
+}
+
 const GetPublishedEpisodeForFollowerNotification = `-- name: GetPublishedEpisodeForFollowerNotification :one
 SELECT e.id AS episode_id,
     e.public_id AS episode_public_id,

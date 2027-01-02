@@ -515,8 +515,10 @@ func (s *adminServer) UpdateTenantEpisodeReviewSettings(
 		return nil, err
 	}
 
-	// What a reader sees changes only once the scheduled publication job runs,
-	// and it drops the caches of whatever it publishes, so the save drops none.
+	// Whether an episode still waiting for approval is going to be published
+	// decides the next publication time a series read answers, so a change of
+	// the setting drops those reads. What it publishes, the scheduled
+	// publication job drops the caches of itself.
 	var updated dbmodels.TenantConfig
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockTenantConfig(txCtx, tenant.ID)
@@ -544,7 +546,7 @@ func (s *adminServer) UpdateTenantEpisodeReviewSettings(
 		if err := s.writeTenantSettingAudit(txCtx, tenant, session, "tenant_episode_review_settings_updated", "tenant_episode_review_settings"); err != nil {
 			return nil, err
 		}
-		return nil, nil
+		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
