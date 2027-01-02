@@ -2,7 +2,9 @@ package platformapi
 
 import (
 	"context"
+	"log/slog"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -10,7 +12,10 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/clientip"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformconfig"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
@@ -532,5 +537,124 @@ func TestDBInitialSetupOverAnOrphanedSettingsRow(t *testing.T) {
 		WHERE default_locale = 'en' AND default_timezone = 'Asia/Tokyo'
 	`); got != 1 {
 		t.Fatal("platform_config does not hold locale en with the saved time zone Asia/Tokyo")
+	}
+}
+
+// initialSetup asks for the first operator and the defaults saved with it, from
+// the client address source.
+func initialSetup(ts *httptest.Server, source string) error {
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx, info := connect.NewClientContext(context.Background())
+	info.RequestHeader().Set("Authorization", "Bearer "+testPlatformServiceToken)
+	info.RequestHeader().Set("X-Forwarded-For", source)
+	_, err := setup.CreateInitialUser(ctx, &publiraplatformv1.CreateInitialUserRequest{
+		Name:            "Initial Admin",
+		Email:           "initial-admin@example.com",
+		Password:        "initial-admin-password",
+		DefaultLocale:   "en",
+		DefaultCurrency: "EUR",
+	})
+	return err
+}
+
+// The platform audit log begins with the first operator: their account and the
+// defaults saved with it are in the list and in the CSV export, filed under the
+// operator themselves, with nothing from the recorder.
+func TestDBInitialSetupIsInThePlatformAuditLog(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	db := pg.OpenPlatformDB(t)
+	api := newAPI(db, dbmodels.New(db), slog.Default(), nil, nil, testutil.TokenManager(), discardRecorder{}, openMailGuard(), nil)
+	api.server.serviceToken = testutil.ServiceToken(t, testPlatformServiceToken)
+	ts := newPlatformTestServer(clientip.New(clientip.Config{TrustedProxies: clientip.DefaultTrustedProxies}).Middleware(handlerFromServer(api.server)))
+	t.Cleanup(ts.Close)
+
+	if err := initialSetup(ts, "203.0.113.10"); err != nil {
+		t.Fatalf("CreateInitialUser: %v", err)
+	}
+
+	transport := connecthttp.NewTransport(ts.Client(), ts.URL)
+	login, err := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)).Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
+		Email:    "initial-admin@example.com",
+		Password: "initial-admin-password",
+	})
+	if err != nil {
+		t.Fatalf("Login as the initial user: %v", err)
+	}
+	ctx := testutil.WithBearer(context.Background(), login.AccessToken.Token)
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(transport))
+
+	listed, err := audit.ListAuditLogs(ctx, &publiraplatformv1.ListAuditLogsRequest{})
+	if err != nil {
+		t.Fatalf("ListAuditLogs: %v", err)
+	}
+	entries := map[string]*publiraplatformv1.PlatformAuditLog{}
+	for _, entry := range listed.AuditLogs {
+		entries[entry.Action] = entry
+		if entry.ActorUserPublicId != login.User.PublicId || entry.ActorRole != auth.RolePlatformSuperAdmin || entry.Outcome != auditlog.OutcomeSuccess || entry.ClientIp != "203.0.113.10" {
+			t.Errorf("%s entry = %v, want a success of %s from 203.0.113.10", entry.Action, entry, login.User.PublicId)
+		}
+	}
+	if len(listed.AuditLogs) != 2 || entries["operator_created"] == nil || entries["platform_settings_updated"] == nil {
+		t.Fatalf("entries after setup = %v, want one operator_created and one platform_settings_updated", listed.AuditLogs)
+	}
+	created := entries["operator_created"]
+	if created.TargetType != "operator" || created.TargetPublicId != login.User.PublicId || created.TargetName != "Initial Admin" || created.Reason != "role="+auth.RolePlatformSuperAdmin {
+		t.Errorf("operator_created entry = %v, want it to name the operator created and the role", created)
+	}
+
+	day := created.CreatedAt[:len(time.DateOnly)]
+	exported, err := audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{StartDate: day, EndDate: day, Action: "operator_created"})
+	if err != nil {
+		t.Fatalf("ExportAuditLogs: %v", err)
+	}
+	row := "," + login.User.PublicId + ",Initial Admin,platform_super_admin,operator_created,success,role=platform_super_admin,operator," + created.TargetId + ",203.0.113.10,,," + login.User.PublicId + ",Initial Admin\r\n"
+	if got := strings.Count(string(exported.Csv), row); got != 1 {
+		t.Fatalf("csv =\n%s\nholds %d rows ending %q, want 1", exported.Csv, got, row)
+	}
+}
+
+// A setup whose entry cannot be written creates no operator and saves no
+// defaults, and the setup stays open.
+func TestDBInitialSetupRollsBackWhenItsEntryCannotBeWritten(t *testing.T) {
+	t.Parallel()
+
+	for _, refused := range []string{"platform_settings_updated", "operator_created"} {
+		ts, pg := newSetupEnv(t)
+		refusePlatformAuditEntries(t, pg, "NEW.action = '"+refused+"'")
+		if err := initialSetup(ts, "203.0.113.10"); connect.CodeOf(err) != connect.CodeInternal {
+			t.Fatalf("CreateInitialUser without its %s entry code = %v, want internal (err=%v)", refused, connect.CodeOf(err), err)
+		}
+		for _, table := range []string{"platform_users", "platform_user_roles", "platform_config", "platform_audit_logs"} {
+			if got := countRows(t, pg, "SELECT COUNT(*) FROM "+table); got != 0 {
+				t.Errorf("%s rows without the %s entry = %d, want 0", table, refused, got)
+			}
+		}
+	}
+}
+
+// Defaults that publiractl setup already saved are on record under that
+// command, so a setup that keeps them files no second entry for them.
+func TestDBInitialSetupThatKeepsTheSavedDefaultsFilesNoSettingsEntry(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newSetupEnv(t)
+	if _, err := pg.DB.ExecContext(context.Background(), `
+		INSERT INTO platform_config (singleton, default_timezone, default_locale, default_currency)
+		VALUES (TRUE, 'Asia/Tokyo', 'en', 'EUR')
+	`); err != nil {
+		t.Fatalf("seed platform_config: %v", err)
+	}
+
+	if err := initialSetup(ts, "203.0.113.10"); err != nil {
+		t.Fatalf("CreateInitialUser: %v", err)
+	}
+
+	if got := countRows(t, pg, "SELECT COUNT(*) FROM platform_audit_logs WHERE action = 'operator_created'"); got != 1 {
+		t.Errorf("operator_created entries = %d, want 1", got)
+	}
+	if got := countRows(t, pg, "SELECT COUNT(*) FROM platform_audit_logs WHERE action = 'platform_settings_updated'"); got != 0 {
+		t.Errorf("platform_settings_updated entries = %d, want none for unchanged defaults", got)
 	}
 }

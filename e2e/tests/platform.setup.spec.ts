@@ -5,6 +5,7 @@ import { applyScenarioSql, emptyPlatformOperators, querySql } from "../src/db";
 import { fillField } from "../src/forms";
 import { expectDocumentLocale } from "../src/locale";
 import {
+  platformAuditLogsTag,
   platformSetupStatusTag,
   revalidatePlatformTags,
 } from "../src/revalidate";
@@ -72,8 +73,12 @@ test.describe("web-platform initial setup", () => {
   test.beforeAll(async () => {
     emptyPlatformOperators();
     // The console would otherwise keep reading the platform as set up, and
-    // show the Help link its policy leads to, until the read expired.
-    await revalidatePlatformTags([platformSetupStatusTag]);
+    // show the Help link its policy leads to and the audit entries of the
+    // operators just deleted, until the reads expired.
+    await revalidatePlatformTags([
+      platformAuditLogsTag,
+      platformSetupStatusTag,
+    ]);
   });
 
   test.afterAll(() => {
@@ -214,6 +219,13 @@ test.describe("web-platform initial setup", () => {
     await expect(row.getByText(SETUP_OPERATOR.name)).toBeVisible();
     await expect(row.getByText("Super admin", { exact: true })).toBeVisible();
     await expect(row.getByText("Active", { exact: true })).toBeVisible();
+
+    // The platform's log begins with their own creation, filed under them.
+    await page.goto(platformUrl("/audit-logs?action=operator_created"));
+    const entry = page.locator("tbody tr");
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toContainText("Created an operator");
+    await expect(entry.getByText(SETUP_OPERATOR.name)).toHaveCount(2);
   });
 
   test("/setup sends the operator to the login screen once one exists", async ({

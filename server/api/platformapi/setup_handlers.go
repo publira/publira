@@ -193,16 +193,29 @@ func (s *platformServer) CreateInitialUser(
 		return nil, s.internalDBError(ctx, "failed to create initial platform user role", err, "platform_user_id", userID.String())
 	}
 
+	// Nobody is signed in yet, so the entries of the setup are filed under the
+	// operator it creates: an entry without an operator reads as a change made
+	// from publiractl.
+	actor := platformActor{UserID: userID, Role: rolePlatformSuperAdmin}
+
 	// The chosen locale, time zone, currency, and Help link policy become the
 	// platform settings in the same transaction, so a platform that has an administrator always
 	// has a language to render in.
-	if _, err := platformconfig.SaveInitial(ctx, txq, defaults, revalidate.RecordSiteDrop); err != nil {
+	if _, err := platformconfig.SaveInitial(ctx, txq, s.logger, actor.audit(ctx), defaults, revalidate.RecordSiteDrop); err != nil {
 		if errors.Is(err, platformconfig.ErrDefaultCurrencyLocked) {
 			auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "platform_currency_locked")
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 		}
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "platform_defaults_save_failed")
 		return nil, s.internalDBError(ctx, "failed to save the initial platform defaults", err, "platform_user_id", userID.String())
+	}
+
+	// After the defaults, whose save can still refuse the setup: the entry goes
+	// to the process log as it is written, and a rollback does not take that
+	// line back.
+	if err := s.writeOperatorEntry(ctx, txq, actor, "operator_created", userID, operatorRoleReason("", rolePlatformSuperAdmin)); err != nil {
+		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "audit_entry_failed")
+		return nil, err
 	}
 
 	if err := tx.Commit(); err != nil {

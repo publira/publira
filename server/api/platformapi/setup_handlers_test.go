@@ -176,6 +176,9 @@ func TestCreateInitialUserSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertPlatformSettings)).
 		WithArgs("UTC", "en", "JPY", "official", nil).
 		WillReturnRows(platformConfigRow("UTC", "en", 1, now))
+	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertPlatformAuditLog)).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
 	// The currency is stored in capitals whatever case it is given in.
