@@ -22,6 +22,7 @@ import {
 import {
   publishedAtOneHourAgo,
   scheduleAtFiveMinutesFromNow,
+  SEED_TENANT_TIME_ZONE,
 } from "../src/scenarios/admin-publish";
 import {
   MULTI_TENANT_SCENARIO,
@@ -43,6 +44,17 @@ const expectOnePublicationTime = async (page: Page): Promise<void> => {
 
   await expect(dates).toHaveText([/^Published /u]);
 };
+
+/** How web-storefront writes the time a next episode is scheduled for. */
+const scheduledTimeText = (instant: Temporal.Instant): string =>
+  new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    month: "short",
+    timeZone: SEED_TENANT_TIME_ZONE,
+    weekday: "short",
+  }).format(instant.epochMilliseconds);
 
 /**
  * Admin → admin API → public API → web-storefront publish flow.
@@ -552,6 +564,75 @@ test.describe("admin publish flow", () => {
 
     await page.goto(adminUrl(`/series/${seriesId}/episodes`));
     await expect(page.getByText(/Status: Published/u)).toBeVisible();
+  });
+
+  test("web-storefront shows when the next episode is scheduled, and follows the schedule as it moves", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+
+    const seriesId = trackSeries(
+      await createSeriesViaUi(page, {
+        publishedAt: publishedAtOneHourAgo(),
+        synopsis: `Parent series ${suffix}`,
+        title: `E2E Next Episode Parent ${suffix}`,
+      })
+    );
+
+    const latestId = await createEpisodeViaUi(page, {
+      publishAt: publishedAtOneHourAgo(),
+      seriesPublicId: seriesId,
+      title: `E2E Latest Episode ${suffix}`,
+    });
+
+    await addEpisodePageViaUi(page, seriesId, latestId);
+    await waitUntilEpisodePublishedInDb(latestId);
+
+    const firstTime = Temporal.Now.instant().add({ hours: 72 });
+    const movedTime = firstTime.add({ hours: 49 });
+
+    const nextId = await createEpisodeViaUi(page, {
+      publishAt: firstTime,
+      seriesPublicId: seriesId,
+      title: `E2E Next Episode ${suffix}`,
+    });
+
+    await addEpisodePageViaUi(page, seriesId, nextId);
+
+    // Each save drops the pages web-storefront holds through the Outbox, which
+    // only marks them stale, so a page is opened until it shows the new time.
+    const expectNextEpisodeAt = async (instant: Temporal.Instant) => {
+      const time = scheduledTimeText(instant);
+
+      await expect(async () => {
+        await page.goto(storefrontUrl(`/series/${seriesId}`));
+        await expect(page.getByText(`Next episode on ${time}`)).toBeVisible({
+          timeout: 5000,
+        });
+      }).toPass({ timeout: 30_000 });
+
+      await expect(async () => {
+        await page.goto(
+          storefrontUrl(`/series/${seriesId}/episodes/${latestId}`)
+        );
+        await expect(
+          page.getByText(`The next episode is scheduled for ${time}.`)
+        ).toBeVisible({ timeout: 5000 });
+      }).toPass({ timeout: 30_000 });
+    };
+
+    await expectNextEpisodeAt(firstTime);
+
+    await page.goto(adminUrl(`/series/${seriesId}/episodes/${nextId}`));
+    await fillPublishAt(page, movedTime);
+    await page
+      .getByRole("button", { name: "Update publication date and time" })
+      .click();
+    await expect(
+      page.getByText("Publication date and time updated.")
+    ).toBeVisible();
+
+    await expectNextEpisodeAt(movedTime);
   });
 
   test("a missing required field shows an error", async ({ page }) => {

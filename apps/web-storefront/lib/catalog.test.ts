@@ -1894,6 +1894,7 @@ describe("catalog.getSeriesDetail", () => {
             slug: "mystery",
           },
         ],
+        nextEpisodeScheduledAt: "2026-10-11T14:59:00Z",
         publicId: "SERIES_1",
         scheduleWeekdays: [1, 4],
         status: SeriesStatus.HIATUS,
@@ -1914,6 +1915,7 @@ describe("catalog.getSeriesDetail", () => {
           publicId: "SeedGENRAAA2",
         },
       ],
+      nextEpisodeScheduledAt: "2026-10-11T14:59:00Z",
       scheduleWeekdays: [1, 4],
       status: "hiatus",
       tags: [{ name: "Time travel", slug: "time-travel" }],
@@ -2023,6 +2025,7 @@ describe("catalog.getSeriesDetail", () => {
       episodes: [],
       series: {
         creators: [],
+        nextEpisodeScheduledAt: "",
         publicId: "SERIES_1",
         synopsis: "S1",
         title: "Series 1",
@@ -2033,6 +2036,7 @@ describe("catalog.getSeriesDetail", () => {
 
     expect(result.ok && result.value?.series).toMatchObject({
       genres: [],
+      nextEpisodeScheduledAt: undefined,
       scheduleWeekdays: [],
       status: undefined,
       tags: [],

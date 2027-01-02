@@ -9,8 +9,13 @@
 -- and one draft. The scheduled one is due in 2099, as a literal, so the
 -- worker never publishes it and the screens print the same time on every run.
 --
--- Applied by e2e/tests/admin.docs-screenshots.setup.ts. Neither episode is
--- shown on the tenant's site, and the moderation suite reads its first
+-- The scheduled one holds a page, without which its time would not be shown on
+-- the tenant's site: the site names the time of an episode the worker will
+-- publish, and it publishes none that has no body. No shot opens the page, so
+-- no object is stored for it.
+--
+-- Applied by e2e/tests/admin.docs-screenshots.setup.ts. Neither episode can be
+-- opened on the tenant's site, and the moderation suite reads its first
 -- episode alone, so the file deletes and writes only its own rows. The
 -- documentation's shot of an episode's Cover image tab uploads a cover to the
 -- draft, and deleting the episode here drops that cover with it, so every run
@@ -124,6 +129,41 @@ FROM (
         )
 ) AS l (episode_id, price, status, scheduled_at)
 JOIN episodes e ON e.id = l.episode_id;
+
+INSERT INTO episode_images (id, tenant_id, episode_id, display_order)
+SELECT
+    '018f1090-0005-7000-8000-000000000007'::uuid,
+    e.tenant_id,
+    e.id,
+    1
+FROM episodes e
+WHERE e.id = '018f1090-0005-7000-8000-000000000001'::uuid;
+
+INSERT INTO episode_image_variants (
+    id,
+    tenant_id,
+    episode_image_id,
+    label,
+    storage_provider,
+    object_key,
+    content_type,
+    file_size_bytes,
+    width,
+    height
+)
+SELECT
+    '018f1090-0005-7000-8000-000000000008'::uuid,
+    i.tenant_id,
+    i.id,
+    'original',
+    's3',
+    'tenants/ModrTNNTAAA1/episodes/DocsEPSDAAA1/page-01-original.jpg',
+    'image/jpeg',
+    120000,
+    1050,
+    1500
+FROM episode_images i
+WHERE i.id = '018f1090-0005-7000-8000-000000000007'::uuid;
 
 INSERT INTO volumes (
     id,

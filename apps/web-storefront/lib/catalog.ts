@@ -818,6 +818,12 @@ export interface SeriesDetail {
    * which the page says nothing about rather than calling irregular.
    */
   scheduleWeekdays: number[];
+  /**
+   * When the next episode is to be published, as RFC 3339. Absent when none is
+   * scheduled, and in the past between that moment and the episode's
+   * publication.
+   */
+  nextEpisodeScheduledAt?: string;
   genres: SeriesGenreItem[];
   tags: SeriesTagItem[];
   readingPeriodHours: number;
@@ -2094,6 +2100,7 @@ const toSeriesDetail = (
       id: series.id ?? "",
       labelName: series.label?.name?.trim() ?? "",
       labelPublicId: series.label?.publicId?.trim() ?? "",
+      nextEpisodeScheduledAt: series.nextEpisodeScheduledAt || undefined,
       publicId: series.publicId ?? "",
       publishedLocales: publishedLocalesFrom(response.publishedLocales, locale),
       ratingAverage: series.ratingAverage,

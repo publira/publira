@@ -7031,6 +7031,7 @@
       "end": {
         "back_to_series": "返回系列",
         "more_episodes": "更多章節",
+        "next_episode_scheduled": "下一章將於{$date}發布。",
         "next_free_episode": "免費閱讀第{$number :integer}章",
         "up_to_date_description": "《{$title}》還沒有下一章。追蹤該系列，新章節發布時就會通知您。",
         "up_to_date_title": "已看到最新一章"
@@ -7584,6 +7585,7 @@
       "list_error": "無法顯示系列列表",
       "list_failed": "無法載入系列列表。請稍後再試。",
       "list_title": "系列",
+      "next_episode_scheduled": "下一章將於{$date}發布",
       "next_to_read": "接下來閱讀",
       "order_newest": "最新發布",
       "order_title": "按標題",
