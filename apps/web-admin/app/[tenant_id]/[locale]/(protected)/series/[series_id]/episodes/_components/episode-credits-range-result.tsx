@@ -81,6 +81,13 @@ export const EpisodeCreditsRangeResult = ({
               <li key={id}>{labelFor(id)}</li>
             ))}
           </ul>
+          {result.reopenedEpisodeCount > 0 ? (
+            <p className="text-sm text-foreground">
+              {t("admin.series.episodes.credits.result_review_reopened", {
+                count: result.reopenedEpisodeCount,
+              })}
+            </p>
+          ) : null}
         </section>
       )}
 

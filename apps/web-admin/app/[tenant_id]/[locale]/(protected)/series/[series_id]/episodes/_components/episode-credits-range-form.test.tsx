@@ -205,6 +205,7 @@ describe("EpisodeCreditsRangeForm", () => {
         return Promise.resolve({
           changedEpisodeIds: episodes.slice(0, 11).map((episode) => episode.id),
           ok: true,
+          reopenedEpisodeCount: 0,
           unchangedEpisodes: [],
         });
       }
@@ -268,6 +269,7 @@ describe("EpisodeCreditsRangeForm", () => {
         return Promise.resolve({
           changedEpisodeIds: ["EP01-ID", "EP07-ID", "EP11-ID"],
           ok: true,
+          reopenedEpisodeCount: 0,
           unchangedEpisodes: [],
         });
       }
@@ -316,6 +318,7 @@ describe("EpisodeCreditsRangeForm", () => {
         return Promise.resolve({
           changedEpisodeIds: ["EP01-ID", "EP02-ID", "EP03-ID"],
           ok: true,
+          reopenedEpisodeCount: 0,
           unchangedEpisodes: [],
         });
       }

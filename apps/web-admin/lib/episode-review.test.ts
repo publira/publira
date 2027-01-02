@@ -66,10 +66,121 @@ vi.mock("./api-client", () => ({
 
 const target = { episodeId: "EPISODE001-ID", tenantId: "TENANT001" };
 
+const rounds = (...states: EpisodeReviewState[]) => ({
+  rounds: states.map((state) => ({ state })),
+});
+
 describe("episode-review", () => {
   beforeEach(() => {
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  describe("withReviewReopened", () => {
+    it("says that a save took the approval back, past the cached rounds", async () => {
+      const save = vi.fn(() => Promise.resolve({ ok: true, saved: 1 }));
+      mockListEpisodeReviewsApi
+        .mockResolvedValueOnce(
+          rounds(EpisodeReviewState.RETURNED, EpisodeReviewState.APPROVED)
+        )
+        .mockImplementationOnce(() => {
+          expect(save).toHaveBeenCalledOnce();
+
+          return Promise.resolve(
+            rounds(
+              EpisodeReviewState.RETURNED,
+              EpisodeReviewState.APPROVED,
+              EpisodeReviewState.IN_REVIEW
+            )
+          );
+        });
+
+      const { withReviewReopened } = await import("./episode-review");
+
+      await expect(withReviewReopened(target, save)).resolves.toEqual({
+        ok: true,
+        reviewReopened: true,
+        saved: 1,
+      });
+      expect(mockListEpisodeReviewsApi).toHaveBeenCalledWith(
+        { episodeId: "EPISODE001-ID", tenant: { tenantId: "TENANT001" } },
+        { headers: { Authorization: "Bearer session-token" } }
+      );
+    });
+
+    it("says nothing of an approval the save left standing", async () => {
+      mockListEpisodeReviewsApi.mockResolvedValue(
+        rounds(EpisodeReviewState.APPROVED)
+      );
+
+      const { withReviewReopened } = await import("./episode-review");
+
+      await expect(
+        withReviewReopened(target, () => Promise.resolve({ ok: true }))
+      ).resolves.toEqual({ ok: true, reviewReopened: false });
+    });
+
+    it.each([
+      ["never submitted", []],
+      ["in review already", [EpisodeReviewState.IN_REVIEW]],
+      ["returned", [EpisodeReviewState.RETURNED]],
+    ])("reads nothing after saving an episode %s", async (_, states) => {
+      mockListEpisodeReviewsApi.mockResolvedValueOnce(rounds(...states));
+
+      const { withReviewReopened } = await import("./episode-review");
+
+      await expect(
+        withReviewReopened(target, () => Promise.resolve({ ok: true }))
+      ).resolves.toEqual({ ok: true, reviewReopened: false });
+      expect(mockListEpisodeReviewsApi).toHaveBeenCalledOnce();
+    });
+
+    it("passes a refused save on", async () => {
+      mockListEpisodeReviewsApi.mockResolvedValueOnce(
+        rounds(EpisodeReviewState.APPROVED)
+      );
+
+      const { withReviewReopened } = await import("./episode-review");
+
+      await expect(
+        withReviewReopened(target, () =>
+          Promise.resolve({ message: "Refused.", ok: false })
+        )
+      ).resolves.toEqual({
+        message: "Refused.",
+        ok: false,
+        reviewReopened: false,
+      });
+      expect(mockListEpisodeReviewsApi).toHaveBeenCalledOnce();
+    });
+
+    it("saves all the same when the rounds cannot be read", async () => {
+      const warn = vi.spyOn(console, "warn").mockReturnValue();
+      const error = new ConnectError("down", Code.Unavailable);
+      mockListEpisodeReviewsApi.mockRejectedValueOnce(error);
+
+      const { withReviewReopened } = await import("./episode-review");
+
+      await expect(
+        withReviewReopened(target, () => Promise.resolve({ ok: true }))
+      ).resolves.toEqual({ ok: true, reviewReopened: false });
+      expect(warn).toHaveBeenCalledWith(
+        "[web-admin] readLatestReviewState failed",
+        error
+      );
+      warn.mockRestore();
+    });
+
+    it("leaves a request without a session to the save", async () => {
+      mockGetAccessToken.mockResolvedValue(null);
+      const save = vi.fn(() => Promise.resolve({ ok: false }));
+
+      const { withReviewReopened } = await import("./episode-review");
+      await withReviewReopened(target, save);
+
+      expect(save).toHaveBeenCalledOnce();
+      expect(mockListEpisodeReviewsApi).not.toHaveBeenCalled();
+    });
   });
 
   describe("listEpisodeReviews", () => {

@@ -16,6 +16,7 @@ import {
   episodesCacheTag,
   updateEpisodeLayout,
 } from "#lib/episode";
+import { withReviewReopened } from "#lib/episode-review";
 import { spreadStartPageFormSchema } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { READING_DIRECTIONS } from "#lib/reading-layout";
@@ -104,15 +105,17 @@ export const updateEpisodeLayoutAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateEpisodeLayout(
-      {
-        episodeId,
-        readingDirection,
-        tenantId,
-        spreadStartIndex:
-          spreadStart.source === "episode" ? spreadStart.page : undefined,
-      },
-      locale
+    withReviewReopened({ episodeId, tenantId }, () =>
+      updateEpisodeLayout(
+        {
+          episodeId,
+          readingDirection,
+          tenantId,
+          spreadStartIndex:
+            spreadStart.source === "episode" ? spreadStart.page : undefined,
+        },
+        locale
+      )
     )
   );
 
@@ -124,6 +127,8 @@ export const updateEpisodeLayoutAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?layout_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?${
+      result.reviewReopened ? "review_reopened" : "layout_updated"
+    }=1`
   );
 };

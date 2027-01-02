@@ -18,6 +18,7 @@ import {
   uploadEpisodeEyeCatchAspectImage,
   uploadEpisodeEyeCatchImage,
 } from "#lib/episode";
+import { withReviewReopened } from "#lib/episode-review";
 import { unconfirmedImageMessage } from "#lib/eye-catch-image";
 import {
   flagOneFormSchema,
@@ -93,16 +94,21 @@ export const updateEpisodeEyeCatchAction = async (
     eyeCatchImage,
   } = parsed.data;
 
+  let reviewReopened = false;
   let unconfirmed: string | undefined;
 
   if (clearEyeCatchImage) {
     const result = await withAdminSessionReauth(() =>
-      deleteEpisodeEyeCatchImage({ episodeId, tenantId }, locale)
+      withReviewReopened({ episodeId, tenantId }, () =>
+        deleteEpisodeEyeCatchImage({ episodeId, tenantId }, locale)
+      )
     );
 
     if (!result.ok) {
       return toFailure(result.message);
     }
+
+    ({ reviewReopened } = result);
   } else {
     if (!eyeCatchImage) {
       return toFailure(
@@ -113,20 +119,24 @@ export const updateEpisodeEyeCatchAction = async (
     const result = await withAdminSessionReauth(async () => {
       const image = await readImageUpload(eyeCatchImage);
 
-      return uploadEpisodeEyeCatchImage(
-        {
-          imageContentType: image.contentType,
-          imageData: image.data,
-          episodeId,
-          tenantId,
-        },
-        locale
+      return withReviewReopened({ episodeId, tenantId }, () =>
+        uploadEpisodeEyeCatchImage(
+          {
+            imageContentType: image.contentType,
+            imageData: image.data,
+            episodeId,
+            tenantId,
+          },
+          locale
+        )
       );
     });
 
     if (!result.ok) {
       return toFailure(result.message);
     }
+
+    ({ reviewReopened } = result);
 
     unconfirmed = await unconfirmedImageMessage(
       {
@@ -148,7 +158,9 @@ export const updateEpisodeEyeCatchAction = async (
   }
 
   return {
-    message: t("admin.series.episodes.eye_catch.updated"),
+    message: reviewReopened
+      ? t("admin.series.episodes.review.reopened")
+      : t("admin.series.episodes.eye_catch.updated"),
     ok: true,
   };
 };
@@ -167,17 +179,24 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
     idField: "episode_id",
     idMissingMessage: t("admin.series.episodes.validation.episode_missing"),
     upload: async ({ id: episodeId, ...input }) => {
-      const result = await uploadEpisodeEyeCatchAspectImage(
-        { ...input, episodeId },
-        locale
+      const result = await withReviewReopened(
+        { episodeId, tenantId: input.tenantId },
+        () => uploadEpisodeEyeCatchAspectImage({ ...input, episodeId }, locale)
       );
 
-      if (result.ok) {
-        updateTag(episodesCacheTag(input.tenantId));
-        updateTag(episodeCacheTag(input.tenantId, episodeId));
+      if (!result.ok) {
+        return result;
       }
 
-      return result;
+      updateTag(episodesCacheTag(input.tenantId));
+      updateTag(episodeCacheTag(input.tenantId, episodeId));
+
+      return {
+        message: result.reviewReopened
+          ? t("admin.series.episodes.review.reopened")
+          : undefined,
+        ok: true,
+      };
     },
   });
 };

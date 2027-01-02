@@ -17,13 +17,14 @@ import {
   renewEpisodeImageUrls,
   reorderEpisodeImages,
 } from "#lib/episode";
+import { withReviewReopened } from "#lib/episode-review";
 import {
   jsonRecordIdArrayFormSchema,
   requiredRecordId,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 
-import type { EpisodeReorderResult } from "../../episode-types";
+import type { EpisodeImageReorderResult } from "../episode-edit-types";
 
 const reorderImagesSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -38,7 +39,7 @@ const reorderImagesSchema = async (locale: Locale) => {
 
 export const reorderEpisodeImagesAction = async (
   formData: FormData
-): Promise<EpisodeReorderResult> => {
+): Promise<EpisodeImageReorderResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -71,13 +72,15 @@ export const reorderEpisodeImagesAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderEpisodeImages(
-      {
-        episodeId: parsed.data.episodeId,
-        imageIds: parsed.data.orderedImageIds,
-        tenantId,
-      },
-      locale
+    withReviewReopened({ episodeId: parsed.data.episodeId, tenantId }, () =>
+      reorderEpisodeImages(
+        {
+          episodeId: parsed.data.episodeId,
+          imageIds: parsed.data.orderedImageIds,
+          tenantId,
+        },
+        locale
+      )
     )
   );
 
@@ -92,9 +95,7 @@ export const reorderEpisodeImagesAction = async (
   updateTag(episodesCacheTag(tenantId));
   updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
 
-  return {
-    ok: true,
-  };
+  return { ok: true, reviewReopened: result.reviewReopened };
 };
 
 const deleteImageSchema = async (locale: Locale) => {
@@ -130,7 +131,9 @@ export const deleteEpisodeImageAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeImage({ ...parsed.data, tenantId }, locale)
+    withReviewReopened({ episodeId: parsed.data.episodeId, tenantId }, () =>
+      deleteEpisodeImage({ ...parsed.data, tenantId }, locale)
+    )
   );
 
   if (!result.ok) {
@@ -143,7 +146,12 @@ export const deleteEpisodeImageAction = async (
   updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
   const t = await getMessagesFor(locale);
 
-  return { message: t("admin.series.episodes.image_delete.deleted"), ok: true };
+  return {
+    message: result.reviewReopened
+      ? t("admin.series.episodes.review.reopened")
+      : t("admin.series.episodes.image_delete.deleted"),
+    ok: true,
+  };
 };
 
 const renewPreviewUrlsSchema = z.object({

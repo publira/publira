@@ -35,6 +35,7 @@ describe("EpisodeCreditsRangeResult", () => {
     render({
       changedEpisodeIds: ["EP01-ID", "EP02-ID", "EP11-ID"],
       ok: true,
+      reopenedEpisodeCount: 0,
       unchangedEpisodes: [],
     });
 
@@ -45,10 +46,26 @@ describe("EpisodeCreditsRangeResult", () => {
     expect(screen.queryByText("Episode 12")).toBeNull();
   });
 
+  it("says how many of the changed episodes are back in review", () => {
+    render({
+      changedEpisodeIds: ["EP01-ID", "EP02-ID", "EP11-ID"],
+      ok: true,
+      reopenedEpisodeCount: 2,
+      unchangedEpisodes: [],
+    });
+
+    expect(
+      screen.getByText(
+        "2 of them had been approved. They are in review again and will not be published until a Tenant admin approves them."
+      )
+    ).toBeDefined();
+  });
+
   it("lists skipped episodes with the reason the server gave", () => {
     render({
       changedEpisodeIds: ["EP01-ID"],
       ok: true,
+      reopenedEpisodeCount: 0,
       unchangedEpisodes: [
         { episodeId: "EP07-ID", reason: "credited_on_the_episode" },
         { episodeId: "EP08-ID", reason: "not_credited" },
@@ -68,6 +85,7 @@ describe("EpisodeCreditsRangeResult", () => {
     render({
       changedEpisodeIds: ["EP01-ID"],
       ok: true,
+      reopenedEpisodeCount: 0,
       unchangedEpisodes: [{ episodeId: "EP07-ID", reason: "unspecified" }],
     });
 
@@ -78,6 +96,7 @@ describe("EpisodeCreditsRangeResult", () => {
     render({
       changedEpisodeIds: ["EP98-ID"],
       ok: true,
+      reopenedEpisodeCount: 0,
       unchangedEpisodes: [{ episodeId: "EP99-ID", reason: "not_credited" }],
     });
 
@@ -89,6 +108,7 @@ describe("EpisodeCreditsRangeResult", () => {
     render({
       changedEpisodeIds: [],
       ok: true,
+      reopenedEpisodeCount: 0,
       unchangedEpisodes: [{ episodeId: "EP01-ID", reason: "already_credited" }],
     });
 

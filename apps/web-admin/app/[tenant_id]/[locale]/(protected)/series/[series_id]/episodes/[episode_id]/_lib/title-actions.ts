@@ -20,6 +20,7 @@ import {
   episodesCacheTag,
   updateEpisodeTitle,
 } from "#lib/episode";
+import { withReviewReopened } from "#lib/episode-review";
 import { requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { purchasesCacheTag } from "#lib/purchase";
@@ -107,9 +108,11 @@ export const updateEpisodeTitleAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateEpisodeTitle(
-      { episodeId, tenantId, title, translationLocale },
-      locale
+    withReviewReopened({ episodeId, tenantId }, () =>
+      updateEpisodeTitle(
+        { episodeId, tenantId, title, translationLocale },
+        locale
+      )
     )
   );
 
@@ -127,7 +130,7 @@ export const updateEpisodeTitleAction = async (
     translationEditPath(
       encodePath("series", seriesPublicId, "episodes", episodePublicId),
       translationLocale,
-      "title_updated"
+      result.reviewReopened ? "review_reopened" : "title_updated"
     )
   );
 };
@@ -168,7 +171,12 @@ export const deleteEpisodeTranslationAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeTranslation({ episodeId, tenantId, translationLocale }, locale)
+    withReviewReopened({ episodeId, tenantId }, () =>
+      deleteEpisodeTranslation(
+        { episodeId, tenantId, translationLocale },
+        locale
+      )
+    )
   );
 
   if (!result.ok) {
@@ -186,7 +194,7 @@ export const deleteEpisodeTranslationAction = async (
     translationEditPath(
       encodePath("series", seriesPublicId, "episodes", episodePublicId),
       undefined,
-      "translation_deleted"
+      result.reviewReopened ? "review_reopened" : "translation_deleted"
     )
   );
 };

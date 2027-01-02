@@ -515,3 +515,26 @@ it("shows what was refused of every field the form posts", async () => {
     names.filter((name) => screen.queryByText(`Refused ${name}.`) === null)
   ).toEqual([]);
 });
+
+it.each([
+  [true, 1],
+  [false, 0],
+])(
+  "says that a time submits the episode only when review is required (%s)",
+  async (reviewRequired, count) => {
+    await renderForm({
+      action,
+      reviewRequired,
+      currency: "JPY",
+      seriesId: "SERIES001-ID",
+      seriesPublicId: "SERIES001",
+      seriesReadingPeriodHours: 0,
+      seriesRentalPeriodHours: 0,
+      timeZone: "UTC",
+    });
+
+    expect(
+      screen.queryAllByText(/saving a time submits the episode for review/u)
+    ).toHaveLength(count);
+  }
+);

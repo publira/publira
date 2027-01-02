@@ -46,6 +46,7 @@ const {
   mockUploadEpisodeEyeCatchAspectImage,
   mockUploadEpisodeEyeCatchImage,
   mockVerifyAdminSession,
+  mockWithReviewReopened,
 } = vi.hoisted(() => ({
   mockApproveEpisode: vi.fn(),
   mockAssertSameOrigin: vi.fn(),
@@ -76,6 +77,7 @@ const {
   mockUploadEpisodeEyeCatchAspectImage: vi.fn(),
   mockUploadEpisodeEyeCatchImage: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
+  mockWithReviewReopened: vi.fn(),
 }));
 
 vi.mock("next/headers", async () => {
@@ -167,6 +169,7 @@ vi.mock("#lib/episode-review", () => ({
   approveEpisode: mockApproveEpisode,
   returnEpisode: mockReturnEpisode,
   submitEpisodeForReview: mockSubmitEpisodeForReview,
+  withReviewReopened: mockWithReviewReopened,
 }));
 
 vi.mock("#lib/episode-free-window", () => ({
@@ -206,6 +209,19 @@ const creatorCredits = [
     shareBps: 10_000,
   },
 ];
+
+/** What the saves that can take an approval back answer, and whether they did. */
+const answerReviewReopened = (reviewReopened: boolean) => {
+  mockWithReviewReopened.mockImplementation(
+    async (
+      _target: { episodeId: string; tenantId: string },
+      save: () => Promise<object>
+    ) => ({
+      ...(await save()),
+      reviewReopened,
+    })
+  );
+};
 
 /** The moment every test in this file runs at. */
 const NOW = "2026-03-01T00:00:00Z";
@@ -273,6 +289,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
   vi.setSystemTime(Temporal.Instant.from(NOW).epochMilliseconds);
+  answerReviewReopened(false);
 });
 
 afterEach(() => {
@@ -291,6 +308,8 @@ describe("episode actions", () => {
       episode: {
         id: "018f0e6a-4000-7000-8000-000000000001",
         publicId: "SeedEPSDAAA1",
+        reviewState: "",
+        status: "draft",
       },
       ok: true,
     });
@@ -644,7 +663,10 @@ describe("episode actions", () => {
   });
 
   it("updating the publish schedule calls the API and then redirects on success", async () => {
-    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
+    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
+      episode: { reviewState: "", status: "scheduled" },
+      ok: true,
+    });
 
     const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
@@ -676,6 +698,79 @@ describe("episode actions", () => {
     );
   });
 
+  it.each([
+    {
+      before: { reviewState: "", status: "draft" },
+      flash: "schedule_submitted",
+      name: "a draft submitted by its time",
+      saved: { reviewState: "in_review", status: "scheduled" },
+    },
+    {
+      before: { reviewState: "returned", status: "scheduled" },
+      flash: "schedule_submitted",
+      name: "a returned episode submitted again by another time",
+      saved: { reviewState: "in_review", status: "scheduled" },
+    },
+    {
+      before: { reviewState: "approved", status: "scheduled" },
+      flash: "review_reopened",
+      name: "an approved episode given another time",
+      saved: { reviewState: "in_review", status: "scheduled" },
+    },
+    {
+      before: { reviewState: "approved", status: "published" },
+      flash: "schedule_submitted",
+      name: "a published episode taken off the site until a time ahead",
+      saved: { reviewState: "in_review", status: "scheduled" },
+    },
+    {
+      before: { reviewState: "approved", status: "scheduled" },
+      flash: "schedule_updated",
+      name: "an approved episode saved with the time it has",
+      saved: { reviewState: "approved", status: "scheduled" },
+    },
+    {
+      before: { reviewState: "in_review", status: "scheduled" },
+      flash: "schedule_updated",
+      name: "an episode already in review",
+      saved: { reviewState: "in_review", status: "scheduled" },
+    },
+    {
+      before: { reviewState: "in_review", status: "scheduled" },
+      flash: "schedule_updated",
+      name: "an episode made a draft",
+      saved: { reviewState: "", status: "draft" },
+    },
+  ])(
+    "updating the publish schedule answers $flash for $name",
+    async ({ before, flash, saved }) => {
+      mockGetEpisode.mockResolvedValue({
+        episode: {
+          ...before,
+          id: "018f0e6a-4000-7000-8000-000000000001",
+          publicId: "SeedEPSDAAA1",
+        },
+        ok: true,
+      });
+      mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
+        episode: saved,
+        ok: true,
+      });
+
+      const { updateEpisodeScheduleAction } =
+        await import("./schedule-actions");
+
+      await updateEpisodeScheduleAction(
+        null,
+        layoutFormData({ publish_at: "2099-06-01T10:00:00Z" })
+      );
+
+      expect(mockRedirect).toHaveBeenCalledExactlyOnceWith(
+        `/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?${flash}=1`
+      );
+    }
+  );
+
   it("updating the publish schedule stays on the form and clears no tag when the API refuses it", async () => {
     mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
       message: "The schedule was refused.",
@@ -699,7 +794,10 @@ describe("episode actions", () => {
 
   it("updating the publish schedule reads the datetime-local wall clock in the tenant time zone", async () => {
     mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
-    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
+    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
+      episode: { reviewState: "", status: "scheduled" },
+      ok: true,
+    });
 
     const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
@@ -728,7 +826,10 @@ describe("episode actions", () => {
   // a published episode as it is, so the time a published episode was opened
   // with saves rather than failing.
   it("updating the publish schedule sends a time that has passed to the API", async () => {
-    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
+    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
+      episode: { reviewState: "", status: "scheduled" },
+      ok: true,
+    });
 
     const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
@@ -832,7 +933,7 @@ describe("episode actions", () => {
       `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, reviewReopened: false });
   });
 
   it.each([
@@ -2832,6 +2933,107 @@ const episodeTargetWrites = [
   "createEpisodeFreeWindowAction",
   "createEpisodeCampaignPriceAction",
 ] as const;
+
+describe("a save that takes the episode's approval back", () => {
+  const REOPENED =
+    "Saved. The episode is in review again and will not be published until a Tenant admin approves it.";
+
+  const target = {
+    episodeId: "018f0e6a-4000-7000-8000-000000000001",
+    tenantId: TENANT_ID,
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    answerReviewReopened(true);
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockGetEpisode.mockResolvedValue({
+      episode: { id: target.episodeId, publicId: "SeedEPSDAAA1" },
+      ok: true,
+    });
+
+    for (const write of [
+      mockUpdateEpisodeTitle,
+      mockDeleteEpisodeTranslation,
+      mockUpdateEpisodePricing,
+      mockUpdateEpisodeAvailability,
+      mockUpdateEpisodePurchaseAvailability,
+      mockUpdateEpisodeLayout,
+      mockReplaceEpisodeCredits,
+      mockDeleteEpisodeEyeCatchImage,
+      mockUploadEpisodeEyeCatchAspectImage,
+      mockReorderEpisodeImages,
+      mockDeleteEpisodeImage,
+    ]) {
+      write.mockResolvedValueOnce({ ok: true });
+    }
+  });
+
+  it.each([
+    ["updateEpisodeTitleAction", "?locale=en&review_reopened=1"],
+    ["deleteEpisodeTranslationAction", "?review_reopened=1"],
+    ["updateEpisodePricingAction", "?review_reopened=1"],
+    ["updateEpisodeAvailabilityAction", "?review_reopened=1"],
+    ["updateEpisodePurchaseAvailabilityAction", "?review_reopened=1"],
+    ["updateEpisodeLayoutAction", "?review_reopened=1"],
+    ["replaceEpisodeCreditsAction", "?review_reopened=1"],
+  ] as const)("%s says so on the screen it returns to", async (name, query) => {
+    const actions = await importActions();
+    await actions[name](null, everyFieldFormData());
+
+    expect(mockWithReviewReopened).toHaveBeenCalledExactlyOnceWith(
+      target,
+      expect.any(Function)
+    );
+    expect(mockRedirect).toHaveBeenCalledExactlyOnceWith(
+      `/series/SeedSERSAAA1/episodes/SeedEPSDAAA1${query}`
+    );
+  });
+
+  it.each([
+    "updateEpisodeEyeCatchAction",
+    "uploadEpisodeEyeCatchAspectImageAction",
+    "deleteEpisodeImageAction",
+  ] as const)("%s says so in its answer", async (name) => {
+    const actions = await importActions();
+    const formData = everyFieldFormData();
+    formData.set("clear_eye_catch_image", "1");
+
+    await expect(actions[name](null, formData)).resolves.toEqual({
+      message: REOPENED,
+      ok: true,
+    });
+    expect(mockWithReviewReopened).toHaveBeenCalledExactlyOnceWith(
+      target,
+      expect.any(Function)
+    );
+  });
+
+  it("updateEpisodeEyeCatchAction says so for an uploaded image", async () => {
+    mockUploadEpisodeEyeCatchImage.mockResolvedValueOnce({
+      episode: {
+        eyeCatchImageUpdatedAt: "2026-02-01T00:00:00Z",
+        eyeCatchImageVariants: [{ variantType: "portrait" }],
+      },
+      ok: true,
+    });
+
+    const { updateEpisodeEyeCatchAction } = await import("./eye-catch-actions");
+
+    await expect(
+      updateEpisodeEyeCatchAction(null, everyFieldFormData())
+    ).resolves.toEqual({ message: REOPENED, ok: true });
+  });
+
+  it("reorderEpisodeImagesAction says so in its answer", async () => {
+    const { reorderEpisodeImagesAction } = await import("./image-actions");
+
+    await expect(
+      reorderEpisodeImagesAction(everyFieldFormData())
+    ).resolves.toEqual({ ok: true, reviewReopened: true });
+  });
+});
 
 describe("a write whose URL does not name the episode its ID addresses", () => {
   beforeEach(() => {

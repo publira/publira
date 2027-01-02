@@ -33,6 +33,7 @@ import { getMessages } from "#lib/get-messages";
 import { getTenantCurrency } from "#lib/public-api";
 import { resolvePurchaseAvailability } from "#lib/purchase-availability";
 import { getSeries } from "#lib/series";
+import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-settings";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -122,13 +123,19 @@ const NewEpisodeFormData = async ({
     getTenantId(),
   ]);
 
-  const [timeZone, seriesResult, purchaseSettingsResult, currency] =
-    await Promise.all([
-      readTenantTimeZone(tenantId),
-      getSeries({ publicId: seriesId }),
-      getTenantPurchaseSettings(),
-      getTenantCurrency(tenantId),
-    ]);
+  const [
+    timeZone,
+    seriesResult,
+    purchaseSettingsResult,
+    currency,
+    reviewSettingsResult,
+  ] = await Promise.all([
+    readTenantTimeZone(tenantId),
+    getSeries({ publicId: seriesId }),
+    getTenantPurchaseSettings(),
+    getTenantCurrency(tenantId),
+    getTenantEpisodeReviewSettings(),
+  ]);
 
   if (!seriesResult.ok) {
     if (seriesResult.notFound) {
@@ -156,6 +163,10 @@ const NewEpisodeFormData = async ({
     <EpisodeForm
       action={createEpisodeAction}
       currency={currency}
+      // A failed read leaves the note out; the API submits the episode either way.
+      reviewRequired={
+        reviewSettingsResult.ok && reviewSettingsResult.episodeReviewRequired
+      }
       seriesAvailability={seriesResult.series.availability}
       seriesId={seriesResult.series.id}
       seriesPurchaseAvailability={
@@ -221,6 +232,9 @@ const NewEpisodePage = ({ params }: Pick<NewEpisodePageProps, "params">) => (
         <ConsolePage.Content>
           <FlashToast>
             <ClientMessage message="admin.series.episodes.created" />
+          </FlashToast>
+          <FlashToast keyName="created_in_review">
+            <ClientMessage message="admin.series.episodes.review.created_submitted" />
           </FlashToast>
           <SectionErrorBoundary
             title={

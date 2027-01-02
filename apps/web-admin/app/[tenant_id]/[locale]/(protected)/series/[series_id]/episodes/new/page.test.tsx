@@ -7,13 +7,18 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { STATIC_PARAM_PLACEHOLDER } from "@publira/utils/next-static-params";
 import { cleanup, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderResolvedServerComponent } from "#lib/render-resolved-server-component";
 
 import NewEpisodePage from "./page";
 
-const { mockGetSeries } = vi.hoisted(() => ({ mockGetSeries: vi.fn() }));
+const { mockEpisodeForm, mockGetSeries, mockGetTenantEpisodeReviewSettings } =
+  vi.hoisted(() => ({
+    mockEpisodeForm: vi.fn(),
+    mockGetSeries: vi.fn(),
+    mockGetTenantEpisodeReviewSettings: vi.fn(),
+  }));
 
 vi.mock("#lib/series", () => ({ getSeries: mockGetSeries }));
 
@@ -40,6 +45,10 @@ vi.mock("#lib/public-api", () => ({
   getTenantCurrency: () => Promise.resolve("JPY"),
 }));
 
+vi.mock("#lib/tenant-episode-review-settings", () => ({
+  getTenantEpisodeReviewSettings: mockGetTenantEpisodeReviewSettings,
+}));
+
 vi.mock("#lib/tenant-purchase-settings", () => ({
   getTenantPurchaseSettings: () => Promise.resolve({ ok: false }),
 }));
@@ -63,7 +72,13 @@ vi.mock("#components/console-help-link", () => ({
 // It reads the router, which only an app rendering provides.
 vi.mock("#components/flash-toast", () => ({ FlashToast: () => null }));
 
-vi.mock("../_components/episode-form", () => ({ EpisodeForm: () => null }));
+vi.mock("../_components/episode-form", () => ({
+  EpisodeForm: (props: { reviewRequired: boolean }) => {
+    mockEpisodeForm(props);
+
+    return null;
+  },
+}));
 
 // Its Actions are `"use server"`, so the module cannot be evaluated here.
 vi.mock("../_lib/actions", () => ({ createEpisodeAction: vi.fn() }));
@@ -78,6 +93,13 @@ const renderPage = (seriesId = "SERIES001") =>
       }),
     })
   );
+
+beforeEach(() => {
+  mockGetTenantEpisodeReviewSettings.mockResolvedValue({
+    episodeReviewRequired: false,
+    ok: true,
+  });
+});
 
 afterEach(() => {
   cleanup();
@@ -96,6 +118,27 @@ describe("NewEpisodePage", () => {
 
     expect(screen.getByText("Moonlit Harbor")).toBeTruthy();
   });
+
+  it.each([
+    ["requires review", { episodeReviewRequired: true, ok: true }, true],
+    ["requires none", { episodeReviewRequired: false, ok: true }, false],
+    ["could not be asked", { message: "Unavailable", ok: false }, false],
+  ])(
+    "tells the form about review when the tenant %s",
+    async (_, settings, reviewRequired) => {
+      mockGetSeries.mockResolvedValue({
+        ok: true,
+        series: { id: "SERIES001-ID", title: "Moonlit Harbor" },
+      });
+      mockGetTenantEpisodeReviewSettings.mockResolvedValue(settings);
+
+      await renderPage();
+
+      expect(mockEpisodeForm).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewRequired })
+      );
+    }
+  );
 
   it("names the series by its public ID when the read reports a failure", async () => {
     mockGetSeries.mockResolvedValue({ message: "Unavailable", ok: false });

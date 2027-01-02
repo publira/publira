@@ -91,6 +91,9 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
       <FlashToast>
         <ClientMessage message="admin.series.episodes.created" />
       </FlashToast>
+      <FlashToast keyName="created_in_review">
+        <ClientMessage message="admin.series.episodes.review.created_submitted" />
+      </FlashToast>
       <FlashToast keyName="title_updated">
         <ClientMessage message="admin.series.episodes.rename.updated" />
       </FlashToast>
@@ -102,6 +105,12 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
       </FlashToast>
       <FlashToast keyName="schedule_updated">
         <ClientMessage message="admin.series.episodes.schedule_updated" />
+      </FlashToast>
+      <FlashToast keyName="schedule_submitted">
+        <ClientMessage message="admin.series.episodes.review.schedule_submitted" />
+      </FlashToast>
+      <FlashToast keyName="review_reopened">
+        <ClientMessage message="admin.series.episodes.review.reopened" />
       </FlashToast>
       <FlashToast keyName="review_submitted">
         <ClientMessage message="admin.series.episodes.review.submitted" />

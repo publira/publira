@@ -15,6 +15,7 @@ import {
   episodesCacheTag,
   replaceEpisodeCredits,
 } from "#lib/episode";
+import { withReviewReopened } from "#lib/episode-review";
 import { creatorCreditListFormSchema } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 
@@ -68,13 +69,15 @@ export const replaceEpisodeCreditsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    replaceEpisodeCredits(
-      {
-        creatorCredits: parsed.data.creatorCredits,
-        episodeId: parsed.data.episodeId,
-        tenantId,
-      },
-      locale
+    withReviewReopened({ episodeId: parsed.data.episodeId, tenantId }, () =>
+      replaceEpisodeCredits(
+        {
+          creatorCredits: parsed.data.creatorCredits,
+          episodeId: parsed.data.episodeId,
+          tenantId,
+        },
+        locale
+      )
     )
   );
 
@@ -85,6 +88,8 @@ export const replaceEpisodeCreditsAction = async (
   updateTag(episodesCacheTag(tenantId));
   updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
   redirect(
-    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?credits_updated=1`
+    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?${
+      result.reviewReopened ? "review_reopened" : "credits_updated"
+    }=1`
   );
 };

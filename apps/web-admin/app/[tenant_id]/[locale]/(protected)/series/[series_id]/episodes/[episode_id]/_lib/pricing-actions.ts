@@ -17,6 +17,7 @@ import {
 } from "#lib/episode";
 import { previewPageCountFor } from "#lib/episode-preview";
 import { parseEpisodeRental } from "#lib/episode-rental";
+import { withReviewReopened } from "#lib/episode-review";
 import {
   nonNegativeIntFormSchema,
   optionalTrimmedString,
@@ -132,21 +133,23 @@ export const updateEpisodePricingAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateEpisodePricing(
-      {
-        currency: parsedPrice.currency,
-        previewPageCount: previewPageCountFor(
-          parsedPrice.value,
-          previewPageCount
-        ),
-        price: parsedPrice.value,
-        rentalPeriodHours: rental.rentalPeriodHours,
-        rentalPrice: rental.rentalPrice,
-        episodeId,
-        readingPeriodHours,
-        tenantId,
-      },
-      locale
+    withReviewReopened({ episodeId, tenantId }, () =>
+      updateEpisodePricing(
+        {
+          currency: parsedPrice.currency,
+          previewPageCount: previewPageCountFor(
+            parsedPrice.value,
+            previewPageCount
+          ),
+          price: parsedPrice.value,
+          rentalPeriodHours: rental.rentalPeriodHours,
+          rentalPrice: rental.rentalPrice,
+          episodeId,
+          readingPeriodHours,
+          tenantId,
+        },
+        locale
+      )
     )
   );
 
@@ -158,6 +161,8 @@ export const updateEpisodePricingAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?pricing_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?${
+      result.reviewReopened ? "review_reopened" : "pricing_updated"
+    }=1`
   );
 };

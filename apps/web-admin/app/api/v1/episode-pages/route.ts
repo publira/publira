@@ -15,6 +15,7 @@ import {
   EPISODE_PAGES_UPLOAD_BODY_MAX_BYTES,
   EPISODE_PAGES_UPLOAD_MAX_BYTES,
 } from "#lib/episode-pages-upload";
+import { withReviewReopened } from "#lib/episode-review";
 import {
   fileListFormSchema,
   optionalFileFormSchema,
@@ -142,10 +143,15 @@ const addPages = async (
     return refuse(t("admin.series.episodes.validation.upload_too_large"), 413);
   }
 
-  let result: Awaited<ReturnType<typeof uploadEpisodePages>>;
+  let result: Awaited<ReturnType<typeof uploadEpisodePages>> & {
+    reviewReopened: boolean;
+  };
 
   try {
-    result = await uploadEpisodePages(input, locale);
+    result = await withReviewReopened(
+      { episodeId: input.episodeId, tenantId },
+      () => uploadEpisodePages(input, locale)
+    );
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
       return signInAgain(request, locale);
@@ -171,7 +177,12 @@ const addPages = async (
   }
 
   return respond(
-    { message: t("admin.series.episodes.pages_uploaded"), ok: true },
+    {
+      message: result.reviewReopened
+        ? t("admin.series.episodes.review.reopened")
+        : t("admin.series.episodes.pages_uploaded"),
+      ok: true,
+    },
     200
   );
 };

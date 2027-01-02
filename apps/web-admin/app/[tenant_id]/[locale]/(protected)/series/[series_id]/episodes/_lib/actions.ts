@@ -23,6 +23,7 @@ import {
   listAllEpisodesForTenant,
   reorderEpisodePage,
 } from "#lib/episode";
+import type { EpisodeItem } from "#lib/episode";
 import {
   createSeriesCampaignPrices,
   episodeCampaignPricesCacheTag,
@@ -268,11 +269,13 @@ export const createEpisodeAction = async (
   updateTag(tenantDashboardCacheTag(tenantId));
 
   const { afterCreate, seriesPublicId } = parsed.data;
+  const { publicId, reviewState } = result.episode;
+  const flash = reviewState === "in_review" ? "created_in_review" : "created";
 
   redirect(
     afterCreate === AFTER_CREATE_ANOTHER
-      ? `${encodePath("series", seriesPublicId, "episodes", "new")}?created=1`
-      : `${encodePath("series", seriesPublicId, "episodes", result.episode.publicId)}?created=1`
+      ? `${encodePath("series", seriesPublicId, "episodes", "new")}?${flash}=1`
+      : `${encodePath("series", seriesPublicId, "episodes", publicId)}?${flash}=1`
   );
 };
 
@@ -515,6 +518,33 @@ export const listEpisodeCreditRangeOptionsAction = async (
   };
 };
 
+/**
+ * How many of `approved`, episodes a bulk edit has just changed, are back in
+ * review. The edit's answer does not say, so the series is listed again, past
+ * the entry its tag was cleared from; a list that cannot be read counts none.
+ */
+const countReopenedEpisodes = async (
+  approved: readonly EpisodeItem[],
+  series: { seriesId: string; tenantId: string },
+  locale: Locale
+): Promise<number> => {
+  if (approved.length === 0) {
+    return 0;
+  }
+
+  const listed = await listAllEpisodesForTenant(series, locale);
+
+  if (!listed.ok) {
+    return 0;
+  }
+
+  const ids = new Set(approved.map((episode) => episode.id));
+
+  return listed.episodes.filter(
+    (episode) => ids.has(episode.id) && episode.reviewState === "in_review"
+  ).length;
+};
+
 export const bulkEditEpisodeCreditsAction = async (
   _prevState: BulkEditEpisodeCreditsActionState,
   formData: FormData
@@ -604,11 +634,29 @@ export const bulkEditEpisodeCreditsAction = async (
     )
   );
 
-  if (result.ok) {
-    updateTag(episodesCacheTag(tenantId));
+  if (!result.ok) {
+    return result;
   }
 
-  return result;
+  updateTag(episodesCacheTag(tenantId));
+
+  const changed = new Set(result.changedEpisodeIds);
+
+  const approved = selected.filter(
+    (episode) =>
+      changed.has(episode.id) &&
+      episode.status === "scheduled" &&
+      episode.reviewState === "approved"
+  );
+
+  return {
+    ...result,
+    reopenedEpisodeCount: await countReopenedEpisodes(
+      approved,
+      { seriesId: parsed.data.seriesId, tenantId },
+      locale
+    ),
+  };
 };
 
 const createSeriesFreeWindowsSchema = async (locale: Locale) => {

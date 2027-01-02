@@ -24,6 +24,8 @@ import { PublishAtInput } from "./publish-at-input";
 interface EpisodeFormProps {
   /** ISO 4217 code of the currency the price is entered in, the tenant's. */
   currency: string;
+  /** Whether saving a time puts the episode in review rather than scheduling it. */
+  reviewRequired?: boolean;
   seriesId: string;
   seriesPublicId: string;
   action: (
@@ -56,6 +58,7 @@ interface EpisodeFormProps {
 /** Awaits the catalog for the title's placeholder, which is an attribute rather than a node. */
 export const EpisodeForm = async ({
   currency,
+  reviewRequired = false,
   seriesId,
   seriesPublicId,
   action,
@@ -172,6 +175,13 @@ export const EpisodeForm = async ({
                 values={{ time_zone: timeZone }}
               />
             </Suspense>
+          ) : null}
+          {reviewRequired ? (
+            <span className="mt-1 block">
+              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                <Message message="admin.series.episodes.review.schedule_note" />
+              </Suspense>
+            </span>
           ) : null}
         </PublishAtInput>
 

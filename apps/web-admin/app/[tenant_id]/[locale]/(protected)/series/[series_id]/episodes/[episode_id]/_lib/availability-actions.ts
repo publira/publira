@@ -18,6 +18,7 @@ import {
   updateEpisodeAvailability,
   updateEpisodePurchaseAvailability,
 } from "#lib/episode";
+import { withReviewReopened } from "#lib/episode-review";
 import { getMessagesFor } from "#lib/messages";
 import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
@@ -74,7 +75,9 @@ export const updateEpisodeAvailabilityAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateEpisodeAvailability({ availability, episodeId, tenantId }, locale)
+    withReviewReopened({ episodeId, tenantId }, () =>
+      updateEpisodeAvailability({ availability, episodeId, tenantId }, locale)
+    )
   );
 
   if (!result.ok) {
@@ -85,7 +88,9 @@ export const updateEpisodeAvailabilityAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?availability_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?${
+      result.reviewReopened ? "review_reopened" : "availability_updated"
+    }=1`
   );
 };
 
@@ -137,9 +142,11 @@ export const updateEpisodePurchaseAvailabilityAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateEpisodePurchaseAvailability(
-      { episodeId, purchaseAvailability, tenantId },
-      locale
+    withReviewReopened({ episodeId, tenantId }, () =>
+      updateEpisodePurchaseAvailability(
+        { episodeId, purchaseAvailability, tenantId },
+        locale
+      )
     )
   );
 
@@ -151,6 +158,10 @@ export const updateEpisodePurchaseAvailabilityAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?purchase_availability_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?${
+      result.reviewReopened
+        ? "review_reopened"
+        : "purchase_availability_updated"
+    }=1`
   );
 };

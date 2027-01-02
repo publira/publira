@@ -6,10 +6,14 @@ import {
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { isSignedInTenantEditorButNotAdmin } from "#lib/auth-session";
+import {
+  isSignedInTenantEditor,
+  isSignedInTenantEditorButNotAdmin,
+} from "#lib/auth-session";
 import { parseEditTab } from "#lib/edit-tab-search-params";
 import type { EditTab } from "#lib/edit-tab-search-params";
 import { getEpisode } from "#lib/episode";
+import { scheduledEpisodeReviewState } from "#lib/episode-review-state";
 import { getLocale } from "#lib/locale";
 import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-settings";
 import { getTenantId } from "#lib/tenant-id";
@@ -121,5 +125,26 @@ export const readPublishedEpisodeHeld = async (
     reviewRequired &&
     episodeResult.ok &&
     episodeResult.episode.status === "published"
+  );
+};
+
+/**
+ * Whether the signed-in member can change an episode that is approved and
+ * still waits for its time, which takes the approval back.
+ */
+export const readApprovedEpisodeEditable = async (
+  context: EditEpisodeContext
+): Promise<boolean> => {
+  const [episodeResult, reviewRequired, editor] = await Promise.all([
+    loadEpisode(context),
+    readReviewRequired(),
+    isSignedInTenantEditor(context.tenantId),
+  ]);
+
+  return (
+    editor &&
+    episodeResult.ok &&
+    scheduledEpisodeReviewState(episodeResult.episode, reviewRequired) ===
+      "approved"
   );
 };
