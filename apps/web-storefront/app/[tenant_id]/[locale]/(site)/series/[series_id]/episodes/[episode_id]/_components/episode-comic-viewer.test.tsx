@@ -560,11 +560,11 @@ describe("EpisodeComicViewer page keys", () => {
 describe("EpisodeComicViewer key hint", () => {
   it.each([
     {
-      hint: "Press ← or Page Down for the next page, and → or Page Up for the previous one. Press Tab to reach the pages, then Enter to show the controls.",
+      hint: "Press ← or Page Down for the next page, and → or Page Up for the previous one. Press Tab to reach the pages and show the controls.",
       readingDirection: "rtl",
     },
     {
-      hint: "Press → or Page Down for the next page, and ← or Page Up for the previous one. Press Tab to reach the pages, then Enter to show the controls.",
+      hint: "Press → or Page Down for the next page, and ← or Page Up for the previous one. Press Tab to reach the pages and show the controls.",
       readingDirection: "ltr",
     },
   ] as const)(

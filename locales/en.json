@@ -7039,7 +7039,7 @@
         "enter_fullscreen": "Enter full screen",
         "exit_fullscreen": "Exit full screen",
         "expand_viewer": "Widen to the window",
-        "key_hint": "Press {$next_key} or Page Down for the next page, and {$previous_key} or Page Up for the previous one. Press Tab to reach the pages, then Enter to show the controls.",
+        "key_hint": "Press {$next_key} or Page Down for the next page, and {$previous_key} or Page Up for the previous one. Press Tab to reach the pages and show the controls.",
         "loading": "Loading…",
         "navigation": "Page navigation",
         "no_pages": "No pages",
