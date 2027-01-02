@@ -134,6 +134,9 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 		publiraadminv1connect.AdminSeriesServiceListEpisodeReviewsProcedure: func(ctx context.Context) (proto.Message, error) {
 			return env.seriesClient().ListEpisodeReviews(ctx, &publiraadminv1.ListEpisodeReviewsRequest{Tenant: tenantCtx, EpisodeId: episode.ID.String()})
 		},
+		publiraadminv1connect.AdminSeriesServiceListEpisodesInReviewProcedure: func(ctx context.Context) (proto.Message, error) {
+			return env.seriesClient().ListEpisodesInReview(ctx, &publiraadminv1.ListEpisodesInReviewRequest{Tenant: tenantCtx})
+		},
 		publiraadminv1connect.AdminSeriesServiceListVolumesProcedure: func(ctx context.Context) (proto.Message, error) {
 			return env.seriesClient().ListVolumes(ctx, &publiraadminv1.ListVolumesRequest{Tenant: tenantCtx, SeriesId: series.ID.String()})
 		},

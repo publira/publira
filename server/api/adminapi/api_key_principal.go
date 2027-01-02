@@ -23,11 +23,12 @@ import (
 // apiKeyProcedures are the procedures a tenant's API key may call, by the
 // scope that admits each. The reads are catalog:read's and purchases:read's;
 // a read that needs a person is neither: ListEpisodeImages answers images
-// signed for the operator who asked, and ListEpisodeReviews is the editors'
-// own workflow. The writes are catalog:write's alone, and are the ones that
-// put an episode in: settings, members, payments, and readers, and the review
-// decisions, stay with a signed-in member. TestAPIKeyProceduresKeepToTheirScopes
-// holds every entry to what its scope is for.
+// signed for the operator who asked, and ListEpisodeReviews and
+// ListEpisodesInReview are the editors' own workflow. The writes are
+// catalog:write's alone, and are the ones that put an episode in: settings,
+// members, payments, and readers, and the review decisions, stay with a
+// signed-in member. TestAPIKeyProceduresKeepToTheirScopes holds every entry to
+// what its scope is for.
 var apiKeyProcedures = map[string]string{
 	publiraadminv1connect.AdminSeriesServiceListSeriesProcedure:                       tenantapikeys.ScopeCatalogRead,
 	publiraadminv1connect.AdminSeriesServiceGetSeriesProcedure:                        tenantapikeys.ScopeCatalogRead,

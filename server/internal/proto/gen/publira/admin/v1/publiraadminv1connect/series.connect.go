@@ -93,6 +93,9 @@ const (
 	// AdminSeriesServiceListEpisodeReviewsProcedure is the procedure name of the AdminSeriesService's
 	// ListEpisodeReviews RPC.
 	AdminSeriesServiceListEpisodeReviewsProcedure = "/publira.admin.v1.AdminSeriesService/ListEpisodeReviews"
+	// AdminSeriesServiceListEpisodesInReviewProcedure is the procedure name of the AdminSeriesService's
+	// ListEpisodesInReview RPC.
+	AdminSeriesServiceListEpisodesInReviewProcedure = "/publira.admin.v1.AdminSeriesService/ListEpisodesInReview"
 	// AdminSeriesServiceUpdateEpisodeTitleProcedure is the procedure name of the AdminSeriesService's
 	// UpdateEpisodeTitle RPC.
 	AdminSeriesServiceUpdateEpisodeTitleProcedure = "/publira.admin.v1.AdminSeriesService/UpdateEpisodeTitle"
@@ -366,6 +369,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("ListEpisodeReviews"),
 			Procedure:  AdminSeriesServiceListEpisodeReviewsProcedure,
+		}
+	})
+	adminSeriesServiceListEpisodesInReviewSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("ListEpisodesInReview"),
+			Procedure:  AdminSeriesServiceListEpisodesInReviewProcedure,
 		}
 	})
 	adminSeriesServiceUpdateEpisodeTitleSpec = sync.OnceValue(func() connect.Spec {
@@ -721,6 +731,11 @@ type AdminSeriesServiceClient interface {
 	ReturnEpisode(context.Context, *v1.ReturnEpisodeRequest) (*v1.ReturnEpisodeResponse, error)
 	// Minimum role: tenant_auditor.
 	ListEpisodeReviews(context.Context, *v1.ListEpisodeReviewsRequest) (*v1.ListEpisodeReviewsResponse, error)
+	// Every episode of the tenant waiting for a review decision, across its
+	// series.
+	//
+	// Minimum role: tenant_auditor.
+	ListEpisodesInReview(context.Context, *v1.ListEpisodesInReviewRequest) (*v1.ListEpisodesInReviewResponse, error)
 	// Minimum role: tenant_editor.
 	UpdateEpisodeTitle(context.Context, *v1.UpdateEpisodeTitleRequest) (*v1.UpdateEpisodeTitleResponse, error)
 	// Minimum role: tenant_editor.
@@ -896,6 +911,11 @@ type AdminSeriesServiceHandler interface {
 	ReturnEpisode(context.Context, *v1.ReturnEpisodeRequest) (*v1.ReturnEpisodeResponse, error)
 	// Minimum role: tenant_auditor.
 	ListEpisodeReviews(context.Context, *v1.ListEpisodeReviewsRequest) (*v1.ListEpisodeReviewsResponse, error)
+	// Every episode of the tenant waiting for a review decision, across its
+	// series.
+	//
+	// Minimum role: tenant_auditor.
+	ListEpisodesInReview(context.Context, *v1.ListEpisodesInReviewRequest) (*v1.ListEpisodesInReviewResponse, error)
 	// Minimum role: tenant_editor.
 	UpdateEpisodeTitle(context.Context, *v1.UpdateEpisodeTitleRequest) (*v1.UpdateEpisodeTitleResponse, error)
 	// Minimum role: tenant_editor.
@@ -1000,6 +1020,7 @@ func RegisterAdminSeriesServiceHandler(server *connect.Server, svc AdminSeriesSe
 		connect.Method{Spec: adminSeriesServiceApproveEpisodeSpec(), Handler: adapter.approveEpisode},
 		connect.Method{Spec: adminSeriesServiceReturnEpisodeSpec(), Handler: adapter.returnEpisode},
 		connect.Method{Spec: adminSeriesServiceListEpisodeReviewsSpec(), Handler: adapter.listEpisodeReviews},
+		connect.Method{Spec: adminSeriesServiceListEpisodesInReviewSpec(), Handler: adapter.listEpisodesInReview},
 		connect.Method{Spec: adminSeriesServiceUpdateEpisodeTitleSpec(), Handler: adapter.updateEpisodeTitle},
 		connect.Method{Spec: adminSeriesServiceUpdateEpisodePricingSpec(), Handler: adapter.updateEpisodePricing},
 		connect.Method{Spec: adminSeriesServiceUpdateEpisodeLayoutSpec(), Handler: adapter.updateEpisodeLayout},
@@ -1133,6 +1154,10 @@ func (UnimplementedAdminSeriesServiceHandler) ReturnEpisode(context.Context, *v1
 
 func (UnimplementedAdminSeriesServiceHandler) ListEpisodeReviews(context.Context, *v1.ListEpisodeReviewsRequest) (*v1.ListEpisodeReviewsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.ListEpisodeReviews is not implemented")
+}
+
+func (UnimplementedAdminSeriesServiceHandler) ListEpisodesInReview(context.Context, *v1.ListEpisodesInReviewRequest) (*v1.ListEpisodesInReviewResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.ListEpisodesInReview is not implemented")
 }
 
 func (UnimplementedAdminSeriesServiceHandler) UpdateEpisodeTitle(context.Context, *v1.UpdateEpisodeTitleRequest) (*v1.UpdateEpisodeTitleResponse, error) {
@@ -1466,6 +1491,14 @@ func (c *adminSeriesServiceClient) ReturnEpisode(ctx context.Context, req *v1.Re
 func (c *adminSeriesServiceClient) ListEpisodeReviews(ctx context.Context, req *v1.ListEpisodeReviewsRequest) (*v1.ListEpisodeReviewsResponse, error) {
 	var res v1.ListEpisodeReviewsResponse
 	if err := c.client.CallUnary(ctx, adminSeriesServiceListEpisodeReviewsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminSeriesServiceClient) ListEpisodesInReview(ctx context.Context, req *v1.ListEpisodesInReviewRequest) (*v1.ListEpisodesInReviewResponse, error) {
+	var res v1.ListEpisodesInReviewResponse
+	if err := c.client.CallUnary(ctx, adminSeriesServiceListEpisodesInReviewSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -2039,6 +2072,18 @@ func (h adminSeriesServiceHandler) listEpisodeReviews(ctx context.Context, _ con
 		return err
 	}
 	res, err := h.svc.ListEpisodeReviews(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminSeriesServiceHandler) listEpisodesInReview(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListEpisodesInReviewRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListEpisodesInReview(ctx, &req)
 	if err != nil {
 		return err
 	}

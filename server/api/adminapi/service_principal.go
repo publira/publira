@@ -43,6 +43,7 @@ var serviceProcedures = map[string]struct{}{
 	publiraadminv1connect.TenantBrandMarkServiceListTenantBrandMarksProcedure:            {},
 	publiraadminv1connect.AdminCreatorServiceListCreatorCreditsProcedure:                 {},
 	publiraadminv1connect.AdminSeriesServiceListEpisodeReviewsProcedure:                  {},
+	publiraadminv1connect.AdminSeriesServiceListEpisodesInReviewProcedure:                {},
 	publiraadminv1connect.AdminSeriesServiceListVolumesProcedure:                         {},
 	publiraadminv1connect.AdminPagesServiceListPagesProcedure:                            {},
 	publiraadminv1connect.AdminPagesServiceGetPageProcedure:                              {},

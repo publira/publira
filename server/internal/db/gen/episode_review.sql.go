@@ -233,6 +233,241 @@ func (q *Queries) ListEpisodeReviews(ctx context.Context, arg ListEpisodeReviews
 	return items, nil
 }
 
+const ListEpisodesInReviewForTenantAsc = `-- name: ListEpisodesInReviewForTenantAsc :many
+SELECT el.episode_id AS id,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    el.scheduled_at::timestamptz AS scheduled_at,
+    open_round.submitted_at,
+    COALESCE(submitter.public_id, ''::text) AS submitted_by_public_id,
+    COALESCE(submitter.name, ''::text) AS submitted_by_name,
+    rounds.round_count,
+    rounds.returned_round_count
+FROM episode_listings el
+    JOIN episode_reviews open_round ON open_round.tenant_id = el.tenant_id
+        AND open_round.episode_id = el.episode_id
+        AND open_round.decision IS NULL
+    CROSS JOIN LATERAL (
+        SELECT COUNT(*)::int4 AS round_count,
+            (COUNT(*) FILTER (WHERE r.decision = 'returned'))::int4 AS returned_round_count
+        FROM episode_reviews r
+        WHERE r.tenant_id = el.tenant_id
+            AND r.episode_id = el.episode_id
+    ) rounds
+    LEFT JOIN users submitter ON submitter.tenant_id = open_round.tenant_id
+        AND submitter.id = open_round.submitted_by_user_id
+    JOIN episodes e ON e.tenant_id = el.tenant_id
+        AND e.id = el.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+    JOIN series s ON s.tenant_id = e.tenant_id
+        AND s.id = e.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+WHERE el.tenant_id = $1
+    AND el.status = 'scheduled'
+    AND el.review_state = 'in_review'
+    AND (
+        $2::uuid IS NULL
+        OR (
+            $3::boolean
+            AND (el.scheduled_at, el.episode_id) >= ($4::timestamptz, $2::uuid)
+        )
+        OR (
+            NOT $3::boolean
+            AND (el.scheduled_at, el.episode_id) > ($4::timestamptz, $2::uuid)
+        )
+    )
+ORDER BY el.scheduled_at ASC,
+    el.episode_id ASC
+LIMIT $5
+`
+
+type ListEpisodesInReviewForTenantAscParams struct {
+	TenantID          uuid.UUID     `json:"tenant_id"`
+	CursorID          uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorScheduledAt sql.NullTime  `json:"cursor_scheduled_at"`
+	Limit             int32         `json:"limit"`
+}
+
+type ListEpisodesInReviewForTenantAscRow struct {
+	ID                  uuid.UUID `json:"id"`
+	EpisodePublicID     string    `json:"episode_public_id"`
+	EpisodeTitle        string    `json:"episode_title"`
+	SeriesPublicID      string    `json:"series_public_id"`
+	SeriesTitle         string    `json:"series_title"`
+	ScheduledAt         time.Time `json:"scheduled_at"`
+	SubmittedAt         time.Time `json:"submitted_at"`
+	SubmittedByPublicID string    `json:"submitted_by_public_id"`
+	SubmittedByName     string    `json:"submitted_by_name"`
+	RoundCount          int32     `json:"round_count"`
+	ReturnedRoundCount  int32     `json:"returned_round_count"`
+}
+
+// Every episode of the tenant waiting for a review decision, across its series,
+// with the open round and how many rounds the episode has had. The open round
+// of an account deleted since, or opened in no one's name, reads as no one's.
+//
+// The list is (scheduled time, id) ascending, the order
+// idx_episode_listings_tenant_in_review holds, and keys on el.episode_id rather
+// than e.id so a page stops at its limit. The Desc query reads the page before
+// a token, and the handler flips its rows back. Cursor rules: proto/README.md.
+func (q *Queries) ListEpisodesInReviewForTenantAsc(ctx context.Context, arg ListEpisodesInReviewForTenantAscParams) ([]ListEpisodesInReviewForTenantAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodesInReviewForTenantAsc,
+		arg.TenantID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorScheduledAt,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEpisodesInReviewForTenantAscRow
+	for rows.Next() {
+		var i ListEpisodesInReviewForTenantAscRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EpisodePublicID,
+			&i.EpisodeTitle,
+			&i.SeriesPublicID,
+			&i.SeriesTitle,
+			&i.ScheduledAt,
+			&i.SubmittedAt,
+			&i.SubmittedByPublicID,
+			&i.SubmittedByName,
+			&i.RoundCount,
+			&i.ReturnedRoundCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListEpisodesInReviewForTenantDesc = `-- name: ListEpisodesInReviewForTenantDesc :many
+SELECT el.episode_id AS id,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    el.scheduled_at::timestamptz AS scheduled_at,
+    open_round.submitted_at,
+    COALESCE(submitter.public_id, ''::text) AS submitted_by_public_id,
+    COALESCE(submitter.name, ''::text) AS submitted_by_name,
+    rounds.round_count,
+    rounds.returned_round_count
+FROM episode_listings el
+    JOIN episode_reviews open_round ON open_round.tenant_id = el.tenant_id
+        AND open_round.episode_id = el.episode_id
+        AND open_round.decision IS NULL
+    CROSS JOIN LATERAL (
+        SELECT COUNT(*)::int4 AS round_count,
+            (COUNT(*) FILTER (WHERE r.decision = 'returned'))::int4 AS returned_round_count
+        FROM episode_reviews r
+        WHERE r.tenant_id = el.tenant_id
+            AND r.episode_id = el.episode_id
+    ) rounds
+    LEFT JOIN users submitter ON submitter.tenant_id = open_round.tenant_id
+        AND submitter.id = open_round.submitted_by_user_id
+    JOIN episodes e ON e.tenant_id = el.tenant_id
+        AND e.id = el.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+    JOIN series s ON s.tenant_id = e.tenant_id
+        AND s.id = e.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+WHERE el.tenant_id = $1
+    AND el.status = 'scheduled'
+    AND el.review_state = 'in_review'
+    AND (
+        $2::uuid IS NULL
+        OR (
+            $3::boolean
+            AND (el.scheduled_at, el.episode_id) <= ($4::timestamptz, $2::uuid)
+        )
+        OR (
+            NOT $3::boolean
+            AND (el.scheduled_at, el.episode_id) < ($4::timestamptz, $2::uuid)
+        )
+    )
+ORDER BY el.scheduled_at DESC,
+    el.episode_id DESC
+LIMIT $5
+`
+
+type ListEpisodesInReviewForTenantDescParams struct {
+	TenantID          uuid.UUID     `json:"tenant_id"`
+	CursorID          uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorScheduledAt sql.NullTime  `json:"cursor_scheduled_at"`
+	Limit             int32         `json:"limit"`
+}
+
+type ListEpisodesInReviewForTenantDescRow struct {
+	ID                  uuid.UUID `json:"id"`
+	EpisodePublicID     string    `json:"episode_public_id"`
+	EpisodeTitle        string    `json:"episode_title"`
+	SeriesPublicID      string    `json:"series_public_id"`
+	SeriesTitle         string    `json:"series_title"`
+	ScheduledAt         time.Time `json:"scheduled_at"`
+	SubmittedAt         time.Time `json:"submitted_at"`
+	SubmittedByPublicID string    `json:"submitted_by_public_id"`
+	SubmittedByName     string    `json:"submitted_by_name"`
+	RoundCount          int32     `json:"round_count"`
+	ReturnedRoundCount  int32     `json:"returned_round_count"`
+}
+
+// ListEpisodesInReviewForTenantAsc read backwards from a token.
+func (q *Queries) ListEpisodesInReviewForTenantDesc(ctx context.Context, arg ListEpisodesInReviewForTenantDescParams) ([]ListEpisodesInReviewForTenantDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodesInReviewForTenantDesc,
+		arg.TenantID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorScheduledAt,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEpisodesInReviewForTenantDescRow
+	for rows.Next() {
+		var i ListEpisodesInReviewForTenantDescRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EpisodePublicID,
+			&i.EpisodeTitle,
+			&i.SeriesPublicID,
+			&i.SeriesTitle,
+			&i.ScheduledAt,
+			&i.SubmittedAt,
+			&i.SubmittedByPublicID,
+			&i.SubmittedByName,
+			&i.RoundCount,
+			&i.ReturnedRoundCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListLatestEpisodeReviewsByEpisodeIDs = `-- name: ListLatestEpisodeReviewsByEpisodeIDs :many
 SELECT el.episode_id,
     el.review_state::text AS review_state,
