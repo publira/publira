@@ -453,8 +453,10 @@ export type FindMyEpisodePurchaseResult =
  * Active purchases alone, because the list keeps the rest: a rental that ran
  * out, a refund, and a tip would otherwise pass for the checkout the reader
  * just came back from, whose purchase is still on its way. The gate offers a
- * checkout only to a reader the episode is closed to, so nothing active can
- * predate it.
+ * checkout only to a reader the episode is closed to, so what is active is what
+ * they just paid for, except where they bought the permanent copy from a gate
+ * left open since before a rental: that rental is found until the copy is
+ * recorded, because the return URL does not name the sale (#9370).
  *
  * Uncached, unlike the library's read: it is asked for on the return from a
  * payment, which is the moment the purchase is recorded.
