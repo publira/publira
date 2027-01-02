@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import {
   ClientSurface,
   SeriesAgeRating,
@@ -390,6 +394,19 @@ describe.each([
     rpc.mockRejectedValue(new ConnectError("ended", Code.Unauthenticated));
 
     await expect(call()).rejects.toThrow("ended");
+  });
+
+  it("throws an agreement the reader owes for the Action to handle", async () => {
+    rpc.mockRejectedValue(
+      new ConnectError("agree first", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "LEGAL_PAGE_AGREEMENT_REQUIRED" },
+        },
+      ])
+    );
+
+    await expect(call()).rejects.toThrow("agree first");
   });
 
   it("says what could not be done when the API refuses", async () => {

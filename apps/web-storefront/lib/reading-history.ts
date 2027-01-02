@@ -1,6 +1,7 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  isLegalPageAgreementRequiredRpcError,
   isRpcError,
   isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
@@ -270,7 +271,9 @@ export interface DeleteMyReadingHistoryEntryInput extends ClearMyReadingHistoryI
  * with the finished read, so the episode also leaves Home's series to continue
  * and the marks on its series page.
  *
- * A rejected session is thrown for the Action to send the reader to sign in.
+ * A rejected session, and an agreement the reader owes the tenant's terms, are
+ * thrown: the Action sends both to another screen through
+ * `withPublicSessionReauth`.
  */
 export const deleteMyReadingHistoryEntry = async ({
   episodeId,
@@ -294,7 +297,10 @@ export const deleteMyReadingHistoryEntry = async ({
 
     return { ok: true };
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
+    if (
+      isUnauthenticatedRpcError(error) ||
+      isLegalPageAgreementRequiredRpcError(error)
+    ) {
       throw error;
     }
 
@@ -335,7 +341,10 @@ export const clearMyReadingHistory = async ({
 
     return { ok: true };
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
+    if (
+      isUnauthenticatedRpcError(error) ||
+      isLegalPageAgreementRequiredRpcError(error)
+    ) {
       throw error;
     }
 
