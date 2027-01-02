@@ -38,6 +38,11 @@ vi.mock("#components/locale-field", () => ({
   LocaleField: () => <input name="locale" type="hidden" value="en" />,
 }));
 
+vi.mock("#components/locale-context", () => ({
+  useLocale: () => "en",
+  useTenantDefaultLocale: () => "ja",
+}));
+
 vi.mock("#lib/series-purchases", () => ({
   getMySeriesPurchaseState: mockGetMySeriesPurchaseState,
 }));
@@ -74,6 +79,7 @@ const owning = (...ids: string[]) => ({
   ok: true,
   ownedEpisodeIds: new Set(ids),
   remainder: null,
+  signedIn: true,
 });
 
 const FAILED = {
@@ -128,6 +134,20 @@ describe("VolumePurchaseControl", () => {
     await renderControl();
 
     expect(screen.getByRole("button", { name: "Buy volume" })).toBeTruthy();
+  });
+
+  it("sends a guest to sign in and back to the series, under the same words", async () => {
+    mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      ...owning(),
+      signedIn: false,
+    });
+
+    await renderControl();
+
+    expect(
+      screen.getByRole("link", { name: "Buy volume" }).getAttribute("href")
+    ).toBe("/en/login?returnTo=%2Fseries%2FSERIES_001");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("offers nothing to press on a site that takes no payments", async () => {

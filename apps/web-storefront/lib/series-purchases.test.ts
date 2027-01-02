@@ -82,6 +82,7 @@ describe("getMySeriesPurchaseState", () => {
         listPrice: 300,
         price: 270,
       },
+      signedIn: true,
     });
   });
 
@@ -106,6 +107,7 @@ describe("getMySeriesPurchaseState", () => {
     expect(result).toMatchObject({
       ok: true,
       remainder: { discountPercent: 0, episodeCount: 1, price: 300 },
+      signedIn: false,
     });
   });
 
@@ -128,6 +130,7 @@ describe("getMySeriesPurchaseState", () => {
       ok: true,
       ownedEpisodeIds: new Set(),
       remainder: null,
+      signedIn: true,
     });
   });
 

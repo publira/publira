@@ -1,14 +1,16 @@
 import type { Locale } from "@publira/i18n";
-import { Button } from "@publira/ui-components/button";
+import { Button, LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatPercent, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
+import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import * as PaymentProviderChoice from "#components/payment-provider-choice";
 import type { TenantSales } from "#lib/app-payments";
+import { loginHref } from "#lib/auth-shared";
 import { getMySeriesPurchaseState } from "#lib/series-purchases";
 
 import { startSeriesRemainderCheckoutAction } from "../_lib/actions";
@@ -27,7 +29,9 @@ import { startSeriesRemainderCheckoutAction } from "../_lib/actions";
  * the choice of provider stands above it while the site has more than one.
  *
  * Offered only where the site takes payments and the tenant's currency is
- * known, so a site that sells nothing never asks what the reader holds.
+ * known, so a site that sells nothing never asks what the reader holds. A
+ * guest goes to sign in and comes back to the series, since a purchase belongs
+ * to an account.
  */
 export const SeriesRemainderOffer = async ({
   locale,
@@ -66,7 +70,7 @@ export const SeriesRemainderOffer = async ({
     );
   }
 
-  const { remainder } = state;
+  const { remainder, signedIn } = state;
 
   if (!remainder) {
     return null;
@@ -77,6 +81,15 @@ export const SeriesRemainderOffer = async ({
     price: formatPrice(remainder.price, { currency, locale }),
   };
 
+  const buyLabel = sales.taxIncluded ? (
+    <Message
+      message="storefront.series.remainder_buy_tax_included"
+      values={buyValues}
+    />
+  ) : (
+    <Message message="storefront.series.remainder_buy" values={buyValues} />
+  );
+
   return (
     <PaymentProviderChoice.Root
       providers={sales.paymentProviders}
@@ -85,28 +98,35 @@ export const SeriesRemainderOffer = async ({
       <div className="grid gap-3">
         <PaymentProviderChoice.Picker />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <form action={startSeriesRemainderCheckoutAction}>
-            <LocaleField />
-            <PaymentProviderChoice.Input />
-            <input name="tenantId" type="hidden" value={tenantId} />
-            <input name="seriesId" type="hidden" value={seriesId} />
-            <input name="seriesPublicId" type="hidden" value={seriesPublicId} />
+          {signedIn ? (
+            <form action={startSeriesRemainderCheckoutAction}>
+              <LocaleField />
+              <PaymentProviderChoice.Input />
+              <input name="tenantId" type="hidden" value={tenantId} />
+              <input name="seriesId" type="hidden" value={seriesId} />
+              <input
+                name="seriesPublicId"
+                type="hidden"
+                value={seriesPublicId}
+              />
+              <Suspense fallback={<SkeletonButton className="w-64" />}>
+                <Button type="submit" variant="outline">
+                  {buyLabel}
+                </Button>
+              </Suspense>
+            </form>
+          ) : (
             <Suspense fallback={<SkeletonButton className="w-64" />}>
-              <Button type="submit" variant="outline">
-                {sales.taxIncluded ? (
-                  <Message
-                    message="storefront.series.remainder_buy_tax_included"
-                    values={buyValues}
-                  />
-                ) : (
-                  <Message
-                    message="storefront.series.remainder_buy"
-                    values={buyValues}
-                  />
-                )}
-              </Button>
+              <LinkButton
+                render={
+                  <LocaleLink href={loginHref(`/series/${seriesPublicId}`)} />
+                }
+                variant="outline"
+              >
+                {buyLabel}
+              </LinkButton>
             </Suspense>
-          </form>
+          )}
           {remainder.discountPercent > 0 ? (
             <p className="text-sm text-muted-foreground">
               <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>

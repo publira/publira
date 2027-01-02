@@ -43,6 +43,11 @@ export type SeriesPurchaseStateResult =
       ok: true;
       /** `null` when the rest of the series is no sale to this reader. */
       remainder: SeriesRemainderQuote | null;
+      /**
+       * Whether the reader came with a session, which the API may still
+       * reject when they buy. A guest has to sign in first.
+       */
+      signedIn: boolean;
     }
   | { message: string; ok: false };
 
@@ -73,11 +78,12 @@ const toRemainderQuote = (
   };
 };
 
-const nothingToSell: SeriesPurchaseStateResult = {
+const nothingToSell = (signedIn: boolean): SeriesPurchaseStateResult => ({
   ok: true,
   ownedEpisodeIds: new Set(),
   remainder: null,
-};
+  signedIn,
+});
 
 /**
  * What the reader owns of one series and what the rest of it would cost them:
@@ -108,6 +114,7 @@ export const getMySeriesPurchaseState = cache(
     locale: Locale
   ): Promise<SeriesPurchaseStateResult> => {
     const accessToken = await resolveAccessToken();
+    const signedIn = accessToken !== "";
 
     try {
       const response = await apiClient.catalog.getSeriesEpisodeAccess(
@@ -125,12 +132,13 @@ export const getMySeriesPurchaseState = cache(
           )
         ),
         remainder: toRemainderQuote(response.remainder),
+        signedIn,
       };
     } catch (error) {
       rethrowUnclassifiedRpcError(error);
 
       if (isMissingResourceRpcError(error)) {
-        return nothingToSell;
+        return nothingToSell(signedIn);
       }
 
       const t = await getMessagesFor(locale);

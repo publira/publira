@@ -32,6 +32,11 @@ vi.mock("#components/locale-field", () => ({
   LocaleField: () => <input name="locale" type="hidden" value="en" />,
 }));
 
+vi.mock("#components/locale-context", () => ({
+  useLocale: () => "en",
+  useTenantDefaultLocale: () => "ja",
+}));
+
 vi.mock("#lib/series-purchases", () => ({
   getMySeriesPurchaseState: mockGetMySeriesPurchaseState,
 }));
@@ -75,6 +80,7 @@ describe("SeriesRemainderOffer", () => {
         listPrice: 900,
         price: 810,
       },
+      signedIn: true,
     });
 
     await renderOffer();
@@ -104,6 +110,7 @@ describe("SeriesRemainderOffer", () => {
         listPrice: 600,
         price: 600,
       },
+      signedIn: true,
     });
 
     await renderOffer();
@@ -126,6 +133,7 @@ describe("SeriesRemainderOffer", () => {
         listPrice: 600,
         price: 600,
       },
+      signedIn: true,
     });
 
     await renderOffer({ ...SELLING, taxIncluded: true });
@@ -137,11 +145,35 @@ describe("SeriesRemainderOffer", () => {
     ).toBeTruthy();
   });
 
+  it("sends a guest to sign in and back to the series, under the same words", async () => {
+    mockGetMySeriesPurchaseState.mockResolvedValueOnce({
+      ok: true,
+      ownedEpisodeIds: new Set(),
+      remainder: {
+        discountPercent: 0,
+        episodeCount: 2,
+        listPrice: 600,
+        price: 600,
+      },
+      signedIn: false,
+    });
+
+    await renderOffer();
+
+    expect(
+      screen
+        .getByRole("link", { name: "Buy remaining episodes (2) for ¥600" })
+        .getAttribute("href")
+    ).toBe("/en/login?returnTo=%2Fseries%2FSERIES_001");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("offers nothing when there is nothing left to sell", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
       ok: true,
       ownedEpisodeIds: new Set(["EPISODE_ID_1"]),
       remainder: null,
+      signedIn: true,
     });
 
     await renderOffer();

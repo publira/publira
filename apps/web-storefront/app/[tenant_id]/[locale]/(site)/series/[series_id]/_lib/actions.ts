@@ -121,6 +121,8 @@ const startCheckout = async (
   const returnTo = seriesPath(seriesPublicId);
   await requireCheckoutAvailable(locale, returnTo, tenantId);
 
+  // A guest is offered a link to sign in instead of this form, so a session
+  // missing here ended after the page was rendered, and the message says so.
   const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let checkoutURL = "";
