@@ -76,6 +76,29 @@ export const optionalCatalogTitleField = (
 ): z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]> =>
   z.union([z.literal(""), catalogTitleField(name)]);
 
+/**
+ * The episodes a purchase of the rest of a series covered, in the order the
+ * mail lists them. A worker of the release before sends none, and the mail then
+ * says how many there are alone.
+ */
+export const seriesBundleEpisodesField = (
+  name: string
+): z.ZodDefault<
+  z.ZodArray<
+    z.ZodObject<{ number: z.ZodNumber; title: z.ZodString }, z.core.$strip>
+  >
+> =>
+  z
+    .array(
+      z.object({
+        number: z
+          .number()
+          .int({ error: `${name} must number each episode by an integer` }),
+        title: catalogTitleField(`${name} title`),
+      })
+    )
+    .default([]);
+
 /** A display name the mail is branded with, such as the tenant's. */
 export const displayNameField = (name: string): z.ZodString =>
   z

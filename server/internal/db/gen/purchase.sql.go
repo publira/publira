@@ -911,6 +911,62 @@ func (q *Queries) ListPurchaseIDsForTenantDesc(ctx context.Context, arg ListPurc
 	return items, nil
 }
 
+const ListPurchaseReceiptEpisodesForTenant = `-- name: ListPurchaseReceiptEpisodesForTenant :many
+SELECT
+    e.order_index,
+    COALESCE(et.title, '')::text AS title
+FROM purchases p
+JOIN series_bundle_episodes sbe
+    ON sbe.tenant_id = p.tenant_id
+    AND sbe.series_bundle_id = p.series_bundle_id
+JOIN episodes e
+    ON e.tenant_id = sbe.tenant_id
+    AND e.id = sbe.episode_id
+LEFT JOIN LATERAL episode_translation_for(e.id, $1::text) et ON TRUE
+WHERE p.tenant_id = $2::uuid
+    AND p.id = $3::uuid
+ORDER BY sbe."position"
+`
+
+type ListPurchaseReceiptEpisodesForTenantParams struct {
+	Locale   string    `json:"locale"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+type ListPurchaseReceiptEpisodesForTenantRow struct {
+	OrderIndex int32  `json:"order_index"`
+	Title      string `json:"title"`
+}
+
+// The episodes a purchase of the rest of a series covered, in the order the
+// series listed them at the sale, for the mails GetPurchaseReceiptForTenant is
+// read for. Publication is not checked: the mail names what the reader paid
+// for, an episode taken down since included. No row is a purchase of anything
+// else.
+func (q *Queries) ListPurchaseReceiptEpisodesForTenant(ctx context.Context, arg ListPurchaseReceiptEpisodesForTenantParams) ([]ListPurchaseReceiptEpisodesForTenantRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPurchaseReceiptEpisodesForTenant, arg.Locale, arg.TenantID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPurchaseReceiptEpisodesForTenantRow
+	for rows.Next() {
+		var i ListPurchaseReceiptEpisodesForTenantRow
+		if err := rows.Scan(&i.OrderIndex, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListPurchasesForTenantByIDs = `-- name: ListPurchasesForTenantByIDs :many
 SELECT p.id,
     p.episode_id,

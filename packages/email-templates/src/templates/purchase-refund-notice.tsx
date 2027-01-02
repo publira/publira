@@ -10,6 +10,7 @@ import type { Messages } from "../messages";
 import {
   EmailBody,
   EmailDetail,
+  EmailDetailList,
   EmailFallbackLink,
   EmailHeading,
   EmailIntro,
@@ -20,6 +21,7 @@ import {
   httpUrlField,
   optionalCatalogTitleField,
   optionalSingleLineField,
+  seriesBundleEpisodesField,
 } from "./fields";
 
 const minorUnitField = (name: string) =>
@@ -45,6 +47,7 @@ export const purchaseRefundNoticeDataSchema: z.ZodObject<
     price: z.ZodNumber;
     refunded_total: z.ZodNumber;
     series_bundle_episode_count: z.ZodDefault<z.ZodNumber>;
+    series_bundle_episodes: ReturnType<typeof seriesBundleEpisodesField>;
     series_title: z.ZodDefault<
       z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
     >;
@@ -103,6 +106,7 @@ export const purchaseRefundNoticeDataSchema: z.ZodObject<
       .int({ error: "series_bundle_episode_count must be an integer" })
       .min(0, { error: "series_bundle_episode_count must not be negative" })
       .default(0),
+    series_bundle_episodes: seriesBundleEpisodesField("series_bundle_episodes"),
     /** Empty on a purchase of a pack, which is of no series. */
     series_title: optionalCatalogTitleField("series_title").default(""),
     tenant_name: displayNameField("tenant_name"),
@@ -291,6 +295,19 @@ export const PurchaseRefundNoticeEmail = ({
     <EmailDetail>
       <RefundedItem data={data} messages={messages} />
     </EmailDetail>
+    {data.series_bundle_episodes.length === 0 ? null : (
+      <EmailDetailList>
+        {data.series_bundle_episodes.map((episode) => (
+          <li key={`${episode.number} ${episode.title}`}>
+            {emailMessage(
+              messages,
+              "email.purchase_refund_notice.series_bundle_episode",
+              { episode_title: episode.title, number: episode.number }
+            )}
+          </li>
+        ))}
+      </EmailDetailList>
+    )}
     <EmailDetail>
       {emailMessage(messages, "email.purchase_refund_notice.amount", {
         amount: formatPrice(data.amount, { currency: data.currency, locale }),

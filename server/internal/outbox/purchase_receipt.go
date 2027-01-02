@@ -93,12 +93,16 @@ func NewPurchaseReceiptEmailHandler(cfg HandlerConfig) Handler {
 			logDroppedEvent(ctx, cfg.Logger, event, purchaseID.String(), "reader_not_found")
 			return nil
 		}
+		episodes, err := purchaseReceiptEpisodes(ctx, queries, delivery, receipt)
+		if err != nil {
+			return err
+		}
 		libraryURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, libraryPath)
 		if err != nil {
 			return fmt.Errorf("build library url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, recipient, purchaseReceiptEmailRequest(delivery, receipt, libraryURL))
+		return deliverEmail(ctx, cfg, delivery.settings, recipient, purchaseReceiptEmailRequest(delivery, receipt, episodes, libraryURL))
 	}
 }
 
@@ -120,6 +124,41 @@ func purchaseReceiptEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UUID, 
 	return tenantID, purchaseID, nil
 }
 
+// purchaseReceiptEpisodes reads the episodes a purchase of the rest of a series
+// covered, titled in the mail's language. Any other purchase has none.
+func purchaseReceiptEpisodes(
+	ctx context.Context,
+	queries dbmodels.Querier,
+	delivery tenantDelivery,
+	receipt dbmodels.GetPurchaseReceiptForTenantRow,
+) ([]dbmodels.ListPurchaseReceiptEpisodesForTenantRow, error) {
+	if receipt.SeriesBundleEpisodeCount == 0 {
+		return nil, nil
+	}
+	episodes, err := queries.ListPurchaseReceiptEpisodesForTenant(ctx, dbmodels.ListPurchaseReceiptEpisodesForTenantParams{
+		Locale:   delivery.locale,
+		TenantID: delivery.tenant.ID,
+		ID:       receipt.ID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("load the episodes of the purchase: %w", err)
+	}
+	return episodes, nil
+}
+
+// seriesBundleEpisodesData is episodes as the mail's data carries them: lists
+// and objects of `any`, the only ones the renderer's request can hold.
+func seriesBundleEpisodesData(episodes []dbmodels.ListPurchaseReceiptEpisodesForTenantRow) []any {
+	data := make([]any, 0, len(episodes))
+	for _, episode := range episodes {
+		data = append(data, map[string]any{
+			"number": int64(episode.OrderIndex),
+			"title":  episode.Title,
+		})
+	}
+	return data
+}
+
 // purchaseReceiptEmailRequest fills the receipt in. The amount travels in the
 // minor unit with its currency, and the instants as RFC 3339, so the HTML part
 // and the plain-text part each write them in the tenant's locale and zone. A
@@ -128,7 +167,9 @@ func purchaseReceiptEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UUID, 
 // provider's test mode with is_test, which the copy says took no money. A
 // purchase of a pack carries its coins, the tenant's word for them in its
 // default locale, and when they stop being spendable, and every other purchase
-// 0 and empty there.
+// 0 and empty there. A purchase of the rest of a series carries the number and
+// the title of each of its episodes beside how many they are, and every other
+// purchase none.
 //
 // A purchase that recorded a tax rate carries it and the tax its price
 // includes, and one made without a rate 0 for both, which the copy leaves the
@@ -137,6 +178,7 @@ func purchaseReceiptEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UUID, 
 func purchaseReceiptEmailRequest(
 	delivery tenantDelivery,
 	receipt dbmodels.GetPurchaseReceiptForTenantRow,
+	episodes []dbmodels.ListPurchaseReceiptEpisodesForTenantRow,
 	libraryURL string,
 ) emailrenderer.Request {
 	expiresAt := ""
@@ -156,6 +198,7 @@ func purchaseReceiptEmailRequest(
 			"episode_title":               receipt.EpisodeTitle,
 			"volume_title":                receipt.VolumeTitle,
 			"series_bundle_episode_count": int64(receipt.SeriesBundleEpisodeCount),
+			"series_bundle_episodes":      seriesBundleEpisodesData(episodes),
 			"coin_pack_coins":             int64(receipt.CoinPackCoins),
 			"coin_pack_bonus_coins":       int64(receipt.CoinPackBonusCoins),
 			"coin_name":                   receipt.CoinName,

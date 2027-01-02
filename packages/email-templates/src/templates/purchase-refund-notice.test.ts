@@ -20,6 +20,7 @@ const data = {
   price: 500,
   refunded_total: 500,
   series_bundle_episode_count: 0,
+  series_bundle_episodes: [],
   series_title: "The Lighthouse Keeper",
   tenant_name: "Aoto Press",
   volume_title: "",
@@ -183,6 +184,23 @@ describe("PurchaseRefundNoticeEmail", () => {
     });
 
     expect(html).toContain("Remaining episodes: 12 episodes");
+    expect(html).not.toContain("<li>");
+  });
+
+  it("names each episode of the rest of a series refunded", async () => {
+    const html = await render("en", {
+      episode_title: "",
+      series_bundle_episode_count: 2,
+      series_bundle_episodes: [
+        { number: 2, title: "The Storm" },
+        { number: 3, title: "The Lamp Goes Out" },
+      ],
+    });
+
+    expect(html).toContain("Remaining episodes: 2 episodes");
+    expect(html).toMatch(
+      /<li>Episode 2: The Storm<\/li><li>Episode 3: The Lamp Goes Out<\/li>/u
+    );
   });
 
   it("says what a refund leaves of a pack's coins", async () => {

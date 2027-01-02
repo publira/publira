@@ -14,6 +14,7 @@ import { emailMessage } from "../messages";
 import type { Messages } from "../messages";
 import {
   EmailDetail,
+  EmailDetailList,
   EmailFallbackLink,
   EmailHeading,
   EmailIntro,
@@ -25,6 +26,7 @@ import {
   instantField,
   optionalCatalogTitleField,
   optionalSingleLineField,
+  seriesBundleEpisodesField,
 } from "./fields";
 
 export const purchaseReceiptDataSchema: z.ZodObject<
@@ -48,6 +50,7 @@ export const purchaseReceiptDataSchema: z.ZodObject<
     library_url: z.ZodString;
     purchased_at: z.ZodString;
     series_bundle_episode_count: z.ZodDefault<z.ZodNumber>;
+    series_bundle_episodes: ReturnType<typeof seriesBundleEpisodesField>;
     series_title: z.ZodDefault<
       z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
     >;
@@ -128,6 +131,7 @@ export const purchaseReceiptDataSchema: z.ZodObject<
       .int({ error: "series_bundle_episode_count must be an integer" })
       .min(0, { error: "series_bundle_episode_count must not be negative" })
       .default(0),
+    series_bundle_episodes: seriesBundleEpisodesField("series_bundle_episodes"),
     /** Empty on a purchase of a pack, which is of no series. */
     series_title: optionalCatalogTitleField("series_title").default(""),
     /**
@@ -304,6 +308,19 @@ export const PurchaseReceiptEmail = ({
     <EmailDetail>
       <PurchasedItem data={data} messages={messages} />
     </EmailDetail>
+    {data.series_bundle_episodes.length === 0 ? null : (
+      <EmailDetailList>
+        {data.series_bundle_episodes.map((episode) => (
+          <li key={`${episode.number} ${episode.title}`}>
+            {emailMessage(
+              messages,
+              "email.purchase_receipt.series_bundle_episode",
+              { episode_title: episode.title, number: episode.number }
+            )}
+          </li>
+        ))}
+      </EmailDetailList>
+    )}
     <EmailDetail>
       {emailMessage(
         messages,

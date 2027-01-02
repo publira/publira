@@ -273,6 +273,7 @@
       "library_url": "https://aoto.example.test/library",
       "purchased_at": "2030-01-15T12:00:00Z",
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "",
       "tax_amount": 0,
       "tax_rate_bps": 0,
@@ -301,6 +302,7 @@
       "library_url": "https://aoto.example.test/library",
       "purchased_at": "2030-01-15T12:00:00Z",
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tax_amount": 0,
       "tax_rate_bps": 0,
@@ -329,6 +331,7 @@
       "library_url": "https://aoto.example.test/library",
       "purchased_at": "2030-01-15T12:00:00Z",
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tax_amount": 27,
       "tax_rate_bps": 1000,
@@ -357,6 +360,7 @@
       "library_url": "https://aoto.example.test/library",
       "purchased_at": "2030-01-15T12:00:00Z",
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tax_amount": 0,
       "tax_rate_bps": 0,
@@ -384,7 +388,17 @@
       "is_tip": false,
       "library_url": "https://aoto.example.test/library",
       "purchased_at": "2030-01-15T12:00:00Z",
-      "series_bundle_episode_count": 12,
+      "series_bundle_episode_count": 2,
+      "series_bundle_episodes": [
+        {
+          "number": 2,
+          "title": "Chapter 2\nThe Storm"
+        },
+        {
+          "number": 3,
+          "title": "Chapter 3"
+        }
+      ],
       "series_title": "The Lighthouse Keeper",
       "tax_amount": 0,
       "tax_rate_bps": 0,
@@ -411,6 +425,7 @@
       "price": 300,
       "refunded_total": 100,
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "",
       "tenant_name": "Aoto Press",
       "volume_title": ""
@@ -435,6 +450,7 @@
       "price": 300,
       "refunded_total": 100,
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tenant_name": "Aoto Press",
       "volume_title": ""
@@ -459,6 +475,7 @@
       "price": 300,
       "refunded_total": 100,
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tenant_name": "Aoto Press",
       "volume_title": "Volume 1"
@@ -483,6 +500,7 @@
       "price": 300,
       "refunded_total": 100,
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tenant_name": "Aoto Press",
       "volume_title": ""
@@ -506,7 +524,17 @@
       "library_url": "https://aoto.example.test/library",
       "price": 300,
       "refunded_total": 100,
-      "series_bundle_episode_count": 12,
+      "series_bundle_episode_count": 2,
+      "series_bundle_episodes": [
+        {
+          "number": 2,
+          "title": "Chapter 2\nThe Storm"
+        },
+        {
+          "number": 3,
+          "title": "Chapter 3"
+        }
+      ],
       "series_title": "The Lighthouse Keeper",
       "tenant_name": "Aoto Press",
       "volume_title": ""
@@ -531,6 +559,7 @@
       "price": 300,
       "refunded_total": 300,
       "series_bundle_episode_count": 0,
+      "series_bundle_episodes": [],
       "series_title": "The Lighthouse Keeper",
       "tenant_name": "Aoto Press",
       "volume_title": ""

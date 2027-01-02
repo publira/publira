@@ -210,3 +210,23 @@ func TestDBPurchaseRefundNoticeEmailDropsAPurchaseOfAnotherTenant(t *testing.T) 
 	}
 	assertDropLog(t, logs, event, purchase.ID.String(), "purchase_not_found")
 }
+
+// A refund of the rest of a series names the episodes its receipt named.
+func TestDBPurchaseRefundNoticeEmailNamesTheEpisodesOfTheRestOfASeries(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newPurchaseReceiptEnv(t, ctx)
+	purchase := env.seriesBundlePurchase(t, ctx, "cs_refund_bundle")
+
+	mailer := &recordingMailer{}
+	renderer := &recordingRenderer{}
+	if err := env.refundNoticeHandler(mailer, renderer)(ctx, env.refundNoticeEvent(t, purchase.ID, 600, 600, true)); err != nil {
+		t.Fatalf("refund notice handler: %v", err)
+	}
+	if len(mailer.sent) != 1 {
+		t.Fatalf("sent %d mails, want 1", len(mailer.sent))
+	}
+	assertNamesTheBundle(t, mailer.sent[0].email.Text, renderer.requests[0].Data)
+}

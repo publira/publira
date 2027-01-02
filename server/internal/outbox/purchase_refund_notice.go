@@ -111,12 +111,16 @@ func NewPurchaseRefundNoticeEmailHandler(cfg HandlerConfig) Handler {
 			logDroppedEvent(ctx, cfg.Logger, event, purchaseID.String(), "reader_not_found")
 			return nil
 		}
+		episodes, err := purchaseReceiptEpisodes(ctx, queries, delivery, purchase)
+		if err != nil {
+			return err
+		}
 		libraryURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, libraryPath)
 		if err != nil {
 			return fmt.Errorf("build library url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, recipient, purchaseRefundNoticeEmailRequest(delivery, purchase, payload, libraryURL))
+		return deliverEmail(ctx, cfg, delivery.settings, recipient, purchaseRefundNoticeEmailRequest(delivery, purchase, episodes, payload, libraryURL))
 	}
 }
 
@@ -148,6 +152,7 @@ func purchaseRefundNoticePayload(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UU
 func purchaseRefundNoticeEmailRequest(
 	delivery tenantDelivery,
 	purchase dbmodels.GetPurchaseReceiptForTenantRow,
+	episodes []dbmodels.ListPurchaseReceiptEpisodesForTenantRow,
 	refund PurchaseRefundNoticePayload,
 	libraryURL string,
 ) emailrenderer.Request {
@@ -163,6 +168,7 @@ func purchaseRefundNoticeEmailRequest(
 			"episode_title":               purchase.EpisodeTitle,
 			"volume_title":                purchase.VolumeTitle,
 			"series_bundle_episode_count": int64(purchase.SeriesBundleEpisodeCount),
+			"series_bundle_episodes":      seriesBundleEpisodesData(episodes),
 			"coin_pack_coins":             int64(purchase.CoinPackCoins),
 			"coin_pack_bonus_coins":       int64(purchase.CoinPackBonusCoins),
 			"coin_name":                   purchase.CoinName,

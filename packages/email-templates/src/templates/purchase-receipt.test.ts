@@ -21,12 +21,13 @@ const data = {
   library_url: "https://aoto.example.com/my/library",
   purchased_at: "2030-01-15T12:00:00Z",
   series_bundle_episode_count: 0,
+  series_bundle_episodes: [],
   series_title: "The Lighthouse Keeper",
   tax_amount: 0,
   tax_rate_bps: 0,
   tenant_name: "Aoto Press",
   volume_title: "",
-} as const;
+} satisfies z.input<typeof purchaseReceiptDataSchema>;
 
 // A purchase of ¥550 made while the tenant's rate was 10%, from a tenant that
 // entered its invoice details.
@@ -48,7 +49,7 @@ const pack = {
   episode_title: "",
   expires_at: "",
   series_title: "",
-} as const;
+} satisfies z.input<typeof purchaseReceiptDataSchema>;
 
 const render = async (
   locale: "en" | "ja",
@@ -150,6 +151,23 @@ describe("purchaseReceiptDataSchema", () => {
         series_bundle_episode_count: 12,
       }).success
     ).toBe(true);
+  });
+
+  it("rejects an episode of the rest of a series with no number or title", () => {
+    for (const episode of [
+      { number: 2, title: " " },
+      { number: 2.5, title: "The Storm" },
+      { title: "The Storm" },
+    ]) {
+      expect(
+        purchaseReceiptDataSchema.safeParse({
+          ...data,
+          episode_title: "",
+          series_bundle_episode_count: 1,
+          series_bundle_episodes: [episode],
+        }).success
+      ).toBe(false);
+    }
   });
 
   it("rejects a purchase that names an episode beside the rest of a series", () => {
@@ -337,6 +355,24 @@ describe("PurchaseReceiptEmail", () => {
     expect(html).toContain("Remaining episodes: 12 episodes");
     expect(html).toContain("Thank you for buying The Lighthouse Keeper.");
     expect(html).not.toContain("Episode:");
+    expect(html).not.toContain("<li>");
+  });
+
+  it("names each episode of the rest of a series bought", async () => {
+    const html = await render("en", {
+      episode_title: "",
+      expires_at: "",
+      series_bundle_episode_count: 2,
+      series_bundle_episodes: [
+        { number: 2, title: "The Storm" },
+        { number: 3, title: "The Lamp Goes Out" },
+      ],
+    });
+
+    expect(html).toContain("Remaining episodes: 2 episodes");
+    expect(html).toMatch(
+      /<li>Episode 2: The Storm<\/li><li>Episode 3: The Lamp Goes Out<\/li>/u
+    );
   });
 
   it("names the coins of a pack and until when they can be spent", async () => {
