@@ -1,11 +1,16 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:publira/crypto/aes_ctr.dart';
 import 'package:publira/crypto/xor_key_stream.dart';
 
-/// The single stream image-server speaks, as it names it in
-/// `X-Publira-Image-Encryption`.
-const imageEncryptionAlgorithm = 'xor-hmac-sha256-v1';
+/// What image-server encrypts a page with unless it is asked for
+/// [aesImageEncryption], as it names it in `X-Publira-Image-Encryption`.
+const xorImageEncryption = 'xor-hmac-sha256-v1';
+
+/// What it encrypts a page with that is asked for with [aesPageUrl], which a
+/// server of an earlier release answers with [xorImageEncryption] all the same.
+const aesImageEncryption = 'aes-256-ctr-v1';
 
 /// Response headers image-server sets on an encrypted rendition. The body then
 /// arrives as `application/octet-stream`, so these carry everything needed to
@@ -22,6 +27,17 @@ const imageKeyIdHeader = 'x-publira-image-key-id';
 /// without a session. That token stops decoding after at most two days.
 const mediaTokenQueryParam = 't';
 
+/// The query field that asks image-server for [aesImageEncryption].
+///
+/// It goes on a URL as the request is sent, and never on the one a page is
+/// saved under (`episodePageAddress`), which keeps every field it does not know.
+Uri aesPageUrl(Uri url) => url.replace(
+  queryParameters: {
+    ...url.queryParametersAll,
+    'aes': ['1'],
+  },
+);
+
 /// Domain separator the server prefixes to the key input. The trailing NUL is
 /// part of the string, not a terminator.
 const _encryptionDomain = 'publira:image:xor-hmac-sha256:v1\x00';
@@ -30,7 +46,14 @@ const _encryptionDomain = 'publira:image:xor-hmac-sha256:v1\x00';
 /// key of the image it would give away the stream over the start of the image.
 const _puzzleEncryptionDomain = 'publira:image-puzzle:xor-hmac-sha256:v1\x00';
 
-/// Reverses image-server's [imageEncryptionAlgorithm] stream.
+/// The same for [aesImageEncryption], which derives a key and a counter for each.
+const _aesKeyDomain = 'publira:image:aes-256-ctr:v1\x00';
+const _aesCounterDomain = 'publira:image-counter:aes-256-ctr:v1\x00';
+const _aesPuzzleKeyDomain = 'publira:image-puzzle:aes-256-ctr:v1\x00';
+const _aesPuzzleCounterDomain =
+    'publira:image-puzzle-counter:aes-256-ctr:v1\x00';
+
+/// Reverses image-server's [xorImageEncryption] stream.
 ///
 /// The content key is derived from a JWT the reader already holds — the
 /// credential the request was authorized with, or, for a free body, the media
@@ -56,8 +79,8 @@ Uint8List decryptImageBytes({
 );
 
 /// Reverses the encryption of `X-Publira-Image-Puzzle`, whose value [header] is
-/// on an encrypted atlas, with the material [decryptImageBytes] takes for the
-/// atlas itself.
+/// on an atlas encrypted with [xorImageEncryption], with the material
+/// [decryptImageBytes] takes for the atlas itself.
 ///
 /// Throws a [FormatException] for a [header] that is not base64url. With the
 /// wrong material the result is text that is no layout.
@@ -66,23 +89,79 @@ String decryptImagePuzzle({
   required String keyId,
   required String subject,
   required String token,
-}) {
-  final ciphertext = _decodeBase64Url(header);
-  if (ciphertext == null) {
-    throw FormatException('an encrypted puzzle that is not base64url', header);
-  }
-  return String.fromCharCodes(
-    applyXorKeyStream(
-      bytes: ciphertext,
-      key: _deriveKey(
-        _puzzleEncryptionDomain,
-        keyId: keyId,
-        subject: subject,
-        token: token,
-      ),
+}) => String.fromCharCodes(
+  applyXorKeyStream(
+    bytes: _puzzleCiphertext(header),
+    key: _deriveKey(
+      _puzzleEncryptionDomain,
+      keyId: keyId,
+      subject: subject,
+      token: token,
     ),
+  ),
+);
+
+/// [decryptImageBytes] for a page encrypted with [aesImageEncryption].
+///
+/// Throws what [applyAesCtr] throws where the platform does not decrypt it.
+Future<Uint8List> decryptAesImageBytes({
+  required Uint8List ciphertext,
+  required String keyId,
+  required String subject,
+  required String token,
+}) => _applyImageAes(
+  _aesKeyDomain,
+  _aesCounterDomain,
+  bytes: ciphertext,
+  keyId: keyId,
+  subject: subject,
+  token: token,
+);
+
+/// [decryptImagePuzzle] for an atlas encrypted with [aesImageEncryption].
+///
+/// Throws what [applyAesCtr] throws where the platform does not decrypt it.
+Future<String> decryptAesImagePuzzle({
+  required String header,
+  required String keyId,
+  required String subject,
+  required String token,
+}) async => String.fromCharCodes(
+  await _applyImageAes(
+    _aesPuzzleKeyDomain,
+    _aesPuzzleCounterDomain,
+    bytes: _puzzleCiphertext(header),
+    keyId: keyId,
+    subject: subject,
+    token: token,
+  ),
+);
+
+Future<Uint8List> _applyImageAes(
+  String keyDomain,
+  String counterDomain, {
+  required Uint8List bytes,
+  required String keyId,
+  required String subject,
+  required String token,
+}) {
+  Uint8List derive(String domain) => Uint8List.fromList(
+    _deriveKey(domain, keyId: keyId, subject: subject, token: token),
+  );
+  return applyAesCtr(
+    bytes: bytes,
+    key: derive(keyDomain),
+    // A block of AES, which is the first half of what is derived.
+    counter: derive(counterDomain).sublist(0, 16),
   );
 }
+
+Uint8List _puzzleCiphertext(String header) =>
+    _decodeBase64Url(header) ??
+    (throw FormatException(
+      'an encrypted puzzle that is not base64url',
+      header,
+    ));
 
 List<int> _deriveKey(
   String domain, {
@@ -101,7 +180,7 @@ List<int> _deriveKey(
   ]).bytes;
 }
 
-/// Decrypts a delivered page away from the UI isolate on native platforms.
+/// Runs [decryptImageBytes] away from the UI isolate on native platforms.
 Future<Uint8List> decryptImageBytesInBackground({
   required Uint8List ciphertext,
   required String keyId,

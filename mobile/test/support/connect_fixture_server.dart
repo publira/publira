@@ -23,6 +23,7 @@ import 'package:publira/auth/reader_age.dart';
 import 'package:publira/pictures/encoded_image.dart';
 
 import 'encrypted_puzzle.dart';
+import 'page_encryption.dart';
 
 /// In-process Connect server that speaks the public catalog/domain RPCs in
 /// the binary protobuf codec, as the app does.
@@ -1231,6 +1232,11 @@ class ConnectFixtureServer {
   /// server instance a rolling deploy has not replaced yet, which the
   /// reader still has to work against for the length of the rollout.
   bool encryptImages;
+
+  /// Whether a page asked for with `aes=1` is encrypted with AES. Set it to false
+  /// to act out a server of an earlier release, which does not know the
+  /// parameter.
+  bool encryptImagesWithAes = true;
 
   /// What `GetTenant` answers for `accepts_payments`.
   bool acceptsPayments;
@@ -5744,16 +5750,21 @@ class ConnectFixtureServer {
       return;
     }
     final (token, subject) = _imageCipherMaterial(request);
+    final aes =
+        encryptImagesWithAes && request.uri.queryParameters['aes'] == '1';
 
     request.response.headers
       ..contentType = ContentType('application', 'octet-stream')
-      ..set(imageEncryptionHeader, imageEncryptionAlgorithm)
+      ..set(
+        imageEncryptionHeader,
+        aes ? aesImageEncryption : xorImageEncryption,
+      )
       ..set(imageContentTypeHeader, contentType.mimeType)
       ..set(imageKeyIdHeader, imageKeyId);
     if (layout != null) {
       request.response.headers.set(
         imagePuzzleHeader,
-        encryptImagePuzzle(
+        (aes ? encryptAesPuzzle : encryptImagePuzzle)(
           layout: layout,
           keyId: imageKeyId,
           subject: subject,
@@ -5761,15 +5772,22 @@ class ConnectFixtureServer {
         ),
       );
     }
-    // The stream is its own inverse, so encrypting is the same call the
-    // reader makes to decrypt.
     request.response.add(
-      decryptImageBytes(
-        ciphertext: image.bytes,
-        keyId: imageKeyId,
-        subject: subject,
-        token: token,
-      ),
+      aes
+          ? encryptAesPage(
+              bytes: image.bytes,
+              keyId: imageKeyId,
+              subject: subject,
+              token: token,
+            )
+          // The stream is its own inverse, so encrypting is the same call the
+          // reader makes to decrypt.
+          : decryptImageBytes(
+              ciphertext: image.bytes,
+              keyId: imageKeyId,
+              subject: subject,
+              token: token,
+            ),
     );
     await request.response.close();
   }

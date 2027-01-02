@@ -2,8 +2,9 @@
 # Builds the iOS app with Xcode and checks that the identity generated from an
 # app manifest reached the built app: the dev flavor for the simulator from
 # Publira's own manifest, then the production flavor, unsigned, from a manifest
-# whose app name Xcode would misread if it were not escaped. Needs macOS with
-# Xcode, and `pnpm install:mobile` run first.
+# whose app name Xcode would misread if it were not escaped. The dev part also
+# runs the AES the app decrypts pages with. Needs macOS with Xcode, and
+# `pnpm install:mobile` run first.
 #
 # PUBLIRA_MOBILE_IOS_TEST_PART selects dev, production-simulator, or
 # production-device. When unset the script runs all three parts in order. Each part generates
@@ -76,6 +77,10 @@ YAML
 }
 
 run_dev() {
+  echo '--- the AES of ios/Runner against known answers'
+  xcrun swiftc -o "${work}/aes-ctr-check" ios/Runner/AesCtr.swift scripts/ios-aes-ctr-check.swift
+  "${work}/aes-ctr-check"
+
   echo '--- dev flavor, simulator, Publira'"'"'s own manifest'
   dart run scripts/app_manifest.dart --generate
   flutter build ios --simulator --debug --flavor dev

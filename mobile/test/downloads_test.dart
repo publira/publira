@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
+import 'package:publira/api/image_cipher.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/models/episode_detail.dart';
@@ -676,7 +677,9 @@ void main() {
       find.text('“${_freeEpisode.title}” is saved on this device.'),
     );
 
-    expect(imageRequests, [for (final image in episode.images) image.url]);
+    expect(imageRequests, [
+      for (final image in episode.images) aesPageUrl(image.url),
+    ]);
     expect(find.byKey(const ValueKey('episode-saved-offline')), findsOne);
     final pages = await tester.runAsync(
       () => Future.wait([
@@ -818,7 +821,7 @@ void main() {
 
       // The page already on the device is not fetched again.
       expect(imageRequests, [
-        for (final image in episode.images.skip(1)) image.url,
+        for (final image in episode.images.skip(1)) aesPageUrl(image.url),
       ]);
       await openDownloads(tester);
       await pumpLibraryUntilFound(
@@ -880,7 +883,7 @@ void main() {
       find.text('“${_freeEpisode.title}” is saved on this device.'),
     );
 
-    final urls = [for (final image in episode.images) image.url];
+    final urls = [for (final image in episode.images) aesPageUrl(image.url)];
     expect(imageRequests, [urls[0], urls[1], ...urls.skip(1)]);
     expect(find.byKey(const ValueKey('episode-saved-offline')), findsOne);
   });

@@ -59,7 +59,7 @@ void main() {
           ),
           200,
           headers: const {
-            imageEncryptionHeader: imageEncryptionAlgorithm,
+            imageEncryptionHeader: xorImageEncryption,
             imageContentTypeHeader: 'image/png',
             imageKeyIdHeader: _keyId,
           },
@@ -93,7 +93,7 @@ void main() {
           ),
           200,
           headers: const {
-            imageEncryptionHeader: imageEncryptionAlgorithm,
+            imageEncryptionHeader: xorImageEncryption,
             imageContentTypeHeader: 'image/png',
             imageKeyIdHeader: _keyId,
           },
