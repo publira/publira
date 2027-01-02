@@ -186,10 +186,10 @@ class SubmitContactMessageResponse extends $pb.GeneratedMessage {
   static SubmitContactMessageResponse? _defaultInstance;
 
   /// The code the reader quotes to name this message to the tenant's staff, such
-  /// as 7K3MA-9QXTB. The mail of every answer to the message carries it too. It
-  /// names the message and opens nothing: no public RPC takes it, and it is
-  /// neither of the message's identifiers. Empty from a server of a release
-  /// before this field.
+  /// as 7K3MA-9QXTB. The mail that acknowledges the message and the mail of
+  /// every answer to it carry it too. It names the message and opens nothing: no
+  /// public RPC takes it, and it is neither of the message's identifiers. Empty
+  /// from a server of a release before this field.
   @$pb.TagNumber(1)
   $core.String get reference => $_getSZ(0);
   @$pb.TagNumber(1)
@@ -361,15 +361,23 @@ class ContactServiceApi {
 
   ContactServiceApi(this._client);
 
-  /// Stores one message for the tenant's staff and queues the mail that tells
-  /// them it arrived.
+  /// Stores one message for the tenant's staff, and queues the mail that tells
+  /// them it arrived and the one that acknowledges it to the sender at
+  /// reply_to_email, with its reference and when it was received.
+  ///
+  /// The acknowledgement quotes the subject and the body only when
+  /// reply_to_email is the confirmed address of the signed-in account that sent
+  /// the message. Any other address may be somebody else's.
   ///
   /// A reader who is signed in has their account attached to the message, and a
   /// guest may send one as well, because a reader who cannot sign in is one of
   /// the people who needs to reach the tenant.
   ///
   /// resource_exhausted once the sender has spent the allowance held by their
-  /// account or the one held by their client.
+  /// account or the one held by their client, or, for an acknowledgement to any
+  /// address but the account's own confirmed one, the allowance of mail held by
+  /// that address or by the client. A refused message is not stored and mails
+  /// nobody.
   /// Authentication: optional.
   $async.Future<SubmitContactMessageResponse> submitContactMessage(
           $pb.ClientContext? ctx, SubmitContactMessageRequest request) =>

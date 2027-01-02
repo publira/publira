@@ -7,6 +7,8 @@ updated: 2027-01-02
 
 Readers write to the site from **Contact**, linked at the foot of every page of the site and in the app, signed in or not. They give the email address an answer should go to, an optional subject of up to 200 characters, and a message of up to 4000. A signed-in reader's address is filled in for them and can be changed. Once the message is sent, the site and the app both show the message's **Reference**, a short code such as 7K3MA-9QXTB that the reader can copy and quote if they get in touch about it again.
 
+The site also mails the reader an acknowledgement at the address they gave, in the tenant's default language, with the message's reference and when it was received. It quotes the subject and the message only when the reader was signed in and gave their account's own confirmed address: any other address may be somebody else's.
+
 A new message is mailed to every active Tenant admin at their account's address, with the reader's address, the subject, and the whole message. Editors and Auditors are not mailed, since they cannot open **Contact messages**, and neither is a suspended account. A tenant with no active Tenant admin sends the mail to nobody; the message still waits in **Contact messages**. The console itself shows no count or notification for a new message, so check **Contact messages** or keep an eye on that mail.
 
 **Contact messages** lists the messages newest first, twenty to a page, with **Subject**, **From**, **Reply to**, **Status**, **Assignee**, and **Received**. **From** names the reader's account when they were signed in, and reads **Guest** otherwise. **Status** follows from the message, and is never set by hand:
@@ -21,7 +23,7 @@ A new message is mailed to every active Tenant admin at their account's address,
 
 ### Finding a message by its reference
 
-Every message has a reference, a short code such as 7K3MA-9QXTB, which the mail of an answer carries. When a reader quotes one, type it into **Reference** and choose **Find**. Capital or small letters, the hyphen, and spaces make no difference, and the search covers every message whatever its status. A message that arrived before the site gave out references has none until it is answered.
+Every message has a reference, a short code such as 7K3MA-9QXTB, which the acknowledgement and the mail of an answer carry. When a reader quotes one, type it into **Reference** and choose **Find**. Capital or small letters, the hyphen, and spaces make no difference, and the search covers every message whatever its status. A message that arrived before the site gave out references has none until it is answered.
 
 ## Answering a message
 

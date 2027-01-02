@@ -155,25 +155,39 @@ func (s *apiServer) optionalReaderFromSession(
 	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (dbmodels.Tenant, uuid.NullUUID, error) {
+	tenant, user, err := s.optionalUserFromSession(ctx, tenantCtx, headers)
+	if err != nil || user == nil {
+		return tenant, uuid.NullUUID{}, err
+	}
+	return tenant, uuid.NullUUID{UUID: user.ID, Valid: true}, nil
+}
+
+// optionalUserFromSession is optionalReaderFromSession for a caller that reads
+// more of the account than its id. The user is nil for a guest.
+func (s *apiServer) optionalUserFromSession(
+	ctx context.Context,
+	tenantCtx *publiratypesv1.TenantContext,
+	headers *connect.Header,
+) (dbmodels.Tenant, *dbmodels.User, error) {
 	if _, hasBearer := auth.BearerTokenFromHeader(headers); !hasBearer {
 		tenant, err := s.tenantByContext(ctx, tenantCtx)
 		if err != nil {
-			return dbmodels.Tenant{}, uuid.NullUUID{}, err
+			return dbmodels.Tenant{}, nil, err
 		}
-		return tenant, uuid.NullUUID{}, nil
+		return tenant, nil, nil
 	}
 
 	session, authErr := s.authenticateAccessToken(ctx, tenantCtx, headers)
 	if authErr == nil {
-		return session.Tenant, uuid.NullUUID{UUID: session.User.ID, Valid: true}, nil
+		return session.Tenant, &session.User, nil
 	}
 	if connect.CodeOf(authErr) == connect.CodeInternal {
-		return dbmodels.Tenant{}, uuid.NullUUID{}, authErr
+		return dbmodels.Tenant{}, nil, authErr
 	}
 
 	tenant, err := s.tenantByContext(ctx, tenantCtx)
 	if err != nil {
-		return dbmodels.Tenant{}, uuid.NullUUID{}, err
+		return dbmodels.Tenant{}, nil, err
 	}
 	var procedure string
 	if info, ok := connect.CallInfoForServerContext(ctx); ok {
@@ -184,7 +198,7 @@ func (s *apiServer) optionalReaderFromSession(
 		"tenant_id", tenant.ID.String(),
 		"code", connect.CodeOf(authErr).String(),
 	)
-	return tenant, uuid.NullUUID{}, nil
+	return tenant, nil, nil
 }
 
 // refuseUnsignableAccount answers why user, whose password or passkey has just

@@ -87,6 +87,11 @@ import {
   readerCommentApprovedPreview,
 } from "./templates/reader-comment-approved";
 import {
+  ReaderContactMessageReceivedEmail,
+  readerContactMessageReceivedDataSchema,
+  readerContactMessageReceivedPreview,
+} from "./templates/reader-contact-message-received";
+import {
   ReaderDataExportReadyEmail,
   readerDataExportReadyDataSchema,
   readerDataExportReadyPreview,
@@ -200,6 +205,7 @@ export const TEMPLATE_IDS = [
   "platform_console_password_reset",
   "staff_contact_message_notice",
   "staff_contact_reply",
+  "reader_contact_message_received",
   "staff_episode_review_returned",
   "purchase_receipt",
   "purchase_refund_notice",
@@ -451,6 +457,17 @@ const TEMPLATES: Record<TemplateId, TemplateResolver> = {
       createElement(ReaderCommentApprovedEmail, { data, locale, messages }),
     preview: readerCommentApprovedPreview,
     schema: readerCommentApprovedDataSchema,
+  }),
+  reader_contact_message_received: defineTemplate({
+    element: ({ data, locale, messages, timeZone }) =>
+      createElement(ReaderContactMessageReceivedEmail, {
+        data,
+        locale,
+        messages,
+        timeZone,
+      }),
+    preview: readerContactMessageReceivedPreview,
+    schema: readerContactMessageReceivedDataSchema,
   }),
   reader_data_export_ready: defineTemplate({
     element: ({ data, locale, messages, timeZone }) =>

@@ -6,7 +6,8 @@
 // address a member wants to move their account to. None of them can refuse an
 // address without saying whether it is registered, which is exactly what those
 // forms are written not to disclose, so the only thing left to bound is how
-// much mail one of them may cause.
+// much mail one of them may cause. The contact form is bounded the same way,
+// since it acknowledges a message at whichever address its sender gave.
 //
 // Two allowances stand in front of every such send. One belongs to the mailbox,
 // so a stranger cannot turn a form into a flood aimed at somebody's inbox. The

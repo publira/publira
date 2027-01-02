@@ -116,6 +116,8 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	anonymous.SenderName = sql.NullString{}
 	requests["staff_contact_message_notice"] = contactMessageStaffEmailRequest(delivery.mailTenant, message, contactMessageWriting{body: message.Body, receivedAt: at})
 	requests["staff_contact_message_notice with no name or subject"] = contactMessageStaffEmailRequest(delivery.mailTenant, anonymous, contactMessageWriting{body: "?", receivedAt: at})
+	requests["reader_contact_message_received"] = contactMessageReceivedEmailRequest(delivery.mailTenant, message, true)
+	requests["reader_contact_message_received that quotes nothing"] = contactMessageReceivedEmailRequest(delivery.mailTenant, message, false)
 	reply := dbmodels.GetContactMessageEntryForTenantRow{Body: "Thank you.\nI found it."}
 	requests["staff_contact_reply"] = contactMessageReplyEmailRequest(delivery.mailTenant, message, reply)
 	requests["staff_contact_reply to a message with no subject or reference"] = contactMessageReplyEmailRequest(delivery.mailTenant, anonymous, reply)

@@ -259,7 +259,7 @@ Staff answer a contact message from the console, and the `contact_message_reply_
 - **Not configured.** The answer's `Reply-To` is the answering staff member's account address, so the reply lands in that person's mailbox and Publira never sees it.
 - **Configured and ready.** The answer's `Reply-To` is the message's own address on the tenant's inbound domain, `contact+<message public id>@<inbound domain>`. The provider receives the reply there and posts it to `POST /api/v1/webhook/email/<provider>` on `web-storefront`, which forwards the raw body and every header to `ContactService.ProcessInboundEmailWebhook`.
 
-Each answer also carries the message's reference (`contact_messages.reference`), the code `SubmitContactMessage` answered the reader with, by which staff find the message through `AdminContactService.GetContactMessageByReference`.
+Each answer also carries the message's reference (`contact_messages.reference`), the code `SubmitContactMessage` answered the reader with and the `contact_message_received_email` acknowledgement repeated, by which staff find the message through `AdminContactService.GetContactMessageByReference`.
 
 An inbound provider is a package under `internal/inboundprovider` that implements `inboundprovider.Provider`, and `providers.Registry()` lists the ones a tenant may choose from. Tenant administrators choose one from `ListInboundEmailProviders` and store it, the inbound domain, and the credential fields it declares through `AdminInboundEmailSettingsService`; the fields are stored encrypted in `tenant_inbound_email_config` and shown back masked. The settings are ready once they are enabled with a domain and every required field.
 

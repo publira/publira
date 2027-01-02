@@ -214,6 +214,18 @@
       "series": "Series: {$series_title}",
       "subject": "Your comment on {$tenant_name} is now public"
     },
+    "reader_contact_message_received": {
+      "body_heading": "Your message",
+      "heading": "We received your message",
+      "ignore": "If you did not send this message, you can ignore this email.",
+      "intro": "Thank you for contacting {$tenant_name}. Replies come to this email address.",
+      "preview": "{$tenant_name} received your message.",
+      "received": "Received at {$received_at}.",
+      "reference": "Reference: {$reference}",
+      "reference_help": "If you contact this site about this message again, include this reference so they can find it.",
+      "subject": "{$tenant_name} received your message",
+      "subject_line": "Subject: {$subject}"
+    },
     "reader_data_export_ready": {
       "action": "Open account settings",
       "body": "The copy of your data on {$tenant_name} that you asked for is ready. Download it from your account settings.",

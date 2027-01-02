@@ -214,6 +214,18 @@
       "series": "シリーズ「{$series_title}」",
       "subject": "{$tenant_name}でのコメントが公開されました"
     },
+    "reader_contact_message_received": {
+      "body_heading": "お送りいただいた内容",
+      "heading": "お問い合わせを受け付けました",
+      "ignore": "お問い合わせに心当たりがない場合は、このメールを無視してください。",
+      "intro": "{$tenant_name}へのお問い合わせありがとうございます。返信はこのメールアドレスに届きます。",
+      "preview": "{$tenant_name}がお問い合わせを受け付けました。",
+      "received": "{$received_at}に受け付けました。",
+      "reference": "お問い合わせ番号: {$reference}",
+      "reference_help": "この件であらためて連絡するときは、この番号をお伝えください。",
+      "subject": "{$tenant_name}へのお問い合わせを受け付けました",
+      "subject_line": "件名は「{$subject}」です。"
+    },
     "reader_data_export_ready": {
       "action": "アカウント設定を開く",
       "body": "ご依頼いただいた{$tenant_name}のデータの準備ができました。アカウント設定からダウンロードしてください。",

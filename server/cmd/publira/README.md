@@ -199,6 +199,7 @@ The long-lived background process. It hosts one River client, on which it drains
 | `admin_password_changed_notice_email` | Admin console notice that the password on the account was changed |
 | `admin_mfa_changed_notice_email` | Admin console notice that the account's authenticator app was turned on or off, a passkey was added or removed, its recovery codes were regenerated, or a Tenant admin or `publiractl tenant member reset-mfa` removed its multi-factor authentication. The first factor added to finish a sign-in that requires one sends none |
 | `contact_message_staff_email` | Notice to every active Tenant admin that a reader sent a contact message, or that a reader's emailed reply reopened one |
+| `contact_message_received_email` | Acknowledgement of a contact message to the address its sender gave, with the message's reference. It quotes the subject and the text only when that is the confirmed address of the signed-in account that sent the message |
 | `contact_message_reply_email` | The answer staff wrote to a contact message, to the reader who sent it |
 | `notification_email` | One reader notification, to each of its recipients except those whose notification settings turn email off for its category |
 
